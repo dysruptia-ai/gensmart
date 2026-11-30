@@ -962,7 +962,7 @@
       "soundOn": "Sonido de alertas activado — clic para silenciar",
       "soundOff": "Sonido de alertas silenciado — clic para activar",
       "soundBlocked": "Haz clic para activar el sonido de alertas",
-      "soundBlockedPrompt": "Activar sonido de alertas",
+      "soundLabel": "Sonido de alertas",
       "enable": "Activar notificaciones de conversaciones",
       "newMessageTitle": "Nuevo mensaje de un cliente",
       "handoffTitle": "Ayuda humana solicitada",

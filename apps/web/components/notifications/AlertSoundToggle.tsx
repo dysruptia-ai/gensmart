@@ -31,7 +31,7 @@ export default function AlertSoundToggle({ tooltipClassName }: AlertSoundToggleP
         data-alert-sound-control
         className={styles.button}
         onClick={toggleSound}
-        aria-label={label}
+        aria-label={t('conversations.alerts.soundLabel')}
         title={tooltipClassName ? undefined : label}
         aria-pressed={soundEnabled}
       >

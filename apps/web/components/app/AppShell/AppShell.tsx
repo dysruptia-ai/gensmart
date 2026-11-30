@@ -42,9 +42,6 @@ function Shell({ children }: { children: React.ReactNode }) {
     hasUrgent,
     canAskPermission,
     enableAlerts,
-    soundEnabled,
-    soundBlocked,
-    toggleSound,
   } = useConversationAlerts();
   const isDesktop = useIsDesktop();
   const shortcut = useShortcutLabel();
@@ -173,8 +170,6 @@ function Shell({ children }: { children: React.ReactNode }) {
     plan,
     canAskPermission,
     onEnableAlerts: () => void enableAlerts(),
-    showSoundPrompt: soundEnabled && soundBlocked && !canAskPermission,
-    onEnableSound: toggleSound,
     onLogout: () => void handleLogout(),
   };
 

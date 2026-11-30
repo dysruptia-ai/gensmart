@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Bell, Plus, Search, Volume2 } from 'lucide-react';
+import { Bell, Plus, Search } from 'lucide-react';
 import { APP_NAV, type AppNavItemId } from '@/lib/app-nav';
 import { useTranslation } from '@/hooks/useTranslation';
 import NotificationBell from '@/components/notifications/NotificationBell';
@@ -26,10 +26,6 @@ export interface AppRailProps {
   plan: string | null;
   canAskPermission: boolean;
   onEnableAlerts: () => void;
-  /** Sonido activado pero bloqueado por el navegador (y sin el aviso de notificaciones a la vista). */
-  showSoundPrompt: boolean;
-  /** Se llama desde un clic: desbloquea el sonido y reproduce la muestra. */
-  onEnableSound: () => void;
   onOpenPalette: () => void;
   onLogout: () => void;
   /** En el cajón: se cierra al navegar. */
@@ -45,8 +41,6 @@ export default function AppRail({
   plan,
   canAskPermission,
   onEnableAlerts,
-  showSoundPrompt,
-  onEnableSound,
   onOpenPalette,
   onLogout,
   onNavigate,
@@ -121,13 +115,6 @@ export default function AppRail({
         <button type="button" className={styles.alerts} onClick={onEnableAlerts}>
           <Bell size={13} aria-hidden="true" />
           {t('shell.enableAlerts')}
-        </button>
-      )}
-
-      {showSoundPrompt && (
-        <button type="button" data-alert-sound-control className={styles.alerts} onClick={onEnableSound}>
-          <Volume2 size={13} aria-hidden="true" />
-          {t('conversations.alerts.soundBlockedPrompt')}
         </button>
       )}
 

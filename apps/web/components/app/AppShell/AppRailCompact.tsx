@@ -84,13 +84,13 @@ export default function AppRailCompact({ activeId, counters, shortcut, plan, onO
       </nav>
 
       <span className={styles.spacer} />
+      <div className={styles.bell}>
+        <NotificationBell placement="up" />
+      </div>
       {/* El tooltip propio muestra el estado del sonido (en vez del title nativo) */}
       <span className={`${styles.tip} ${styles.bell}`}>
         <AlertSoundToggle tooltipClassName={styles.tooltip} />
       </span>
-      <div className={styles.bell}>
-        <NotificationBell placement="up" />
-      </div>
       <AccountMenu variant="compact" plan={plan} onLogout={onLogout} />
     </div>
   );
