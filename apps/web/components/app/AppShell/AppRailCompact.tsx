@@ -6,6 +6,7 @@ import { Search } from 'lucide-react';
 import { APP_NAV, type AppNavItemId } from '@/lib/app-nav';
 import { useTranslation } from '@/hooks/useTranslation';
 import NotificationBell from '@/components/notifications/NotificationBell';
+import AlertSoundToggle from '@/components/notifications/AlertSoundToggle';
 import ShellLogo from './ShellLogo';
 import AccountMenu from './AccountMenu';
 import type { RailCounters } from './AppRail';
@@ -83,6 +84,10 @@ export default function AppRailCompact({ activeId, counters, shortcut, plan, onO
       </nav>
 
       <span className={styles.spacer} />
+      {/* El tooltip propio muestra el estado del sonido (en vez del title nativo) */}
+      <span className={`${styles.tip} ${styles.bell}`}>
+        <AlertSoundToggle tooltipClassName={styles.tooltip} />
+      </span>
       <div className={styles.bell}>
         <NotificationBell placement="up" />
       </div>

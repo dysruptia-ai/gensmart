@@ -37,7 +37,15 @@ function Shell({ children }: { children: React.ReactNode }) {
   const { language, setLanguage } = useLanguage();
   const { theme, setTheme } = useAppTheme();
   const { t } = useTranslation();
-  const { count: alertCount, hasUrgent, canAskPermission, enableAlerts } = useConversationAlerts();
+  const {
+    count: alertCount,
+    hasUrgent,
+    canAskPermission,
+    enableAlerts,
+    soundEnabled,
+    soundBlocked,
+    toggleSound,
+  } = useConversationAlerts();
   const isDesktop = useIsDesktop();
   const shortcut = useShortcutLabel();
   const { org, usage } = useOrgSummary(isAuthenticated);
@@ -165,6 +173,8 @@ function Shell({ children }: { children: React.ReactNode }) {
     plan,
     canAskPermission,
     onEnableAlerts: () => void enableAlerts(),
+    showSoundPrompt: soundEnabled && soundBlocked && !canAskPermission,
+    onEnableSound: toggleSound,
     onLogout: () => void handleLogout(),
   };
 
