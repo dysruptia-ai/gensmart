@@ -6,6 +6,7 @@ import { useWebSocket, type WebSocketEvents } from '@/hooks/useWebSocket';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useToast } from '@/components/ui/Toast';
 import { getChannelMeta } from '@/components/conversations/channelMeta';
+import { playHandoffChime, playMessageChime } from '@/lib/alertSound';
 
 interface ConversationAlertsValue {
   /** Conversations with an unseen customer message plus those asking for a human. */
@@ -16,12 +17,43 @@ interface ConversationAlertsValue {
   canAskPermission: boolean;
   /** Must be called from a click: asks for notification permission and unlocks audio. */
   enableAlerts: () => Promise<void>;
+  /** User preference for the alert sound (persisted in localStorage, on by default). */
+  soundEnabled: boolean;
+  /** Sound is on but the browser has not unlocked audio yet (needs a click or key press). */
+  soundBlocked: boolean;
+  /** Must be called from a click: turns the sound on (and plays a sample), unlocks it, or mutes it. */
+  toggleSound: () => void;
 }
 
 const ConversationAlertsContext = createContext<ConversationAlertsValue | null>(null);
 
 const CONVERSATION_PATH = /^\/dashboard\/conversations\/([^/?#]+)/;
 const FAVICON_SIZE = 32;
+const SOUND_STORAGE_KEY = 'gensmart.alertSound';
+const MESSAGE_SOUND_GAP_MS = 2500;
+const URGENT_SOUND_GAP_MS = 1000;
+
+type WindowWithWebkitAudio = Window & { webkitAudioContext?: typeof AudioContext };
+
+function audioContextCtor(): typeof AudioContext | undefined {
+  return window.AudioContext ?? (window as WindowWithWebkitAudio).webkitAudioContext;
+}
+
+function readSoundPreference(): boolean {
+  try {
+    return window.localStorage.getItem(SOUND_STORAGE_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+function writeSoundPreference(enabled: boolean): void {
+  try {
+    window.localStorage.setItem(SOUND_STORAGE_KEY, enabled ? 'on' : 'off');
+  } catch {
+    // Storage unavailable: the preference lasts for this page only
+  }
+}
 
 function conversationIdFromPath(pathname: string): string | null {
   return CONVERSATION_PATH.exec(pathname)?.[1] ?? null;
@@ -63,10 +95,15 @@ export function ConversationAlertsProvider({ children }: { children: React.React
   const [unseen, setUnseen] = useState<Set<string>>(new Set());
   const [needsHelp, setNeedsHelp] = useState<Set<string>>(new Set());
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>('unsupported');
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [audioRunning, setAudioRunning] = useState(false);
 
   // Handlers are registered once; they read the latest values through refs
   const viewingRef = useRef<string | null>(null);
   const audioRef = useRef<AudioContext | null>(null);
+  const soundEnabledRef = useRef(true);
+  const lastMessageSoundRef = useRef(0);
+  const lastUrgentSoundRef = useRef(0);
   const tRef = useRef(t);
   const routerRef = useRef(router);
   const warningRef = useRef(warning);
@@ -76,6 +113,9 @@ export function ConversationAlertsProvider({ children }: { children: React.React
 
   useEffect(() => {
     if (typeof Notification !== 'undefined') setPermission(Notification.permission);
+    const enabled = readSoundPreference();
+    soundEnabledRef.current = enabled;
+    setSoundEnabled(enabled);
   }, []);
 
   // Opening a conversation marks it as seen
@@ -87,25 +127,44 @@ export function ConversationAlertsProvider({ children }: { children: React.React
     setNeedsHelp((prev) => withoutId(prev, id));
   }, [pathname]);
 
-  const playSound = useCallback((urgent: boolean) => {
+  // Lazily creates the AudioContext; its state changes keep `audioRunning` in sync
+  const getAudio = useCallback((): AudioContext | null => {
+    if (audioRef.current) return audioRef.current;
+    const Ctor = audioContextCtor();
+    if (!Ctor) return null;
+    const ctx = new Ctor();
+    ctx.onstatechange = () => setAudioRunning(ctx.state === 'running');
+    audioRef.current = ctx;
+    return ctx;
+  }, []);
+
+  /** Must run inside a user gesture for the browser to allow it. */
+  const unlockAudio = useCallback(async (): Promise<AudioContext | null> => {
     try {
-      const ctx = audioRef.current;
-      if (!ctx || ctx.state !== 'running') return;
-      const tones = urgent ? [{ freq: 800, at: 0 }, { freq: 1000, at: 0.18 }] : [{ freq: 600, at: 0 }];
-      for (const tone of tones) {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        const start = ctx.currentTime + tone.at;
-        osc.frequency.value = tone.freq;
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(urgent ? 0.25 : 0.15, start + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.15);
-        osc.connect(gain).connect(ctx.destination);
-        osc.start(start);
-        osc.stop(start + 0.16);
-      }
+      const ctx = getAudio();
+      if (!ctx) return null;
+      if (ctx.state !== 'running') await ctx.resume();
+      setAudioRunning(ctx.state === 'running');
+      return ctx;
     } catch {
-      // Audio is best effort
+      return null; // Sound stays blocked
+    }
+  }, [getAudio]);
+
+  const playSound = useCallback((urgent: boolean) => {
+    const ctx = audioRef.current;
+    if (!soundEnabledRef.current || !ctx || ctx.state !== 'running') return;
+    const now = Date.now();
+    if (urgent) {
+      if (now - lastUrgentSoundRef.current < URGENT_SOUND_GAP_MS) return;
+      lastUrgentSoundRef.current = now;
+      // A handoff usually arrives together with its message: keep the message chime from overlapping
+      lastMessageSoundRef.current = now;
+      playHandoffChime(ctx);
+    } else {
+      if (now - lastMessageSoundRef.current < MESSAGE_SOUND_GAP_MS) return;
+      lastMessageSoundRef.current = now;
+      playMessageChime(ctx);
     }
   }, []);
 
@@ -190,38 +249,59 @@ export function ConversationAlertsProvider({ children }: { children: React.React
   }, [on, off, playSound, showNotification]);
 
   const enableAlerts = useCallback(async () => {
-    try {
-      const Ctor = window.AudioContext;
-      if (Ctor) {
-        audioRef.current ??= new Ctor();
-        await audioRef.current.resume();
-      }
-    } catch {
-      // Sound stays disabled
-    }
+    await unlockAudio();
     try {
       if (typeof Notification !== 'undefined') setPermission(await Notification.requestPermission());
     } catch {
       // Permission prompt unavailable
     }
+  }, [unlockAudio]);
+
+  // Browsers only start audio after a user gesture: while sound is on but blocked, unlock on any click or key press.
+  // When the context is suspended again (Safari, sleep), onstatechange flips audioRunning and re-arms these listeners.
+  useEffect(() => {
+    if (!soundEnabled || audioRunning) return;
+    const unlock = (e: Event) => {
+      // The sound controls unlock (and play a sample) through toggleSound; unlocking here first would make that
+      // click see a running context and mute instead
+      if (e.target instanceof Element && e.target.closest('[data-alert-sound-control]')) return;
+      void unlockAudio();
+    };
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('keydown', unlock);
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, [soundEnabled, audioRunning, unlockAudio]);
+
+  // Some browsers suspend audio in background tabs without a reliable statechange: re-check on return
+  useEffect(() => {
+    const handleVisibility = () => {
+      const ctx = audioRef.current;
+      if (document.visibilityState !== 'visible' || !ctx) return;
+      setAudioRunning(ctx.state === 'running');
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
   }, []);
 
-  // A granted permission from an earlier visit still needs a click to unlock audio: unlock on the first gesture
-  useEffect(() => {
-    if (permission !== 'granted') return;
-    const unlock = () => {
-      try {
-        const Ctor = window.AudioContext;
-        if (!Ctor) return;
-        audioRef.current ??= new Ctor();
-        void audioRef.current.resume();
-      } catch {
-        // Sound stays disabled
-      }
-    };
-    window.addEventListener('pointerdown', unlock, { once: true });
-    return () => window.removeEventListener('pointerdown', unlock);
-  }, [permission]);
+  const soundBlocked = soundEnabled && !audioRunning;
+
+  const toggleSound = useCallback(() => {
+    if (soundEnabled && !soundBlocked) {
+      soundEnabledRef.current = false;
+      setSoundEnabled(false);
+      writeSoundPreference(false);
+      return;
+    }
+    soundEnabledRef.current = true;
+    setSoundEnabled(true);
+    writeSoundPreference(true);
+    void unlockAudio().then((ctx) => {
+      if (ctx && ctx.state === 'running') playMessageChime(ctx);
+    });
+  }, [soundEnabled, soundBlocked, unlockAudio]);
 
   const count = unseen.size + needsHelp.size;
   const hasUrgent = needsHelp.size > 0;
@@ -287,8 +367,16 @@ export function ConversationAlertsProvider({ children }: { children: React.React
   }, [count, hasUrgent]);
 
   const value = useMemo<ConversationAlertsValue>(
-    () => ({ count, hasUrgent, canAskPermission: permission === 'default', enableAlerts }),
-    [count, hasUrgent, permission, enableAlerts]
+    () => ({
+      count,
+      hasUrgent,
+      canAskPermission: permission === 'default',
+      enableAlerts,
+      soundEnabled,
+      soundBlocked,
+      toggleSound,
+    }),
+    [count, hasUrgent, permission, enableAlerts, soundEnabled, soundBlocked, toggleSound]
   );
 
   return <ConversationAlertsContext.Provider value={value}>{children}</ConversationAlertsContext.Provider>;
