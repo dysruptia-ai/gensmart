@@ -959,6 +959,10 @@
   },
   "conversations": {
     "alerts": {
+      "soundOn": "Alert sound on — click to mute",
+      "soundOff": "Alert sound muted — click to turn on",
+      "soundBlocked": "Click to enable the alert sound",
+      "soundBlockedPrompt": "Enable alert sound",
       "enable": "Enable conversation notifications",
       "newMessageTitle": "New customer message",
       "handoffTitle": "Human help requested",
