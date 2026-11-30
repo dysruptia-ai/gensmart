@@ -18,6 +18,7 @@ import {
   X,
   Shield,
   Bell,
+  Volume2,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -28,6 +29,7 @@ import { Logo } from '@/components/ui/Logo';
 import UpgradeBanner from '@/components/billing/UpgradeBanner';
 import SuspendedBanner from '@/components/billing/SuspendedBanner';
 import NotificationBell from '@/components/notifications/NotificationBell';
+import AlertSoundToggle from '@/components/notifications/AlertSoundToggle';
 import WelcomeTour from '@/components/onboarding/WelcomeTour';
 import { ConversationAlertsProvider, useConversationAlerts } from '@/contexts/ConversationAlertsContext';
 import { api } from '@/lib/api';
@@ -58,7 +60,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 }
 
 function DashboardShell({ children }: { children: React.ReactNode }) {
-  const { count: alertCount, hasUrgent, canAskPermission, enableAlerts } = useConversationAlerts();
+  const {
+    count: alertCount,
+    hasUrgent,
+    canAskPermission,
+    enableAlerts,
+    soundEnabled,
+    soundBlocked,
+    toggleSound,
+  } = useConversationAlerts();
   const router = useRouter();
   const pathname = usePathname();
   const { user, isLoading, isAuthenticated, logout } = useAuth();
@@ -173,6 +183,12 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
             <Bell size={14} aria-hidden="true" /> {t('conversations.alerts.enable')}
           </button>
         )}
+
+        {soundEnabled && soundBlocked && !canAskPermission && (
+          <button type="button" data-alert-sound-control className={styles.alertsPrompt} onClick={toggleSound}>
+            <Volume2 size={14} aria-hidden="true" /> {t('conversations.alerts.soundBlockedPrompt')}
+          </button>
+        )}
       </aside>
 
       <div className={styles.main}>
@@ -189,6 +205,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className={styles.headerRight}>
+            <AlertSoundToggle />
             <NotificationBell />
             <div className={styles.userMenu}>
               <button
