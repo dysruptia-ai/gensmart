@@ -81,6 +81,7 @@ interface VersionRow {
   published_by: string | null;
   published_at: string;
   publisher_name: string | null;
+  restored_from_version: number | null;
 }
 
 interface ToolRow {
@@ -475,13 +476,32 @@ export async function deleteAgent(orgId: string, agentId: string) {
   await query('DELETE FROM agents WHERE id = $1 AND organization_id = $2', [agentId, orgId]);
 }
 
-export async function publishAgent(orgId: string, agentId: string, userId: string) {
+/**
+ * Publica el agente: guarda lo que tiene ahora como una versión nueva (vN+1).
+ * web-50b: con `restoreVersionId`, antes copia esa versión al agente en la misma transacción y la
+ * versión nueva queda con `restored_from_version` (volver a una versión = publicar de nuevo).
+ */
+export async function publishAgent(
+  orgId: string,
+  agentId: string,
+  userId: string,
+  opts: { restoreVersionId?: string } = {}
+) {
   const agentResult = await query<AgentRow>(
     'SELECT * FROM agents WHERE id = $1 AND organization_id = $2',
     [agentId, orgId]
   );
-  const agent = agentResult.rows[0];
-  if (!agent) throw new AppError(404, 'Agent not found', 'AGENT_NOT_FOUND');
+  if (!agentResult.rows[0]) throw new AppError(404, 'Agent not found', 'AGENT_NOT_FOUND');
+
+  let restored: VersionRow | null = null;
+  if (opts.restoreVersionId) {
+    const v = await query<VersionRow>('SELECT * FROM agent_versions WHERE id = $1 AND agent_id = $2', [
+      opts.restoreVersionId,
+      agentId,
+    ]);
+    restored = v.rows[0] ?? null;
+    if (!restored) throw new AppError(404, 'Version not found', 'VERSION_NOT_FOUND');
+  }
 
   // Day 21: block publish when required config variables are empty. The
   // frontend turns this into a modal pointing the user to the Configuration
@@ -496,12 +516,6 @@ export async function publishAgent(orgId: string, agentId: string, userId: strin
     );
   }
 
-  const versionResult = await query<{ max_version: number | null }>(
-    'SELECT MAX(version) as max_version FROM agent_versions WHERE agent_id = $1',
-    [agentId]
-  );
-  const nextVersion = (versionResult.rows[0]?.max_version ?? 0) + 1;
-
   const toolsResult = await query<ToolRow>(
     'SELECT * FROM agent_tools WHERE agent_id = $1',
     [agentId]
@@ -511,12 +525,45 @@ export async function publishAgent(orgId: string, agentId: string, userId: strin
   try {
     await client.query('BEGIN');
 
+    if (restored) {
+      await client.query(
+        `UPDATE agents SET
+          system_prompt = $1, llm_provider = $2, llm_model = $3,
+          temperature = $4, max_tokens = $5, context_window_messages = $6,
+          variables = $7, updated_at = NOW()
+         WHERE id = $8 AND organization_id = $9`,
+        [
+          restored.system_prompt,
+          restored.llm_provider,
+          restored.llm_model,
+          restored.temperature,
+          restored.max_tokens,
+          restored.context_window_messages,
+          JSON.stringify(restored.variables ?? []),
+          agentId,
+          orgId,
+        ]
+      );
+    }
+
+    // La fila bloqueada evita dos publicaciones con el mismo número
+    const locked = await client.query<AgentRow>(
+      'SELECT * FROM agents WHERE id = $1 AND organization_id = $2 FOR UPDATE',
+      [agentId, orgId]
+    );
+    const agent = locked.rows[0]!;
+    const versionResult = await client.query<{ max_version: number | null }>(
+      'SELECT MAX(version) as max_version FROM agent_versions WHERE agent_id = $1',
+      [agentId]
+    );
+    const nextVersion = (versionResult.rows[0]?.max_version ?? 0) + 1;
+
     await client.query(
       `INSERT INTO agent_versions (
         agent_id, version, system_prompt, llm_provider, llm_model,
         temperature, max_tokens, context_window_messages, variables, tools,
-        published_by, published_at
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NOW())`,
+        published_by, published_at, restored_from_version
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NOW(),$12)`,
       [
         agentId,
         nextVersion,
@@ -537,6 +584,7 @@ export async function publishAgent(orgId: string, agentId: string, userId: strin
           })
         ),
         userId,
+        restored ? restored.version : null,
       ]
     );
 
@@ -547,7 +595,11 @@ export async function publishAgent(orgId: string, agentId: string, userId: strin
     );
 
     await client.query('COMMIT');
-    return { agent: formatAgent(updated.rows[0]!), version: nextVersion };
+    return {
+      agent: formatAgent(updated.rows[0]!),
+      version: nextVersion,
+      restoredFromVersion: restored ? restored.version : null,
+    };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
@@ -585,36 +637,10 @@ export async function getVersions(orgId: string, agentId: string) {
   }));
 }
 
-export async function rollbackAgent(orgId: string, agentId: string, versionId: string) {
+/** web-50b: volver a una versión publica una versión nueva con su contenido (ver publishAgent). */
+export async function rollbackAgent(orgId: string, agentId: string, versionId: string, userId: string) {
   await verifyAgentOwnership(orgId, agentId);
-
-  const versionResult = await query<VersionRow>(
-    'SELECT * FROM agent_versions WHERE id = $1 AND agent_id = $2',
-    [versionId, agentId]
-  );
-  const version = versionResult.rows[0];
-  if (!version) throw new AppError(404, 'Version not found', 'VERSION_NOT_FOUND');
-
-  const result = await query<AgentRow>(
-    `UPDATE agents SET
-      system_prompt = $1, llm_provider = $2, llm_model = $3,
-      temperature = $4, max_tokens = $5, context_window_messages = $6,
-      variables = $7, updated_at = NOW()
-     WHERE id = $8 AND organization_id = $9
-     RETURNING *`,
-    [
-      version.system_prompt,
-      version.llm_provider,
-      version.llm_model,
-      version.temperature,
-      version.max_tokens,
-      version.context_window_messages,
-      JSON.stringify(version.variables ?? []),
-      agentId,
-      orgId,
-    ]
-  );
-  return formatAgent(result.rows[0]!);
+  return publishAgent(orgId, agentId, userId, { restoreVersionId: versionId });
 }
 
 export async function getTemplates(orgId: string) {

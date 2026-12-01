@@ -1,0 +1,137 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  capturedInTest,
+  firstModelFor,
+  formFromAgent,
+  formSignature,
+  formatDecimal,
+  handoffErrors,
+  handoffToForm,
+  hasHandoffErrors,
+  injectionPreview,
+  lockedModelsByPlan,
+  mergeVariables,
+  moveItem,
+  readTab,
+  savePayload,
+  savedIsPublished,
+  statusInfo,
+  visibleTabs,
+  type EditorAgent,
+} from './editorFormat';
+
+const agent: EditorAgent = {
+  id: 'a',
+  name: 'Ventas',
+  systemPrompt: 'Hola',
+  llmProvider: 'openai',
+  llmModel: 'gpt-4o-mini',
+  temperature: 0.4,
+  maxTokens: 4000,
+  contextWindowMessages: 40,
+  status: 'active',
+  channels: ['web'],
+  messageBufferSeconds: 6,
+  variables: [],
+};
+
+test('readTab: valores de hoy y desconocidos', () => {
+  assert.equal(readTab('channels'), 'channels');
+  assert.equal(readTab('tools'), 'tools');
+  assert.equal(readTab('data'), 'variables');
+  assert.equal(readTab('otra'), 'prompt');
+  assert.equal(readTab(null), 'prompt');
+});
+
+test('visibleTabs: Configuración siempre, Precios solo con Mastershop', () => {
+  assert.deepEqual(visibleTabs({ hasPricing: false }), ['prompt', 'configuration', 'variables', 'tools', 'settings', 'channels', 'versions']);
+  assert.deepEqual(visibleTabs({ hasPricing: true }), [
+    'prompt', 'configuration', 'variables', 'tools', 'settings', 'channels', 'pricing', 'versions',
+  ]);
+});
+
+test('statusInfo: publicado, pausado y borrador con la última versión', () => {
+  const versions = [{ version: 6 }, { version: 7 }, { version: 5 }];
+  assert.deepEqual(statusInfo({ status: 'active' }, versions), { state: 'published', version: 7 });
+  assert.deepEqual(statusInfo({ status: 'active', inboxPausedAt: '2026-01-01' }, versions), { state: 'paused', version: 7 });
+  assert.deepEqual(statusInfo({ status: 'draft' }, []), { state: 'draft', version: null });
+});
+
+test('savedIsPublished: compara lo guardado con la última publicación', () => {
+  assert.equal(savedIsPublished('2026-12-01T10:00:00Z', null), false);
+  assert.equal(savedIsPublished('2026-12-01T10:00:00.500Z', '2026-12-01T10:00:00Z'), true);
+  assert.equal(savedIsPublished('2026-12-01T10:05:00Z', '2026-12-01T10:00:00Z'), false);
+});
+
+test('lockedModelsByPlan sale de PLAN_LIMITS', () => {
+  assert.deepEqual(lockedModelsByPlan('solo'), [
+    { plan: 'starter', labels: ['Claude Haiku'] },
+    { plan: 'pro', labels: ['GPT-4o', 'Claude Sonnet'] },
+  ]);
+  assert.deepEqual(lockedModelsByPlan('pro'), []);
+  assert.equal(firstModelFor('anthropic', 'solo'), 'claude-haiku-4-5-20251001');
+  assert.equal(firstModelFor('anthropic', 'pro'), 'claude-haiku-4-5-20251001');
+});
+
+test('formatDecimal: coma en español', () => {
+  assert.equal(formatDecimal(0.4, 'es'), '0,4');
+  assert.equal(formatDecimal(0.4, 'en'), '0.4');
+});
+
+test('formFromAgent recorta a los límites del plan', () => {
+  const f = formFromAgent(agent, 'starter');
+  assert.equal(f.maxTokens, 1024);
+  assert.equal(f.contextWindow, 15);
+  assert.equal(formSignature(f), formSignature(formFromAgent(agent, 'starter')));
+});
+
+test('savePayload: el traspaso solo si cambió', () => {
+  const f = formFromAgent(agent, 'pro');
+  assert.equal('handoffConfig' in savePayload(f, ['web'], 'pro', false), false);
+  const p = savePayload(f, ['web'], 'pro', true);
+  assert.equal(p.handoffConfig?.enabled, false);
+  assert.equal(p.maxTokens, 2048);
+});
+
+test('mergeVariables no duplica por nombre', () => {
+  const merged = mergeVariables(
+    [{ name: 'nombre', type: 'string', required: false, description: 'a' }],
+    [
+      { name: 'nombre', type: 'string', required: true, description: 'b' },
+      { name: 'barrio', type: 'string', required: false, description: '' },
+    ]
+  );
+  assert.deepEqual(merged.map((v) => [v.name, v.required, v.description]), [['nombre', true, 'b'], ['barrio', false, '']]);
+});
+
+test('moveItem y la vista previa de lo inyectado', () => {
+  assert.deepEqual(moveItem(['a', 'b', 'c'], 0, 1), ['b', 'a', 'c']);
+  assert.deepEqual(moveItem(['a', 'b'], 1, 2), ['a', 'b']);
+  assert.equal(injectionPreview([]), '');
+  assert.match(injectionPreview([{ name: 'ocasion', type: 'enum', options: ['boda', 'otra'], required: true, description: 'Para qué' }]), /ocasion \(enum: boda\/otra, REQUIRED\): Para qué/);
+});
+
+test('handoffErrors: mismas reglas que el servidor', () => {
+  const form = handoffToForm({ enabled: true, buttonText: '', cooldownMinutes: 0, labelTtlHours: 24, contacts: [] });
+  const e = handoffErrors(form, 20);
+  assert.equal(e.needContact, 'needContact');
+  assert.equal(e.buttonText, 'buttonText');
+  assert.equal(e.cooldown, 'cooldownRange');
+  assert.ok(hasHandoffErrors(e));
+  const ok = handoffToForm({
+    enabled: true,
+    buttonText: 'Hablar',
+    cooldownMinutes: 10,
+    labelTtlHours: 24,
+    contacts: [{ id: '1', name: 'Ana', phone: '+57 300 555 1020', calendarIds: [] }],
+  });
+  assert.equal(hasHandoffErrors(handoffErrors(ok, 20)), false);
+});
+
+test('capturedInTest: el último valor de cada dato', () => {
+  assert.deepEqual(
+    capturedInTest([{ metadata: { capturedVariables: { a: '1' } } }, {}, { metadata: { capturedVariables: { a: '2', b: 'x' } } }]),
+    [['a', '2'], ['b', 'x']]
+  );
+});

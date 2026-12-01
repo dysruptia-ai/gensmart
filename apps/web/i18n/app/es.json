@@ -397,33 +397,19 @@
     },
     "editor": {
       "handoff": {
-        "title": "Derivación a humano",
-        "description": "Cuando un cliente pide hablar con una persona, el agente envía un botón que abre un chat de WhatsApp con un miembro disponible de tu equipo.",
-        "enable": "Activar",
         "freePlanNotice": "Disponible desde el plan Starter.",
         "viewPlans": "Ver planes",
-        "contactsTitle": "Contactos de soporte",
         "manageCalendars": "Gestionar horarios en Calendario",
         "calendarsHelp": "Sin calendario, el contacto está siempre disponible.",
         "contactName": "Nombre",
         "contactNamePlaceholder": "p. ej. Ana (Ventas)",
-        "contactPhone": "Número de WhatsApp",
         "phoneHelp": "Con código de país, por ejemplo 573001234567. Usa un número distinto al del agente, o el enlace volverá a abrir el chat con el bot.",
         "calendars": "Calendarios de disponibilidad",
         "noCalendars": "Aún no tienes calendarios. El contacto estará siempre disponible.",
         "applyToAll": "Aplicar estos calendarios a todos",
-        "removeContact": "Quitar contacto",
-        "addContact": "Agregar contacto",
         "contactsMax": "Hasta {max} contactos.",
-        "buttonText": "Texto del botón",
-        "advanced": "Avanzado",
-        "cooldownMinutes": "Minutos entre botones",
         "cooldownHelp": "El agente no enviará otro botón en la misma conversación antes de que pase este tiempo.",
-        "labelTtlHours": "Horas para mostrar la etiqueta \"Derivada\"",
         "labelTtlHelp": "Cuánto tiempo conserva la conversación la etiqueta en la lista.",
-        "save": "Guardar",
-        "saved": "Configuración de derivación a humano guardada",
-        "saveFailed": "No se pudo guardar la configuración de derivación a humano",
         "planLimit": "La derivación a humano requiere el plan Starter o superior.",
         "errors": {
           "nameRequired": "Ingresa un nombre",
@@ -436,64 +422,11 @@
           "labelTtlRange": "Ingresa un número entero entre 1 y 720"
         }
       },
-      "tabs": {
-        "prompt": "Prompt",
-        "configuration": "Configuración",
-        "capturedVariables": "Variables capturadas",
-        "tools": "Herramientas",
-        "pricing": "Precios",
-        "settings": "Ajustes",
-        "channels": "Canales",
-        "versions": "Versiones"
-      },
-      "save": "Guardar",
-      "preview": "Vista previa",
-      "publish": "Publicar",
-      "publishTitle": "Publicar agente",
-      "publishConfirm": "Al publicar se guardarán los cambios actuales y esta versión quedará activa. ¿Continuar?",
-      "published": "Agente publicado como v{version}",
-      "publishedLive": "Tu agente está ahora activo.",
-      "publishFailed": "Error al publicar",
-      "loadFailed": "Error al cargar el agente",
-      "saveFailed": "Error al guardar",
-      "saved": "Cambios guardados",
-      "unsavedChanges": "Cambios sin guardar",
-      "rollbackTitle": "Revertir a v{version}",
-      "rollbackConfirm": "Esto restaurará el agente a la versión {version}. Los cambios actuales se guardarán primero.",
-      "rolledBack": "Revertido a v{version}",
-      "rollbackFailed": "Error al revertir",
       "avatarUpdated": "Avatar actualizado",
       "avatarSizeFailed": "La imagen debe ser menor a 2MB",
       "avatarTypeFailed": "El archivo debe ser una imagen",
       "avatarFailed": "Error al subir el avatar",
       "channelFailed": "Error al actualizar el canal",
-      "status": {
-        "active": "Activo",
-        "draft": "Borrador",
-        "paused": "Pausado"
-      },
-      "prompt": {
-        "label": "Prompt del sistema",
-        "generate": "Generar con IA",
-        "placeholder": "Ingresa el prompt del sistema para tu agente...",
-        "characters": "{count} caracteres"
-      },
-      "settings": {
-        "llmConfig": "Configuración LLM",
-        "provider": "Proveedor",
-        "model": "Modelo",
-        "temperature": "Temperatura",
-        "temperatureHint": "Menor = más enfocado, Mayor = más creativo",
-        "maxTokens": "Tokens máximos",
-        "planMax": "Máximo en tu plan: {max}",
-        "noModels": "No hay modelos disponibles para este proveedor en tu plan",
-        "upgradeModel": "Actualiza tu plan para usar modelos de {provider}.",
-        "conversation": "Conversación",
-        "contextWindow": "Mensajes de contexto",
-        "messageBuffer": "Buffer de mensajes",
-        "messageBufferHint": "Tiempo de espera antes de procesar el mensaje del usuario",
-        "channels": "Canales"
-      },
       "channels": {
         "webWidget": "Web Widget",
         "webDesc": "Incrusta un chat widget en cualquier sitio web",
@@ -511,19 +444,6 @@
         "tiktok": "TikTok",
         "tiktokDesc": "Responde mensajes directos de TikTok desde tu cuenta de negocio",
         "tiktokComingSoon": "Próximamente"
-      },
-      "versions": {
-        "noVersions": "Aún no hay versiones publicadas.",
-        "by": "por {name}",
-        "rollback": "Revertir"
-      },
-      "previewModal": {
-        "banner": "MODO VISTA PREVIA — Los mensajes no se cuentan para el uso de tu plan",
-        "empty": "Envía un mensaje para comenzar a chatear con tu agente.",
-        "capturedVars": "Variables capturadas:",
-        "inputPlaceholder": "Escribe un mensaje...",
-        "send": "Enviar",
-        "reset": "Reiniciar"
       }
     },
     "pricing": {
@@ -543,7 +463,6 @@
     "configVariables": {
       "title": "Configuración",
       "description": "Estos son los ajustes que tu agente usa para responder. Completa los valores específicos de tu negocio.",
-      "emptyState": "Este agente no tiene variables de configuración. Agrega variables personalizadas en Configuración avanzada.",
       "poweredByTemplate": "Basado en la plantilla: {name}",
       "advancedSection": "Configuración avanzada",
       "advancedDescription": "Agrega variables personalizadas que no estén en la plantilla.",
@@ -551,11 +470,6 @@
       "editCustomVariable": "Editar variable personalizada",
       "saveOverrides": "Guardar",
       "warnReplacesTemplate": "Ya existe una variable con esta clave en la plantilla — este override la reemplazará.",
-      "publishBlocked": {
-        "title": "Configuración incompleta",
-        "message": "Completa estos campos en Configuración para publicar: {keys}",
-        "goToTab": "Ir a Configuración"
-      },
       "fields": {
         "key": "Clave",
         "type": "Tipo",
@@ -2837,7 +2751,8 @@
       "tooBig": "«{name}» pesa más de 20 MB",
       "error": "No se pudo subir «{name}»",
       "done_one": "{count} archivo subido: se está procesando",
-      "done_other": "{count} archivos subidos: se están procesando"
+      "done_other": "{count} archivos subidos: se están procesando",
+      "adminOnly": "Solo un administrador puede subir conocimiento"
     },
     "quota": {
       "used": "{used} de {limit} archivos de tu plan",
@@ -2917,6 +2832,278 @@
       "before": "El agente usa estas fuentes cuando tiene la herramienta Base de conocimiento activa. Los dominios permitidos para páginas web se ajustan en",
       "link": "esa herramienta",
       "after": "."
+    }
+  },
+  "agentEditor": {
+    "loading": "Cargando el agente…",
+    "readOnly": "Solo un administrador puede cambiar este agente. Puedes probarlo.",
+    "plans": {
+      "solo": "Solo",
+      "starter": "Starter",
+      "pro": "Pro",
+      "enterprise": "Enterprise"
+    },
+    "header": {
+      "changeAvatar": "Cambiar la foto del agente",
+      "nameLabel": "Nombre del agente",
+      "published": "Publicado · v{version}",
+      "paused": "Pausado · v{version}",
+      "draft": "Borrador",
+      "unsaved": "Cambios sin guardar",
+      "myAgents": "Mis agentes",
+      "untitled": "Sin nombre",
+      "save": "Guardar",
+      "test": "Probar",
+      "publish": "Publicar",
+      "publishedNoVersion": "Publicado",
+      "pausedNoVersion": "Pausado"
+    },
+    "tabs": {
+      "label": "Secciones del agente",
+      "prompt": "Prompt",
+      "configuration": "Configuración",
+      "variables": "Datos a capturar",
+      "tools": "Herramientas",
+      "settings": "Ajustes",
+      "channels": "Canales",
+      "pricing": "Precios",
+      "versions": "Versiones",
+      "missing_one": "{count} obligatoria sin completar",
+      "missing_other": "{count} obligatorias sin completar"
+    },
+    "prompt": {
+      "title": "Instrucciones del agente",
+      "description": "Qué hace, cómo habla y cuándo pide ayuda. Lo lee en cada conversación.",
+      "generate": "Generar con IA",
+      "placeholder": "Eres el asistente de… Tu trabajo es…",
+      "characters_one": "{formatted} carácter",
+      "characters_other": "{formatted} caracteres",
+      "model": "Modelo: {model}",
+      "saved": "Guardado {when}",
+      "published": "publicado",
+      "unpublished": "sin publicar"
+    },
+    "test": {
+      "region": "Probar el agente",
+      "title": "Probar",
+      "reset": "Reiniciar",
+      "close": "Cerrar la prueba",
+      "note": "Prueba lo que estás editando, aunque no lo hayas guardado. Nadie más ve esta conversación.",
+      "empty": "Escribe como si fueras un cliente para ver cómo responde.",
+      "placeholder": "Escribe como si fueras el cliente",
+      "send": "Enviar",
+      "typing": "El agente está escribiendo…",
+      "captured": "Datos capturados en esta prueba",
+      "error": "No se pudo generar la respuesta",
+      "mediaPreview": "Vista previa del archivo",
+      "imageAlt": "Imagen de la prueba",
+      "video": "Video: {url}",
+      "mediaFailed": "No se pudo validar el archivo",
+      "tokens_one": "{count} token",
+      "tokens_other": "{count} tokens",
+      "escHint": "Esc cierra la prueba."
+    },
+    "data": {
+      "title": "Datos que el agente pide y guarda",
+      "description": "Los obligatorios los pregunta antes de terminar. Quedan en la ficha del contacto.",
+      "add": "Agregar dato",
+      "empty": "Todavía no hay datos. Agrega lo que el agente debe preguntar, como el nombre o la fecha de entrega.",
+      "unnamed": "(sin nombre)",
+      "required": "Obligatorio",
+      "mapsTo": "Va a {field}",
+      "types": {
+        "string": "Texto",
+        "enum": "Lista",
+        "number": "Número",
+        "boolean": "Sí o no"
+      },
+      "moveUp": "Subir {name}",
+      "moveDown": "Bajar {name}",
+      "edit": "Editar {name}",
+      "remove": "Quitar {name}",
+      "preview": "Así se lo explicamos al agente",
+      "addTitle": "Agregar dato",
+      "editTitle": "Editar dato",
+      "addConfirm": "Agregar",
+      "apply": "Aplicar",
+      "crm": {
+        "none": "Solo en los datos de la conversación",
+        "name": "Nombre del contacto",
+        "email": "Correo del contacto",
+        "phone": "Teléfono del contacto",
+        "taken": "{field} (ya lo usa otro dato)"
+      },
+      "errors": {
+        "nameRequired": "Escribe un nombre",
+        "nameDuplicate": "Ya hay un dato con ese nombre"
+      },
+      "fields": {
+        "name": "Nombre",
+        "nameHelp": "Minúsculas, números y guion bajo.",
+        "type": "Tipo",
+        "description": "Descripción",
+        "descriptionPlaceholder": "Nombre de quien hace el pedido",
+        "descriptionHelp": "El agente la lee para saber qué preguntar.",
+        "required": "Obligatorio",
+        "options": "Opciones",
+        "newOption": "Nueva opción",
+        "optionPlaceholder": "Escribe una opción y pulsa Enter",
+        "addOption": "Agregar",
+        "removeOption": "Quitar la opción {option}",
+        "crm": "Guardar también en la ficha",
+        "crmHelp": "Actualiza el campo del contacto cuando el agente lo captura."
+      }
+    },
+    "config": {
+      "loadFailed": "No se pudo cargar la configuración",
+      "saveFailed": "No se pudo guardar la configuración",
+      "noCustom": "Todavía no agregaste variables propias.",
+      "required": "obligatoria",
+      "overridesTemplate": "reemplaza la de la plantilla",
+      "editCustom": "Editar {key}",
+      "deleteCustom": "Borrar {key}",
+      "option": {
+        "value": "Valor de la opción {n}",
+        "labelEn": "Etiqueta en inglés de la opción {n}",
+        "labelEs": "Etiqueta en español de la opción {n}",
+        "remove": "Quitar la opción {n}"
+      },
+      "empty": "Este agente todavía no tiene variables de configuración. Crea las tuyas para usarlas en las instrucciones como {{config.nombre}}.",
+      "emptyAction": "Abrir Configuración avanzada para crear una",
+      "emptyActionReadOnly": "Ver Configuración avanzada"
+    },
+    "pricing": {
+      "salePriceFor": "Precio de venta de {name}"
+    },
+    "settings": {
+      "model": {
+        "title": "Modelo",
+        "description": "El cerebro del agente. Los modelos disponibles dependen de tu plan.",
+        "provider": "Proveedor",
+        "model": "Modelo",
+        "lockedOption": "{model} (no está en tu plan)",
+        "notInPlan": "{model} no está en tu plan: elige otro para poder guardar.",
+        "creativity": "Creatividad",
+        "precise": "Más preciso",
+        "creative": "Más creativo",
+        "creativityHelp": "Para ventas y soporte conviene dejarlo bajo.",
+        "maxTokens": "Largo máximo de cada respuesta",
+        "maxTokensHelp": "tokens · hasta {max} en tu plan",
+        "lockedNote_one": "{models} está desde el plan {plan}.",
+        "lockedNote_other": "{models} están desde el plan {plan}."
+      },
+      "conversation": {
+        "title": "Conversación",
+        "description": "Cuánto recuerda y cuánto espera antes de contestar.",
+        "memory": "Mensajes que recuerda",
+        "memoryMax": "{max} en tu plan",
+        "wait": "Espera antes de responder",
+        "waitHelp": "Junta los mensajes que el cliente manda seguidos y responde una sola vez.",
+        "seconds": "{count} s"
+      }
+    },
+    "handoff": {
+      "title": "Pasar a una persona",
+      "description": "En WhatsApp, Messenger y el chat web, el agente le muestra al cliente un botón para hablar por WhatsApp con alguien del equipo.",
+      "enable": "Activar el traspaso",
+      "enableLabel": "Activar el traspaso a una persona",
+      "buttonText": "Texto del botón",
+      "buttonTextHelp": "Hasta {max} caracteres.",
+      "people": "A quién le llega (se reparten por turnos entre los disponibles)",
+      "columns": {
+        "name": "Nombre",
+        "whatsapp": "WhatsApp",
+        "availability": "Disponible según",
+        "actions": "Acciones"
+      },
+      "always": "Siempre disponible",
+      "unknownCalendar": "Calendario borrado",
+      "chooseCalendars": "Elegir el horario de {name}",
+      "remove": "Quitar a {name}",
+      "thisPerson": "esta persona",
+      "add": "Agregar persona",
+      "cooldown": "No repetir el botón durante",
+      "minutes": "minutos",
+      "labelTtl": "Recordar a quién se pasó durante",
+      "hours": "horas",
+      "trainingBefore": "Cuándo pide ayuda el agente se ajusta en",
+      "trainingLink": "Entrenamiento",
+      "trainingAfter": "."
+    },
+    "versions": {
+      "title": "Versiones publicadas",
+      "description": "Volver a una anterior la publica de nuevo como una versión nueva.",
+      "empty": "Todavía no publicaste este agente.",
+      "by": "por {name}",
+      "inUse": "En uso",
+      "rollback": "Volver a esta",
+      "emptyPublished": "Este agente responde con lo guardado. Publícalo para empezar el historial de versiones.",
+      "restoredFrom": "· restaurada de v{version}"
+    },
+    "publish": {
+      "title": "Publicar el agente",
+      "body": "Se crea la versión v{version} con lo que tienes ahora.",
+      "channels": "El agente responde con ella en {channels}.",
+      "noChannels": "Todavía no tiene canales activos: actívalos en Canales para que responda.",
+      "savesFirst": "Antes se guardan los cambios sin guardar.",
+      "confirm": "Publicar"
+    },
+    "blocked": {
+      "title": "Falta completar la configuración",
+      "body": "Para publicar, completa estas variables obligatorias:",
+      "goToTab": "Ir a Configuración"
+    },
+    "rollback": {
+      "title": "Volver a la v{version}",
+      "body": "Se publica una versión nueva (v{next}) con el contenido de la v{version}. El agente responde con ella desde ese momento.",
+      "discards": "Se pierden los cambios sin guardar."
+    },
+    "leave": {
+      "title": "Tienes cambios sin guardar",
+      "body": "Si sales ahora, se pierden.",
+      "save": "Guardar y salir",
+      "discard": "Salir sin guardar"
+    },
+    "generator": {
+      "title": "Generar con IA",
+      "language": "Idioma de las instrucciones",
+      "languages": {
+        "es": "Español",
+        "en": "Inglés"
+      },
+      "describe": "Describe a tu agente",
+      "placeholder": "Por ejemplo: atiende a los clientes de una floristería, toma pedidos con fecha y dirección y agenda visitas para bodas.",
+      "tooShort": "Escribe al menos {min} caracteres.",
+      "failed": "No se pudo generar. Inténtalo de nuevo.",
+      "generate": "Generar",
+      "generating": "Generando…",
+      "resultTitle": "Instrucciones sugeridas",
+      "suggestedData_one": "{count} dato sugerido",
+      "suggestedData_other": "{count} datos sugeridos",
+      "suggestedTools_one": "{count} herramienta sugerida",
+      "suggestedTools_other": "{count} herramientas sugeridas",
+      "noData": "Sin datos sugeridos.",
+      "noTools": "Sin herramientas sugeridas.",
+      "applyPrompt": "Usar las instrucciones",
+      "applyData": "Agregar los datos",
+      "applyAll": "Usar todo",
+      "replaceWarning": "Esto reemplaza las instrucciones que ya tiene el agente.",
+      "replace": "Reemplazar"
+    },
+    "toasts": {
+      "saved": "Cambios guardados",
+      "saveFailed": "No se pudo guardar. Tus cambios siguen aquí.",
+      "published": "Publicado como v{version}",
+      "publishFailed": "No se pudo publicar. Tus cambios siguen aquí.",
+      "rolledBack": "Publicado como v{version}, con el contenido de la v{from}",
+      "rollbackFailed": "No se pudo volver a esa versión",
+      "handoffInvalid": "Revisa Pasar a una persona: hay datos por corregir."
+    },
+    "errors": {
+      "notFound": "Este agente no existe o es de otra organización.",
+      "network": "No se pudo cargar el agente. Revisa tu conexión.",
+      "retry": "Reintentar",
+      "back": "Volver a Mis agentes"
     }
   }
 }

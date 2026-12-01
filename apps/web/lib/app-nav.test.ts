@@ -10,8 +10,8 @@ test('routeStatus: el alta vieja sigue en legacy', () => {
   assert.equal(routeStatus('/dashboard/agents/new'), 'legacy');
 });
 
-test('routeStatus: el editor viejo sigue en legacy', () => {
-  assert.equal(routeStatus('/dashboard/agents/7d1c9a8e-0000-4000-8000-000000000000'), 'legacy');
+test('routeStatus: el editor del agente es ready (web-50)', () => {
+  assert.equal(routeStatus('/dashboard/agents/7d1c9a8e-0000-4000-8000-000000000000'), 'ready');
 });
 
 test('routeStatus: Conocimiento es ready', () => {

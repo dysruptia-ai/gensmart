@@ -2,10 +2,9 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import Spinner from '@/components/ui/Spinner';
 import { api, ApiError } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
-import { useToast } from '@/components/ui/Toast';
+import form from '@/components/app/AgentEditor/editorForm.module.css';
 import ConfigVariableField from './ConfigVariableField';
 import ConfigVariableOverridesEditor from './ConfigVariableOverridesEditor';
 import {
@@ -19,15 +18,20 @@ interface Props {
   agentId: string;
   templateName?: string | null;
   onMissingCountChange?: (count: number) => void;
+  /** Aviso de error (el editor lo muestra con su propio aviso). */
+  onError: (message: string) => void;
+  /** Miembros: solo lectura. */
+  readOnly?: boolean;
 }
 
 export default function ConfigVariablesEditor({
   agentId,
   templateName,
   onMissingCountChange,
+  onError: toastError,
+  readOnly,
 }: Props) {
   const { t, language } = useTranslation();
-  const { error: toastError } = useToast();
 
   const [loading, setLoading] = useState(true);
   const [schema, setSchema] = useState<ConfigVariableSchema[]>([]);
@@ -83,11 +87,12 @@ export default function ConfigVariablesEditor({
       lastSavedRef.current = data.values;
       reportMissing(data.schema, data.values);
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : 'Failed to load configuration');
+      toastError(err instanceof ApiError ? err.message : t('agentEditor.config.loadFailed'));
     } finally {
       setLoading(false);
     }
-  }, [agentId, reportMissing, toastError]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t y onError cambian de identidad, no de sentido
+  }, [agentId, reportMissing]);
 
   useEffect(() => {
     load();
@@ -136,7 +141,7 @@ export default function ConfigVariablesEditor({
         const e = err.details['errors'] as Record<string, string>;
         setErrors((prev) => ({ ...prev, ...e }));
       } else {
-        toastError(err instanceof ApiError ? err.message : 'Save failed');
+        toastError(err instanceof ApiError ? err.message : t('agentEditor.config.saveFailed'));
       }
     } finally {
       setSavingKeys((s) => {
@@ -166,7 +171,7 @@ export default function ConfigVariablesEditor({
       setTemplateKeys(resp.schema.filter((s) => !overrideKeys.has(s.key)).map((s) => s.key));
       reportMissing(resp.schema, resp.values);
     } catch (err) {
-      toastError(err instanceof ApiError ? err.message : 'Failed to save overrides');
+      toastError(err instanceof ApiError ? err.message : t('agentEditor.config.saveFailed'));
     } finally {
       setSavingOverrides(false);
     }
@@ -174,67 +179,87 @@ export default function ConfigVariablesEditor({
 
   if (loading) {
     return (
-      <div className={styles.loadingRow}>
-        <Spinner size="md" />
+      <div className={form.spinnerRow}>
+        <span className={form.spinner} role="status" aria-label={t('agentEditor.loading')} />
       </div>
     );
   }
 
   return (
-    <div className={styles.container}>
-      <div className={styles.header}>
-        <h2 className={styles.title}>{t('agents.configVariables.title')}</h2>
-        <p className={styles.description}>{t('agents.configVariables.description')}</p>
-        {templateName && (
-          <p className={styles.poweredBy}>
-            {t('agents.configVariables.poweredByTemplate', { name: templateName })}
-          </p>
-        )}
-      </div>
-
-      {schema.length === 0 ? (
-        <div className={styles.emptyState}>{t('agents.configVariables.emptyState')}</div>
-      ) : (
-        <div className={styles.fields}>
-          {schema.map((variable) => (
-            <ConfigVariableField
-              key={variable.key}
-              variable={variable}
-              value={values[variable.key] ?? null}
-              error={errors[variable.key] ? t(errors[variable.key]!) : null}
-              language={language}
-              saving={savingKeys.has(variable.key)}
-              onChange={handleChange}
-              onCommit={handleCommit}
-            />
-          ))}
+    <div className={form.stack}>
+      <section className={form.section}>
+        <div className={form.sectionText}>
+          <h2 className={form.sectionTitle}>{t('agents.configVariables.title')}</h2>
+          <p className={form.sectionDesc}>{t('agents.configVariables.description')}</p>
+          {templateName && (
+            <p className={form.sectionDesc}>{t('agents.configVariables.poweredByTemplate', { name: templateName })}</p>
+          )}
         </div>
-      )}
+        {schema.length === 0 ? (
+          <div className={form.empty}>
+            <p className={form.note}>{t('agentEditor.config.empty')}</p>
+            <button
+              type="button"
+              className={styles.emptyAction}
+              aria-controls="config-advanced"
+              aria-expanded={advancedOpen}
+              onClick={() => {
+                setAdvancedOpen(true);
+                // la sección se abre debajo: se lleva el foco a su título
+                requestAnimationFrame(() => {
+                  const el = document.getElementById('config-advanced-toggle');
+                  el?.focus();
+                  el?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                });
+              }}
+            >
+              {readOnly ? t('agentEditor.config.emptyActionReadOnly') : t('agentEditor.config.emptyAction')}
+            </button>
+          </div>
+        ) : (
+          <div className={styles.fields}>
+            {schema.map((variable) => (
+              <ConfigVariableField
+                key={variable.key}
+                variable={variable}
+                value={values[variable.key] ?? null}
+                error={errors[variable.key] ? t(errors[variable.key]!) : null}
+                language={language}
+                saving={savingKeys.has(variable.key)}
+                readOnly={readOnly}
+                onChange={handleChange}
+                onCommit={handleCommit}
+              />
+            ))}
+          </div>
+        )}
+      </section>
 
-      <div className={styles.section}>
+      <section className={form.section}>
         <button
           type="button"
+          id="config-advanced-toggle"
           className={styles.sectionToggle}
           onClick={() => setAdvancedOpen((v) => !v)}
           aria-expanded={advancedOpen}
+          aria-controls="config-advanced"
         >
-          {advancedOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+          {advancedOpen ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
           {t('agents.configVariables.advancedSection')}
         </button>
         {advancedOpen && (
-          <>
-            <p className={styles.sectionDescription}>
-              {t('agents.configVariables.advancedDescription')}
-            </p>
+          <div id="config-advanced" className={styles.advancedBody}>
+            <p className={form.sectionDesc}>{t('agents.configVariables.advancedDescription')}</p>
             <ConfigVariableOverridesEditor
               overrides={overrides}
               templateKeys={templateKeys}
               saving={savingOverrides}
+              readOnly={readOnly}
               onSave={handleSaveOverrides}
             />
-          </>
+          </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

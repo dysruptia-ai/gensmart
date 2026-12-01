@@ -52,12 +52,12 @@ export default function KnowledgeScreen() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { isSuspended } = useAuth();
+  const { isSuspended, user } = useAuth();
   const org = useOrgInfo();
   const now = useNow(60000);
   const nav = getNavItem('knowledge');
-  // Hoy la API deja a cualquier miembro de la organización subir, volver a procesar y borrar.
-  const canEdit = !isSuspended;
+  // web-50: subir, volver a procesar y borrar quedan para owner y admin (igual que la API).
+  const canEdit = !isSuspended && (user?.role === 'owner' || user?.role === 'admin');
 
   const filters = useMemo(() => readKnowledgeFilters(new URLSearchParams(searchParams.toString())), [searchParams]);
   const [agents, setAgents] = useState<AgentOption[] | null>(null);
@@ -184,8 +184,10 @@ export default function KnowledgeScreen() {
     }
   }
 
-  const disabledReason = !canEdit
+  const disabledReason = isSuspended
     ? t('knowledge.upload.suspended')
+    : !canEdit
+      ? t('knowledge.upload.adminOnly')
     : noAgents
       ? t('knowledge.upload.noAgents')
       : quota.full

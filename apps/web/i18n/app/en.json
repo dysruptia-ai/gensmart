@@ -397,33 +397,19 @@
     },
     "editor": {
       "handoff": {
-        "title": "Human handoff",
-        "description": "When a customer asks for a person, the agent sends a button that opens a WhatsApp chat with an available member of your team.",
-        "enable": "Enable",
         "freePlanNotice": "Available from the Starter plan.",
         "viewPlans": "View plans",
-        "contactsTitle": "Support contacts",
         "manageCalendars": "Manage schedules in Calendar",
         "calendarsHelp": "Without a calendar, the contact is always available.",
         "contactName": "Name",
         "contactNamePlaceholder": "e.g. Ana (Sales)",
-        "contactPhone": "WhatsApp number",
         "phoneHelp": "With country code, for example 573001234567. Use a number different from the agent's, or the link will reopen the chat with the bot.",
         "calendars": "Availability calendars",
         "noCalendars": "You have no calendars yet. The contact will always be available.",
         "applyToAll": "Apply these calendars to all",
-        "removeContact": "Remove contact",
-        "addContact": "Add contact",
         "contactsMax": "Up to {max} contacts.",
-        "buttonText": "Button text",
-        "advanced": "Advanced",
-        "cooldownMinutes": "Minutes between buttons",
         "cooldownHelp": "The agent will not send another button in the same conversation before this time passes.",
-        "labelTtlHours": "Hours to show the \"Handed off\" label",
         "labelTtlHelp": "How long the conversation keeps the label in the list.",
-        "save": "Save",
-        "saved": "Human handoff settings saved",
-        "saveFailed": "Could not save the human handoff settings",
         "planLimit": "Human handoff requires the Starter plan or higher.",
         "errors": {
           "nameRequired": "Enter a name",
@@ -436,64 +422,11 @@
           "labelTtlRange": "Enter a whole number between 1 and 720"
         }
       },
-      "tabs": {
-        "prompt": "Prompt",
-        "configuration": "Configuration",
-        "capturedVariables": "Captured Variables",
-        "tools": "Tools",
-        "pricing": "Pricing",
-        "settings": "Settings",
-        "channels": "Channels",
-        "versions": "Versions"
-      },
-      "save": "Save",
-      "preview": "Preview",
-      "publish": "Publish",
-      "publishTitle": "Publish Agent",
-      "publishConfirm": "Publishing will save current changes and make this version live. Continue?",
-      "published": "Agent published as v{version}",
-      "publishedLive": "Your agent is now live.",
-      "publishFailed": "Failed to publish",
-      "loadFailed": "Failed to load agent",
-      "saveFailed": "Failed to save",
-      "saved": "Changes saved",
-      "unsavedChanges": "Unsaved changes",
-      "rollbackTitle": "Rollback to v{version}",
-      "rollbackConfirm": "This will restore the agent to version {version}. Current changes will be saved first.",
-      "rolledBack": "Rolled back to v{version}",
-      "rollbackFailed": "Failed to rollback",
       "avatarUpdated": "Avatar updated",
       "avatarSizeFailed": "Image must be under 2MB",
       "avatarTypeFailed": "File must be an image",
       "avatarFailed": "Failed to upload avatar",
       "channelFailed": "Failed to update channel",
-      "status": {
-        "active": "Active",
-        "draft": "Draft",
-        "paused": "Paused"
-      },
-      "prompt": {
-        "label": "System Prompt",
-        "generate": "Generate with AI",
-        "placeholder": "Enter the system prompt for your agent...",
-        "characters": "{count} characters"
-      },
-      "settings": {
-        "llmConfig": "LLM Configuration",
-        "provider": "Provider",
-        "model": "Model",
-        "temperature": "Temperature",
-        "temperatureHint": "Lower = more focused, Higher = more creative",
-        "maxTokens": "Max Tokens",
-        "planMax": "Max for your plan: {max}",
-        "noModels": "No models available for this provider in your plan",
-        "upgradeModel": "Upgrade your plan to use {provider} models.",
-        "conversation": "Conversation",
-        "contextWindow": "Context Window Messages",
-        "messageBuffer": "Message Buffer",
-        "messageBufferHint": "Wait time before processing a user's message",
-        "channels": "Channels"
-      },
       "channels": {
         "webWidget": "Web Widget",
         "webDesc": "Embed a chat widget on any website",
@@ -511,19 +444,6 @@
         "tiktok": "TikTok",
         "tiktokDesc": "Answer TikTok DMs from your business account",
         "tiktokComingSoon": "Coming soon"
-      },
-      "versions": {
-        "noVersions": "No published versions yet.",
-        "by": "by {name}",
-        "rollback": "Rollback"
-      },
-      "previewModal": {
-        "banner": "PREVIEW MODE — Messages are not counted towards your plan usage",
-        "empty": "Send a message to start chatting with your agent.",
-        "capturedVars": "Captured Variables:",
-        "inputPlaceholder": "Type a message...",
-        "send": "Send",
-        "reset": "Reset"
       }
     },
     "pricing": {
@@ -543,7 +463,6 @@
     "configVariables": {
       "title": "Configuration",
       "description": "These are the settings your agent uses to respond. Fill in the values specific to your business.",
-      "emptyState": "This agent has no configuration variables. Add custom variables in Advanced Configuration.",
       "poweredByTemplate": "Powered by template: {name}",
       "advancedSection": "Advanced Configuration",
       "advancedDescription": "Add custom variables not in the template.",
@@ -551,11 +470,6 @@
       "editCustomVariable": "Edit custom variable",
       "saveOverrides": "Save",
       "warnReplacesTemplate": "A template variable with this key already exists — this override will replace it.",
-      "publishBlocked": {
-        "title": "Configuration incomplete",
-        "message": "Complete these fields in Configuration to publish: {keys}",
-        "goToTab": "Go to Configuration"
-      },
       "fields": {
         "key": "Key",
         "type": "Type",
@@ -2837,7 +2751,8 @@
       "tooBig": "“{name}” is larger than 20 MB",
       "error": "“{name}” couldn't be uploaded",
       "done_one": "{count} file uploaded: it's being processed",
-      "done_other": "{count} files uploaded: they're being processed"
+      "done_other": "{count} files uploaded: they're being processed",
+      "adminOnly": "Only an admin can upload knowledge"
     },
     "quota": {
       "used": "{used} of {limit} files on your plan",
@@ -2917,6 +2832,278 @@
       "before": "An agent uses these sources when its Knowledge base tool is on. Allowed domains for web pages are set in",
       "link": "that tool",
       "after": "."
+    }
+  },
+  "agentEditor": {
+    "loading": "Loading the agent…",
+    "readOnly": "Only an admin can change this agent. You can test it.",
+    "plans": {
+      "solo": "Solo",
+      "starter": "Starter",
+      "pro": "Pro",
+      "enterprise": "Enterprise"
+    },
+    "header": {
+      "changeAvatar": "Change the agent's photo",
+      "nameLabel": "Agent name",
+      "published": "Published · v{version}",
+      "paused": "Paused · v{version}",
+      "draft": "Draft",
+      "unsaved": "Unsaved changes",
+      "myAgents": "My agents",
+      "untitled": "Untitled",
+      "save": "Save",
+      "test": "Test",
+      "publish": "Publish",
+      "publishedNoVersion": "Published",
+      "pausedNoVersion": "Paused"
+    },
+    "tabs": {
+      "label": "Agent sections",
+      "prompt": "Prompt",
+      "configuration": "Configuration",
+      "variables": "Data to capture",
+      "tools": "Tools",
+      "settings": "Settings",
+      "channels": "Channels",
+      "pricing": "Pricing",
+      "versions": "Versions",
+      "missing_one": "{count} required field missing",
+      "missing_other": "{count} required fields missing"
+    },
+    "prompt": {
+      "title": "Agent instructions",
+      "description": "What it does, how it talks and when it asks for help. It reads them in every conversation.",
+      "generate": "Generate with AI",
+      "placeholder": "You are the assistant of… Your job is…",
+      "characters_one": "{formatted} character",
+      "characters_other": "{formatted} characters",
+      "model": "Model: {model}",
+      "saved": "Saved {when}",
+      "published": "published",
+      "unpublished": "not published"
+    },
+    "test": {
+      "region": "Test the agent",
+      "title": "Test",
+      "reset": "Restart",
+      "close": "Close the test",
+      "note": "Tests what you're editing, even if you haven't saved it. No one else sees this conversation.",
+      "empty": "Write as if you were a customer to see how it answers.",
+      "placeholder": "Write as if you were the customer",
+      "send": "Send",
+      "typing": "The agent is typing…",
+      "captured": "Data captured in this test",
+      "error": "Couldn't generate the answer",
+      "mediaPreview": "File preview",
+      "imageAlt": "Test image",
+      "video": "Video: {url}",
+      "mediaFailed": "Couldn't validate the file",
+      "tokens_one": "{count} token",
+      "tokens_other": "{count} tokens",
+      "escHint": "Esc closes the test."
+    },
+    "data": {
+      "title": "Data the agent asks for and keeps",
+      "description": "It asks for the required ones before finishing. They're saved on the contact's profile.",
+      "add": "Add data",
+      "empty": "No data yet. Add what the agent should ask for, like the name or the delivery date.",
+      "unnamed": "(no name)",
+      "required": "Required",
+      "mapsTo": "Goes to {field}",
+      "types": {
+        "string": "Text",
+        "enum": "List",
+        "number": "Number",
+        "boolean": "Yes or no"
+      },
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "edit": "Edit {name}",
+      "remove": "Remove {name}",
+      "preview": "How we explain it to the agent",
+      "addTitle": "Add data",
+      "editTitle": "Edit data",
+      "addConfirm": "Add",
+      "apply": "Apply",
+      "crm": {
+        "none": "Only in the conversation data",
+        "name": "Contact name",
+        "email": "Contact email",
+        "phone": "Contact phone",
+        "taken": "{field} (already used)"
+      },
+      "errors": {
+        "nameRequired": "Enter a name",
+        "nameDuplicate": "There's already data with that name"
+      },
+      "fields": {
+        "name": "Name",
+        "nameHelp": "Lowercase letters, numbers and underscores.",
+        "type": "Type",
+        "description": "Description",
+        "descriptionPlaceholder": "Name of the person ordering",
+        "descriptionHelp": "The agent reads it to know what to ask.",
+        "required": "Required",
+        "options": "Options",
+        "newOption": "New option",
+        "optionPlaceholder": "Type an option and press Enter",
+        "addOption": "Add",
+        "removeOption": "Remove the option {option}",
+        "crm": "Also save on the profile",
+        "crmHelp": "Updates the contact field when the agent captures it."
+      }
+    },
+    "config": {
+      "loadFailed": "Couldn't load the configuration",
+      "saveFailed": "Couldn't save the configuration",
+      "noCustom": "You haven't added your own variables yet.",
+      "required": "required",
+      "overridesTemplate": "replaces the template's",
+      "editCustom": "Edit {key}",
+      "deleteCustom": "Delete {key}",
+      "option": {
+        "value": "Value of option {n}",
+        "labelEn": "English label of option {n}",
+        "labelEs": "Spanish label of option {n}",
+        "remove": "Remove option {n}"
+      },
+      "empty": "This agent doesn't have configuration variables yet. Create your own to use them in the instructions as {{config.name}}.",
+      "emptyAction": "Open Advanced Configuration to create one",
+      "emptyActionReadOnly": "View Advanced Configuration"
+    },
+    "pricing": {
+      "salePriceFor": "Sale price of {name}"
+    },
+    "settings": {
+      "model": {
+        "title": "Model",
+        "description": "The agent's brain. The available models depend on your plan.",
+        "provider": "Provider",
+        "model": "Model",
+        "lockedOption": "{model} (not in your plan)",
+        "notInPlan": "{model} isn't in your plan: pick another one to save.",
+        "creativity": "Creativity",
+        "precise": "More precise",
+        "creative": "More creative",
+        "creativityHelp": "For sales and support, keep it low.",
+        "maxTokens": "Maximum length of each answer",
+        "maxTokensHelp": "tokens · up to {max} on your plan",
+        "lockedNote_one": "{models} is available from the {plan} plan.",
+        "lockedNote_other": "{models} are available from the {plan} plan."
+      },
+      "conversation": {
+        "title": "Conversation",
+        "description": "How much it remembers and how long it waits before answering.",
+        "memory": "Messages it remembers",
+        "memoryMax": "{max} on your plan",
+        "wait": "Wait before answering",
+        "waitHelp": "Groups the messages the customer sends in a row and answers once.",
+        "seconds": "{count} s"
+      }
+    },
+    "handoff": {
+      "title": "Hand off to a person",
+      "description": "On WhatsApp, Messenger and the web chat, the agent shows the customer a button to talk on WhatsApp with someone on the team.",
+      "enable": "Turn on handoff",
+      "enableLabel": "Turn on handoff to a person",
+      "buttonText": "Button text",
+      "buttonTextHelp": "Up to {max} characters.",
+      "people": "Who gets it (taken in turns among those available)",
+      "columns": {
+        "name": "Name",
+        "whatsapp": "WhatsApp",
+        "availability": "Available per",
+        "actions": "Actions"
+      },
+      "always": "Always available",
+      "unknownCalendar": "Deleted calendar",
+      "chooseCalendars": "Choose {name}'s schedule",
+      "remove": "Remove {name}",
+      "thisPerson": "this person",
+      "add": "Add person",
+      "cooldown": "Don't repeat the button for",
+      "minutes": "minutes",
+      "labelTtl": "Remember who it went to for",
+      "hours": "hours",
+      "trainingBefore": "When the agent asks for help is set in",
+      "trainingLink": "Training",
+      "trainingAfter": "."
+    },
+    "versions": {
+      "title": "Published versions",
+      "description": "Going back to an earlier one publishes it again as a new version.",
+      "empty": "You haven't published this agent yet.",
+      "by": "by {name}",
+      "inUse": "In use",
+      "rollback": "Go back to this one",
+      "emptyPublished": "This agent answers with what is saved. Publish it to start the version history.",
+      "restoredFrom": "· restored from v{version}"
+    },
+    "publish": {
+      "title": "Publish the agent",
+      "body": "Version v{version} is created with what you have now.",
+      "channels": "The agent answers with it on {channels}.",
+      "noChannels": "It has no active channels yet: turn them on in Channels so it answers.",
+      "savesFirst": "Unsaved changes are saved first.",
+      "confirm": "Publish"
+    },
+    "blocked": {
+      "title": "The configuration isn't complete",
+      "body": "To publish, fill in these required variables:",
+      "goToTab": "Go to Configuration"
+    },
+    "rollback": {
+      "title": "Go back to v{version}",
+      "body": "A new version (v{next}) is published with the content of v{version}. The agent answers with it from then on.",
+      "discards": "Unsaved changes are lost."
+    },
+    "leave": {
+      "title": "You have unsaved changes",
+      "body": "If you leave now, they're lost.",
+      "save": "Save and leave",
+      "discard": "Leave without saving"
+    },
+    "generator": {
+      "title": "Generate with AI",
+      "language": "Language of the instructions",
+      "languages": {
+        "es": "Spanish",
+        "en": "English"
+      },
+      "describe": "Describe your agent",
+      "placeholder": "For example: serves a flower shop's customers, takes orders with date and address and books visits for weddings.",
+      "tooShort": "Write at least {min} characters.",
+      "failed": "Couldn't generate. Try again.",
+      "generate": "Generate",
+      "generating": "Generating…",
+      "resultTitle": "Suggested instructions",
+      "suggestedData_one": "{count} suggested data field",
+      "suggestedData_other": "{count} suggested data fields",
+      "suggestedTools_one": "{count} suggested tool",
+      "suggestedTools_other": "{count} suggested tools",
+      "noData": "No suggested data.",
+      "noTools": "No suggested tools.",
+      "applyPrompt": "Use the instructions",
+      "applyData": "Add the data",
+      "applyAll": "Use everything",
+      "replaceWarning": "This replaces the instructions the agent already has.",
+      "replace": "Replace"
+    },
+    "toasts": {
+      "saved": "Changes saved",
+      "saveFailed": "Couldn't save. Your changes are still here.",
+      "published": "Published as v{version}",
+      "publishFailed": "Couldn't publish. Your changes are still here.",
+      "rolledBack": "Published as v{version}, with the content of v{from}",
+      "rollbackFailed": "Couldn't go back to that version",
+      "handoffInvalid": "Check Hand off to a person: some fields need fixing."
+    },
+    "errors": {
+      "notFound": "This agent doesn't exist or belongs to another organization.",
+      "network": "Couldn't load the agent. Check your connection.",
+      "retry": "Retry",
+      "back": "Back to My agents"
     }
   }
 }

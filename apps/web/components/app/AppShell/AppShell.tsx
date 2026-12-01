@@ -6,6 +6,7 @@ import { Menu, Search, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { ConversationAlertsProvider, useConversationAlerts } from '@/contexts/ConversationAlertsContext';
+import { useTabTitlePrefix } from '@/lib/tab-title';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useAppTheme } from '@/lib/app-theme';
 import { activeNavItem, isInboxRoute, routeStatus } from '@/lib/app-nav';
@@ -70,12 +71,15 @@ function Shell({ children }: { children: React.ReactNode }) {
   // Título de la pestaña en el idioma activo ("Hoy | GenSmart"). Next escribe el <title> de la
   // metadata (en inglés) a veces después de este efecto: se vuelve a poner mientras haga falta.
   // web-44: Ajustes de la bandeja tiene su propio título ("Ajustes de la bandeja | GenSmart")
-  const tabTitle =
+  // web-50b: una pantalla puede anteponer su propio nombre (el editor: "Ventas · Mis agentes | GenSmart")
+  const titlePrefix = useTabTitlePrefix();
+  const baseTitle =
     pathname === '/dashboard/conversations/settings'
       ? `${t('inbox.settings.title')} | GenSmart`
       : active
         ? `${t(active.labelKey)} | GenSmart`
         : 'GenSmart';
+  const tabTitle = titlePrefix ? `${titlePrefix} · ${baseTitle}` : baseTitle;
   useEffect(() => {
     const apply = () => {
       if (document.title !== tabTitle) document.title = tabTitle;

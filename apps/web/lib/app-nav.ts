@@ -50,10 +50,10 @@ export interface AppNavItem {
   /** Activo solo con la ruta exacta (Hoy); el resto, por prefijo. */
   exact?: boolean;
   /**
-   * web-49: la ruta exacta es `ready`, pero sus subrutas (`href/...`) siguen en `legacy`
-   * hasta que llegue su diseño (Mis agentes: el editor y el alta viejos).
+   * Subrutas que siguen en `legacy` hasta que llegue su diseño (la ruta y sus hijas).
+   * web-50: en Mis agentes solo queda el alta vieja (`/dashboard/agents/new`).
    */
-  legacySubpaths?: boolean;
+  legacySubpaths?: readonly string[];
 }
 
 export interface AppNavGroup {
@@ -68,7 +68,7 @@ function item(
   icon: LucideIcon,
   status: AppNavItem['status'] = 'legacy',
   exact = false,
-  legacySubpaths = false,
+  legacySubpaths: readonly string[] = [],
 ): AppNavItem {
   return {
     id,
@@ -78,7 +78,7 @@ function item(
     icon,
     status,
     ...(exact ? { exact } : {}),
-    ...(legacySubpaths ? { legacySubpaths } : {}),
+    ...(legacySubpaths.length > 0 ? { legacySubpaths } : {}),
   };
 }
 
@@ -98,7 +98,7 @@ export const APP_NAV: readonly AppNavGroup[] = [
     id: 'agents',
     labelKey: 'shell.groups.agents',
     items: [
-      item('agents', '/dashboard/agents', Bot, 'ready', false, true),
+      item('agents', '/dashboard/agents', Bot, 'ready', false, ['/dashboard/agents/new']),
       item('training', '/dashboard/training', GraduationCap, 'pending'),
       item('knowledge', '/dashboard/knowledge', BookOpen, 'ready'),
     ],
@@ -134,12 +134,14 @@ export function activeNavItem(pathname: string): AppNavItem | null {
 
 /**
  * Contenedor que pinta el shell para una ruta. Una ruta fuera del menú sigue como antes
- * (`legacy`); con `legacySubpaths`, solo la ruta exacta toma el estado del ítem.
+ * (`legacy`); las rutas de `legacySubpaths` (y sus hijas) siguen en `legacy`.
  */
 export function routeStatus(pathname: string): AppNavItem['status'] {
   const navItem = activeNavItem(pathname);
   if (!navItem) return 'legacy';
-  if (navItem.legacySubpaths && pathname !== navItem.href) return 'legacy';
+  if (navItem.legacySubpaths?.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    return 'legacy';
+  }
   return navItem.status;
 }
 

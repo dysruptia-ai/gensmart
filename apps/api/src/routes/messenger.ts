@@ -28,6 +28,8 @@ import type { BufferItem } from '../services/message-buffer.service';
 import { PLAN_LIMITS } from '@gensmart/shared';
 import { checkContactLimit } from '../services/contact.service';
 import { notifyContactLimitReached } from '../services/usage.service';
+import { requireRole } from '../middleware/requireRole';
+import { AGENT_ADMIN_ROLES } from '../services/access-rules';
 
 const router = Router();
 
@@ -395,6 +397,7 @@ router.post(
   '/embedded-signup-complete',
   requireAuth,
   orgContext,
+  requireRole(...AGENT_ADMIN_ROLES),
   checkChannelAccess('facebook'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -620,6 +623,7 @@ router.delete(
   '/disconnect/:agentId',
   requireAuth,
   orgContext,
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('agentId'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {

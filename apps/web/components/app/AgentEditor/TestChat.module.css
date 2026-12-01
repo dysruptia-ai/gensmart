@@ -1,0 +1,315 @@
+/* Chat de prueba del editor (web-50): `Prompt.dc.html`, columna derecha. */
+.chat {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--app-card);
+  color: var(--app-ink);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid var(--app-line-soft);
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--app-font-display);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--app-r-sm);
+  background: transparent;
+  color: var(--app-mute);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.reset:hover:not(:disabled) {
+  background: var(--app-active);
+  color: var(--app-ink);
+}
+
+.reset:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.close {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--app-r-sm);
+  background: transparent;
+  color: var(--app-mute);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--app-active);
+  color: var(--app-ink);
+}
+
+.note {
+  margin: 0;
+  padding: 8px 16px;
+  background: var(--app-card-2);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--app-mute);
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  background: var(--app-bg);
+}
+
+.empty {
+  margin: auto 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--app-mute);
+}
+
+.out,
+.in {
+  max-width: 88%;
+  padding: 9px 12px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Lo que escribe quien prueba (el cliente): a la derecha */
+.out {
+  align-self: flex-end;
+  border-radius: 12px 12px 4px 12px;
+  background: var(--app-bub-in);
+  border: 1px solid var(--app-line-soft);
+}
+
+.inGroup {
+  align-self: flex-start;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+/* El agente: a la izquierda, verde */
+.in {
+  border-radius: 12px 12px 12px 4px;
+  background: var(--app-bub-out);
+  border: 1px solid var(--app-bub-out-line);
+}
+
+.inError {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  background: var(--app-err-bg);
+  border-color: var(--app-err);
+  color: var(--app-err);
+}
+
+.errIcon {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* El bloque de la Bandeja se alinea a la derecha; aquí va a la izquierda del agente */
+.steps > div {
+  align-self: flex-start;
+  margin: 0;
+  padding: 0 0 0 10px;
+  border-right: 0;
+  border-left: 2px solid var(--app-line);
+}
+
+.meta {
+  padding-left: 4px;
+  font-size: 11px;
+  color: var(--app-soft);
+}
+
+.media {
+  max-width: 88%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px dashed var(--app-line);
+  border-radius: var(--app-r-md);
+  background: var(--app-card);
+  font-size: 12.5px;
+}
+
+.mediaBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--app-mute);
+}
+
+.mediaImage {
+  max-width: 220px;
+  max-height: 180px;
+  border-radius: var(--app-r-sm);
+  object-fit: cover;
+}
+
+.mediaInfo,
+.mediaError {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.mediaError {
+  color: var(--app-err);
+}
+
+.mediaCaption {
+  margin: 0;
+  color: var(--app-mute);
+}
+
+.typing {
+  align-self: flex-start;
+  display: inline-flex;
+  gap: 4px;
+  padding: 11px 12px;
+  border-radius: 12px 12px 12px 4px;
+  background: var(--app-bub-out);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--app-mute);
+  animation: blink 1.2s infinite ease-in-out;
+}
+
+.dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+.captured {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: var(--app-r-md);
+  background: var(--app-card);
+  border: 1px solid var(--app-line-soft);
+  font-size: 12px;
+}
+
+.capturedTitle {
+  color: var(--app-mute);
+}
+
+.capturedChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.capturedChip {
+  padding: 2px 8px;
+  border-radius: var(--app-r-pill);
+  background: var(--app-card-2);
+  color: var(--app-ink);
+}
+
+.compose {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--app-line-soft);
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+}
+
+.input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-sm);
+  background: var(--app-bg);
+  color: var(--app-ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 1px;
+}
+
+.send {
+  flex: none;
+  width: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--app-r-sm);
+  background: var(--app-go);
+  color: var(--app-go-ink);
+  cursor: pointer;
+}
+
+.send:hover:not(:disabled) {
+  background: var(--app-go-hover);
+}
+
+.send:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
-import { Wand2, Variable, Wrench, AlertTriangle } from 'lucide-react';
-import Modal from '@/components/ui/Modal';
-import Button from '@/components/ui/Button';
-import Spinner from '@/components/ui/Spinner';
-import { api } from '@/lib/api';
+import { useId, useState } from 'react';
+import { AlertTriangle, Sparkles } from 'lucide-react';
+import { api, ApiError } from '@/lib/api';
+import { useTranslation } from '@/hooks/useTranslation';
+import InboxButton from '@/components/app/Inbox/InboxButton';
+import InboxDialog from '@/components/app/Inbox/InboxDialog';
+import form from '@/components/app/AgentEditor/editorForm.module.css';
 import styles from './PromptGenerator.module.css';
 
 interface SuggestedVariable {
@@ -29,206 +30,184 @@ interface PromptGeneratorProps {
   currentPrompt?: string;
 }
 
-const LANGUAGES = [
-  { code: 'en', label: 'English' },
-  { code: 'es', label: 'Español' },
-];
+const DESCRIPTION_MIN = 10;
+const DESCRIPTION_MAX = 1000;
+type ApplyKind = 'prompt' | 'variables' | 'all';
 
+/**
+ * "Generar con IA" (web-50): descripción → instrucciones, datos y herramientas sugeridas.
+ * Reemplazar unas instrucciones que ya existen se confirma dentro del diálogo (nunca `confirm()`).
+ */
 export function PromptGenerator({ isOpen, onClose, onApply, currentPrompt }: PromptGeneratorProps) {
+  const { t, language: uiLanguage } = useTranslation();
+  const ids = useId();
   const [description, setDescription] = useState('');
-  const [language, setLanguage] = useState('en');
+  const [language, setLanguage] = useState<'es' | 'en'>(uiLanguage === 'es' ? 'es' : 'en');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<GenerateResult | null>(null);
+  const [confirming, setConfirming] = useState<ApplyKind | null>(null);
 
-  const handleGenerate = async () => {
+  if (!isOpen) return null;
+
+  const hasExistingPrompt = !!(currentPrompt && currentPrompt.trim().length > 0);
+
+  async function generate() {
     const trimmed = description.trim();
-    if (trimmed.length < 10) {
-      setError('Please provide at least 10 characters describing your agent.');
+    if (trimmed.length < DESCRIPTION_MIN) {
+      setError(t('agentEditor.generator.tooShort', { min: DESCRIPTION_MIN }));
       return;
     }
     setError('');
     setLoading(true);
+    setConfirming(null);
     try {
-      const data = await api.post<GenerateResult>('/api/agents/generate-prompt', {
-        description: trimmed,
-        language,
-      });
-      setResult(data);
+      setResult(await api.post<GenerateResult>('/api/agents/generate-prompt', { description: trimmed, language }));
     } catch (err: unknown) {
-      setError((err as { message?: string })?.message ?? 'Failed to generate prompt. Please try again.');
+      setError(err instanceof ApiError ? err.message : t('agentEditor.generator.failed'));
     } finally {
       setLoading(false);
     }
-  };
+  }
 
-  const hasExistingPrompt = !!(currentPrompt && currentPrompt.trim().length > 0);
-
-  const handleApplyPrompt = () => {
-    if (!result) return;
-    if (hasExistingPrompt && !confirm('This will replace your current prompt. Continue?')) return;
-    onApply({ prompt: result.systemPrompt, variables: [], tools: [] });
-    onClose();
-  };
-
-  const handleApplyVariables = () => {
-    if (!result) return;
-    onApply({ prompt: '', variables: result.suggestedVariables, tools: [] });
-    onClose();
-  };
-
-  const handleApplyAll = () => {
-    if (!result) return;
-    if (hasExistingPrompt && !confirm('This will replace your current prompt. Continue?')) return;
-    onApply({
-      prompt: result.systemPrompt,
-      variables: result.suggestedVariables,
-      tools: result.suggestedTools,
-    });
-    onClose();
-  };
-
-  const handleClose = () => {
+  function close() {
     setDescription('');
     setError('');
     setResult(null);
+    setConfirming(null);
     onClose();
-  };
+  }
+
+  function apply(kind: ApplyKind, confirmed = false) {
+    if (!result) return;
+    if (kind !== 'variables' && hasExistingPrompt && !confirmed) {
+      setConfirming(kind);
+      return;
+    }
+    onApply({
+      prompt: kind === 'variables' ? '' : result.systemPrompt,
+      variables: kind === 'prompt' ? [] : result.suggestedVariables,
+      tools: kind === 'all' ? result.suggestedTools : [],
+    });
+    close();
+  }
+
+  const footer = result ? (
+    confirming ? (
+      <>
+        <InboxButton onClick={() => setConfirming(null)}>{t('common.cancel')}</InboxButton>
+        <InboxButton variant="primary" onClick={() => apply(confirming, true)} data-autofocus>
+          {t('agentEditor.generator.replace')}
+        </InboxButton>
+      </>
+    ) : (
+      <>
+        <InboxButton onClick={() => apply('prompt')}>{t('agentEditor.generator.applyPrompt')}</InboxButton>
+        {result.suggestedVariables.length > 0 && (
+          <InboxButton onClick={() => apply('variables')}>{t('agentEditor.generator.applyData')}</InboxButton>
+        )}
+        <InboxButton variant="primary" onClick={() => apply('all')}>
+          {t('agentEditor.generator.applyAll')}
+        </InboxButton>
+      </>
+    )
+  ) : (
+    <>
+      <InboxButton onClick={close}>{t('common.cancel')}</InboxButton>
+      <InboxButton
+        variant="primary"
+        icon={Sparkles}
+        loading={loading}
+        onClick={() => void generate()}
+        disabled={description.trim().length < DESCRIPTION_MIN}
+      >
+        {loading ? t('agentEditor.generator.generating') : t('agentEditor.generator.generate')}
+      </InboxButton>
+    </>
+  );
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="AI Prompt Generator" size="lg">
-      <div className={styles.container}>
-        {/* Language row */}
-        <div className={styles.topRow}>
-          <span className={styles.topRowLabel}>Generate prompt in:</span>
-          <div className={styles.langGroup}>
-            {LANGUAGES.map((lang) => (
-              <button
-                key={lang.code}
-                type="button"
-                className={[styles.langBtn, language === lang.code ? styles.langBtnActive : '']
-                  .filter(Boolean)
-                  .join(' ')}
-                onClick={() => setLanguage(lang.code)}
-              >
-                {lang.label}
-              </button>
-            ))}
-          </div>
-        </div>
+    <InboxDialog title={t('agentEditor.generator.title')} onClose={close} xl fullOnMobile footer={footer}>
+      <div className={styles.body}>
+        <fieldset className={styles.langs}>
+          <legend className={form.label}>{t('agentEditor.generator.language')}</legend>
+          {(['es', 'en'] as const).map((code) => (
+            <label key={code} className={styles.lang}>
+              <input type="radio" name={`${ids}-lang`} checked={language === code} onChange={() => setLanguage(code)} />
+              {t(`agentEditor.generator.languages.${code}`)}
+            </label>
+          ))}
+        </fieldset>
 
-        {/* Description textarea */}
-        <div className={styles.textareaWrapper}>
-          <label className={styles.textareaLabel} htmlFor="pg-description">
-            Describe your agent
-          </label>
+        <div className={form.field}>
+          <div className={form.labelRow}>
+            <label className={form.label} htmlFor={`${ids}-desc`}>
+              {t('agentEditor.generator.describe')}
+            </label>
+            <span className={form.help}>
+              {description.length}/{DESCRIPTION_MAX}
+            </span>
+          </div>
           <textarea
-            id="pg-description"
-            className={styles.textarea}
+            id={`${ids}-desc`}
+            className={`${form.textarea} ${styles.description}`}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="e.g. A customer support agent for an e-commerce store that helps users track orders, process returns, and answer product questions."
-            maxLength={1000}
+            placeholder={t('agentEditor.generator.placeholder')}
+            maxLength={DESCRIPTION_MAX}
+            aria-invalid={!!error}
+            aria-describedby={error ? `${ids}-err` : undefined}
+            data-autofocus
           />
-          <span className={styles.textareaHint}>{description.length}/1000</span>
+          {error && (
+            <span id={`${ids}-err`} className={form.error} role="alert">
+              {error}
+            </span>
+          )}
         </div>
 
-        {error && (
-          <p style={{ fontSize: 'var(--font-sm)', color: 'var(--color-danger)' }}>{error}</p>
-        )}
-
-        {/* Generate button */}
-        <div className={styles.generateRow}>
-          <Button
-            variant="primary"
-            icon={loading ? undefined : Wand2}
-            onClick={handleGenerate}
-            disabled={loading || description.trim().length < 10}
-          >
-            {loading ? (
-              <>
-                <Spinner size="sm" />
-                <span style={{ marginLeft: '0.5rem' }}>Generating…</span>
-              </>
-            ) : (
-              'Generate Prompt'
-            )}
-          </Button>
-        </div>
-
-        {/* Result preview */}
         {result && (
-          <div className={styles.resultSection}>
-            {/* Overwrite warning */}
-            {hasExistingPrompt && (
-              <div className={styles.overwriteWarning}>
-                <AlertTriangle size={14} aria-hidden="true" />
-                Applying a prompt will replace your current prompt
-              </div>
+          <div className={styles.result}>
+            {confirming && (
+              <p className={styles.warning} role="alert">
+                <AlertTriangle size={15} aria-hidden="true" />
+                {t('agentEditor.generator.replaceWarning')}
+              </p>
             )}
-
-            <p className={styles.resultTitle}>Generated System Prompt</p>
-            <div className={styles.promptPreview}>{result.systemPrompt}</div>
-
-            {/* Suggested variables */}
-            <div className={styles.chipsSection}>
-              <span className={styles.chipsLabel}>
-                <Variable size={12} aria-hidden="true" style={{ display: 'inline', marginRight: '0.25rem', verticalAlign: 'middle' }} />
-                Suggested Variables ({result.suggestedVariables.length})
-              </span>
+            <span className={form.label}>{t('agentEditor.generator.resultTitle')}</span>
+            <pre className={styles.prompt}>{result.systemPrompt}</pre>
+            <div className={form.field}>
+              <span className={form.label}>{t('agentEditor.generator.suggestedData', { count: result.suggestedVariables.length })}</span>
               {result.suggestedVariables.length > 0 ? (
-                <div className={styles.chips}>
+                <span className={form.chips}>
                   {result.suggestedVariables.map((v) => (
-                    <span key={v.name} className={styles.chip}>
+                    <span key={v.name} className={`${form.chip} ${form.mono}`}>
                       {v.name}
-                      {v.required && (
-                        <span style={{ color: 'var(--color-danger)', marginLeft: '0.1rem' }}>*</span>
-                      )}
+                      {v.required ? ' *' : ''}
                     </span>
                   ))}
-                </div>
+                </span>
               ) : (
-                <p className={styles.noChips}>No variables suggested</p>
+                <span className={form.help}>{t('agentEditor.generator.noData')}</span>
               )}
             </div>
-
-            {/* Suggested tools */}
-            <div className={styles.chipsSection}>
-              <span className={styles.chipsLabel}>
-                <Wrench size={12} aria-hidden="true" style={{ display: 'inline', marginRight: '0.25rem', verticalAlign: 'middle' }} />
-                Suggested Tools ({result.suggestedTools.length})
-              </span>
+            <div className={form.field}>
+              <span className={form.label}>{t('agentEditor.generator.suggestedTools', { count: result.suggestedTools.length })}</span>
               {result.suggestedTools.length > 0 ? (
-                <div className={styles.chips}>
-                  {result.suggestedTools.map((t) => (
-                    <span key={t} className={[styles.chip, styles.chipTool].join(' ')}>
-                      {t}
+                <span className={form.chips}>
+                  {result.suggestedTools.map((tool) => (
+                    <span key={tool} className={form.chip}>
+                      {tool}
                     </span>
                   ))}
-                </div>
+                </span>
               ) : (
-                <p className={styles.noChips}>No tools suggested</p>
+                <span className={form.help}>{t('agentEditor.generator.noTools')}</span>
               )}
-            </div>
-
-            {/* Apply actions */}
-            <div className={styles.applyActions}>
-              <span className={styles.applyHint}>Apply to your agent:</span>
-              <Button variant="ghost" size="sm" onClick={handleApplyPrompt}>
-                Apply Prompt
-              </Button>
-              {result.suggestedVariables.length > 0 && (
-                <Button variant="ghost" size="sm" onClick={handleApplyVariables}>
-                  Apply Variables
-                </Button>
-              )}
-              <Button variant="primary" size="sm" onClick={handleApplyAll}>
-                Apply All
-              </Button>
             </div>
           </div>
         )}
       </div>
-    </Modal>
+    </InboxDialog>
   );
 }

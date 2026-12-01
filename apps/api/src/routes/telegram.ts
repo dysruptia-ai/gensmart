@@ -31,6 +31,8 @@ import type { BufferItem } from '../services/message-buffer.service';
 import { PLAN_LIMITS } from '@gensmart/shared';
 import { checkContactLimit } from '../services/contact.service';
 import { notifyContactLimitReached } from '../services/usage.service';
+import { requireRole } from '../middleware/requireRole';
+import { AGENT_ADMIN_ROLES } from '../services/access-rules';
 
 const router = Router();
 
@@ -319,6 +321,7 @@ router.post(
   '/connect',
   requireAuth,
   orgContext,
+  requireRole(...AGENT_ADMIN_ROLES),
   checkChannelAccess('telegram'),
   validate(connectSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -438,6 +441,7 @@ router.post(
   '/disconnect',
   requireAuth,
   orgContext,
+  requireRole(...AGENT_ADMIN_ROLES),
   validate(disconnectSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {

@@ -29,6 +29,8 @@ import { PLAN_LIMITS } from '@gensmart/shared';
 import { checkContactLimit } from '../services/contact.service';
 import { notifyContactLimitReached } from '../services/usage.service';
 import { findPhoneInPages, safeEqual, tokensForWaba } from '../services/waba-phones';
+import { requireRole } from '../middleware/requireRole';
+import { AGENT_ADMIN_ROLES } from '../services/access-rules';
 
 const router = Router();
 
@@ -529,6 +531,7 @@ router.post(
   '/connect',
   requireAuth,
   orgContext,
+  requireRole(...AGENT_ADMIN_ROLES),
   checkChannelAccess('whatsapp'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -687,6 +690,7 @@ router.post(
   '/embedded-signup',
   requireAuth,
   orgContext,
+  requireRole(...AGENT_ADMIN_ROLES),
   checkChannelAccess('whatsapp'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -741,6 +745,7 @@ router.post(
   '/embedded-signup-complete',
   requireAuth,
   orgContext,
+  requireRole(...AGENT_ADMIN_ROLES),
   checkChannelAccess('whatsapp'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -1446,6 +1451,7 @@ router.delete(
   '/disconnect/:agentId',
   requireAuth,
   orgContext,
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('agentId'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {

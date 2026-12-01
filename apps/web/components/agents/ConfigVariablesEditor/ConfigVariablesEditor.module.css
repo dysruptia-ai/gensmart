@@ -1,104 +1,35 @@
-.container {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.title {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  margin: 0;
-}
-
-.description {
-  font-size: 13px;
-  color: var(--color-text-secondary);
-  margin: 0;
-}
-
-.poweredBy {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  margin-top: 8px;
-  font-style: italic;
-}
-
+/* Configuración del agente (variables de plantilla), web-50: estilo de Ajustes, tokens --app-*. */
 .fields {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 18px;
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 16px;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-}
-
-.label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  display: flex;
-  align-items: center;
-  gap: 6px;
+@media (max-width: 900px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .required {
-  color: var(--color-danger);
+  color: var(--app-err);
 }
 
 .savingDot {
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
+  margin-left: 8px;
   border-radius: 50%;
-  background: var(--color-info);
-  margin-left: 4px;
+  background: var(--app-go);
+  vertical-align: middle;
   animation: pulse 1s ease-in-out infinite;
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 1; }
-}
-
-.input,
-.textarea,
-.select {
-  width: 100%;
-  padding: 8px 12px;
-  font-size: 14px;
-  font-family: inherit;
-  color: var(--color-text-primary);
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  outline: none;
-  transition: border-color 0.15s ease;
-}
-
-.input:focus,
-.textarea:focus,
-.select:focus {
-  border-color: var(--color-primary);
-}
-
-.textarea {
-  resize: vertical;
-  min-height: 80px;
-  line-height: 1.5;
+  50% {
+    opacity: 0.3;
+  }
 }
 
 .iconInputWrap {
@@ -107,10 +38,11 @@
 
 .iconLeft {
   position: absolute;
-  left: 10px;
   top: 50%;
+  left: 11px;
   transform: translateY(-50%);
-  color: var(--color-text-secondary);
+  display: flex;
+  color: var(--app-soft);
   pointer-events: none;
 }
 
@@ -121,7 +53,7 @@
 .radioGroup {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px 16px;
 }
 
 .radioOption {
@@ -129,162 +61,134 @@
   align-items: center;
   gap: 6px;
   font-size: 14px;
-  color: var(--color-text-primary);
+  color: var(--app-ink);
   cursor: pointer;
-  padding: 6px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  background: var(--color-bg-card);
 }
 
-.radioOption input[type="radio"]:checked + span {
-  font-weight: 600;
-}
-
-.radioOption:has(input[type="radio"]:checked) {
-  border-color: var(--color-primary);
-  background: var(--color-primary-light);
-}
-
-.hint {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-}
-
-.errorText {
-  font-size: 12px;
-  color: var(--color-danger);
-}
-
-.emptyState {
-  padding: 24px;
-  text-align: center;
-  color: var(--color-text-secondary);
-  font-size: 13px;
-  background: var(--color-bg-sidebar);
-  border: 1px dashed var(--color-border);
-  border-radius: 8px;
-}
-
-.section {
-  border-top: 1px solid var(--color-border);
-  padding-top: 16px;
-  margin-top: 8px;
+.radioOption input {
+  accent-color: var(--app-go);
 }
 
 .sectionToggle {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: transparent;
-  border: none;
+  align-self: flex-start;
   padding: 0;
-  font-size: 14px;
+  border: 0;
+  background: none;
+  color: var(--app-ink);
+  font-family: var(--app-font-display);
+  font-size: 15px;
   font-weight: 600;
-  color: var(--color-text-primary);
   cursor: pointer;
-}
-
-.sectionDescription {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  margin: 4px 0 12px;
 }
 
 .sectionBody {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .overrideRow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
   padding: 10px 12px;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border: 1px solid var(--app-line-soft);
+  border-radius: var(--app-r-md);
+  background: var(--app-bg);
 }
 
 .overrideMeta {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
 .overrideName {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: var(--app-ink);
 }
 
 .overrideType {
-  font-size: 11px;
-  color: var(--color-text-secondary);
-  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--app-mute);
 }
 
 .overrideActions {
   display: flex;
-  gap: 8px;
+  gap: 2px;
 }
 
 .modalForm {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  color: var(--app-ink);
 }
 
 .modalRow {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
 .modalLabel {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.modalLabel input,
-.modalLabel select,
-.modalLabel textarea {
-  font-size: 14px;
-  padding: 8px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  background: var(--color-bg-card);
-  color: var(--color-text-primary);
+  color: var(--app-ink);
 }
 
 .optionsList {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  margin-top: 8px;
 }
 
 .optionRow {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr auto;
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 6px;
   align-items: center;
 }
 
-.optionRow input {
-  font-size: 13px;
-  padding: 6px 8px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: var(--color-bg-card);
+@media (max-width: 640px) {
+  .modalRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .optionRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 }
 
-.loadingRow {
+.advancedBody {
   display: flex;
-  justify-content: center;
-  padding: 24px;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.emptyAction {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--app-link);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.emptyAction:hover {
+  text-decoration: underline;
 }

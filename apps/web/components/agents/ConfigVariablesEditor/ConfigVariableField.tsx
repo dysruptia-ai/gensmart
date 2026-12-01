@@ -2,7 +2,8 @@
 
 import React from 'react';
 import { Link as LinkIcon } from 'lucide-react';
-import Toggle from '@/components/ui/Toggle';
+import InboxSwitch from '@/components/app/Inbox/InboxSwitch';
+import form from '@/components/app/AgentEditor/editorForm.module.css';
 import type { ConfigVariableSchema, ConfigVariableValue } from './types';
 import styles from './ConfigVariablesEditor.module.css';
 
@@ -12,6 +13,7 @@ interface Props {
   error: string | null;
   language: 'en' | 'es';
   saving?: boolean;
+  readOnly?: boolean;
   onChange: (key: string, value: ConfigVariableValue) => void;
   onCommit: (key: string, value: ConfigVariableValue) => void;
 }
@@ -34,6 +36,7 @@ export default function ConfigVariableField({
   error,
   language,
   saving,
+  readOnly,
   onChange,
   onCommit,
 }: Props) {
@@ -48,7 +51,8 @@ export default function ConfigVariableField({
         return (
           <textarea
             id={id}
-            className={styles.textarea}
+            className={form.textarea}
+            disabled={readOnly}
             value={(value as string | null) ?? ''}
             placeholder={placeholderText}
             rows={4}
@@ -62,7 +66,8 @@ export default function ConfigVariableField({
           <input
             id={id}
             type="number"
-            className={styles.input}
+            className={form.input}
+            disabled={readOnly}
             value={value === null || value === undefined ? '' : String(value)}
             placeholder={placeholderText}
             min={variable.min}
@@ -79,9 +84,11 @@ export default function ConfigVariableField({
         );
       case 'boolean':
         return (
-          <Toggle
+          <InboxSwitch
             id={id}
             checked={value === true}
+            label={labelText}
+            disabled={readOnly}
             onChange={(checked) => {
               onChange(variable.key, checked);
               onCommit(variable.key, checked);
@@ -97,7 +104,8 @@ export default function ConfigVariableField({
             <input
               id={id}
               type="url"
-              className={`${styles.input} ${styles.inputWithIcon}`}
+              className={`${form.input} ${styles.inputWithIcon}`}
+              disabled={readOnly}
               value={(value as string | null) ?? ''}
               placeholder={placeholderText ?? 'https://...'}
               onChange={(e) => onChange(variable.key, e.target.value)}
@@ -121,6 +129,7 @@ export default function ConfigVariableField({
                       name={id}
                       value={opt.value}
                       checked={value === opt.value}
+                      disabled={readOnly}
                       onChange={() => {
                         onChange(variable.key, opt.value);
                         onCommit(variable.key, opt.value);
@@ -136,7 +145,8 @@ export default function ConfigVariableField({
         return (
           <select
             id={id}
-            className={styles.select}
+            className={form.select}
+            disabled={readOnly}
             value={(value as string | null) ?? ''}
             onChange={(e) => {
               onChange(variable.key, e.target.value);
@@ -159,7 +169,8 @@ export default function ConfigVariableField({
           <input
             id={id}
             type="text"
-            className={styles.input}
+            className={form.input}
+            disabled={readOnly}
             value={(value as string | null) ?? ''}
             placeholder={placeholderText}
             maxLength={variable.max}
@@ -172,11 +183,11 @@ export default function ConfigVariableField({
   };
 
   return (
-    <div className={styles.field}>
-      <label htmlFor={id} id={`${id}-label`} className={styles.label}>
+    <div className={form.field}>
+      <label htmlFor={id} id={`${id}-label`} className={form.label}>
         {labelText}
         {variable.required && (
-          <span className={styles.required} aria-label="required">
+          <span className={styles.required} aria-hidden="true">
             {' *'}
           </span>
         )}
@@ -184,11 +195,11 @@ export default function ConfigVariableField({
       </label>
       {renderInput()}
       {error && (
-        <span className={styles.errorText} role="alert">
+        <span className={form.error} role="alert">
           {error}
         </span>
       )}
-      {!error && helperText && <span className={styles.hint}>{helperText}</span>}
+      {!error && helperText && <span className={form.help}>{helperText}</span>}
     </div>
   );
 }

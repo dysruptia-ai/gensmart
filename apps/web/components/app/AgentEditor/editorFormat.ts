@@ -1,0 +1,406 @@
+/**
+ * Editor del agente (web-50): funciones puras (pestañas, estado con la versión, modelos del plan,
+ * datos a capturar y el formulario que se compara para "Cambios sin guardar").
+ */
+import { PLAN_LIMITS, type HandoffConfig } from '@gensmart/shared';
+import { agentState, type AgentState } from '../Agents/agentsFormat';
+
+export type PlanKey = keyof typeof PLAN_LIMITS;
+export const PLAN_ORDER: readonly PlanKey[] = ['solo', 'starter', 'pro', 'enterprise'];
+
+export function asPlan(plan: string | null | undefined): PlanKey {
+  return (PLAN_ORDER as readonly string[]).includes(plan ?? '') ? (plan as PlanKey) : 'solo';
+}
+
+// ── Pestañas ────────────────────────────────────────────────────────────────
+
+export type EditorTab = 'prompt' | 'configuration' | 'variables' | 'tools' | 'settings' | 'channels' | 'pricing' | 'versions';
+export const EDITOR_TABS: readonly EditorTab[] = [
+  'prompt',
+  'configuration',
+  'variables',
+  'tools',
+  'settings',
+  'channels',
+  'pricing',
+  'versions',
+];
+
+/** `?tab=` → pestaña (los valores de antes siguen sirviendo: `channels` de la Bandeja, `tools` de Conocimiento). */
+export function readTab(value: string | null): EditorTab {
+  if (value === 'data') return 'variables';
+  return (EDITOR_TABS as readonly string[]).includes(value ?? '') ? (value as EditorTab) : 'prompt';
+}
+
+/**
+ * Pestañas visibles. Configuración siempre (como el editor viejo: ahí se crean las variables propias
+ * de {{config.x}} aunque la plantilla no traiga ninguna); Precios solo con Mastershop.
+ */
+export function visibleTabs(opts: { hasPricing: boolean }): EditorTab[] {
+  return EDITOR_TABS.filter((tab) => (tab === 'pricing' ? opts.hasPricing : true));
+}
+
+// ── Estado y versión ────────────────────────────────────────────────────────
+
+export interface AgentStatusInfo {
+  state: AgentState;
+  /** Número de la última versión publicada (null sin versiones). */
+  version: number | null;
+}
+
+export function statusInfo(
+  agent: { status: string; inboxPausedAt?: string | null },
+  versions: readonly { version: number }[]
+): AgentStatusInfo {
+  const version = versions.reduce<number | null>((max, v) => (max === null || v.version > max ? v.version : max), null);
+  return { state: agentState(agent), version };
+}
+
+/**
+ * "sin publicar" cuando lo guardado es más nuevo que la última versión publicada. Sin versiones,
+ * siempre sin publicar. Un segundo de margen: publicar guarda y crea la versión casi a la vez.
+ */
+export function savedIsPublished(updatedAt: string | null | undefined, lastPublishedAt: string | null | undefined): boolean {
+  if (!lastPublishedAt) return false;
+  if (!updatedAt) return true;
+  return new Date(updatedAt).getTime() <= new Date(lastPublishedAt).getTime() + 1000;
+}
+
+// ── Modelos ─────────────────────────────────────────────────────────────────
+
+export interface ModelOption {
+  provider: string;
+  value: string;
+  label: string;
+}
+
+export const ALL_MODELS: readonly ModelOption[] = [
+  { provider: 'openai', value: 'gpt-4o-mini', label: 'GPT-4o mini' },
+  { provider: 'openai', value: 'gpt-4o', label: 'GPT-4o' },
+  { provider: 'anthropic', value: 'claude-haiku-4-5-20251001', label: 'Claude Haiku' },
+  { provider: 'anthropic', value: 'claude-sonnet-5', label: 'Claude Sonnet' },
+  { provider: 'openrouter', value: 'z-ai/glm-4.6', label: 'GLM-4.6' },
+  { provider: 'openrouter', value: 'deepseek/deepseek-v3.2', label: 'DeepSeek V3.2' },
+];
+
+export const LLM_PROVIDERS: readonly { value: string; label: string }[] = [
+  { value: 'openai', label: 'OpenAI' },
+  { value: 'anthropic', label: 'Anthropic' },
+  { value: 'openrouter', label: 'OpenRouter' },
+];
+
+export function modelLabel(value: string): string {
+  return ALL_MODELS.find((m) => m.value === value)?.label ?? value;
+}
+
+export function allowedModels(plan: PlanKey): readonly string[] {
+  return PLAN_LIMITS[plan].allowedModels as readonly string[];
+}
+
+/** Primer plan (desde el actual hacia arriba) que incluye el modelo; null si ninguno. */
+export function planForModel(model: string, from: PlanKey): PlanKey | null {
+  for (const p of PLAN_ORDER.slice(PLAN_ORDER.indexOf(from))) {
+    if (allowedModels(p).includes(model)) return p;
+  }
+  return null;
+}
+
+/**
+ * Los modelos que el plan no incluye, agrupados por el primer plan que los trae, para la nota
+ * "Claude Sonnet y GPT-4o están desde el plan Pro". Sale de PLAN_LIMITS: nada escrito a mano.
+ */
+export function lockedModelsByPlan(plan: PlanKey): { plan: PlanKey; labels: string[] }[] {
+  const groups = new Map<PlanKey, string[]>();
+  for (const m of ALL_MODELS) {
+    if (allowedModels(plan).includes(m.value)) continue;
+    const p = planForModel(m.value, plan);
+    if (!p) continue;
+    groups.set(p, [...(groups.get(p) ?? []), m.label]);
+  }
+  return PLAN_ORDER.filter((p) => groups.has(p)).map((p) => ({ plan: p, labels: groups.get(p)! }));
+}
+
+/** Modelo al cambiar de proveedor: el primero permitido; si no hay, el más básico del proveedor. */
+export function firstModelFor(provider: string, plan: PlanKey): string {
+  const allowed = ALL_MODELS.find((m) => m.provider === provider && allowedModels(plan).includes(m.value));
+  return allowed?.value ?? ALL_MODELS.find((m) => m.provider === provider)?.value ?? 'gpt-4o-mini';
+}
+
+/** "0,4" en español, "0.4" en inglés. */
+export function formatDecimal(value: number, language: string, digits = 1): string {
+  return new Intl.NumberFormat(language === 'es' ? 'es' : 'en', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
+}
+
+export function formatInt(value: number, language: string): string {
+  return new Intl.NumberFormat(language === 'es' ? 'es' : 'en').format(value);
+}
+
+export function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+// ── Datos a capturar ────────────────────────────────────────────────────────
+
+export type VariableType = 'string' | 'enum' | 'number' | 'boolean';
+export const VARIABLE_TYPES: readonly VariableType[] = ['string', 'enum', 'number', 'boolean'];
+
+export interface AgentVariable {
+  name: string;
+  type: VariableType;
+  required: boolean;
+  description: string;
+  options?: string[];
+  mapsTo?: string;
+}
+
+/** Nombre del dato: minúsculas, números y guion bajo (lo mismo que hoy). */
+export function variableName(raw: string): string {
+  return raw.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+}
+
+/** Lo que se le inyecta al agente (texto en inglés, el mismo que mostraba el editor viejo). */
+export function injectionPreview(variables: readonly AgentVariable[]): string {
+  if (variables.length === 0) return '';
+  return [
+    'During the conversation, naturally capture these variables:',
+    ...variables.map((v) => {
+      const typeLabel = v.type === 'enum' && v.options?.length ? `enum: ${v.options.join('/')}` : v.type;
+      return `- ${v.name} (${typeLabel}, ${v.required ? 'REQUIRED' : 'OPTIONAL'}): ${v.description}`;
+    }),
+    '',
+    'When you capture a variable, call the capture_variable tool with the variable name and value.',
+  ].join('\n');
+}
+
+/** Fusión de los datos sugeridos por "Generar con IA": sin repetidos por nombre (BUG-029). */
+export function mergeVariables(existing: readonly AgentVariable[], incoming: readonly AgentVariable[]): AgentVariable[] {
+  const merged = [...existing];
+  for (const v of incoming) {
+    const idx = merged.findIndex((m) => m.name === v.name);
+    if (idx >= 0) merged[idx] = { ...merged[idx]!, ...v };
+    else merged.push(v);
+  }
+  return merged;
+}
+
+export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return [...list];
+  const next = [...list];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item!);
+  return next;
+}
+
+// ── Pasar a una persona ─────────────────────────────────────────────────────
+
+export interface HandoffContactForm {
+  key: string;
+  id?: string;
+  name: string;
+  phone: string;
+  calendarIds: string[];
+}
+
+/** El traspaso en el formulario: los números como texto, para poder validar lo que se escribe. */
+export interface HandoffForm {
+  enabled: boolean;
+  buttonText: string;
+  cooldownMinutes: string;
+  labelTtlHours: string;
+  contacts: HandoffContactForm[];
+}
+
+const HANDOFF_DEFAULTS = { buttonText: 'Hablar con el equipo', cooldownMinutes: 10, labelTtlHours: 24 };
+
+export function handoffToForm(config?: HandoffConfig | null): HandoffForm {
+  return {
+    enabled: config?.enabled ?? false,
+    buttonText: config?.buttonText ?? HANDOFF_DEFAULTS.buttonText,
+    cooldownMinutes: String(config?.cooldownMinutes ?? HANDOFF_DEFAULTS.cooldownMinutes),
+    labelTtlHours: String(config?.labelTtlHours ?? HANDOFF_DEFAULTS.labelTtlHours),
+    contacts: (config?.contacts ?? []).map((c) => ({ key: c.id, id: c.id, name: c.name, phone: c.phone, calendarIds: c.calendarIds })),
+  };
+}
+
+export function digitsOnly(value: string): string {
+  return value.replace(/\D/g, '');
+}
+
+export function handoffPayload(form: HandoffForm) {
+  return {
+    enabled: form.enabled,
+    buttonText: form.buttonText,
+    cooldownMinutes: Number(form.cooldownMinutes),
+    labelTtlHours: Number(form.labelTtlHours),
+    contacts: form.contacts.map((c) => ({
+      ...(c.id ? { id: c.id } : {}),
+      name: c.name.trim(),
+      phone: digitsOnly(c.phone),
+      calendarIds: c.calendarIds,
+    })),
+  };
+}
+
+function intInRange(value: string, min: number, max: number): boolean {
+  if (!/^\d+$/.test(value.trim())) return false;
+  const n = Number(value);
+  return n >= min && n <= max;
+}
+
+export type HandoffErrorCode =
+  | 'nameRequired'
+  | 'nameTooLong'
+  | 'phoneInvalid'
+  | 'phoneDuplicate'
+  | 'needContact'
+  | 'buttonText'
+  | 'cooldownRange'
+  | 'labelTtlRange';
+
+export interface HandoffErrors {
+  contacts: Record<string, { name?: HandoffErrorCode; phone?: HandoffErrorCode }>;
+  needContact?: HandoffErrorCode;
+  buttonText?: HandoffErrorCode;
+  cooldown?: HandoffErrorCode;
+  labelTtl?: HandoffErrorCode;
+}
+
+/** Las mismas reglas que el servidor (y que el HandoffConfigurator de antes). */
+export function handoffErrors(form: HandoffForm, buttonTextMax: number): HandoffErrors {
+  const contacts: HandoffErrors['contacts'] = {};
+  const seen = new Map<string, number>();
+  for (const c of form.contacts) {
+    const d = digitsOnly(c.phone);
+    seen.set(d, (seen.get(d) ?? 0) + 1);
+  }
+  for (const c of form.contacts) {
+    const e: { name?: HandoffErrorCode; phone?: HandoffErrorCode } = {};
+    const name = c.name.trim();
+    if (name.length < 1) e.name = 'nameRequired';
+    else if (name.length > 60) e.name = 'nameTooLong';
+    const d = digitsOnly(c.phone);
+    if (d.length < 10 || d.length > 15) e.phone = 'phoneInvalid';
+    else if ((seen.get(d) ?? 0) > 1) e.phone = 'phoneDuplicate';
+    if (e.name || e.phone) contacts[c.key] = e;
+  }
+  return {
+    contacts,
+    ...(form.enabled && form.contacts.length === 0 ? { needContact: 'needContact' as const } : {}),
+    ...(form.buttonText.length < 1 || form.buttonText.length > buttonTextMax ? { buttonText: 'buttonText' as const } : {}),
+    ...(intInRange(form.cooldownMinutes, 1, 1440) ? {} : { cooldown: 'cooldownRange' as const }),
+    ...(intInRange(form.labelTtlHours, 1, 720) ? {} : { labelTtl: 'labelTtlRange' as const }),
+  };
+}
+
+export function hasHandoffErrors(e: HandoffErrors): boolean {
+  return Object.keys(e.contacts).length > 0 || !!e.needContact || !!e.buttonText || !!e.cooldown || !!e.labelTtl;
+}
+
+// ── Formulario ──────────────────────────────────────────────────────────────
+
+export interface WebConfig {
+  primary_color: string;
+  welcome_message: string;
+  bubble_text: string;
+  position: 'bottom-right' | 'bottom-left';
+}
+
+export interface EditorForm {
+  name: string;
+  systemPrompt: string;
+  variables: AgentVariable[];
+  llmProvider: string;
+  llmModel: string;
+  temperature: number;
+  maxTokens: number;
+  contextWindow: number;
+  bufferSeconds: number;
+  webConfig: WebConfig;
+  handoff: HandoffForm;
+}
+
+export interface EditorAgent {
+  id: string;
+  name: string;
+  avatarUrl?: string | null;
+  avatarInitials?: string | null;
+  systemPrompt: string;
+  llmProvider: string;
+  llmModel: string;
+  temperature: number;
+  maxTokens: number;
+  contextWindowMessages: number;
+  status: 'draft' | 'active' | 'paused';
+  channels: string[];
+  messageBufferSeconds: number;
+  variables: AgentVariable[];
+  webConfig?: Partial<WebConfig> | null;
+  handoffConfig?: HandoffConfig;
+  templateId?: string | null;
+  publishedAt?: string | null;
+  inboxPausedAt?: string | null;
+  updatedAt?: string;
+}
+
+export function webConfigOf(raw?: Partial<WebConfig> | null): WebConfig {
+  return {
+    primary_color: raw?.primary_color ?? '#25D366',
+    welcome_message: raw?.welcome_message ?? 'Hello! How can I help you?',
+    bubble_text: raw?.bubble_text ?? 'Chat with us',
+    position: raw?.position === 'bottom-left' ? 'bottom-left' : 'bottom-right',
+  };
+}
+
+/** Formulario desde el agente, con los valores recortados a los límites del plan (como hoy). */
+export function formFromAgent(a: EditorAgent, plan: PlanKey): EditorForm {
+  const limits = PLAN_LIMITS[plan];
+  return {
+    name: a.name,
+    systemPrompt: a.systemPrompt ?? '',
+    variables: a.variables ?? [],
+    llmProvider: a.llmProvider,
+    llmModel: a.llmModel,
+    temperature: a.temperature,
+    maxTokens: Math.min(a.maxTokens, limits.maxTokensPerResponse),
+    contextWindow: Math.min(a.contextWindowMessages, limits.contextWindowMessages),
+    bufferSeconds: a.messageBufferSeconds,
+    webConfig: webConfigOf(a.webConfig),
+    handoff: handoffToForm(a.handoffConfig),
+  };
+}
+
+/** Lo que se compara para "Cambios sin guardar" (el traspaso sin las claves internas de las filas). */
+export function formSignature(form: EditorForm): string {
+  return JSON.stringify({ ...form, handoff: handoffPayload(form.handoff) });
+}
+
+/** Cuerpo del PUT. El traspaso solo va si cambió (así un plan sin traspaso no recibe PLAN_LIMIT al guardar otra cosa). */
+export function savePayload(form: EditorForm, channels: string[], plan: PlanKey, handoffChanged: boolean) {
+  const limits = PLAN_LIMITS[plan];
+  return {
+    name: form.name,
+    systemPrompt: form.systemPrompt,
+    variables: form.variables,
+    llmProvider: form.llmProvider,
+    llmModel: form.llmModel,
+    temperature: form.temperature,
+    maxTokens: Math.min(form.maxTokens, limits.maxTokensPerResponse),
+    contextWindowMessages: Math.min(form.contextWindow, limits.contextWindowMessages),
+    messageBufferSeconds: form.bufferSeconds,
+    channels,
+    webConfig: form.webConfig,
+    ...(handoffChanged ? { handoffConfig: handoffPayload(form.handoff) } : {}),
+  };
+}
+
+// ── Chat de prueba ──────────────────────────────────────────────────────────
+
+/** Los datos capturados en toda la prueba (el último valor de cada uno). */
+export function capturedInTest(messages: readonly { metadata?: { capturedVariables?: Record<string, string> } }[]): [string, string][] {
+  const acc: Record<string, string> = {};
+  for (const m of messages) if (m.metadata?.capturedVariables) Object.assign(acc, m.metadata.capturedVariables);
+  return Object.entries(acc);
+}
