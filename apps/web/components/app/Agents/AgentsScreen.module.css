@@ -1,0 +1,473 @@
+.screen {
+  min-width: 0;
+}
+
+.content {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: 18px 28px 32px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- barra ---------- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.search {
+  flex: 0 1 340px;
+  min-width: 200px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-md);
+  background: var(--app-card);
+  color: var(--app-soft);
+}
+
+.search:focus-within {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 1px;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--app-ink);
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+}
+
+.search input::placeholder {
+  color: var(--app-faint);
+}
+
+.chips {
+  display: flex;
+  gap: 8px;
+}
+
+.usage {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--app-soft);
+}
+
+.bar {
+  width: 120px;
+  height: 6px;
+  border-radius: var(--app-r-pill);
+  background: var(--app-card-2);
+  overflow: hidden;
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--app-go);
+}
+
+.barFull {
+  background: var(--app-warn);
+}
+
+/* ---------- grilla y tarjetas ---------- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+  align-content: start;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--app-line-soft);
+  border-radius: var(--app-r-md);
+  background: var(--app-card);
+  transition: border-color var(--app-t-fast) var(--app-ease);
+}
+
+.card:hover {
+  border-color: var(--app-line);
+}
+
+.card:focus-within {
+  border-color: var(--app-soft);
+}
+
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.avatar {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--app-avatar);
+  color: var(--app-avatar-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cardTitle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* El enlace del nombre cubre toda la tarjeta; el menú queda por encima */
+.cardLink {
+  color: var(--app-ink);
+  font-family: var(--app-font-display);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.cardLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.cardLink:focus-visible {
+  outline: none;
+}
+
+.cardLink:focus-visible::after {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.cardDesc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--app-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cardMenu {
+  position: relative;
+  z-index: 2;
+}
+
+.channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--app-r-pill);
+  background: var(--app-card-2);
+  color: var(--app-mute);
+  font-size: 11.5px;
+}
+
+.noChannels {
+  font-size: 11.5px;
+  color: var(--app-soft);
+}
+
+.numbers {
+  display: flex;
+  gap: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--app-line-soft);
+  font-size: 12.5px;
+}
+
+.numbers > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.numbers b {
+  font-family: var(--app-font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--app-ink);
+}
+
+.numbers span span {
+  color: var(--app-soft);
+}
+
+.numbersDraft {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--app-line-soft);
+  font-size: 12.5px;
+  color: var(--app-soft);
+}
+
+.cardFoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  font-size: 12px;
+  color: var(--app-soft);
+}
+
+.updated {
+  margin-left: auto;
+  position: relative;
+  z-index: 2;
+}
+
+/* Los colores de estado de la Bandeja (AgentStrip): activo, pausado, borrador */
+.state {
+  padding: 2px 9px;
+  border-radius: var(--app-r-pill);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.state_published {
+  background: var(--app-ok-bg);
+  color: var(--app-ok);
+}
+
+.state_paused {
+  background: var(--app-warn-bg);
+  color: var(--app-warn);
+}
+
+.state_draft {
+  background: var(--app-card-2);
+  color: var(--app-mute);
+}
+
+/* ---------- Crear agente (borde punteado) ---------- */
+.createCard {
+  min-height: 210px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  border: 1.5px dashed var(--app-line);
+  border-radius: var(--app-r-md);
+  color: var(--app-soft);
+  font-size: 12.5px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.createCard b {
+  color: var(--app-ink);
+  font-size: 13.5px;
+}
+
+.createLink:hover {
+  border-color: var(--app-soft);
+  background: var(--app-card);
+}
+
+.createLink:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.createIcon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--app-card-2);
+  color: var(--app-ok);
+}
+
+.link {
+  color: var(--app-link);
+  font-weight: 600;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- estados ---------- */
+.empty,
+.stateBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 220px;
+  padding: 28px;
+  border: 1.5px dashed var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
+  color: var(--app-soft);
+  text-align: center;
+}
+
+.stateBox p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.emptyArt {
+  width: 120px;
+  height: 90px;
+}
+
+.artBody {
+  fill: var(--app-ok-bg);
+  stroke: var(--app-ok);
+  stroke-width: 2;
+}
+
+.artLine {
+  fill: none;
+  stroke: var(--app-ok);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.artDot,
+.artEye {
+  fill: var(--app-ok);
+}
+
+.emptyTitle {
+  margin: 0;
+  font-family: var(--app-font-display);
+  font-size: 18px;
+  color: var(--app-ink);
+}
+
+.emptyText {
+  margin: 0;
+  max-width: 420px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.skeleton {
+  min-height: 210px;
+}
+
+.skLine,
+.skLineShort,
+.skBlock {
+  display: block;
+  border-radius: var(--app-r-sm);
+  background: var(--app-card-2);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.skLine {
+  height: 14px;
+  width: 60%;
+}
+
+.skLineShort {
+  height: 12px;
+  width: 85%;
+}
+
+.skBlock {
+  height: 48px;
+  margin-top: auto;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skLine,
+  .skLineShort,
+  .skBlock {
+    animation: none;
+  }
+}
+
+/* ---------- móvil: una columna, filtros en una fila con desplazamiento ---------- */
+@media (max-width: 767.98px) {
+  .content {
+    padding: 14px 16px 24px;
+  }
+
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search {
+    flex: none;
+  }
+
+  .chips {
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .usage {
+    margin-left: 0;
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

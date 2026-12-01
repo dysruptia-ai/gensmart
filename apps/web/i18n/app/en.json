@@ -52,7 +52,7 @@
       },
       "knowledge": {
         "name": "Knowledge",
-        "subtitle": "What your agents know about your business"
+        "subtitle": "The files and pages your agents look up"
       },
       "reports": {
         "name": "Reports",
@@ -2751,6 +2751,172 @@
       "agentResolved": "{name} · Resolves alone",
       "agentAskedHelp": "{name} · Asked for help",
       "agentStatus": "{name} · Status"
+    }
+  },
+  "myAgents": {
+    "create": "Create agent",
+    "search": "Search agents",
+    "loading": "Loading agents",
+    "suspended": "Your account is suspended",
+    "filters": {
+      "status": "Status",
+      "channel": "Channel",
+      "all": "All",
+      "allChannels": "All"
+    },
+    "state": {
+      "published": "Published",
+      "paused": "Paused",
+      "draft": "Draft"
+    },
+    "channels": {
+      "web": "Web",
+      "whatsapp": "WhatsApp",
+      "facebook": "Messenger",
+      "instagram": "Instagram",
+      "telegram": "Telegram",
+      "email": "Email"
+    },
+    "quota": {
+      "used": "{used} of {limit} agents on your plan",
+      "unlimited_one": "{count} agent",
+      "unlimited_other": "{count} agents",
+      "bar": "Agents used on your plan",
+      "left": "{left} of the {limit} on your plan left",
+      "full": "You reached the {limit} agents on your plan",
+      "upgrade": "Upgrade plan"
+    },
+    "card": {
+      "channels": "Channels",
+      "noChannels": "No channels",
+      "conversationsToday_one": "conversation today",
+      "conversationsToday_other": "conversations today",
+      "askedHelp_one": "asked for help",
+      "askedHelp_other": "asked for help",
+      "publishHint": "Publish it so it starts answering.",
+      "updated": "Updated {when}"
+    },
+    "menu": {
+      "label": "Options for {name}",
+      "edit": "Edit",
+      "test": "Test",
+      "duplicate": "Duplicate",
+      "delete": "Delete"
+    },
+    "empty": {
+      "title": "You don't have any agents yet",
+      "text": "Create your first agent: it answers your customers, captures their details and lets you know when it needs help."
+    },
+    "noResults": "No agents match",
+    "clearFilters": "Clear filters",
+    "error": "We couldn't load your agents.",
+    "retry": "Retry",
+    "duplicated": "“{name}” was created",
+    "deleted": "“{name}” was deleted",
+    "actionError": "That didn't work. Try again.",
+    "deleteDialog": {
+      "title": "Delete “{name}”?",
+      "text": "This deletes the agent, its settings, its knowledge sources and its conversations. This can't be undone.",
+      "cancel": "Cancel",
+      "confirm": "Delete agent"
+    },
+    "hasActive": "It can't be deleted while it has open conversations. Close them in the Inbox first."
+  },
+  "knowledge": {
+    "loading": "Loading sources",
+    "upload": {
+      "region": "Upload knowledge",
+      "drag": "Drag files here or",
+      "choose": "choose them",
+      "uploading": "uploading…",
+      "formats": "PDF, Word (.docx), text (.txt) or Markdown (.md) · up to 20 MB each",
+      "forAgent": "For agent",
+      "noAgents": "Create an agent to upload knowledge",
+      "suspended": "Your account is suspended",
+      "badType": "“{name}” can't be uploaded: use PDF, Word (.docx), .txt or .md",
+      "tooBig": "“{name}” is larger than 20 MB",
+      "error": "“{name}” couldn't be uploaded",
+      "done_one": "{count} file uploaded: it's being processed",
+      "done_other": "{count} files uploaded: they're being processed"
+    },
+    "quota": {
+      "used": "{used} of {limit} files on your plan",
+      "unlimited_one": "{count} file",
+      "unlimited_other": "{count} files"
+    },
+    "limitReached": "You reached the file limit on your plan",
+    "upgrade": "Upgrade plan",
+    "createAgent": "Create agent",
+    "page": {
+      "open": "Add page",
+      "title": "Add web page",
+      "hint": "“{agent}” will read the text on this page.",
+      "label": "Page address",
+      "submit": "Add page",
+      "cancel": "Cancel",
+      "invalid": "Enter a full address starting with https://",
+      "notAllowed": "That address can't be used: it must be a public https:// page",
+      "error": "The page couldn't be added. Try again.",
+      "added": "Page added: it's being read"
+    },
+    "filters": {
+      "agent": "Agent",
+      "status": "Status",
+      "type": "Type",
+      "all": "All"
+    },
+    "status": {
+      "ready": "Ready",
+      "processing": "Processing…",
+      "error": "Error"
+    },
+    "types": {
+      "pdf": "PDF",
+      "docx": "Word",
+      "txt": "Text",
+      "md": "Markdown",
+      "web": "Web page"
+    },
+    "totals": "{sources} · {chunks} your agents can look up",
+    "sourcesCount_one": "{count} source",
+    "sourcesCount_other": "{count} sources",
+    "chunksCount_one": "{count} chunk",
+    "chunksCount_other": "{count} chunks",
+    "table": {
+      "name": "Name",
+      "agent": "Agent",
+      "type": "Type",
+      "size": "Size",
+      "chunks": "Chunks",
+      "status": "Status",
+      "uploaded": "Uploaded",
+      "actions": "Actions",
+      "opensNew": "(opens in a new tab)"
+    },
+    "menu": {
+      "label": "Options for {name}",
+      "reprocess": "Process again",
+      "delete": "Delete"
+    },
+    "reprocessing": "Processing again",
+    "deleted": "Source deleted",
+    "actionError": "That didn't work. Try again.",
+    "deleteDialog": {
+      "title": "Delete this source?",
+      "text": "“{name}” will no longer be available to {agent}. This can't be undone.",
+      "cancel": "Cancel",
+      "confirm": "Delete source"
+    },
+    "empty": "Upload a catalog, a price list or your FAQs so your agents answer with your information.",
+    "noAgents": "You don't have any agents yet. Create one to give it knowledge.",
+    "noResults": "No sources match",
+    "clearFilters": "Clear filters",
+    "error": "We couldn't load the sources.",
+    "retry": "Retry",
+    "footnote": {
+      "before": "An agent uses these sources when its Knowledge base tool is on. Allowed domains for web pages are set in",
+      "link": "that tool",
+      "after": "."
     }
   }
 }

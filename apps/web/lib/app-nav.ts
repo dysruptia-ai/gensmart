@@ -49,6 +49,11 @@ export interface AppNavItem {
   status: 'legacy' | 'ready' | 'pending';
   /** Activo solo con la ruta exacta (Hoy); el resto, por prefijo. */
   exact?: boolean;
+  /**
+   * web-49: la ruta exacta es `ready`, pero sus subrutas (`href/...`) siguen en `legacy`
+   * hasta que llegue su diseño (Mis agentes: el editor y el alta viejos).
+   */
+  legacySubpaths?: boolean;
 }
 
 export interface AppNavGroup {
@@ -63,6 +68,7 @@ function item(
   icon: LucideIcon,
   status: AppNavItem['status'] = 'legacy',
   exact = false,
+  legacySubpaths = false,
 ): AppNavItem {
   return {
     id,
@@ -72,6 +78,7 @@ function item(
     icon,
     status,
     ...(exact ? { exact } : {}),
+    ...(legacySubpaths ? { legacySubpaths } : {}),
   };
 }
 
@@ -91,9 +98,9 @@ export const APP_NAV: readonly AppNavGroup[] = [
     id: 'agents',
     labelKey: 'shell.groups.agents',
     items: [
-      item('agents', '/dashboard/agents', Bot),
+      item('agents', '/dashboard/agents', Bot, 'ready', false, true),
       item('training', '/dashboard/training', GraduationCap, 'pending'),
-      item('knowledge', '/dashboard/knowledge', BookOpen, 'pending'),
+      item('knowledge', '/dashboard/knowledge', BookOpen, 'ready'),
     ],
   },
   {
@@ -123,6 +130,17 @@ function matches(navItem: AppNavItem, pathname: string): boolean {
 /** Ítem activo para una ruta (por prefijo, salvo Hoy). `null` si ninguno coincide. */
 export function activeNavItem(pathname: string): AppNavItem | null {
   return APP_NAV_ITEMS.find((i) => matches(i, pathname)) ?? null;
+}
+
+/**
+ * Contenedor que pinta el shell para una ruta. Una ruta fuera del menú sigue como antes
+ * (`legacy`); con `legacySubpaths`, solo la ruta exacta toma el estado del ítem.
+ */
+export function routeStatus(pathname: string): AppNavItem['status'] {
+  const navItem = activeNavItem(pathname);
+  if (!navItem) return 'legacy';
+  if (navItem.legacySubpaths && pathname !== navItem.href) return 'legacy';
+  return navItem.status;
 }
 
 /** La Bandeja usa el riel encogido. */

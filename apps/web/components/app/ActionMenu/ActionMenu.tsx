@@ -1,0 +1,194 @@
+'use client';
+
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { Check, MoreHorizontal, type LucideIcon } from 'lucide-react';
+import styles from './ActionMenu.module.css';
+
+export interface ActionMenuItem {
+  key: string;
+  label: string;
+  icon?: LucideIcon;
+  /** Navega (enlace); si no, `onSelect`. */
+  href?: string;
+  onSelect?: () => void;
+  danger?: boolean;
+  dividerBefore?: boolean;
+  disabled?: boolean;
+  /** Opción elegida de un filtro (menuitemradio). */
+  checked?: boolean;
+}
+
+export interface ActionMenuProps {
+  items: ActionMenuItem[];
+  /** Nombre accesible del botón (y del menú). */
+  label: string;
+  /** Contenido del botón; por defecto, ⋯ (solo ícono: `label` queda como aria-label). */
+  trigger?: React.ReactNode;
+  triggerClassName?: string;
+  /** Alinea el menú al borde derecho del botón (por defecto) o al izquierdo. */
+  align?: 'end' | 'start';
+  /** `radio`: los ítems son opciones de un filtro (menuitemradio con check). */
+  kind?: 'actions' | 'radio';
+}
+
+/**
+ * Menú desplegable de la plataforma nueva (web-49): ⋯ de las tarjetas y tablas, y los filtros en chip.
+ * Teclado: Enter/Espacio/↓ abren y enfocan el primero; ↑↓ Inicio Fin se mueven; Esc cierra y devuelve el
+ * foco; Tab cierra. Un clic afuera cierra.
+ */
+export default function ActionMenu({ items, label, trigger, triggerClassName, align = 'end', kind = 'actions' }: ActionMenuProps) {
+  const [open, setOpen] = useState(false);
+  // Fijo en la ventana: no lo recorta una fila con desplazamiento ni una tabla
+  const [pos, setPos] = useState<{ top: number; left?: number; right?: number } | null>(null);
+  const menuId = useId();
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const focusFirst = useRef<'first' | 'last' | 'checked'>('first');
+
+  const close = useCallback((returnFocus: boolean) => {
+    setOpen(false);
+    if (returnFocus) buttonRef.current?.focus();
+  }, []);
+
+  const menuItems = () =>
+    Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[data-menu-item]:not([aria-disabled="true"])') ?? []);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = buttonRef.current?.getBoundingClientRect();
+      if (!r) return;
+      setPos(align === 'start' ? { top: r.bottom + 6, left: Math.max(8, r.left) } : { top: r.bottom + 6, right: Math.max(8, window.innerWidth - r.right) });
+    };
+    place();
+    const onMove = () => setOpen(false);
+    window.addEventListener('resize', onMove);
+    window.addEventListener('scroll', onMove, true);
+    return () => {
+      window.removeEventListener('resize', onMove);
+      window.removeEventListener('scroll', onMove, true);
+    };
+  }, [open, align]);
+
+  useEffect(() => {
+    if (!open || !pos) return;
+    const list = menuItems();
+    const checked = list.find((el) => el.getAttribute('aria-checked') === 'true');
+    const target =
+      focusFirst.current === 'last' ? list[list.length - 1] : focusFirst.current === 'checked' && checked ? checked : list[0];
+    target?.focus();
+    const onDown = (e: MouseEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open, pos]);
+
+  function onButtonKey(e: React.KeyboardEvent) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      focusFirst.current = e.key === 'ArrowUp' ? 'last' : kind === 'radio' ? 'checked' : 'first';
+      setOpen(true);
+    }
+  }
+
+  function onMenuKey(e: React.KeyboardEvent) {
+    const list = menuItems();
+    const index = list.indexOf(document.activeElement as HTMLElement);
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      close(true);
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      list[(index + step + list.length) % list.length]?.focus();
+    } else if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      (e.key === 'Home' ? list[0] : list[list.length - 1])?.focus();
+    } else if (e.key === 'Tab') {
+      setOpen(false);
+    }
+  }
+
+  const role = kind === 'radio' ? 'menuitemradio' : 'menuitem';
+
+  return (
+    <div ref={wrapRef} className={styles.wrap}>
+      <button
+        ref={buttonRef}
+        type="button"
+        className={triggerClassName ?? styles.kebab}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        aria-label={trigger ? undefined : label}
+        title={trigger ? undefined : label}
+        onClick={(e) => {
+          e.stopPropagation();
+          focusFirst.current = kind === 'radio' ? 'checked' : 'first';
+          setOpen((v) => !v);
+        }}
+        onKeyDown={onButtonKey}
+      >
+        {trigger ?? <MoreHorizontal size={18} aria-hidden="true" />}
+      </button>
+      {open && (
+        <div
+          ref={menuRef}
+          id={menuId}
+          role="menu"
+          aria-label={label}
+          className={styles.menu}
+          style={pos ? { top: pos.top, left: pos.left, right: pos.right } : { visibility: 'hidden' }}
+          onKeyDown={onMenuKey}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {items.map((item) => {
+            const Icon = item.icon;
+            const content = (
+              <>
+                {kind === 'radio' ? (
+                  <Check size={15} aria-hidden="true" className={item.checked ? styles.check : styles.checkOff} />
+                ) : (
+                  Icon && <Icon size={15} aria-hidden="true" />
+                )}
+                <span>{item.label}</span>
+              </>
+            );
+            const className = `${styles.item} ${item.danger ? styles.danger : ''}`;
+            return (
+              <React.Fragment key={item.key}>
+                {item.dividerBefore && <div className={styles.divider} role="separator" />}
+                {item.href && !item.disabled ? (
+                  <Link href={item.href} role={role} data-menu-item className={className} tabIndex={-1} onClick={() => setOpen(false)}>
+                    {content}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    role={role}
+                    data-menu-item
+                    className={className}
+                    tabIndex={-1}
+                    aria-checked={kind === 'radio' ? !!item.checked : undefined}
+                    aria-disabled={item.disabled || undefined}
+                    onClick={() => {
+                      if (item.disabled) return;
+                      close(true);
+                      item.onSelect?.();
+                    }}
+                  >
+                    {content}
+                  </button>
+                )}
+              </React.Fragment>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

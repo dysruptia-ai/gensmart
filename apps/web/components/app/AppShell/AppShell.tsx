@@ -8,7 +8,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { ConversationAlertsProvider, useConversationAlerts } from '@/contexts/ConversationAlertsContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useAppTheme } from '@/lib/app-theme';
-import { activeNavItem, isInboxRoute } from '@/lib/app-nav';
+import { activeNavItem, isInboxRoute, routeStatus } from '@/lib/app-nav';
 import { trapTab } from '@/lib/focus-trap';
 import Spinner from '@/components/ui/Spinner';
 import UpgradeBanner from '@/components/billing/UpgradeBanner';
@@ -61,7 +61,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const compact = isInboxRoute(pathname);
   // El registro del menú decide el contenedor: solo las pantallas `legacy` van dentro de gsLegacy (web-47b).
   // Una ruta que no está en el menú sigue como antes (vieja); las de la Bandeja van aparte (compact).
-  const legacy = (active?.status ?? 'legacy') === 'legacy' && !compact;
+  const legacy = routeStatus(pathname) === 'legacy' && !compact;
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) router.replace('/login');

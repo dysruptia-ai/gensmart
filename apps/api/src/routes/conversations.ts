@@ -397,38 +397,49 @@ router.get(
   }
 );
 
-// ── GET /api/conversations/agent-stats?agentId= (web-45) ────────────────────
-// Los números del día de un agente, en la zona horaria de la organización. Registrada antes de /:id.
+// ── GET /api/conversations/agent-stats[?agentId=] (web-45, web-49) ─────────
+// Los números del día, en la zona horaria de la organización. Registrada antes de /:id.
+// Con agentId: los de ese agente. Sin agentId (web-49, Mis agentes): los de todos los agentes de la
+// organización en una sola consulta, { stats: { [agentId]: { today, solvedAlone, askedHelp } } }.
 router.get(
   '/agent-stats',
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const agentId = typeof req.query['agentId'] === 'string' ? req.query['agentId'] : '';
-      if (!isUuid(agentId)) throw new AppError(400, 'agentId is required', 'VALIDATION_ERROR');
+      const raw = req.query['agentId'];
+      const agentId = typeof raw === 'string' && raw !== '' ? raw : null;
+      if (raw !== undefined && !isUuid(agentId ?? '')) throw new AppError(400, 'agentId must be a UUID', 'VALIDATION_ERROR');
       const tz = (await getOrgTimezone(req.org!.id)) ?? 'UTC';
-      const r = await query<{ today: string; solved_alone: string; asked_help: string }>(
+      const r = await query<{ agent_id: string; today: string; solved_alone: string; asked_help: string }>(
         `WITH day AS (
            SELECT (date_trunc('day', NOW() AT TIME ZONE $3) AT TIME ZONE $3) AS start
          )
          SELECT
+           a.id AS agent_id,
            (SELECT COUNT(DISTINCT c.id) FROM conversations c JOIN messages m ON m.conversation_id = c.id, day
-             WHERE c.organization_id = $1 AND c.agent_id = $2 AND m.created_at >= day.start AND m.role <> 'system') AS today,
+             WHERE c.organization_id = $1 AND c.agent_id = a.id AND m.created_at >= day.start AND m.role <> 'system') AS today,
            -- web-47: la misma regla que Informes (conversaciones cuyo primer mensaje del cliente es de hoy)
            (SELECT COUNT(*) FROM conversations c, day
-             WHERE c.organization_id = $1 AND c.agent_id = $2
+             WHERE c.organization_id = $1 AND c.agent_id = a.id
                AND (SELECT MIN(um.created_at) FROM messages um WHERE um.conversation_id = c.id AND um.role = 'user') >= day.start
                AND ${HANDLED_BY_AGENT_SQL}) AS solved_alone,
            (SELECT COUNT(*) FROM conversation_events e JOIN conversations c ON c.id = e.conversation_id, day
-             WHERE c.organization_id = $1 AND c.agent_id = $2 AND e.type = 'handoff_requested' AND e.created_at >= day.start) AS asked_help`,
+             WHERE c.organization_id = $1 AND c.agent_id = a.id AND e.type = 'handoff_requested' AND e.created_at >= day.start) AS asked_help
+         FROM agents a
+         WHERE a.organization_id = $1 AND ($2::uuid IS NULL OR a.id = $2::uuid)`,
         [req.org!.id, agentId, tz]
       );
-      const row = r.rows[0];
-      res.json({
-        agentId,
+      const toStats = (row: (typeof r.rows)[number] | undefined) => ({
         today: parseInt(row?.today ?? '0', 10),
         solvedAlone: parseInt(row?.solved_alone ?? '0', 10),
         askedHelp: parseInt(row?.asked_help ?? '0', 10),
       });
+      if (agentId) {
+        res.json({ agentId, ...toStats(r.rows[0]) });
+        return;
+      }
+      const stats: Record<string, ReturnType<typeof toStats>> = {};
+      for (const row of r.rows) stats[row.agent_id] = toStats(row);
+      res.json({ stats });
     } catch (err) {
       next(err);
     }

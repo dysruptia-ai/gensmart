@@ -64,6 +64,7 @@
     "test:reports:db": "REPORTS_DB_TEST=1 dotenv -e ../../.env -- tsx --test --test-force-exit src/services/reports.test.ts",
     "test:channel-health:db": "CHANNEL_HEALTH_DB_TEST=1 dotenv -e ../../.env -- tsx --test --test-force-exit src/services/channel-health.test.ts",
     "test:whatsapp-templates": "tsx --test --test-force-exit src/services/whatsapp-templates.test.ts src/services/whatsapp-templates-settings.test.ts",
+    "test:agents-knowledge:db": "AGENTS_KNOWLEDGE_DB_TEST=1 dotenv -e ../../.env -- tsx --test --test-force-exit --test-concurrency=1 src/services/agents-knowledge.test.ts",
     "test:whatsapp-templates:db": "WA_TEMPLATES_DB_TEST=1 dotenv -e ../../.env -- tsx --test --test-force-exit --test-concurrency=1 src/services/whatsapp-templates.test.ts src/services/whatsapp-templates-settings.test.ts"
   },
   "dependencies": {

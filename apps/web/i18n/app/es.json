@@ -52,7 +52,7 @@
       },
       "knowledge": {
         "name": "Conocimiento",
-        "subtitle": "Lo que tus agentes saben de tu negocio"
+        "subtitle": "Los archivos y páginas que consultan tus agentes"
       },
       "reports": {
         "name": "Informes",
@@ -2751,6 +2751,172 @@
       "agentResolved": "{name} · Resuelve solo",
       "agentAskedHelp": "{name} · Pidió ayuda",
       "agentStatus": "{name} · Estado"
+    }
+  },
+  "myAgents": {
+    "create": "Crear agente",
+    "search": "Buscar agentes",
+    "loading": "Cargando agentes",
+    "suspended": "Tu cuenta está suspendida",
+    "filters": {
+      "status": "Estado",
+      "channel": "Canal",
+      "all": "Todos",
+      "allChannels": "Todos"
+    },
+    "state": {
+      "published": "Publicado",
+      "paused": "Pausado",
+      "draft": "Borrador"
+    },
+    "channels": {
+      "web": "Web",
+      "whatsapp": "WhatsApp",
+      "facebook": "Messenger",
+      "instagram": "Instagram",
+      "telegram": "Telegram",
+      "email": "Correo"
+    },
+    "quota": {
+      "used": "{used} de {limit} agentes de tu plan",
+      "unlimited_one": "{count} agente",
+      "unlimited_other": "{count} agentes",
+      "bar": "Agentes usados de tu plan",
+      "left": "Te quedan {left} de los {limit} de tu plan",
+      "full": "Llegaste a los {limit} agentes de tu plan",
+      "upgrade": "Mejorar el plan"
+    },
+    "card": {
+      "channels": "Canales",
+      "noChannels": "Sin canales",
+      "conversationsToday_one": "conversación hoy",
+      "conversationsToday_other": "conversaciones hoy",
+      "askedHelp_one": "pidió ayuda",
+      "askedHelp_other": "pidieron ayuda",
+      "publishHint": "Publícalo para que empiece a responder.",
+      "updated": "Actualizado {when}"
+    },
+    "menu": {
+      "label": "Opciones de {name}",
+      "edit": "Editar",
+      "test": "Probar",
+      "duplicate": "Duplicar",
+      "delete": "Borrar"
+    },
+    "empty": {
+      "title": "Todavía no tienes agentes",
+      "text": "Crea tu primer agente: responde a tus clientes, captura sus datos y te avisa cuando necesita ayuda."
+    },
+    "noResults": "Ningún agente coincide",
+    "clearFilters": "Quitar filtros",
+    "error": "No pudimos cargar tus agentes.",
+    "retry": "Reintentar",
+    "duplicated": "Se creó «{name}»",
+    "deleted": "Se borró «{name}»",
+    "actionError": "No se pudo completar. Inténtalo de nuevo.",
+    "deleteDialog": {
+      "title": "¿Borrar «{name}»?",
+      "text": "Se borran el agente, su configuración, sus fuentes de conocimiento y sus conversaciones. No se puede deshacer.",
+      "cancel": "Cancelar",
+      "confirm": "Borrar agente"
+    },
+    "hasActive": "No se puede borrar: tiene conversaciones abiertas. Ciérralas primero en la Bandeja."
+  },
+  "knowledge": {
+    "loading": "Cargando fuentes",
+    "upload": {
+      "region": "Subir conocimiento",
+      "drag": "Arrastra archivos aquí o",
+      "choose": "elígelos",
+      "uploading": "subiendo…",
+      "formats": "PDF, Word (.docx), texto (.txt) o Markdown (.md) · hasta 20 MB cada uno",
+      "forAgent": "Para el agente",
+      "noAgents": "Crea un agente para subir conocimiento",
+      "suspended": "Tu cuenta está suspendida",
+      "badType": "«{name}» no se puede subir: usa PDF, Word (.docx), .txt o .md",
+      "tooBig": "«{name}» pesa más de 20 MB",
+      "error": "No se pudo subir «{name}»",
+      "done_one": "{count} archivo subido: se está procesando",
+      "done_other": "{count} archivos subidos: se están procesando"
+    },
+    "quota": {
+      "used": "{used} de {limit} archivos de tu plan",
+      "unlimited_one": "{count} archivo",
+      "unlimited_other": "{count} archivos"
+    },
+    "limitReached": "Llegaste al límite de archivos de tu plan",
+    "upgrade": "Mejorar el plan",
+    "createAgent": "Crear agente",
+    "page": {
+      "open": "Agregar página",
+      "title": "Agregar página web",
+      "hint": "El agente «{agent}» leerá el texto de esta página.",
+      "label": "Dirección de la página",
+      "submit": "Agregar página",
+      "cancel": "Cancelar",
+      "invalid": "Escribe una dirección completa que empiece por https://",
+      "notAllowed": "Esa dirección no se puede usar: tiene que ser una página pública con https://",
+      "error": "No se pudo agregar la página. Inténtalo de nuevo.",
+      "added": "Página agregada: se está leyendo"
+    },
+    "filters": {
+      "agent": "Agente",
+      "status": "Estado",
+      "type": "Tipo",
+      "all": "Todos"
+    },
+    "status": {
+      "ready": "Listo",
+      "processing": "Procesando…",
+      "error": "Error"
+    },
+    "types": {
+      "pdf": "PDF",
+      "docx": "Word",
+      "txt": "Texto",
+      "md": "Markdown",
+      "web": "Página web"
+    },
+    "totals": "{sources} · {chunks} que los agentes pueden consultar",
+    "sourcesCount_one": "{count} fuente",
+    "sourcesCount_other": "{count} fuentes",
+    "chunksCount_one": "{count} fragmento",
+    "chunksCount_other": "{count} fragmentos",
+    "table": {
+      "name": "Nombre",
+      "agent": "Agente",
+      "type": "Tipo",
+      "size": "Tamaño",
+      "chunks": "Fragmentos",
+      "status": "Estado",
+      "uploaded": "Subido",
+      "actions": "Acciones",
+      "opensNew": "(se abre en otra pestaña)"
+    },
+    "menu": {
+      "label": "Opciones de {name}",
+      "reprocess": "Volver a procesar",
+      "delete": "Borrar"
+    },
+    "reprocessing": "Se está procesando de nuevo",
+    "deleted": "Fuente borrada",
+    "actionError": "No se pudo completar. Inténtalo de nuevo.",
+    "deleteDialog": {
+      "title": "¿Borrar esta fuente?",
+      "text": "«{name}» deja de estar disponible para {agent}. No se puede deshacer.",
+      "cancel": "Cancelar",
+      "confirm": "Borrar fuente"
+    },
+    "empty": "Sube un catálogo, una lista de precios o tus preguntas frecuentes para que tus agentes respondan con tu información.",
+    "noAgents": "Todavía no tienes agentes. Crea uno para darle conocimiento.",
+    "noResults": "Ninguna fuente coincide",
+    "clearFilters": "Quitar filtros",
+    "error": "No pudimos cargar las fuentes.",
+    "retry": "Reintentar",
+    "footnote": {
+      "before": "El agente usa estas fuentes cuando tiene la herramienta Base de conocimiento activa. Los dominios permitidos para páginas web se ajustan en",
+      "link": "esa herramienta",
+      "after": "."
     }
   }
 }

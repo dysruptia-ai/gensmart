@@ -1,0 +1,24 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { routeStatus } from './app-nav';
+
+test('routeStatus: Mis agentes (ruta exacta) es ready', () => {
+  assert.equal(routeStatus('/dashboard/agents'), 'ready');
+});
+
+test('routeStatus: el alta vieja sigue en legacy', () => {
+  assert.equal(routeStatus('/dashboard/agents/new'), 'legacy');
+});
+
+test('routeStatus: el editor viejo sigue en legacy', () => {
+  assert.equal(routeStatus('/dashboard/agents/7d1c9a8e-0000-4000-8000-000000000000'), 'legacy');
+});
+
+test('routeStatus: Conocimiento es ready', () => {
+  assert.equal(routeStatus('/dashboard/knowledge'), 'ready');
+});
+
+test('routeStatus: una ruta fuera del menú sigue en legacy', () => {
+  assert.equal(routeStatus('/dashboard/otra'), 'legacy');
+  assert.equal(routeStatus('/dashboard/agentsx'), 'legacy');
+});

@@ -145,8 +145,11 @@ export default function AgentEditorPage() {
   const [rolling, setRolling] = useState(false);
   const [showPromptGen, setShowPromptGen] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
-  // web-45: "Reconectar" de la Bandeja abre ?tab=channels
-  const [activeTab, setActiveTab] = useState(() => (searchParams.get('tab') === 'channels' ? 'channels' : 'prompt'));
+  // web-45: "Reconectar" de la Bandeja abre ?tab=channels; web-49: Conocimiento abre ?tab=tools
+  const [activeTab, setActiveTab] = useState(() => {
+    const tab = searchParams.get('tab');
+    return tab === 'channels' || tab === 'tools' ? tab : 'prompt';
+  });
   const [pendingUrl, setPendingUrl] = useState<string | null>(null);
   const [showLeaveModal, setShowLeaveModal] = useState(false);
   // Day 21: config variables — pending counter for the tab badge + missing-keys
@@ -159,7 +162,8 @@ export default function AgentEditorPage() {
   const [orgPlanLoaded, setOrgPlanLoaded] = useState(false);
 
   // Preview state — previewPending counts concurrent in-flight requests
-  const [showPreview, setShowPreview] = useState(false);
+  // web-49: "Probar" de Mis agentes abre el editor con ?test=1 (web-50 lo cambia por el panel fijo)
+  const [showPreview, setShowPreview] = useState(() => searchParams.get('test') === '1');
   const [previewMessages, setPreviewMessages] = useState<PreviewMessage[]>([]);
   const [previewInput, setPreviewInput] = useState('');
   const [previewPending, setPreviewPending] = useState(0);

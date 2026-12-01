@@ -1,5 +1,10 @@
-import PendingScreen from '@/components/app/PendingScreen/PendingScreen';
+import { Suspense } from 'react';
+import KnowledgeScreen from '@/components/app/Knowledge/KnowledgeScreen';
 
 export default function Page() {
-  return <PendingScreen id="knowledge" />;
+  return (
+    <Suspense>
+      <KnowledgeScreen />
+    </Suspense>
+  );
 }
