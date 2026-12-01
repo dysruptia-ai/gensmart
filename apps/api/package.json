@@ -62,7 +62,9 @@
     "test:inbox-ai:db": "INBOX_AI_DB_TEST=1 dotenv -e ../../.env -- tsx --test --test-force-exit src/services/inbox-ai.test.ts",
     "test:reports": "tsx --test src/services/reports.test.ts",
     "test:reports:db": "REPORTS_DB_TEST=1 dotenv -e ../../.env -- tsx --test --test-force-exit src/services/reports.test.ts",
-    "test:channel-health:db": "CHANNEL_HEALTH_DB_TEST=1 dotenv -e ../../.env -- tsx --test --test-force-exit src/services/channel-health.test.ts"
+    "test:channel-health:db": "CHANNEL_HEALTH_DB_TEST=1 dotenv -e ../../.env -- tsx --test --test-force-exit src/services/channel-health.test.ts",
+    "test:whatsapp-templates": "tsx --test --test-force-exit src/services/whatsapp-templates.test.ts",
+    "test:whatsapp-templates:db": "WA_TEMPLATES_DB_TEST=1 dotenv -e ../../.env -- tsx --test --test-force-exit src/services/whatsapp-templates.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.78.0",
