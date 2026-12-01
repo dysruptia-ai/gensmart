@@ -19,6 +19,13 @@ interface HandoffConfiguratorProps {
   errors: HandoffErrors;
   orgPlan: string;
   readOnly?: boolean;
+  /**
+   * web-53b: mostrar todos los errores de los contactos (después de intentar guardar o continuar). Sin esto,
+   * el error de un campo aparece recién al salir de él.
+   */
+  showErrors?: boolean;
+  /** Id del campo de WhatsApp del primer contacto, para poder enfocarlo desde fuera. */
+  firstPhoneId?: string;
 }
 
 interface CalendarOption {
@@ -41,12 +48,15 @@ function nextKey(): string {
  * Pasar a una persona (web-50, `Ajustes.dc.html`). Controlado por el editor: se guarda con su botón
  * Guardar y se valida con las mismas reglas que el servidor (`handoffErrors`).
  */
-export default function HandoffConfigurator({ value, onChange, errors, orgPlan, readOnly }: HandoffConfiguratorProps) {
+export default function HandoffConfigurator({ value, onChange, errors, orgPlan, readOnly, showErrors, firstPhoneId }: HandoffConfiguratorProps) {
   const { t, language } = useTranslation();
   const ids = useId();
   const isFreePlan = orgPlan === 'solo';
   const [calendars, setCalendars] = useState<CalendarOption[]>([]);
   const [openCalendars, setOpenCalendars] = useState<string | null>(null);
+  const [touched, setTouched] = useState<Set<string>>(() => new Set());
+  const touch = (id: string) => setTouched((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+  const shown = (key: string, field: 'name' | 'phone') => showErrors || touched.has(`${key}:${field}`);
 
   useEffect(() => {
     let alive = true;
@@ -182,39 +192,46 @@ export default function HandoffConfigurator({ value, onChange, errors, orgPlan, 
               </thead>
               <tbody>
                 {value.contacts.map((contact) => {
-                  const e = errors.contacts[contact.key];
+                  const raw = errors.contacts[contact.key];
+                  const e = {
+                    name: raw?.name && shown(contact.key, 'name') ? raw.name : undefined,
+                    phone: raw?.phone && shown(contact.key, 'phone') ? raw.phone : undefined,
+                  };
                   const open = openCalendars === contact.key;
                   const label = contact.name.trim() || t('agentEditor.handoff.thisPerson');
                   return (
                     <React.Fragment key={contact.key}>
                       <tr>
-                        <td>
+                        <td data-label={t('agentEditor.handoff.columns.name')}>
                           <input
                             className={form.input}
                             value={contact.name}
+                            onBlur={() => touch(`${contact.key}:name`)}
                             onChange={(ev) => updateContact(contact.key, { name: ev.target.value })}
                             placeholder={t('agents.editor.handoff.contactNamePlaceholder')}
                             aria-label={t('agentEditor.handoff.columns.name')}
-                            aria-invalid={!!e?.name}
+                            aria-invalid={!!e.name}
                             maxLength={60}
                             disabled={disabled}
                           />
-                          {e?.name && <span className={form.error}>{err(e.name)}</span>}
+                          {e.name && <span className={form.error}>{err(e.name)}</span>}
                         </td>
-                        <td>
+                        <td data-label={t('agentEditor.handoff.columns.whatsapp')}>
                           <input
+                            id={firstPhoneId && contact.key === value.contacts[0]?.key ? firstPhoneId : undefined}
                             className={form.input}
                             value={contact.phone}
+                            onBlur={() => touch(`${contact.key}:phone`)}
                             onChange={(ev) => updateContact(contact.key, { phone: ev.target.value })}
                             placeholder="573001234567"
                             aria-label={t('agentEditor.handoff.columns.whatsapp')}
-                            aria-invalid={!!e?.phone}
+                            aria-invalid={!!e.phone}
                             inputMode="tel"
                             disabled={disabled}
                           />
-                          {e?.phone && <span className={form.error}>{err(e.phone)}</span>}
+                          {e.phone && <span className={form.error}>{err(e.phone)}</span>}
                         </td>
-                        <td>
+                        <td data-label={t('agentEditor.handoff.columns.availability')}>
                           <span className={styles.availability}>
                             {contact.calendarIds.length === 0 ? (
                               <span className={form.chip}>{t('agentEditor.handoff.always')}</span>

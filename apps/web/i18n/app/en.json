@@ -2848,7 +2848,8 @@
         "description": "Description",
         "descriptionHint": "Optional. Helps the agent know when to use it.",
         "save": "Save tool",
-        "leaveBody": "The tool has unsaved changes. If you leave, they're lost."
+        "leaveBody": "The tool has unsaved changes. If you leave, they're lost.",
+        "connectTitle": "Connect {name}"
       },
       "params": {
         "name": "Name",
@@ -3267,5 +3268,263 @@
         "howDialogTitle": "How the agent's email works"
       }
     }
+  },
+  "agentWizard": {
+    "title": "Create an agent",
+    "subtitle6": "In six steps. You can go back to any step before activating it.",
+    "subtitle7": "In seven steps. You can go back to any step before activating it.",
+    "stepsLabel": "Steps to create the agent",
+    "stepOf": "Step {n} of {total}",
+    "stepDone": "completed",
+    "steps": {
+      "template": "Template",
+      "identity": "Identity",
+      "store": "Connect your store",
+      "knowledge": "Knowledge",
+      "channels": "Channels",
+      "rules": "Rules",
+      "test": "Test and activate"
+    },
+    "nav": {
+      "back": "Back",
+      "next": "Continue",
+      "later": "Add later",
+      "saveExit": "Save as draft and exit",
+      "activate": "Activate agent"
+    },
+    "loading": "Loading the wizard…",
+    "errors": {
+      "load": "We couldn't load the wizard.",
+      "retry": "Retry",
+      "notFound": "We couldn't find that draft.",
+      "back": "Back to My agents",
+      "saveFailed": "Couldn't save. What you wrote is still here.",
+      "templates": "We couldn't load the templates."
+    },
+    "blocked": {
+      "title": "You can't create an agent right now",
+      "member": "Only the account owner or an admin can create agents.",
+      "suspended": "Your account is suspended. Reactivate it to create agents.",
+      "limit": "Your plan allows {limit} agents and you already have them. Upgrade your plan to create more.",
+      "upgrade": "Upgrade plan",
+      "back": "Back to My agents"
+    },
+    "template": {
+      "heading": "Choose where to start",
+      "intro": "A template comes with instructions and the data to capture already set up. You can change anything later.",
+      "filter": "Template type",
+      "all": "All",
+      "otherLang": "See templates in another language",
+      "hideOtherLang": "Hide other-language templates",
+      "otherLangHeading": "In another language",
+      "lang": {
+        "es": "Spanish",
+        "en": "English"
+      },
+      "needsStore": "Needs {store} connected",
+      "scratch": "From scratch",
+      "scratchDesc": "You define the goal, tone and rules yourself. For cases that don't fit a template.",
+      "empty": "No templates of this type.",
+      "pick": "Choose a template or “From scratch” to continue.",
+      "locked": "The draft was already created with this option. To start with another one, create a new agent from My agents.",
+      "names": {
+        "customer-service": "Customer service",
+        "sales": "Sales and lead capture",
+        "scheduling": "Appointment booking",
+        "real-estate": "Real estate",
+        "healthcare": "Doctor's office or clinic",
+        "hospitality": "Restaurant"
+      },
+      "categories": {
+        "customer-service": "Customer service",
+        "sales": "Sales",
+        "scheduling": "Scheduling",
+        "real-estate": "Real estate",
+        "healthcare": "Health",
+        "hospitality": "Restaurants",
+        "dropshipping": "Dropshipping",
+        "ecommerce": "Online store",
+        "support": "Support"
+      }
+    },
+    "identity": {
+      "heading": "What it's called and what it does",
+      "intro": "It's the first thing the agent reads in every conversation.",
+      "name": "Agent name",
+      "nameRequired": "Enter a name.",
+      "goal": "What it should achieve",
+      "goalHelp": "Optional. It's written into the agent's instructions, in the Goal section.",
+      "tone": "Tone",
+      "tones": {
+        "friendly": "Friendly",
+        "formal": "Formal",
+        "direct": "Direct",
+        "enthusiastic": "Enthusiastic"
+      },
+      "examples": {
+        "customer-service": "E.g.: Answer questions about hours, shipping and warranties, and take the details of anyone with a problem.",
+        "sales": "E.g.: Learn what each customer needs, recommend the right plan and get their details ready to close the sale.",
+        "scheduling": "E.g.: Book, confirm and reschedule appointments based on the team's availability.",
+        "real-estate": "E.g.: Show available properties, understand what each person is looking for and book visits.",
+        "healthcare": "E.g.: Share the clinic's information and book appointments, without giving diagnoses.",
+        "hospitality": "E.g.: Take reservations, answer questions about the menu and hours, and handle special requests.",
+        "store": "E.g.: Help choose products, quote shipping and create the order.",
+        "general": "E.g.: Answer customers' questions about the business and take their contact details."
+      },
+      "ai": "Write the instructions with AI",
+      "aiHint": "Uses what you wrote in “What it should achieve”.",
+      "aiFailed": "Couldn't write the instructions. You can continue without them.",
+      "aiResult": "Suggested instructions",
+      "aiResultHelp": "You can edit them before continuing. They're used as the base of the prompt.",
+      "aiUse": "Use these instructions",
+      "aiDiscard": "Discard",
+      "aiUsing": "These instructions will be used.",
+      "manual": "This agent's instructions were edited by hand in the editor: the wizard no longer changes the goal, tone or rules inside the prompt.",
+      "planLimit": "Your plan already has the maximum number of agents."
+    },
+    "store": {
+      "heading": "Connect your {store} store",
+      "intro": "This lets the agent look up your products and create orders. It's the same connection as in Tools.",
+      "later": "I'll connect it later",
+      "connected": "{store} is connected.",
+      "unavailable": "The {store} integration isn't available for your account. You can connect it later in Tools.",
+      "loading": "Loading the integration…",
+      "tiendanubeNote": "When you finish in Tiendanube you'll return to the agent editor; you can pick up this wizard again from My agents."
+    },
+    "knowledge": {
+      "heading": "What your agent knows",
+      "intro": "It answers with what you load here. If something isn't there, it can ask a person for help.",
+      "website": "Website",
+      "websiteDesc": "Reads a page from your site.",
+      "document": "Document",
+      "documentDesc": "PDF, Word or text with prices and policies.",
+      "faq": "Frequently asked questions",
+      "faqDesc": "Write the ones you get asked the most.",
+      "add": "Add",
+      "sources_one": "{count} source loaded",
+      "sources_other": "{count} sources loaded",
+      "none": "You haven't loaded anything yet. You can add it later.",
+      "faqHelp": "They're saved when you continue, as a file in the agent's knowledge base.",
+      "faqQuestion": "Question {n}",
+      "faqAnswer": "Answer {n}",
+      "faqAdd": "Add question",
+      "faqRemove": "Remove question {n}",
+      "faqIncomplete": "Fill in both the question and the answer, or remove the row.",
+      "faqSaved": "FAQ saved",
+      "faqFailed": "Couldn't save the FAQ.",
+      "faqLoadFailed": "We couldn't read the saved FAQ. If you save, it will be replaced."
+    },
+    "channels": {
+      "heading": "Where it answers",
+      "intro": "Everything is optional: you can connect channels now or later in the editor."
+    },
+    "rules": {
+      "heading": "When it asks a person for help",
+      "intro": "When something on this list happens, the agent hands the conversation to someone on your team via WhatsApp.",
+      "solo": "Handing the conversation to a person is available from the Starter plan. You can continue without rules.",
+      "upgrade": "Upgrade plan",
+      "channelsNote": "Only applies on WhatsApp, Messenger and web chat.",
+      "off": "With handoff turned off, the agent doesn't hand conversations to your team and no rules are written in its prompt.",
+      "list": "Reasons",
+      "always": "The customer asks to talk to a person",
+      "alwaysHelp": "Always on. It can't be turned off.",
+      "custom": "Custom rule {n}",
+      "customPlaceholder": "E.g.: Asks for a special price",
+      "add": "Add a rule",
+      "remove": "Remove rule {n}",
+      "customMax": "You can add up to {max} custom rules.",
+      "invalid": "Check the contacts: some fields need fixing.",
+      "suggest": {
+        "customer-service": {
+          "0": "Complains about an order or a charge",
+          "1": "Is upset or dissatisfied",
+          "2": "Asks for a return or a refund",
+          "3": "Asks something that isn't in the business information"
+        },
+        "sales": {
+          "0": "Asks for volume discounts",
+          "1": "Wants a business invoice",
+          "2": "Complains about an order or a charge",
+          "3": "Wants to negotiate the price or payment terms"
+        },
+        "scheduling": {
+          "0": "Wants to change a confirmed appointment",
+          "1": "Wants to cancel an appointment",
+          "2": "Asks for a time that isn't available",
+          "3": "Has an emergency"
+        },
+        "real-estate": {
+          "0": "Wants to make an offer or negotiate the price",
+          "1": "Asks about mortgages or financing",
+          "2": "Wants to visit a property today",
+          "3": "Wants to sell or rent out their own property"
+        },
+        "healthcare": {
+          "0": "Describes an emergency or serious symptoms",
+          "1": "Asks for a diagnosis or which medicine to take",
+          "2": "Wants to change or cancel a confirmed appointment",
+          "3": "Asks about test results"
+        },
+        "hospitality": {
+          "0": "Wants to book for a large group or an event",
+          "1": "Has an important allergy or dietary restriction",
+          "2": "Complains about an order or the service",
+          "3": "Wants to change or cancel a confirmed reservation"
+        },
+        "store": {
+          "0": "Complains about an order or a charge",
+          "1": "Their order didn't arrive or arrived damaged",
+          "2": "Asks for wholesale prices or volume discounts",
+          "3": "Wants to exchange or return a product"
+        },
+        "general": {
+          "0": "Complains about an order or a charge",
+          "1": "Is upset or dissatisfied",
+          "2": "Asks for something the agent can't solve",
+          "3": "Asks for discounts or special terms"
+        }
+      },
+      "later": "I'll set it up later",
+      "invalidPhone": "The person who receives conversations needs a valid WhatsApp number. Enter it, or set it up later: handoff stays off and the rules aren't written in the prompt until you turn it on."
+    },
+    "test": {
+      "heading": "Test it before activating it",
+      "intro": "Write like a customer would. Nothing is sent to anyone.",
+      "checklist": "Before activating",
+      "name": "Has a name and a goal",
+      "nameNoGoal": "Has a name (no goal written)",
+      "sources": "Has at least one knowledge source",
+      "noSources": "No sources: it will answer only with its instructions.",
+      "channels": "Answers on at least one channel",
+      "noChannels": "Without channels, nobody will be able to message it.",
+      "store": "{store} is connected",
+      "noStore": "Your agent needs {store} to sell. Connect it in Tools.",
+      "openTools": "Go to Tools",
+      "config_one": "{count} required configuration value is missing. Fill it in to activate.",
+      "config_other": "{count} required configuration values are missing. Fill them in to activate.",
+      "openConfig": "Go to Configuration",
+      "activateFailed": "Couldn't activate. Your draft is still saved.",
+      "publishedToast": "Your agent is published"
+    },
+    "preview": {
+      "title": "Preview",
+      "toggle": "Agent preview",
+      "template": "Template: {name}",
+      "noTemplate": "No template",
+      "tone": "Tone",
+      "channels": "Channels",
+      "sources": "Sources",
+      "help": "Asks for help on",
+      "reasons_one": "{count} reason",
+      "reasons_other": "{count} reasons",
+      "noHandoff": "Doesn't hand off to a person",
+      "none": "None",
+      "unnamed": "Your agent"
+    },
+    "toasts": {
+      "created": "Draft created. You'll find it in My agents.",
+      "saved": "Saved"
+    },
+    "tabTitle": "Create agent"
   }
 }

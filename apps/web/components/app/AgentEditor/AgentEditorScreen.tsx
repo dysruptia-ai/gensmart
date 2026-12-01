@@ -25,6 +25,7 @@ import ToolsTab from './tools/ToolsTab';
 import PromptTab from './PromptTab';
 import SettingsTab from './SettingsTab';
 import TestChat from './TestChat';
+import { completeMcpOauth, isMcpOauthReturn, mcpOauthQuery, oauthBelongsToWizard, readMcpOauth } from './tools/mcpOauthReturn';
 import VersionsTab, { type AgentVersion } from './VersionsTab';
 import {
   asPlan,
@@ -231,43 +232,37 @@ export default function AgentEditorScreen() {
   }, [agent, org, plan]);
 
   // ── Resultado del OAuth del MCP (?mcp_oauth=) ─────────────────────────────
-  const mcpOauthResult = searchParams.get('mcp_oauth');
-  const mcpOauthProvider = searchParams.get('provider');
-  const mcpOauthReason = searchParams.get('reason');
-  const mcpOauthTicket = searchParams.get('ticket');
+  const mcpOauth = readMcpOauth(searchParams);
   const mcpOauthHandledRef = useRef<string | null>(null);
   useEffect(() => {
-    if (mcpOauthResult !== 'pending' && mcpOauthResult !== 'error') return;
-    const handledId = `${mcpOauthResult}:${mcpOauthTicket ?? mcpOauthReason ?? ''}`;
+    if (!isMcpOauthReturn(mcpOauth)) return;
+    const handledId = `${mcpOauth.result}:${mcpOauth.ticket ?? mcpOauth.reason ?? ''}`;
     if (mcpOauthHandledRef.current === handledId) return;
     mcpOauthHandledRef.current = handledId;
-    const providerId = mcpOauthProvider ?? '';
-    const validProvider = /^[a-z0-9_-]{1,50}$/.test(providerId);
-    // Nunca se repite texto arbitrario de la URL en un aviso
-    const name = providerId === 'dropi' ? 'Dropi' : validProvider ? providerId : t('agents.tools.mcp.provider.mcpOauthGenericProvider');
+    // web-53: el OAuth empezó en el asistente «Crear agente» → vuelve a su paso «Conectar tu tienda»
+    if (oauthBelongsToWizard(agentId)) {
+      router.replace(`/dashboard/agents/new?step=store&agent=${encodeURIComponent(agentId)}&${mcpOauthQuery(mcpOauth)}`);
+      return;
+    }
     router.replace(`${pathname}?tab=tools`); // el ticket nunca queda en la URL
-    if (mcpOauthResult === 'error') {
-      const key =
-        mcpOauthReason === 'access_denied' ? 'mcpOauthToastDenied' : mcpOauthReason === 'session_expired' ? 'mcpOauthToastExpired' : 'mcpOauthToastError';
-      notify(t(`agents.tools.mcp.provider.${key}`, { name }));
-      return;
-    }
-    if (!mcpOauthTicket || !validProvider) {
-      notify(t('agents.tools.mcp.provider.mcpOauthToastError', { name }));
-      return;
-    }
-    void (async () => {
-      try {
-        await api.post(`/api/agents/${agentId}/tools/mcp/${providerId}/oauth/complete`, { ticket: mcpOauthTicket });
-        notify(t('agents.tools.mcp.provider.mcpOauthToastConnected', { name }));
-        setToolsRefreshKey((k) => k + 1);
-      } catch (err) {
-        const code = err instanceof ApiError ? err.code : undefined;
-        notify(t(`agents.tools.mcp.provider.${code === 'CONNECT_SESSION_EXPIRED' ? 'mcpOauthToastExpired' : 'mcpOauthToastError'}`, { name }));
-      }
-    })();
+    void completeMcpOauth(agentId, mcpOauth, t).then(({ text, connected }) => {
+      notify(text);
+      if (connected) setToolsRefreshKey((k) => k + 1);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- una vez por resultado (el ref lo protege)
-  }, [mcpOauthResult, mcpOauthTicket]);
+  }, [mcpOauth.result, mcpOauth.ticket]);
+
+  // web-53: el asistente «Crear agente» activó el agente y trae aquí (`?published=<versión>`)
+  const publishedParam = searchParams.get('published');
+  useEffect(() => {
+    if (!publishedParam) return;
+    notify(t('agentWizard.test.publishedToast'));
+    const q = new URLSearchParams(searchParams.toString());
+    q.delete('published');
+    const rest = q.toString();
+    router.replace(rest ? `${pathname}?${rest}` : pathname, { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al llegar
+  }, [publishedParam]);
 
   // ── Cambios sin guardar ────────────────────────────────────────────────────
   const dirty = !!form && !!baseline && formSignature(form) !== formSignature(baseline);
@@ -278,12 +273,15 @@ export default function AgentEditorScreen() {
     [form]
   );
   const patch = useCallback((p: Partial<EditorForm>) => setForm((f) => (f ? { ...f, ...p } : f)), []);
+  // web-53b: los errores del traspaso se ven al salir de cada campo o, todos, después de intentar guardar
+  const [handoffAttempted, setHandoffAttempted] = useState(false);
 
   // ── Guardar y publicar ─────────────────────────────────────────────────────
   const save = useCallback(async (): Promise<boolean> => {
     if (!form || readOnly || isSuspended) return false;
     if (handoffChanged && hasHandoffErrors(hErrors)) {
       notify(t('agentEditor.toasts.handoffInvalid'));
+      setHandoffAttempted(true);
       setTab('settings');
       return false;
     }
@@ -575,7 +573,7 @@ export default function AgentEditorScreen() {
             />
           )}
           {tab === 'settings' && (
-            <SettingsTab value={form} onChange={patch} plan={plan} handoffErrors={hErrors} readOnly={readOnly} />
+            <SettingsTab value={form} onChange={patch} plan={plan} handoffErrors={hErrors} showHandoffErrors={handoffAttempted} readOnly={readOnly} />
           )}
           {tab === 'channels' && (
             <ChannelsTab

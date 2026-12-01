@@ -51,7 +51,7 @@ export interface AppNavItem {
   exact?: boolean;
   /**
    * Subrutas que siguen en `legacy` hasta que llegue su diseño (la ruta y sus hijas).
-   * web-50: en Mis agentes solo queda el alta vieja (`/dashboard/agents/new`).
+   * web-53: ya no queda ninguna (el alta pasó al asistente nuevo).
    */
   legacySubpaths?: readonly string[];
 }
@@ -98,7 +98,7 @@ export const APP_NAV: readonly AppNavGroup[] = [
     id: 'agents',
     labelKey: 'shell.groups.agents',
     items: [
-      item('agents', '/dashboard/agents', Bot, 'ready', false, ['/dashboard/agents/new']),
+      item('agents', '/dashboard/agents', Bot, 'ready'),
       item('training', '/dashboard/training', GraduationCap, 'pending'),
       item('knowledge', '/dashboard/knowledge', BookOpen, 'ready'),
     ],

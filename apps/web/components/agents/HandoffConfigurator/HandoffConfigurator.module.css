@@ -17,6 +17,7 @@
 }
 
 .tableWrap {
+  container-type: inline-size;
   overflow-x: auto;
   border: 1px solid var(--app-line-soft);
   border-radius: var(--app-r-md);
@@ -137,4 +138,58 @@
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+/* web-53b: en un contenedor angosto (teléfono), cada contacto es una tarjeta con sus campos uno debajo del otro */
+@container (max-width: 560px) {
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+    width: 100%;
+  }
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .table tbody tr + tr td {
+    border-top: 0;
+  }
+  .table tbody tr:not(.calendarsRow) + tr:not(.calendarsRow) {
+    border-top: 1px solid var(--app-line);
+  }
+  .table tr:not(.calendarsRow) {
+    position: relative;
+    padding: 6px 0;
+  }
+  .table td {
+    padding: 6px 12px;
+  }
+  .table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--app-mute);
+  }
+  .table td .input,
+  .table td input {
+    min-width: 0;
+  }
+  .table td.actionsCell {
+    position: absolute;
+    top: 6px;
+    right: 4px;
+    width: auto;
+    padding: 0;
+  }
+  .table tr:not(.calendarsRow) td:first-child {
+    padding-right: 48px;
+  }
 }

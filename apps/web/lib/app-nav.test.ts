@@ -6,8 +6,8 @@ test('routeStatus: Mis agentes (ruta exacta) es ready', () => {
   assert.equal(routeStatus('/dashboard/agents'), 'ready');
 });
 
-test('routeStatus: el alta vieja sigue en legacy', () => {
-  assert.equal(routeStatus('/dashboard/agents/new'), 'legacy');
+test('routeStatus: el asistente Crear agente es ready (web-53)', () => {
+  assert.equal(routeStatus('/dashboard/agents/new'), 'ready');
 });
 
 test('routeStatus: el editor del agente es ready (web-50)', () => {

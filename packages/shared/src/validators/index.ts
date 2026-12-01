@@ -87,6 +87,8 @@ export const handoffConfigUpdateSchema = z
 
 export const agentUpdateSchema = agentCreateSchema.partial().extend({
   handoffConfig: handoffConfigUpdateSchema.optional(),
+  /** web-53b: el asistente Crear agente manda las iniciales del nombre nuevo (el editor no las cambia). */
+  avatarInitials: z.string().trim().min(1).max(4).optional(),
 });
 
 export const contactUpdateSchema = z.object({

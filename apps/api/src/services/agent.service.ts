@@ -191,6 +191,9 @@ function formatAgent(row: AgentRow) {
       connected: !!row.facebook_config?.['connected'],
     },
     handoffConfig: resolveHandoffConfig(row.handoff_config),
+    /** web-53b: el traspaso se guardó alguna vez (encendido o apagado); `{}` = nunca se configuró. */
+    handoffConfigured:
+      !!row.handoff_config && typeof row.handoff_config === 'object' && typeof (row.handoff_config as { enabled?: unknown }).enabled === 'boolean',
     templateId: row.template_id,
     configVariablesValues:
       row.config_variables_values && typeof row.config_variables_values === 'object'
@@ -408,6 +411,7 @@ export async function updateAgent(
     name: 'name',
     description: 'description',
     avatarUrl: 'avatar_url',
+    avatarInitials: 'avatar_initials',
     systemPrompt: 'system_prompt',
     llmProvider: 'llm_provider',
     llmModel: 'llm_model',
@@ -1125,6 +1129,18 @@ export async function getKnowledgeFiles(orgId: string, agentId: string) {
     [agentId]
   );
   return result.rows.map(formatKnowledgeFile);
+}
+
+/** The stored file of one knowledge source (path and type), only for an agent of this organization. */
+export async function getKnowledgeFileForText(orgId: string, agentId: string, fileId: string) {
+  await verifyAgentOwnership(orgId, agentId);
+  const result = await query<Pick<KnowledgeFileRow, 'file_type' | 'file_path'>>(
+    'SELECT file_type, file_path FROM knowledge_files WHERE id = $1 AND agent_id = $2',
+    [fileId, agentId]
+  );
+  const row = result.rows[0];
+  if (!row) throw new AppError(404, 'File not found', 'FILE_NOT_FOUND');
+  return row;
 }
 
 export async function createKnowledgeFile(

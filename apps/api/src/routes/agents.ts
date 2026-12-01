@@ -12,6 +12,7 @@ import multer from 'multer';
 import path from 'path';
 import { detectImageMime } from '../services/image-sniff';
 import { unlinkInside } from '../services/upload-paths';
+import { readKnowledgeText } from '../services/knowledge-text';
 import { assertSafeUrl } from '../services/safe-url';
 import fs from 'fs';
 import { requireAuth } from '../middleware/auth';
@@ -1531,6 +1532,27 @@ router.post(
       }
 
       res.json({ file });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// GET /api/agents/:id/knowledge/:fileId/text — text of a .md/.txt source (web-53: the wizard's FAQ file)
+router.get(
+  '/:id/knowledge/:fileId/text',
+  requireRole(...AGENT_ADMIN_ROLES),
+  validateUUID('id', 'fileId'),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const file = await agentService.getKnowledgeFileForText(req.org!.id, String(req.params['id']), String(req.params['fileId']));
+      const result = await readKnowledgeText(file, path.join(uploadsDir, 'knowledge'));
+      if (!result.ok) {
+        const status = result.reason === 'missing' ? 404 : 400;
+        res.status(status).json({ error: { message: 'File text not available', code: `FILE_TEXT_${result.reason.toUpperCase()}` } });
+        return;
+      }
+      res.json({ text: result.text });
     } catch (err) {
       next(err);
     }

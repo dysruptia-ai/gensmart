@@ -341,6 +341,8 @@ export interface EditorAgent {
   variables: AgentVariable[];
   webConfig?: Partial<WebConfig> | null;
   handoffConfig?: HandoffConfig;
+  /** web-53b: el traspaso se guardó alguna vez (encendido o apagado). */
+  handoffConfigured?: boolean;
   templateId?: string | null;
   publishedAt?: string | null;
   inboxPausedAt?: string | null;

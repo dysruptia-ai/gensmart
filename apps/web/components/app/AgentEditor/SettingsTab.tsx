@@ -28,11 +28,13 @@ export interface SettingsTabProps {
   onChange: (patch: Partial<EditorForm>) => void;
   plan: PlanKey;
   handoffErrors: HandoffErrors;
+  /** web-53b: se intentó guardar con errores en el traspaso (se muestran todos). */
+  showHandoffErrors?: boolean;
   readOnly: boolean;
 }
 
 /** Ajustes (web-50, `Ajustes.dc.html`): modelo, conversación y pasar a una persona. */
-export default function SettingsTab({ value, onChange, plan, handoffErrors, readOnly }: SettingsTabProps) {
+export default function SettingsTab({ value, onChange, plan, handoffErrors, showHandoffErrors, readOnly }: SettingsTabProps) {
   const { t, language } = useTranslation();
   const ids = useId();
   const limits = PLAN_LIMITS[plan];
@@ -217,6 +219,7 @@ export default function SettingsTab({ value, onChange, plan, handoffErrors, read
         value={value.handoff}
         onChange={(handoff) => onChange({ handoff })}
         errors={handoffErrors}
+        showErrors={showHandoffErrors}
         orgPlan={plan}
         readOnly={readOnly}
       />

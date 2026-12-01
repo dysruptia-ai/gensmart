@@ -8,6 +8,8 @@ export interface OrgInfo {
   plan: string;
   /** Zona de Ajustes si es válida; `undefined` = la del navegador. */
   timeZone: string | undefined;
+  /** web-53: `organizations.settings.language` (`es` si no hay). */
+  language: 'es' | 'en';
 }
 
 /** Plan y zona horaria de la organización (`GET /api/organization`), para las pantallas nuevas. */
@@ -16,12 +18,12 @@ export function useOrgInfo(): OrgInfo | null {
   useEffect(() => {
     let alive = true;
     api
-      .get<{ plan?: string; settings?: { timezone?: unknown } }>('/api/organization')
+      .get<{ plan?: string; settings?: { timezone?: unknown; language?: unknown } }>('/api/organization')
       .then((org) => {
-        if (alive) setInfo({ plan: org.plan ?? 'solo', timeZone: validTimeZone(org.settings?.timezone) });
+        if (alive) setInfo({ plan: org.plan ?? 'solo', timeZone: validTimeZone(org.settings?.timezone), language: org.settings?.language === 'en' ? 'en' : 'es' });
       })
       .catch(() => {
-        if (alive) setInfo({ plan: 'solo', timeZone: undefined });
+        if (alive) setInfo({ plan: 'solo', timeZone: undefined, language: 'es' });
       });
     return () => {
       alive = false;

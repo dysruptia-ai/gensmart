@@ -2848,7 +2848,8 @@
         "description": "Descripción",
         "descriptionHint": "Opcional. Le ayuda al agente a saber cuándo usarla.",
         "save": "Guardar herramienta",
-        "leaveBody": "La herramienta tiene cambios sin guardar. Si sales, se pierden."
+        "leaveBody": "La herramienta tiene cambios sin guardar. Si sales, se pierden.",
+        "connectTitle": "Conectar {name}"
       },
       "params": {
         "name": "Nombre",
@@ -3267,5 +3268,263 @@
         "howDialogTitle": "Cómo funciona el correo del agente"
       }
     }
+  },
+  "agentWizard": {
+    "title": "Crear un agente",
+    "subtitle6": "En seis pasos. Puedes volver a cualquier paso antes de activarlo.",
+    "subtitle7": "En siete pasos. Puedes volver a cualquier paso antes de activarlo.",
+    "stepsLabel": "Pasos para crear el agente",
+    "stepOf": "Paso {n} de {total}",
+    "stepDone": "completado",
+    "steps": {
+      "template": "Plantilla",
+      "identity": "Identidad",
+      "store": "Conectar tu tienda",
+      "knowledge": "Conocimiento",
+      "channels": "Canales",
+      "rules": "Reglas",
+      "test": "Probar y activar"
+    },
+    "nav": {
+      "back": "Atrás",
+      "next": "Continuar",
+      "later": "Agregar más tarde",
+      "saveExit": "Guardar como borrador y salir",
+      "activate": "Activar agente"
+    },
+    "loading": "Cargando el asistente…",
+    "errors": {
+      "load": "No pudimos cargar el asistente.",
+      "retry": "Reintentar",
+      "notFound": "No encontramos ese borrador.",
+      "back": "Volver a Mis agentes",
+      "saveFailed": "No se pudo guardar. Lo que escribiste sigue aquí.",
+      "templates": "No pudimos cargar las plantillas."
+    },
+    "blocked": {
+      "title": "No puedes crear un agente ahora",
+      "member": "Solo el dueño o un administrador de la cuenta puede crear agentes.",
+      "suspended": "Tu cuenta está suspendida. Reactívala para crear agentes.",
+      "limit": "Tu plan permite {limit} agentes y ya los tienes. Mejora tu plan para crear más.",
+      "upgrade": "Mejorar el plan",
+      "back": "Volver a Mis agentes"
+    },
+    "template": {
+      "heading": "Elige desde dónde empiezas",
+      "intro": "Una plantilla trae las instrucciones y los datos a capturar ya armados. Después cambias lo que quieras.",
+      "filter": "Tipo de plantilla",
+      "all": "Todas",
+      "otherLang": "Ver plantillas en otro idioma",
+      "hideOtherLang": "Ocultar las de otro idioma",
+      "otherLangHeading": "En otro idioma",
+      "lang": {
+        "es": "Español",
+        "en": "Inglés"
+      },
+      "needsStore": "Necesita conectar {store}",
+      "scratch": "Desde cero",
+      "scratchDesc": "Defines el objetivo, el tono y las reglas tú mismo. Para casos que no encajan en una plantilla.",
+      "empty": "No hay plantillas de este tipo.",
+      "pick": "Elige una plantilla o «Desde cero» para seguir.",
+      "locked": "El borrador ya se creó con esta opción. Para empezar con otra, crea un agente nuevo desde Mis agentes.",
+      "names": {
+        "customer-service": "Atención al cliente",
+        "sales": "Ventas y captación",
+        "scheduling": "Agenda de citas",
+        "real-estate": "Inmobiliaria",
+        "healthcare": "Consultorio o clínica",
+        "hospitality": "Restaurante"
+      },
+      "categories": {
+        "customer-service": "Atención al cliente",
+        "sales": "Ventas",
+        "scheduling": "Agenda",
+        "real-estate": "Inmobiliaria",
+        "healthcare": "Salud",
+        "hospitality": "Restaurantes",
+        "dropshipping": "Dropshipping",
+        "ecommerce": "Tienda en línea",
+        "support": "Soporte"
+      }
+    },
+    "identity": {
+      "heading": "Cómo se llama y qué hace",
+      "intro": "Es lo primero que lee el agente en cada conversación.",
+      "name": "Nombre del agente",
+      "nameRequired": "Escribe un nombre.",
+      "goal": "Qué debe lograr",
+      "goalHelp": "Opcional. Se escribe en las instrucciones del agente, en la sección Objetivo.",
+      "tone": "Tono",
+      "tones": {
+        "friendly": "Cercano",
+        "formal": "Formal",
+        "direct": "Directo",
+        "enthusiastic": "Entusiasta"
+      },
+      "examples": {
+        "customer-service": "Ej.: Resolver dudas de horarios, envíos y garantías, y tomar los datos de quien tiene un problema.",
+        "sales": "Ej.: Conocer qué necesita cada cliente, recomendar el plan adecuado y dejar listos sus datos para cerrar la venta.",
+        "scheduling": "Ej.: Agendar, confirmar y reprogramar citas según la disponibilidad del equipo.",
+        "real-estate": "Ej.: Mostrar los inmuebles disponibles, entender qué busca cada persona y agendar visitas.",
+        "healthcare": "Ej.: Dar información del consultorio y agendar consultas, sin dar diagnósticos.",
+        "hospitality": "Ej.: Tomar reservas, responder sobre el menú y los horarios, y atender pedidos especiales.",
+        "store": "Ej.: Ayudar a elegir productos, cotizar el envío y crear el pedido.",
+        "general": "Ej.: Responder las preguntas de los clientes sobre el negocio y tomar sus datos de contacto."
+      },
+      "ai": "Escribir las instrucciones con IA",
+      "aiHint": "Usa lo que escribiste en «Qué debe lograr».",
+      "aiFailed": "No se pudieron escribir las instrucciones. Puedes seguir sin ellas.",
+      "aiResult": "Instrucciones sugeridas",
+      "aiResultHelp": "Puedes editarlas antes de seguir. Se usan como base del prompt.",
+      "aiUse": "Usar estas instrucciones",
+      "aiDiscard": "Descartar",
+      "aiUsing": "Se usarán estas instrucciones.",
+      "manual": "Las instrucciones de este agente se editaron a mano en el editor: el asistente ya no cambia el objetivo, el tono ni las reglas dentro del prompt.",
+      "planLimit": "Tu plan ya tiene el máximo de agentes."
+    },
+    "store": {
+      "heading": "Conecta tu tienda {store}",
+      "intro": "Así el agente consulta tus productos y crea pedidos. Es la misma conexión que en Herramientas.",
+      "later": "Lo conecto después",
+      "connected": "{store} está conectada.",
+      "unavailable": "La integración de {store} no está disponible para tu cuenta. Puedes conectarla después en Herramientas.",
+      "loading": "Cargando la integración…",
+      "tiendanubeNote": "Al terminar en Tiendanube vuelves al editor del agente; desde Mis agentes puedes retomar este asistente."
+    },
+    "knowledge": {
+      "heading": "Qué sabe tu agente",
+      "intro": "Responde con lo que cargues aquí. Si algo no está, puede pedir ayuda a una persona.",
+      "website": "Sitio web",
+      "websiteDesc": "Lee una página de tu sitio.",
+      "document": "Documento",
+      "documentDesc": "PDF, Word o texto con precios y políticas.",
+      "faq": "Preguntas frecuentes",
+      "faqDesc": "Escribe las que más te hacen.",
+      "add": "Agregar",
+      "sources_one": "{count} fuente cargada",
+      "sources_other": "{count} fuentes cargadas",
+      "none": "Todavía no cargaste nada. Puedes agregarlo más tarde.",
+      "faqHelp": "Se guardan al continuar, como un archivo en la base de conocimiento del agente.",
+      "faqQuestion": "Pregunta {n}",
+      "faqAnswer": "Respuesta {n}",
+      "faqAdd": "Agregar pregunta",
+      "faqRemove": "Quitar la pregunta {n}",
+      "faqIncomplete": "Completa la pregunta y la respuesta, o quita la fila.",
+      "faqSaved": "Preguntas frecuentes guardadas",
+      "faqFailed": "No se pudieron guardar las preguntas frecuentes.",
+      "faqLoadFailed": "No pudimos leer las preguntas frecuentes guardadas. Si guardas, se reemplazan."
+    },
+    "channels": {
+      "heading": "Dónde responde",
+      "intro": "Todo es opcional: puedes conectar canales ahora o después en el editor."
+    },
+    "rules": {
+      "heading": "Cuándo pide ayuda a una persona",
+      "intro": "Cuando pasa algo de esta lista, el agente le pasa la conversación a una persona de tu equipo por WhatsApp.",
+      "solo": "Pasar la conversación a una persona está disponible desde el plan Starter. Puedes seguir sin reglas.",
+      "upgrade": "Mejorar el plan",
+      "channelsNote": "Solo aplica en WhatsApp, Messenger y el chat web.",
+      "off": "Con el traspaso apagado, el agente no le pasa conversaciones a tu equipo y no se escriben reglas en su prompt.",
+      "list": "Motivos",
+      "always": "El cliente pide hablar con una persona",
+      "alwaysHelp": "Siempre activa. No se puede apagar.",
+      "custom": "Regla propia {n}",
+      "customPlaceholder": "Ej.: Pide un precio especial",
+      "add": "Agregar una regla",
+      "remove": "Quitar la regla {n}",
+      "customMax": "Puedes agregar hasta {max} reglas propias.",
+      "invalid": "Revisa los contactos: hay campos por corregir.",
+      "suggest": {
+        "customer-service": {
+          "0": "Reclama por un pedido o un cobro",
+          "1": "Está molesto o insatisfecho",
+          "2": "Pide una devolución o un reembolso",
+          "3": "Pregunta algo que no está en la información del negocio"
+        },
+        "sales": {
+          "0": "Pide descuentos por volumen",
+          "1": "Quiere factura empresarial",
+          "2": "Reclama por un pedido o un cobro",
+          "3": "Quiere negociar el precio o las condiciones de pago"
+        },
+        "scheduling": {
+          "0": "Quiere cambiar una cita confirmada",
+          "1": "Quiere cancelar una cita",
+          "2": "Pide un horario que no está disponible",
+          "3": "Tiene una urgencia"
+        },
+        "real-estate": {
+          "0": "Quiere hacer una oferta o negociar el precio",
+          "1": "Pregunta por crédito o financiación",
+          "2": "Quiere visitar un inmueble hoy mismo",
+          "3": "Quiere vender o arrendar su propio inmueble"
+        },
+        "healthcare": {
+          "0": "Describe una urgencia o síntomas graves",
+          "1": "Pide un diagnóstico o qué medicamento tomar",
+          "2": "Quiere cambiar o cancelar una cita confirmada",
+          "3": "Pregunta por resultados de exámenes"
+        },
+        "hospitality": {
+          "0": "Quiere reservar para un grupo grande o un evento",
+          "1": "Tiene una alergia o una restricción alimentaria importante",
+          "2": "Reclama por un pedido o por el servicio",
+          "3": "Quiere cambiar o cancelar una reserva confirmada"
+        },
+        "store": {
+          "0": "Reclama por un pedido o un cobro",
+          "1": "Su pedido no llegó o llegó dañado",
+          "2": "Pide precio al por mayor o descuentos por volumen",
+          "3": "Quiere cambiar o devolver un producto"
+        },
+        "general": {
+          "0": "Reclama por un pedido o un cobro",
+          "1": "Está molesto o insatisfecho",
+          "2": "Pide algo que el agente no puede resolver",
+          "3": "Pide descuentos o condiciones especiales"
+        }
+      },
+      "later": "Lo configuro después",
+      "invalidPhone": "Falta un WhatsApp válido para la persona que recibe las conversaciones. Escríbelo, o configúralo después: el traspaso queda apagado y las reglas no se escriben en el prompt hasta activarlo."
+    },
+    "test": {
+      "heading": "Pruébalo antes de activarlo",
+      "intro": "Escribe como lo haría un cliente. Nada se envía a nadie.",
+      "checklist": "Antes de activar",
+      "name": "Tiene nombre y objetivo",
+      "nameNoGoal": "Tiene nombre (sin objetivo escrito)",
+      "sources": "Tiene al menos una fuente de conocimiento",
+      "noSources": "Sin fuentes: responderá solo con sus instrucciones.",
+      "channels": "Responde en al menos un canal",
+      "noChannels": "Sin canales, nadie va a poder escribirle.",
+      "store": "{store} está conectada",
+      "noStore": "Tu agente necesita {store} para vender. Conéctala en Herramientas.",
+      "openTools": "Ir a Herramientas",
+      "config_one": "Falta {count} dato obligatorio de configuración. Complétalo para activar.",
+      "config_other": "Faltan {count} datos obligatorios de configuración. Complétalos para activar.",
+      "openConfig": "Ir a Configuración",
+      "activateFailed": "No se pudo activar. Tu borrador sigue guardado.",
+      "publishedToast": "Tu agente está publicado"
+    },
+    "preview": {
+      "title": "Vista previa",
+      "toggle": "Vista previa del agente",
+      "template": "Plantilla: {name}",
+      "noTemplate": "Sin plantilla",
+      "tone": "Tono",
+      "channels": "Canales",
+      "sources": "Fuentes",
+      "help": "Pide ayuda por",
+      "reasons_one": "{count} motivo",
+      "reasons_other": "{count} motivos",
+      "noHandoff": "No pasa a una persona",
+      "none": "Ninguno",
+      "unnamed": "Tu agente"
+    },
+    "toasts": {
+      "created": "Borrador creado. Lo encuentras en Mis agentes.",
+      "saved": "Guardado"
+    },
+    "tabTitle": "Crear agente"
   }
 }

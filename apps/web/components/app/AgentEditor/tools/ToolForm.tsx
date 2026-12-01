@@ -54,6 +54,23 @@ export interface ToolFormProps {
   onCancel: () => void;
   /** `stayOpen`: el MCP recién creado muestra su secreto una vez, el formulario sigue abierto. */
   onSaved: (tool: AgentTool, opts: { stayOpen: boolean }) => void;
+  /** web-53: al crear, la integración de este proveedor ya elegida y sin catálogo (paso «Conectar tu tienda»). */
+  presetProvider?: McpProvider;
+  /** Texto del botón de cancelar (por defecto «Cancelar»). */
+  cancelLabel?: string;
+}
+
+/** El formulario de una integración con el proveedor ya elegido (lo mismo que elegirlo en el catálogo). */
+function presetForm(p: McpProvider): ToolFormValue {
+  return {
+    ...emptyForm('mcp'),
+    name: p.name,
+    mcpServerUrl: p.default_server_url ?? '',
+    mcpServerName: p.id,
+    mcpTransport: p.default_transport,
+    mcpProviderId: p.id,
+    mcpHeaders: p.user_configurable_headers.map((h) => ({ key: h.key, value: '' })),
+  };
 }
 
 /** Agregar o editar una herramienta (web-51): catálogo a la izquierda (solo al crear) y el formulario del tipo. */
@@ -72,10 +89,17 @@ export default function ToolForm({
   onDirtyChange,
   onCancel,
   onSaved,
+  presetProvider,
+  cancelLabel,
 }: ToolFormProps) {
   const { t } = useTranslation();
   const tt = (key: string, values?: Record<string, string | number>) => t(`agentEditor.tools.${key}`, values);
-  const initial = useMemo(() => (editing ? formFromTool(editing) : null), [editing]);
+  const initial = useMemo(
+    () => (editing ? formFromTool(editing) : presetProvider ? presetForm(presetProvider) : null),
+    // el preset solo cuenta al abrir el formulario
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [editing]
+  );
   const [form, setForm] = useState<ToolFormValue | null>(initial);
   const [baseline, setBaseline] = useState<string>(initial ? toolFormSignature(initial) : '');
   const [touched, setTouched] = useState(false);
@@ -170,7 +194,7 @@ export default function ToolForm({
   // ── Catálogo ─────────────────────────────────────────────────────────────
   const KnowledgeIcon = TOOL_ICONS.rag;
   const filesLimit = PLAN_LIMITS[plan].knowledgeFiles;
-  const catalog = !editing && !knowledgeOnly && (
+  const catalog = !editing && !knowledgeOnly && !presetProvider && (
     <nav className={styles.catalog} aria-label={tt('catalog.label')}>
       {CATALOG_ITEMS.map((item) => {
         if (!catalogCreatesTool(item)) {
@@ -388,7 +412,13 @@ export default function ToolForm({
     <section className={styles.editor} aria-labelledby="tool-form-title">
       <header className={styles.editorHead}>
         <h2 id="tool-form-title" className={styles.editorTitle}>
-          {knowledgeOnly ? tt('knowledge.title') : editing ? tt('form.editTitle', { name: editing.name }) : tt('form.addTitle')}
+          {knowledgeOnly
+            ? tt('knowledge.title')
+            : editing
+              ? tt('form.editTitle', { name: editing.name })
+              : presetProvider
+                ? tt('form.connectTitle', { name: presetProvider.name })
+                : tt('form.addTitle')}
         </h2>
       </header>
       <div className={styles.panes}>
@@ -466,7 +496,7 @@ export default function ToolForm({
           </InboxButton>
         ) : (
           <>
-            <InboxButton onClick={requestCancel}>{t('common.cancel')}</InboxButton>
+            <InboxButton onClick={requestCancel}>{cancelLabel ?? t('common.cancel')}</InboxButton>
             <InboxButton variant="primary" icon={Save} loading={saving} disabled={!form} onClick={() => void save()}>
               {tt('form.save')}
             </InboxButton>

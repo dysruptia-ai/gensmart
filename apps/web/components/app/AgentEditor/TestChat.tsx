@@ -41,7 +41,8 @@ export interface TestChatProps {
   draft: Record<string, unknown>;
   /** Panel fijo (escritorio) u hoja (tableta y teléfono). */
   mode: 'docked' | 'sheet';
-  onClose: () => void;
+  /** Sin `onClose` no hay botón de cerrar (web-53: el chat dentro del asistente). */
+  onClose?: () => void;
   /** Para devolver el foco al cerrar la hoja. */
   inputRef?: React.RefObject<HTMLInputElement | null>;
 }
@@ -119,9 +120,11 @@ export default function TestChat({ agentId, systemPrompt, draft, mode, onClose, 
           <RotateCcw size={14} aria-hidden="true" />
           {t('agentEditor.test.reset')}
         </button>
-        <button type="button" className={styles.close} onClick={onClose} aria-label={t('agentEditor.test.close')}>
-          <X size={16} aria-hidden="true" />
-        </button>
+        {onClose && (
+          <button type="button" className={styles.close} onClick={onClose} aria-label={t('agentEditor.test.close')}>
+            <X size={16} aria-hidden="true" />
+          </button>
+        )}
       </div>
       <p className={styles.note}>{t('agentEditor.test.note')}</p>
 
