@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useRouter } from 'next/navigation';
-import { Star, AlertTriangle, XCircle, Bell, UserRound, Clock, Unplug } from 'lucide-react';
+import { Star, AlertTriangle, XCircle, Bell, UserRound, Clock, Unplug, MessageSquareWarning, LayoutTemplate } from 'lucide-react';
 import { Notification } from '@/hooks/useNotifications';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatRelativeTime } from '@/lib/formatters';
@@ -27,6 +27,8 @@ function NotifIcon({ type }: { type: string }) {
   if (type === 'conversation_assigned') return <UserRound size={16} className={styles.iconNeutral} />;
   if (type === 'inbox_wait_alert') return <Clock size={16} className={styles.iconWarning} />;
   if (type === 'channel_disconnected') return <Unplug size={16} className={styles.iconWarning} />;
+  if (type === 'message_undelivered') return <MessageSquareWarning size={16} className={styles.iconDanger} />;
+  if (type === 'template_status') return <LayoutTemplate size={16} className={styles.iconNeutral} />;
   return <Bell size={16} className={styles.iconNeutral} />;
 }
 
@@ -43,7 +45,8 @@ function getNavTarget(notif: Notification): string | null {
     notif.type === 'conversation_transferred' ||
     notif.type === 'conversation_snooze_ended' ||
     notif.type === 'conversation_assigned' ||
-    notif.type === 'inbox_wait_alert'
+    notif.type === 'inbox_wait_alert' ||
+    notif.type === 'message_undelivered'
   ) {
     const conversationId = notif.data?.['conversationId'] as string | undefined;
     if (conversationId) return `/dashboard/conversations/${conversationId}`;

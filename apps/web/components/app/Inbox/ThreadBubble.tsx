@@ -1,10 +1,11 @@
 'use client';
 
 import React, { memo } from 'react';
-import { FileText, Image as ImageIcon, Mic, RefreshCw, X } from 'lucide-react';
+import { FileText, Image as ImageIcon, LayoutTemplate, Mic, RefreshCw, X } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { clockTime } from './inboxFormat';
 import AgentStepsBlock from './AgentStepsBlock';
+import { deliveryReason, humanTemplateName } from './whatsappTemplates';
 import type { ThreadMessage } from './types';
 import styles from './ThreadBubble.module.css';
 
@@ -16,6 +17,15 @@ export interface ThreadBubbleProps {
   continued: boolean;
   onRetry: (id: string) => void;
   onDiscard: (id: string) => void;
+  /** web-48: canal de la conversación (la razón de "No entregado" depende de él). */
+  channel?: string;
+  channelLabel?: string;
+  /** Owner o admin: ve dónde revisar un problema de pago. */
+  isManager?: boolean;
+  /** La conversación es tuya: "Enviar plantilla" en los no entregados por la ventana. */
+  onPickTemplate?: () => void;
+  /** La conversación es tuya y la ventana está abierta: "Reintentar" en las fallas temporales. */
+  onResend?: (content: string) => void;
 }
 
 const HANDOFF_URL_PREFIX = 'https://wa.me/';
@@ -24,7 +34,18 @@ const HANDOFF_URL_PREFIX = 'https://wa.me/';
  * Un mensaje del hilo. Cliente a la izquierda; agente a la derecha (verde); persona del equipo a la
  * derecha, en azul y con su nombre; el resumen de la intervención, centrado.
  */
-function ThreadBubble({ message, authorName, continued, onRetry, onDiscard }: ThreadBubbleProps) {
+function ThreadBubble({
+  message,
+  authorName,
+  continued,
+  onRetry,
+  onDiscard,
+  channel = '',
+  channelLabel = '',
+  isManager = false,
+  onPickTemplate,
+  onResend,
+}: ThreadBubbleProps) {
   const { t, language } = useTranslation();
   const { role, content, metadata } = message;
 
@@ -47,12 +68,23 @@ function ThreadBubble({ message, authorName, continued, onRetry, onDiscard }: Th
   const images = metadata.hasImages ? (metadata.images ?? []).filter((img) => img.data) : [];
   const side = role === 'user' ? styles.in : role === 'human' ? styles.human : styles.out;
   const hideText = (text === '[Image]' && metadata.hasImages) || (message.delivery === 'sending' && metadata.isVoiceMessage);
+  // web-48: el canal no lo entregó (distinto de `delivery`, que es la llamada a la API desde el navegador)
+  const undelivered = !message.delivery && message.deliveryStatus === 'failed' && role !== 'user';
+  const kind = message.deliveryError?.kind ?? 'other';
+  const reason = undelivered ? deliveryReason(message.deliveryError, channel, t, channelLabel) : '';
+  const template = metadata.template && typeof metadata.template.name === 'string' ? metadata.template : null;
 
   return (
     <div className={`${styles.wrap} ${role === 'user' ? styles.wrapIn : styles.wrapOut}`}>
       {role === 'human' && !continued && <span className={styles.by}>{authorName || t('inbox.row.team')}</span>}
       {role === 'assistant' && !continued && <span className={`${styles.by} ${styles.byAgent}`}>{authorName || t('inbox.row.agent')}</span>}
-      <div className={`${styles.bubble} ${side} ${message.delivery === 'failed' ? styles.failed : ''}`}>
+      <div className={`${styles.bubble} ${side} ${message.delivery === 'failed' || undelivered ? styles.failed : ''}`}>
+        {template && (
+          <span className={styles.template}>
+            <LayoutTemplate size={12} aria-hidden="true" />
+            {t('inbox.templates.bubbleLabel', { name: humanTemplateName(template.name) })}
+          </span>
+        )}
         {metadata.isVoiceMessage && (
           <span className={styles.attachment}>
             <Mic size={14} aria-hidden="true" />
@@ -116,11 +148,34 @@ function ThreadBubble({ message, authorName, continued, onRetry, onDiscard }: Th
             t('inbox.composer.sending')
           ) : message.delivery === 'failed' ? (
             <span className={styles.failText}>{t('inbox.composer.failed')}</span>
+          ) : undelivered ? (
+            <span className={styles.failText}>{t('inbox.delivery.undelivered')}</span>
           ) : (
             <time dateTime={message.createdAt}>{clockTime(message.createdAt, language)}</time>
           )}
         </span>
+        {undelivered && <span className="gsSr">{t('inbox.delivery.srLabel', { reason })}</span>}
       </div>
+      {undelivered && (
+        <span className={styles.deliveryReason}>
+          <span aria-hidden="true">
+            {reason}
+            {kind === 'payment' && channel === 'whatsapp' && isManager ? ` ${t('inbox.delivery.kind.paymentAdmin')}` : ''}
+          </span>
+          {kind === 'window' && channel === 'whatsapp' && onPickTemplate && (
+            <button type="button" onClick={onPickTemplate}>
+              <LayoutTemplate size={13} aria-hidden="true" />
+              {t('inbox.templates.sendTemplate')}
+            </button>
+          )}
+          {kind === 'temporary' && onResend && (
+            <button type="button" onClick={() => onResend(message.content)}>
+              <RefreshCw size={13} aria-hidden="true" />
+              {t('inbox.retry')}
+            </button>
+          )}
+        </span>
+      )}
       {role === 'assistant' && <AgentStepsBlock toolsCalled={metadata['toolsCalled']} />}
       {message.delivery === 'failed' && (
         <span className={styles.failActions}>

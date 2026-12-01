@@ -1,6 +1,7 @@
 import { HANDOFF_REASONS, type HandoffConfig, type HandoffContact, type HandoffReason } from '@gensmart/shared';
 import { ToolDefinition } from './llm.service';
 import { sendCtaUrlMessage } from './whatsapp.service';
+import { recordSendOutcome } from './whatsapp-delivery.service';
 import { sendButtonMessage as sendMessengerButtonMessage } from './messenger.service';
 import { createNotification } from './notification.service';
 import { query } from '../config/database';
@@ -483,12 +484,13 @@ export async function handleHumanHandoff(
     const buttonText = handoffConfig.buttonText;
 
     // 6. Send
+    let waMessageId: string | null = null;
     try {
       if (context.channel === 'whatsapp') {
         if (!context.phoneNumberId || !context.accessToken || !context.contactPhone) {
           throw new Error('WhatsApp context missing (phoneNumberId, accessToken, or contactPhone)');
         }
-        await sendCtaUrlMessage(context.phoneNumberId, context.accessToken, context.contactPhone, body, buttonText, url);
+        waMessageId = (await sendCtaUrlMessage(context.phoneNumberId, context.accessToken, context.contactPhone, body, buttonText, url)).messageId;
       } else if (context.channel === 'facebook') {
         if (!context.pageAccessToken || !context.recipientPsid) {
           throw new Error('Messenger context missing (pageAccessToken or recipientPsid)');
@@ -518,6 +520,9 @@ export async function handleHumanHandoff(
          RETURNING id, created_at`,
         [context.conversationId, content, JSON.stringify(metadata)]
       );
+      if (context.channel === 'whatsapp' && msgResult.rows[0]) {
+        await recordSendOutcome(msgResult.rows[0].id, { ok: true, externalId: waMessageId });
+      }
       await query(
         `UPDATE conversations
          SET last_message_at = NOW(), message_count = message_count + 1, updated_at = NOW()

@@ -13,10 +13,12 @@ export interface InboxDialogProps {
   footer?: React.ReactNode;
   /** Elemento que recibe el foco al abrir (por defecto, el primero que se puede enfocar). */
   initialFocusRef?: React.RefObject<HTMLElement | null>;
+  /** Más ancho (web-48: plantillas de WhatsApp, con textos largos). */
+  wide?: boolean;
 }
 
 /** Cuadro de diálogo dentro de la página (nunca `confirm()`): atrapa el foco, Escape cierra y devuelve el foco. */
-export default function InboxDialog({ title, onClose, children, footer, initialFocusRef }: InboxDialogProps) {
+export default function InboxDialog({ title, onClose, children, footer, initialFocusRef, wide }: InboxDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
@@ -43,7 +45,7 @@ export default function InboxDialog({ title, onClose, children, footer, initialF
     >
       <div
         ref={boxRef}
-        className={styles.box}
+        className={`${styles.box} ${wide ? styles.wide : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

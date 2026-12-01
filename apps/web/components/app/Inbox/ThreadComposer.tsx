@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Clock, Lock, Mic, Paperclip, Send, Sparkles, Square, User, X } from 'lucide-react';
+import { Clock, LayoutTemplate, Lock, Mic, Paperclip, Send, Sparkles, Square, User, X } from 'lucide-react';
 import Link from 'next/link';
 import { INBOX_AI, INBOX_LIMITS } from '@gensmart/shared';
 import { useTranslation } from '@/hooks/useTranslation';
+import InboxButton from './InboxButton';
 import QuickReplyMenu, { optionId } from './QuickReplyMenu';
 import {
   applyReplyVariables,
@@ -16,7 +17,7 @@ import {
   type QuickReply,
   type SlashToken,
 } from './quickReplies';
-import type { SendPayload } from './useConversationThread';
+import type { SendPayload, SendResult } from './useConversationThread';
 import type { SuggestionsState } from './useSuggestions';
 import styles from './ThreadComposer.module.css';
 
@@ -24,11 +25,13 @@ export type ComposerMode = 'reply' | 'note';
 
 export interface ThreadComposerProps {
   conversationId: string;
-  onSend: (payload: SendPayload) => Promise<boolean>;
+  onSend: (payload: SendPayload) => Promise<SendResult>;
   canAttachImage: boolean;
   canRecordVoice: boolean;
-  /** WhatsApp con más de 24 horas desde el último mensaje del cliente. */
+  /** WhatsApp con más de 24 horas desde el último mensaje del cliente: Responder cambia al aviso de plantillas. */
   windowClosed: boolean;
+  /** web-48: abre "Plantillas de WhatsApp". */
+  onPickTemplate?: () => void;
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
   /** Nota interna (web-43): se guarda, no sale por el canal. */
   onSaveNote: (body: string) => Promise<boolean>;
@@ -69,6 +72,7 @@ export default function ThreadComposer({
   canAttachImage,
   canRecordVoice,
   windowClosed,
+  onPickTemplate,
   textareaRef,
   onSaveNote,
   quickReplies,
@@ -93,6 +97,27 @@ export default function ThreadComposer({
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // web-48b: los toasts de la Bandeja (InboxToast) se ponen sobre el compositor, sin taparlo
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement;
+    const update = () => {
+      const offset = Math.max(0, window.innerHeight - el.getBoundingClientRect().top) + 12;
+      root.style.setProperty('--inbox-toast-bottom', `${Math.round(offset)}px`);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    window.addEventListener('resize', update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', update);
+      root.style.removeProperty('--inbox-toast-bottom');
+    };
+  }, []);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -250,7 +275,10 @@ export default function ThreadComposer({
     const payload: SendPayload = { content, ...(image ? { image: { data: image.data, mimeType: image.mimeType } } : {}) };
     setDraft('');
     setImage(null);
-    void onSend(payload);
+    void onSend(payload).then((result) => {
+      // web-48: la ventana se cerró con la pantalla abierta; el texto vuelve al borrador
+      if (result === 'window_closed' && content) drafts.set(draftKey(conversationId, 'reply'), content);
+    });
   }
 
   function pickImage(e: React.ChangeEvent<HTMLInputElement>) {
@@ -305,7 +333,7 @@ export default function ThreadComposer({
       : t('inbox.composer.placeholder');
 
   return (
-    <div className={`${styles.composer} ${note ? styles.noteMode : ''}`}>
+    <div ref={rootRef} className={`${styles.composer} ${note ? styles.noteMode : ''}`}>
       <div className={styles.tabs}>
         <button type="button" className={styles.tab} aria-pressed={!note} onClick={() => switchMode('reply')}>
           {t('inbox.notes.tabReply')}
@@ -329,11 +357,20 @@ export default function ThreadComposer({
         />
       )}
       {!note && windowClosed && (
-        <p className={styles.window} role="note">
+        <div className={styles.window} role="note">
           <Clock size={15} aria-hidden="true" />
-          {t('inbox.composer.whatsappWindow')}
-        </p>
+          <span className={styles.windowText}>
+            <b>{t('inbox.templates.windowTitle')}</b> {t('inbox.templates.windowText')}
+          </span>
+          {onPickTemplate && (
+            <InboxButton icon={LayoutTemplate} onClick={onPickTemplate} className={styles.windowButton}>
+              {t('inbox.templates.pick')}
+            </InboxButton>
+          )}
+        </div>
       )}
+      {!(windowClosed && !note) && (
+        <>
       {!note && suggestions?.kind === 'loading' && (
         <div className={styles.suggestions} role="group" aria-label={t('inbox.suggestions.group')} aria-busy="true">
           <div className={styles.suggestionsHead}>
@@ -500,6 +537,8 @@ export default function ThreadComposer({
         {note ? <Lock size={13} aria-hidden="true" /> : <User size={13} aria-hidden="true" />}
         {note ? t('inbox.notes.hint') : t('inbox.composer.hint')}
       </p>
+        </>
+      )}
     </div>
   );
 }

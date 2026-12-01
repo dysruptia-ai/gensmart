@@ -1,7 +1,7 @@
 /** Tipos de la Bandeja (web-41). Reflejan lo que responde `GET /api/conversations` y su detalle. */
-import type { HandoffReason } from '@gensmart/shared';
+import type { DeliveryError, DeliveryStatus, HandoffReason } from '@gensmart/shared';
 
-export type { HandoffReason };
+export type { DeliveryError, DeliveryStatus, HandoffReason };
 
 export type InboxView = 'all' | 'needs' | 'mine' | 'closed';
 
@@ -124,6 +124,10 @@ export interface ConversationRow {
   labels?: LabelRef[];
   /** Sin leer para quien mira (web-44). */
   unread?: boolean;
+  /** web-48, solo WhatsApp: último mensaje del cliente (ventana de 24 h). */
+  lastCustomerMessageAt?: string | null;
+  /** web-48, solo WhatsApp: el último saliente no se entregó y el cliente no escribió después. */
+  lastOutboundUndelivered?: boolean;
   /** Con búsqueda: el mensaje más reciente que coincide (null si solo coincide el contacto). */
   searchMatch?: {
     content: string;
@@ -179,6 +183,8 @@ export interface MessageMetadata {
   media?: { type: 'image' | 'video' | 'document'; url: string; caption?: string | null };
   handoff?: { url: string; buttonText: string; contactName?: string };
   sentBy?: { id: string; name: string | null };
+  /** web-48: plantilla de WhatsApp enviada desde la Bandeja. */
+  template?: { id: string; name: string; language: string; category: string | null; params: Record<string, string> };
   [key: string]: unknown;
 }
 
@@ -190,6 +196,12 @@ export interface ThreadMessage {
   createdAt: string;
   /** Solo en el cliente: mensajes propios que se están enviando o que fallaron. */
   delivery?: 'sending' | 'failed';
+  /**
+   * web-48: lo que dijo el canal (WhatsApp, o la falla al enviar por cualquier canal). Distinto de
+   * `delivery`, que es solo del navegador. null = desconocido, se trata como enviado.
+   */
+  deliveryStatus?: DeliveryStatus | null;
+  deliveryError?: DeliveryError | null;
 }
 
 export interface DetailContact extends RowContact {

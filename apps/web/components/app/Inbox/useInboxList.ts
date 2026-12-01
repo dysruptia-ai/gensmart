@@ -10,7 +10,15 @@ const PAGE_SIZE = 30;
 export interface RowPatch {
   conversationId: string;
   /** Mensaje nuevo (sube la conversación y cambia el último mensaje). */
-  message?: { role: MessageRole; content: string; createdAt: string; sentByName?: string | null; sentById?: string | null };
+  message?: {
+    role: MessageRole;
+    content: string;
+    createdAt: string;
+    sentByName?: string | null;
+    sentById?: string | null;
+    /** web-48: estado del canal para "No entregado". */
+    deliveryStatus?: string | null;
+  };
   status?: ConversationRow['status'];
   takenOverBy?: string | null;
   takeoverUserName?: string | null;
@@ -31,6 +39,7 @@ export interface RowPatch {
       | 'closedBy'
       | 'closedByName'
       | 'labels'
+      | 'lastOutboundUndelivered'
     >
   >;
 }
@@ -201,6 +210,15 @@ export function useInboxList(
           if (p.message.role === 'user') lastCustomerAt = p.message.createdAt;
           // Respondida después de volver de posponer: sale de "Seguimiento para hoy"
           if (p.message.role === 'human' || p.message.role === 'assistant') row.followUpPending = false;
+          // web-48: ventana de 24 h y "No entregado" (solo WhatsApp)
+          if (row.channel === 'whatsapp') {
+            if (p.message.role === 'user') {
+              row.lastCustomerMessageAt = p.message.createdAt;
+              row.lastOutboundUndelivered = false;
+            } else if (p.message.role === 'human' || p.message.role === 'assistant') {
+              row.lastOutboundUndelivered = p.message.deliveryStatus === 'failed';
+            }
+          }
         }
         if (p.fields) {
           row = { ...row, ...p.fields };

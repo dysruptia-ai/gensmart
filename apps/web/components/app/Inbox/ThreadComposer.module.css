@@ -21,9 +21,39 @@
   line-height: 1.45;
 }
 
-.window svg {
+.window > svg {
   flex: none;
   margin-top: 2px;
+}
+
+.windowText {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.windowText b {
+  font-weight: 700;
+}
+
+/*
+ * "Elegir plantilla" a la derecha del aviso (web-48). Cuando el compositor es angosto (teléfono o
+ * panel del contacto abierto) pasa debajo, alineado con el texto: lo decide el flex-wrap, no el
+ * ancho de la ventana (web-48b).
+ */
+.window {
+  flex-wrap: wrap;
+}
+
+.windowButton {
+  flex: none;
+  align-self: center;
+  margin-left: 23px;
+}
+
+@media (max-width: 767.98px) {
+  .window .windowButton {
+    min-height: 44px;
+  }
 }
 
 .problem {

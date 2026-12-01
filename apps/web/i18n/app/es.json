@@ -1709,7 +1709,9 @@
       "snoozedUntil": "Vuelve {when}",
       "backFromSnooze": "Volvió de posponer",
       "unreadSr": "Sin leer.",
-      "waitingOver": "Espera {time} · pasó la meta"
+      "waitingOver": "Espera {time} · pasó la meta",
+      "windowClosed": "Ventana de 24 h cerrada",
+      "undelivered": "No entregado"
     },
     "thread": {
       "loading": "Cargando la conversación",
@@ -1790,7 +1792,8 @@
       "closedBarByYou": "por ti, {when}.",
       "closedBarWhen": "{when}.",
       "closedBarNoReply": "No se puede responder hasta reabrirla.",
-      "agentBarPaused": "El agente está pausado. Toma la conversación para responder."
+      "agentBarPaused": "El agente está pausado. Toma la conversación para responder.",
+      "windowClosed": "Pasaron más de 24 horas desde su último mensaje"
     },
     "composer": {
       "label": "Tu respuesta",
@@ -1800,7 +1803,6 @@
       "sending": "Enviando…",
       "failed": "No se envió",
       "discard": "Descartar",
-      "whatsappWindow": "Pasaron más de 24 horas desde el último mensaje del cliente. WhatsApp no va a entregar mensajes de texto libre hasta que el cliente vuelva a escribir.",
       "attachImage": "Adjuntar imagen",
       "imagePreview": "Imagen para enviar",
       "removeImage": "Quitar la imagen",
@@ -2300,7 +2302,8 @@
       "closed": "Fuera de horario. La meta se retoma {when}.",
       "closedNoOpening": "Fuera de horario.",
       "threadWaiting": "Lleva {time} esperando.",
-      "threadGoal": "La meta es {minutes} min."
+      "threadGoal": "La meta es {minutes} min.",
+      "waitTitle": "Escribió hace {real} ({business} en horario de atención)"
     },
     "when": {
       "todayAt": "hoy a las {time}",
@@ -2405,6 +2408,70 @@
       "note_other": "Usa {count} mensajes de tu plan · Revísalas antes de enviar",
       "limit": "No quedan mensajes este mes para las sugeridas.",
       "limitLink": "Plan y facturación"
+    },
+    "templates": {
+      "windowTitle": "Pasaron más de 24 horas.",
+      "windowText": "WhatsApp solo deja escribir con una plantilla aprobada hasta que el cliente responda.",
+      "pick": "Elegir plantilla",
+      "title": "Plantillas de WhatsApp",
+      "lead": "Solo plantillas aprobadas por Meta. Cuando el cliente responda, vuelves a escribir con libertad.",
+      "cost": "Meta cobra cada plantilla a tu cuenta de WhatsApp Business, según su categoría y el país del cliente.",
+      "legend": "Plantilla",
+      "loading": "Cargando plantillas",
+      "stale": "No pudimos actualizar desde Meta; puede faltar alguna plantilla nueva.",
+      "empty": "Todavía no tienes plantillas aprobadas por Meta para este número.",
+      "emptyAdmin": "Pronto podrás crearlas desde Ajustes de la Bandeja.",
+      "permission": "Reconecta WhatsApp para usar plantillas.",
+      "permissionLink": "Ir a los canales del agente",
+      "loadError": "No pudimos cargar las plantillas.",
+      "cancel": "Cancelar",
+      "send": "Enviar plantilla",
+      "sent": "Plantilla enviada",
+      "sendTemplate": "Enviar plantilla",
+      "bubbleLabel": "Plantilla · {name}",
+      "variableN": "Variable {n}",
+      "category": {
+        "UTILITY": "Utilidad",
+        "MARKETING": "Marketing",
+        "AUTHENTICATION": "Autenticación"
+      },
+      "unsupported": {
+        "media_header": "Lleva imagen, video o documento en el encabezado: todavía no se puede enviar desde GenSmart.",
+        "header_param": "Lleva una variable en el encabezado: todavía no se puede enviar desde GenSmart.",
+        "button_param": "Lleva un botón con variable: todavía no se puede enviar desde GenSmart.",
+        "carousel": "Es un carrusel: todavía no se puede enviar desde GenSmart.",
+        "other": "Todavía no se puede enviar desde GenSmart."
+      },
+      "errors": {
+        "TEMPLATE_LIMIT": "Ya enviaste 3 plantillas en esta conversación sin respuesta del cliente. Espera a que responda.",
+        "TEMPLATE_NOT_APPROVED": "Meta ya no tiene esta plantilla aprobada. Elige otra.",
+        "TEMPLATE_UNSUPPORTED": "Esta plantilla todavía no se puede enviar desde GenSmart.",
+        "TEMPLATE_WRONG_NUMBER": "Esta plantilla es de otro número de WhatsApp.",
+        "TEMPLATE_NOT_FOUND": "Esta plantilla ya no existe. Elige otra.",
+        "TEMPLATE_PARAMS": "Revisa las variables: no pueden quedar vacías ni llevar saltos de línea.",
+        "WHATSAPP_NOT_CONNECTED": "WhatsApp no está conectado en este agente.",
+        "NOT_IN_TAKEOVER": "La conversación ya no está a tu cargo.",
+        "FORBIDDEN": "La conversación ya no está a tu cargo.",
+        "NO_PHONE": "El contacto no tiene número de teléfono.",
+        "UNKNOWN": "No se pudo enviar la plantilla. Intenta de nuevo."
+      }
+    },
+    "delivery": {
+      "undelivered": "No entregado",
+      "srLabel": "No entregado: {reason}",
+      "kind": {
+        "window": "Pasaron más de 24 horas desde el último mensaje del cliente.",
+        "undeliverable": "WhatsApp no pudo entregarlo. Puede que el número no tenga WhatsApp.",
+        "payment": "La cuenta de WhatsApp Business tiene un problema de pago en Meta.",
+        "paymentAdmin": "Revísalo en el Administrador de WhatsApp de Meta.",
+        "marketing_limit": "Meta limitó los mensajes de marketing a esta persona.",
+        "unsupported": "WhatsApp no admite este tipo de mensaje o archivo.",
+        "disconnected": "El canal se desconectó.",
+        "temporary": "WhatsApp tuvo un problema temporal.",
+        "other": "WhatsApp no lo entregó (código {code}).",
+        "otherNoCode": "WhatsApp no lo entregó.",
+        "otherChannel": "No se pudo entregar por {channel}."
+      }
     }
   },
   "reports": {

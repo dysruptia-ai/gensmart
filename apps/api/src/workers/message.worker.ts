@@ -106,6 +106,7 @@ import { getOrgTimezone, markHandoffRequested } from '../services/conversation-e
 import { getInboxSettings } from '../services/inbox-settings.service';
 import { buildOutOfHoursPromptBlock } from '../services/inbox-hours.service';
 import { observeSend } from '../services/channel-health.service';
+import { deliveryErrorFrom, recordSendOutcome, type SendOutcome } from '../services/whatsapp-delivery.service';
 import { mentionsShippingCost, correctShippingHallucination, isEmptyShippingZonesResult } from '../services/shipping-guard.service';
 
 // MCP cache TTL: 1 hour
@@ -862,6 +863,13 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   let currentMessages = [...messages];
   // Intermediate texts already delivered to the channel (before their tools ran).
   const deliveredIntermediates: string[] = [];
+  // web-48: resultado del envío de cada texto que ya salió, por texto (los intermedios se reordenan abajo)
+  const sentOutcomes = new Map<string, SendOutcome[]>();
+  const rememberOutcome = (text: string, outcome: SendOutcome | null) => {
+    if (!outcome) return;
+    sentOutcomes.set(text, [...(sentOutcomes.get(text) ?? []), outcome]);
+  };
+  const takeOutcome = (text: string): SendOutcome | null => sentOutcomes.get(text)?.shift() ?? null;
   let toolTrace: TraceIteration[] = [];
   let finalAlreadyDelivered = false;
 
@@ -914,7 +922,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
         deliveredIntermediates.push(text);
         // Email replies are one message: intermediates are folded into it at send time.
         if (conv.channel !== 'email') {
-          await sendToChannel(conv, conversationId, agentId, text);
+          rememberOutcome(text, await sendToChannel(conv, conversationId, agentId, text));
         }
       },
       onLeakedCaptures: recoverLeakedCaptures,
@@ -1080,6 +1088,17 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   void _omitTrace;
   notifyClients(organizationId, conversationId, userMessageText, finalResponse, savedMessages, wsMetadata, deliveredIntermediates);
 
+  // web-48: los textos que ya salieron guardan su wamid (o la falla) ahora que tienen fila
+  for (let i = 0; i < deliveredIntermediates.length; i++) {
+    const outcome = takeOutcome(deliveredIntermediates[i]!);
+    const row = savedMessages.intermediates[i];
+    if (outcome && row) await recordSendOutcome(row.id, outcome);
+  }
+  if (finalAlreadyDelivered) {
+    const outcome = takeOutcome(finalResponse);
+    if (outcome) await recordSendOutcome(savedMessages.assistantMsgId, outcome);
+  }
+
   // Step 14b: Trigger AI scoring after enough messages (threshold: 6)
   const updatedMessageCount = (conv.message_count ?? 0) + bufferedItems.length + 1 + deliveredIntermediates.length;
   if (updatedMessageCount >= 6) {
@@ -1104,7 +1123,8 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   // Step 14: Send via channel
   if (!finalAlreadyDelivered) {
     const sendText = conv.channel === 'email' ? [...deliveredIntermediates, finalResponse].join('\n\n') : finalResponse;
-    await sendToChannel(conv, conversationId, agentId, sendText);
+    const outcome = await sendToChannel(conv, conversationId, agentId, sendText);
+    if (outcome) await recordSendOutcome(savedMessages.assistantMsgId, outcome);
   }
 }
 
@@ -1118,7 +1138,9 @@ async function sendToChannel(
   conversationId: string,
   agentId: string,
   text: string
-): Promise<void> {
+): Promise<SendOutcome | null> {
+  // web-48: solo WhatsApp devuelve el resultado (wamid o razón de la falla); null = sin estado que guardar
+  let outcome: SendOutcome | null = null;
   if (conv.channel === 'whatsapp') {
     try {
       const agentWaResult = await query<{ whatsapp_config: Record<string, unknown> }>(
@@ -1136,7 +1158,8 @@ async function sendToChannel(
 
         if (phone) {
           const accessToken = await resolveAccessToken(waConfig);
-          await sendTextMessage(String(waConfig.phone_number_id), accessToken, phone, text);
+          const sent = await sendTextMessage(String(waConfig.phone_number_id), accessToken, phone, text);
+          outcome = { ok: true, externalId: sent.messageId };
           observeSend(agentId, 'whatsapp', null);
           console.log(`[msg-worker] WhatsApp message sent to ${phone.slice(0, 4)}*** conv: ${conversationId}`);
         } else {
@@ -1146,6 +1169,7 @@ async function sendToChannel(
         console.warn(`[msg-worker] WhatsApp not configured for agent ${agentId}`);
       }
     } catch (err) {
+      outcome = { ok: false, error: deliveryErrorFrom(err, 'whatsapp') };
       observeSend(agentId, 'whatsapp', err);
       console.error(`[msg-worker] WhatsApp send error for conv ${conversationId}:`, (err as Error).message);
     }
@@ -1265,6 +1289,7 @@ async function sendToChannel(
       // WebSocket might not be initialized
     }
   }
+  return outcome;
 }
 
 async function executeTool(

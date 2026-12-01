@@ -1709,7 +1709,9 @@
       "snoozedUntil": "Back {when}",
       "backFromSnooze": "Back from snooze",
       "unreadSr": "Unread.",
-      "waitingOver": "Waiting {time} · past the goal"
+      "waitingOver": "Waiting {time} · past the goal",
+      "windowClosed": "24-hour window closed",
+      "undelivered": "Not delivered"
     },
     "thread": {
       "loading": "Loading the conversation",
@@ -1790,7 +1792,8 @@
       "closedBarByYou": "by you, {when}.",
       "closedBarWhen": "{when}.",
       "closedBarNoReply": "You can't reply until it's reopened.",
-      "agentBarPaused": "The agent is paused. Take the conversation to reply."
+      "agentBarPaused": "The agent is paused. Take the conversation to reply.",
+      "windowClosed": "More than 24 hours since their last message"
     },
     "composer": {
       "label": "Your reply",
@@ -1800,7 +1803,6 @@
       "sending": "Sending…",
       "failed": "Not sent",
       "discard": "Discard",
-      "whatsappWindow": "More than 24 hours have passed since the customer's last message. WhatsApp won't deliver free-form text messages until the customer writes again.",
       "attachImage": "Attach image",
       "imagePreview": "Image to send",
       "removeImage": "Remove image",
@@ -2300,7 +2302,8 @@
       "closed": "Outside business hours. The goal resumes {when}.",
       "closedNoOpening": "Outside business hours.",
       "threadWaiting": "Waiting for {time}.",
-      "threadGoal": "The goal is {minutes} min."
+      "threadGoal": "The goal is {minutes} min.",
+      "waitTitle": "Wrote {real} ago ({business} in business hours)"
     },
     "when": {
       "todayAt": "today at {time}",
@@ -2405,6 +2408,70 @@
       "note_other": "Uses {count} messages from your plan · Review them before sending",
       "limit": "No messages left this month for suggestions.",
       "limitLink": "Plan & billing"
+    },
+    "templates": {
+      "windowTitle": "More than 24 hours have passed.",
+      "windowText": "WhatsApp only lets you write with an approved template until the customer replies.",
+      "pick": "Choose template",
+      "title": "WhatsApp templates",
+      "lead": "Only templates approved by Meta. When the customer replies, you can write freely again.",
+      "cost": "Meta charges each template to your WhatsApp Business account, based on its category and the customer's country.",
+      "legend": "Template",
+      "loading": "Loading templates",
+      "stale": "We couldn't update from Meta; a new template may be missing.",
+      "empty": "You don't have templates approved by Meta for this number yet.",
+      "emptyAdmin": "Soon you'll be able to create them from Inbox settings.",
+      "permission": "Reconnect WhatsApp to use templates.",
+      "permissionLink": "Go to the agent's channels",
+      "loadError": "We couldn't load the templates.",
+      "cancel": "Cancel",
+      "send": "Send template",
+      "sent": "Template sent",
+      "sendTemplate": "Send template",
+      "bubbleLabel": "Template · {name}",
+      "variableN": "Variable {n}",
+      "category": {
+        "UTILITY": "Utility",
+        "MARKETING": "Marketing",
+        "AUTHENTICATION": "Authentication"
+      },
+      "unsupported": {
+        "media_header": "Has an image, video or document in the header: it can't be sent from GenSmart yet.",
+        "header_param": "Has a variable in the header: it can't be sent from GenSmart yet.",
+        "button_param": "Has a button with a variable: it can't be sent from GenSmart yet.",
+        "carousel": "It's a carousel: it can't be sent from GenSmart yet.",
+        "other": "It can't be sent from GenSmart yet."
+      },
+      "errors": {
+        "TEMPLATE_LIMIT": "You already sent 3 templates in this conversation without a reply. Wait for the customer to answer.",
+        "TEMPLATE_NOT_APPROVED": "This template is no longer approved by Meta. Choose another one.",
+        "TEMPLATE_UNSUPPORTED": "This template can't be sent from GenSmart yet.",
+        "TEMPLATE_WRONG_NUMBER": "This template belongs to another WhatsApp number.",
+        "TEMPLATE_NOT_FOUND": "This template no longer exists. Choose another one.",
+        "TEMPLATE_PARAMS": "Check the variables: they can't be empty or contain line breaks.",
+        "WHATSAPP_NOT_CONNECTED": "WhatsApp isn't connected for this agent.",
+        "NOT_IN_TAKEOVER": "This conversation is no longer yours.",
+        "FORBIDDEN": "This conversation is no longer yours.",
+        "NO_PHONE": "The contact has no phone number.",
+        "UNKNOWN": "The template couldn't be sent. Try again."
+      }
+    },
+    "delivery": {
+      "undelivered": "Not delivered",
+      "srLabel": "Not delivered: {reason}",
+      "kind": {
+        "window": "More than 24 hours have passed since the customer's last message.",
+        "undeliverable": "WhatsApp couldn't deliver it. The number may not have WhatsApp.",
+        "payment": "The WhatsApp Business account has a payment issue in Meta.",
+        "paymentAdmin": "Check it in Meta's WhatsApp Manager.",
+        "marketing_limit": "Meta limited marketing messages to this person.",
+        "unsupported": "WhatsApp doesn't support this type of message or file.",
+        "disconnected": "The channel got disconnected.",
+        "temporary": "WhatsApp had a temporary problem.",
+        "other": "WhatsApp didn't deliver it (code {code}).",
+        "otherNoCode": "WhatsApp didn't deliver it.",
+        "otherChannel": "It couldn't be delivered through {channel}."
+      }
     }
   },
   "reports": {

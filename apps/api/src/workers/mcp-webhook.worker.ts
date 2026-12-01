@@ -39,6 +39,7 @@ import { Worker, Job } from 'bullmq';
 import { createBullConnection } from '../config/queues';
 import { query } from '../config/database';
 import { sendTextMessage, resolveAccessToken } from '../services/whatsapp.service';
+import { deliveryErrorFrom, recordSendOutcome } from '../services/whatsapp-delivery.service';
 import { getIO } from '../config/websocket';
 import {
   findConversationForOrder,
@@ -169,11 +170,13 @@ async function notifyClient(
 ): Promise<void> {
   // Persist first, so the message shows up in the dashboard even if delivery
   // to the external channel fails.
-  await query(
+  const saved = await query<{ id: string }>(
     `INSERT INTO messages (conversation_id, role, content, metadata)
-     VALUES ($1, 'assistant', $2, $3)`,
+     VALUES ($1, 'assistant', $2, $3)
+     RETURNING id`,
     [conversation.id, message, JSON.stringify({ source: 'mcp-webhook' })]
   );
+  const savedId = saved.rows[0]!.id;
   await query(
     `UPDATE conversations
      SET last_message_at = NOW(), message_count = message_count + 1, updated_at = NOW()
@@ -201,7 +204,14 @@ async function notifyClient(
       );
     }
 
-    await sendTextMessage(phoneNumberId, accessToken, recipientPhone, message);
+    // web-48: la fila guarda el wamid o la falla; el error sigue subiendo para el reintento del job
+    try {
+      const sent = await sendTextMessage(phoneNumberId, accessToken, recipientPhone, message);
+      await recordSendOutcome(savedId, { ok: true, externalId: sent.messageId });
+    } catch (err) {
+      await recordSendOutcome(savedId, { ok: false, error: deliveryErrorFrom(err, 'whatsapp') });
+      throw err;
+    }
   } else if (conversation.channel === 'web') {
     // Web widget: long-poll picks up DB messages, but emit too so dashboards
     // and any open widget tabs get instant updates.

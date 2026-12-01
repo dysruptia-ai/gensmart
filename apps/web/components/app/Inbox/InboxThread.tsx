@@ -24,7 +24,7 @@ import {
   UserCheck,
   type LucideIcon,
 } from 'lucide-react';
-import { HANDOFF_REASONS } from '@gensmart/shared';
+import { HANDOFF_REASONS, isWhatsAppWindowOpen, whatsAppWindowClosesAt } from '@gensmart/shared';
 import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from './InboxButton';
 import { useHeaderFit } from './useHeaderFit';
@@ -33,10 +33,12 @@ import AgentSummary from './AgentSummary';
 import { useSuggestions, type SuggestionsState } from './useSuggestions';
 import ThreadComposer from './ThreadComposer';
 import ThreadNote from './ThreadNote';
+import TemplateDialog from './TemplateDialog';
 import LabelPicker, { type LabelPickerData } from './LabelPicker';
 import type { QuickReply } from './quickReplies';
 import { getChannelMeta } from './channelMeta';
-import { contactName, dayKey, dayLabel, initialsOf, relativeTime, snoozeLabel, waitDuration, clockTime } from './inboxFormat';
+import { waitTimes, waitTitle, type GoalConfig } from './inboxGoal';
+import { contactName, dayKey, dayLabel, initialsOf, relativeTime, snoozeLabel, clockTime } from './inboxFormat';
 import type { ConversationThreadState, ThreadEvent } from './useConversationThread';
 import type { ApiNote, ThreadMessage } from './types';
 import styles from './InboxThread.module.css';
@@ -47,6 +49,8 @@ export interface InboxThreadProps {
   composerNotices?: React.ReactNode;
   /** web-45b: pasó la meta (el aviso rojo de topNotices reemplaza al ámbar de la espera). */
   goalOver?: boolean;
+  /** La meta: la espera del aviso se cuenta en minutos de atención, como en la lista (web-48b). */
+  goal?: GoalConfig | null;
   /** web-45b: el agente de la conversación está pausado (cambia el pie). */
   agentPaused?: boolean;
   thread: ConversationThreadState;
@@ -86,15 +90,19 @@ export interface InboxThreadProps {
   labelPicker?: LabelPickerData;
   /** web-44: "Marcar como no leída" (también la tecla U). */
   onMarkUnread?: () => void;
+  /** web-48: nombre de la organización (prellena {{empresa}} en las plantillas) y el toast de la Bandeja. */
+  orgName?: string | null;
+  /** El idioma de la organización: ordena las plantillas de WhatsApp (web-48b). */
+  orgLanguage?: string | null;
+  onToast?: (text: string) => void;
 }
 
 type Item =
   | { type: 'day'; key: string; label: string }
   | { type: 'message'; key: string; message: ThreadMessage; continued: boolean }
   | { type: 'event'; key: string; event: ThreadEvent }
-  | { type: 'note'; key: string; note: ApiNote };
-
-const WINDOW_MS = 24 * 60 * 60 * 1000;
+  | { type: 'note'; key: string; note: ApiNote }
+  | { type: 'window'; key: string; at: string };
 const HANDOFF_CAUSES = new Set<string>(HANDOFF_REASONS);
 
 interface MenuItem {
@@ -239,6 +247,8 @@ export default function InboxThread(props: InboxThreadProps) {
   const { conversation: c, messages, events, notes, loading, error, hasMore, loadingOlder } = thread;
   // El selector de etiquetas se abre para una conversación: al cambiar de conversación se cierra solo
   const [pickerFor, setPickerFor] = useState<string | null>(null);
+  // web-48: "Plantillas de WhatsApp", abierto para una conversación (al cambiar de conversación se cierra)
+  const [templatesFor, setTemplatesFor] = useState<string | null>(null);
   const moreWrapRef = useRef<HTMLDivElement>(null);
   const closePicker = useCallback(() => {
     setPickerFor(null);
@@ -257,8 +267,13 @@ export default function InboxThread(props: InboxThreadProps) {
   const [reading, setReading] = useState<{ atBottom: boolean; upTo: string | null }>({ atBottom: true, upTo: null });
 
   // Mensajes y eventos en orden, con separadores por día
+  // web-48: "Pasaron más de 24 horas desde su último mensaje", en el momento en que se cerró la ventana
+  const windowClosedAt =
+    c?.channel === 'whatsapp' && c.lastCustomerMessageAt && !isWhatsAppWindowOpen(c.lastCustomerMessageAt, now)
+      ? whatsAppWindowClosesAt(c.lastCustomerMessageAt)?.toISOString() ?? null
+      : null;
   const items = useMemo<Item[]>(() => {
-    type Entry = { at: number; msg?: ThreadMessage; event?: ThreadEvent; note?: ApiNote };
+    type Entry = { at: number; msg?: ThreadMessage; event?: ThreadEvent; note?: ApiNote; windowAt?: string };
     // Con mensajes por cargar, una nota más vieja que el primero cargado espera a que llegue esa parte
     const firstLoaded = hasMore ? messages.find((m) => !m.delivery) : undefined;
     const floor = firstLoaded ? new Date(firstLoaded.createdAt).getTime() : -Infinity;
@@ -266,6 +281,7 @@ export default function InboxThread(props: InboxThreadProps) {
       ...messages.map((m) => ({ at: new Date(m.createdAt).getTime(), msg: m })),
       ...events.map((e) => ({ at: new Date(e.at).getTime(), event: e })),
       ...notes.filter((n) => new Date(n.createdAt).getTime() >= floor).map((n) => ({ at: new Date(n.createdAt).getTime(), note: n })),
+      ...(windowClosedAt && new Date(windowClosedAt).getTime() >= floor ? [{ at: new Date(windowClosedAt).getTime(), windowAt: windowClosedAt }] : []),
     ];
     // Los mensajes que se están enviando van siempre al final
     entries.sort((a, b) => (a.msg?.delivery ? 1 : 0) - (b.msg?.delivery ? 1 : 0) || a.at - b.at);
@@ -273,14 +289,17 @@ export default function InboxThread(props: InboxThreadProps) {
     let day = '';
     let prevAuthor = '';
     for (const entry of entries) {
-      const iso = entry.msg?.createdAt ?? entry.note?.createdAt ?? entry.event!.at;
+      const iso = entry.msg?.createdAt ?? entry.note?.createdAt ?? entry.windowAt ?? entry.event!.at;
       const key = dayKey(iso);
       if (key !== day) {
         day = key;
         prevAuthor = '';
         out.push({ type: 'day', key: `day-${key}`, label: dayLabel(iso, language, t) });
       }
-      if (entry.note) {
+      if (entry.windowAt) {
+        prevAuthor = '';
+        out.push({ type: 'window', key: `window-${entry.windowAt}`, at: entry.windowAt });
+      } else if (entry.note) {
         prevAuthor = '';
         out.push({ type: 'note', key: `note-${entry.note.id}`, note: entry.note });
       } else if (entry.event) {
@@ -294,7 +313,7 @@ export default function InboxThread(props: InboxThreadProps) {
       }
     }
     return out;
-  }, [messages, events, notes, hasMore, language, t]);
+  }, [messages, events, notes, hasMore, language, t, windowClosedAt]);
 
   const scrollToBottom = useCallback((smooth = false) => {
     const el = scrollRef.current;
@@ -361,7 +380,7 @@ export default function InboxThread(props: InboxThreadProps) {
   const pendingOwn = messages.some((m) => m.delivery === 'sending');
   const suggestAnchor = lastSent?.role === 'user' && !pendingOwn ? lastSent.id : null;
   const suggestWindowClosed =
-    c?.channel === 'whatsapp' && !!c.lastCustomerMessageAt && now - new Date(c.lastCustomerMessageAt).getTime() > WINDOW_MS;
+    c?.channel === 'whatsapp' && (thread.windowClosedByServer || !isWhatsAppWindowOpen(c.lastCustomerMessageAt, now));
   const suggestEnabled =
     !!c &&
     c.status === 'human_takeover' &&
@@ -378,6 +397,14 @@ export default function InboxThread(props: InboxThreadProps) {
     !!thread.ai?.enabled && thread.ai.planAllows && thread.ai.limitReached
       ? { kind: 'limit' }
       : fetched;
+
+  // web-48: estables para no volver a pintar todas las burbujas en cada render (ThreadBubble es memo)
+  const openConvId = c?.id ?? null;
+  const openTemplatesStable = useCallback(() => {
+    if (openConvId) setTemplatesFor(openConvId);
+  }, [openConvId]);
+  const sendText = thread.send;
+  const resendStable = useCallback((content: string) => void sendText({ content }), [sendText]);
 
   // ── estados sin conversación ──
   if (loading) {
@@ -456,8 +483,10 @@ export default function InboxThread(props: InboxThreadProps) {
     : taken && lastReal?.role === 'user'
       ? lastReal.createdAt
       : null;
-  const windowClosed =
-    c.channel === 'whatsapp' && !!c.lastCustomerMessageAt && now - new Date(c.lastCustomerMessageAt).getTime() > WINDOW_MS;
+  // web-48: la ventana la mide el último mensaje del cliente; también vale lo que respondió la API (409)
+  const windowClosed = c.channel === 'whatsapp' && (thread.windowClosedByServer || !isWhatsAppWindowOpen(c.lastCustomerMessageAt, now));
+  const openTemplates = mine && c.channel === 'whatsapp' ? openTemplatesStable : undefined;
+  const resend = mine && !windowClosed ? resendStable : undefined;
 
   const upsell = (
     <span className={styles.upsell}>
@@ -693,16 +722,17 @@ export default function InboxThread(props: InboxThreadProps) {
         </div>
       )}
 
-      {waitingSince && !props.goalOver && (
-        <div className={styles.waitBar}>
-          <TriangleAlert size={15} aria-hidden="true" />
-          <span>
-            {askedForHelp
-              ? t('inbox.thread.waitHelp', { time: waitDuration(waitingSince, now) })
-              : t('inbox.thread.waitReply', { time: waitDuration(waitingSince, now) })}
-          </span>
-        </div>
-      )}
+      {waitingSince && !props.goalOver && (() => {
+        const wait = waitTimes(waitingSince, props.goal, now);
+        return (
+          <div className={styles.waitBar} title={waitTitle(wait, t)}>
+            <TriangleAlert size={15} aria-hidden="true" />
+            <span>
+              {askedForHelp ? t('inbox.thread.waitHelp', { time: wait.shown }) : t('inbox.thread.waitReply', { time: wait.shown })}
+            </span>
+          </div>
+        );
+      })()}
 
       <div className={styles.body}>
         <div ref={scrollRef} className={styles.messages} onScroll={onScroll} tabIndex={0} aria-label={t('inbox.thread.messagesLabel')}>
@@ -734,6 +764,16 @@ export default function InboxThread(props: InboxThreadProps) {
             if (item.type === 'note') {
               return <ThreadNote key={item.key} note={item.note} userId={userId} onAskDelete={props.onAskDeleteNote} />;
             }
+            if (item.type === 'window') {
+              return (
+                <div key={item.key} className={styles.eventBlock}>
+                  <p className={styles.event}>
+                    {t('inbox.thread.windowClosed')}
+                    <time dateTime={item.at}>{clockTime(item.at, language)}</time>
+                  </p>
+                </div>
+              );
+            }
             if (item.type === 'event') {
               const e = item.event;
               return (
@@ -763,6 +803,11 @@ export default function InboxThread(props: InboxThreadProps) {
                 continued={item.continued}
                 onRetry={thread.retry}
                 onDiscard={thread.discard}
+                channel={c.channel}
+                channelLabel={channel.label}
+                isManager={manager}
+                onPickTemplate={openTemplates}
+                onResend={resend}
               />
             );
           })}
@@ -787,6 +832,7 @@ export default function InboxThread(props: InboxThreadProps) {
           canAttachImage={props.canAttachImage}
           canRecordVoice={props.canRecordVoice}
           windowClosed={windowClosed}
+          onPickTemplate={openTemplates}
           textareaRef={props.textareaRef}
           onSaveNote={thread.saveNote}
           quickReplies={props.quickReplies ?? null}
@@ -807,6 +853,18 @@ export default function InboxThread(props: InboxThreadProps) {
           <span className={styles.barText}>{t(props.agentPaused ? 'inbox.thread.agentBarPaused' : 'inbox.thread.agentBar')}</span>
           {props.canTakeover === true ? takeButton : props.canTakeover === false ? upsell : null}
         </div>
+      )}
+
+      {templatesFor === c.id && mine && c.channel === 'whatsapp' && (
+        <TemplateDialog
+          agentId={c.agentId}
+          prefill={{ contactName: c.contact?.name ?? null, myName: props.myName ?? null, orgName: props.orgName ?? null }}
+          conversationLanguage={props.orgLanguage ?? language}
+          isManager={manager}
+          onClose={() => setTemplatesFor(null)}
+          onSend={thread.sendTemplate}
+          onSent={() => props.onToast?.(t('inbox.templates.sent'))}
+        />
       )}
     </section>
   );

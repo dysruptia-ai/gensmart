@@ -6,6 +6,7 @@
 import { query } from '../config/database';
 import { createNotification } from './notification.service';
 import { TelegramApiError } from './telegram.service';
+import { WhatsAppSendError } from './whatsapp.service';
 
 export type HealthChannel = 'whatsapp' | 'facebook' | 'instagram' | 'telegram';
 export const HEALTH_CHANNELS: readonly HealthChannel[] = ['whatsapp', 'facebook', 'instagram', 'telegram'];
@@ -30,6 +31,9 @@ export function channelAuthErrorCode(channel: string, err: unknown): string | nu
     return null;
   }
   if (channel !== 'whatsapp' && channel !== 'facebook' && channel !== 'instagram') return null;
+  // web-48: WhatsApp lanza un error con el código de Meta ya leído
+  if (err instanceof WhatsAppSendError && err.code !== null) return err.code === 190 ? '190' : null;
+  // Respaldo: los demás servicios lanzan el JSON de Meta en el texto
   const message = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
   // Los servicios lanzan `… error: {"error":{"message":…,"type":"OAuthException","code":190,…}}`
   const json = message.slice(message.indexOf('{'));

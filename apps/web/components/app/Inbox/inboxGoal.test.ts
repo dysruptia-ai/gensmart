@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatWaitMinutes, goalBarState, isOverGoal, type GoalConfig } from './inboxGoal';
+import { formatWaitMinutes, goalBarState, isOverGoal, waitTimes, waitTitle, type GoalConfig } from './inboxGoal';
 
 const always: GoalConfig = { goalMinutes: 15, hours: null, timeZone: 'America/Bogota' };
 const weekdays: GoalConfig = {
@@ -39,4 +39,19 @@ test('formatWaitMinutes', () => {
   assert.equal(formatWaitMinutes(31), '31 min');
   assert.equal(formatWaitMinutes(60), '1 h');
   assert.equal(formatWaitMinutes(75), '1 h 15 min');
+});
+
+test('la espera de la lista y la del hilo: minutos de atención, el tiempo real en el tooltip (web-48b)', () => {
+  // Escribió el sábado a las 12:00 Bogotá; el lunes a las 12:00 llevan 4 h de atención (08:00-12:00)
+  const since = ago(48 * 60);
+  const w = waitTimes(since, weekdays, mondayNoon);
+  assert.deepEqual(w, { shown: '4 h', real: '2 d', business: true });
+  const t = (key: string, v?: Record<string, string | number>) => `${key}|${JSON.stringify(v)}`;
+  assert.equal(waitTitle(w, t), 'inbox.goal.waitTitle|{"real":"2 d","business":"4 h"}');
+  // Sin meta cargada: el tiempo real y sin tooltip
+  const plain = waitTimes(ago(95), null, mondayNoon);
+  assert.deepEqual(plain, { shown: '1 h 35 min', real: '1 h 35 min', business: false });
+  assert.equal(waitTitle(plain, t), undefined);
+  // Siempre abierto: los dos coinciden
+  assert.equal(waitTimes(ago(31), always, mondayNoon).shown, '31 min');
 });

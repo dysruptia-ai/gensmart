@@ -22,6 +22,7 @@ import { errorHandler } from './middleware/errorHandler';
 import { initWebSocket, getIO } from './config/websocket';
 import { createNotification } from './services/notification.service';
 import { startMessageWorker } from './workers/message.worker';
+import { warnIfFakeSendInProduction } from './services/whatsapp.service';
 import { startRagWorker } from './workers/rag.worker';
 import { startScrapingWorker } from './workers/scraping.worker';
 import { startScoringWorker } from './workers/scoring.worker';
@@ -294,6 +295,9 @@ const httpServer = http.createServer(app);
 
 // Initialize WebSocket
 initWebSocket(httpServer);
+
+// web-48: WHATSAPP_FAKE_SEND nunca aplica en producción
+warnIfFakeSendInProduction();
 
 // Start BullMQ workers
 startMessageWorker();

@@ -13,7 +13,10 @@ import type {
   LabelRef,
   CloseOutcome,
   ConversationDetail,
+  DeliveryError,
+  DeliveryStatus,
   DetailResponse,
+  MessageMetadata,
   MessageRole,
   ThreadMessage,
 } from './types';
@@ -116,6 +119,17 @@ export interface SendPayload {
   audio?: OutgoingImage;
 }
 
+/** `window_closed` (web-48): la API respondió 409 WHATSAPP_WINDOW_CLOSED; el borrador vuelve al cuadro. */
+export type SendResult = boolean | 'window_closed';
+
+/** Plantilla para enviar (web-48): el texto ya lleno se muestra mientras se envía. */
+export interface TemplateSend {
+  templateId: string;
+  params: Record<string, string>;
+  content: string;
+  template: NonNullable<MessageMetadata['template']>;
+}
+
 interface Me {
   id: string;
   name: string;
@@ -179,6 +193,8 @@ export function useConversationThread(conversationId: string | null, me: Me | nu
   const [oldest, setOldest] = useState<string | null>(null);
   const [busy, setBusy] = useState<ThreadAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  // web-48: la API dijo que la ventana de 24 h se cerró (aunque el reloj del navegador no lo sepa aún)
+  const [windowClosedByServer, setWindowClosedByServer] = useState(false);
 
   const requestId = useRef(0);
   const pending = useRef(new Map<string, SendPayload>());
@@ -209,6 +225,7 @@ export function useConversationThread(conversationId: string | null, me: Me | nu
     }
     if (!options?.quiet) {
       setLoading(true);
+      setWindowClosedByServer(false);
       commit(null);
       setMessages([]);
       setEvents([]);
@@ -297,8 +314,19 @@ export function useConversationThread(conversationId: string | null, me: Me | nu
     });
     const lastUser = [...incoming].reverse().find((m) => m.role === 'user');
     const prev = convRef.current;
-    if (lastUser && prev) commit({ ...prev, lastCustomerMessageAt: lastUser.createdAt });
+    if (lastUser && prev) {
+      commit({ ...prev, lastCustomerMessageAt: lastUser.createdAt });
+      // El cliente escribió: la ventana se abre otra vez (el borrador sigue guardado en el cuadro)
+      setWindowClosedByServer(false);
+    }
   }, [commit]);
+
+  /** `message:status` (web-48): no entregado, o entregado por primera vez. */
+  const applyStatus = useCallback((messageId: string, deliveryStatus: DeliveryStatus | null, deliveryError: DeliveryError | null) => {
+    setMessages((prev) =>
+      prev.some((m) => m.id === messageId) ? prev.map((m) => (m.id === messageId ? { ...m, deliveryStatus, deliveryError } : m)) : prev,
+    );
+  }, []);
 
   const pushEvent = useCallback((event: ThreadEvent) => {
     setEvents((prev) => (prev.some((e) => e.id === event.id) ? prev : [...prev, event]));
@@ -400,7 +428,7 @@ export function useConversationThread(conversationId: string | null, me: Me | nu
 
   // ── acciones ─────────────────────────────────────────────────────────────
   const send = useCallback(
-    async (payload: SendPayload, retryId?: string): Promise<boolean> => {
+    async (payload: SendPayload, retryId?: string): Promise<SendResult> => {
       const id = idRef.current;
       if (!id || !me) return false;
       const tmpId = retryId ?? `tmp-${Date.now()}-${++tmpSeq}`;
@@ -430,9 +458,49 @@ export function useConversationThread(conversationId: string | null, me: Me | nu
           return prev.map((m) => (m.id === tmpId ? { ...result.message, metadata: result.message.metadata ?? {} } : m));
         });
         return true;
-      } catch {
+      } catch (err) {
+        if (err instanceof ApiError && err.code === 'WHATSAPP_WINDOW_CLOSED') {
+          // No se guardó nada: sin "No se envió"; el cuadro cambia al aviso de plantillas
+          pending.current.delete(tmpId);
+          setMessages((prev) => prev.filter((m) => m.id !== tmpId));
+          setWindowClosedByServer(true);
+          return 'window_closed';
+        }
         setMessages((prev) => prev.map((m) => (m.id === tmpId ? { ...m, delivery: 'failed' } : m)));
         return false;
+      }
+    },
+    [me],
+  );
+
+  /** Envía una plantilla (web-48). Devuelve null si salió, o el código del error (el modal lo muestra). */
+  const sendTemplate = useCallback(
+    async (input: TemplateSend): Promise<string | null> => {
+      const id = idRef.current;
+      if (!id || !me) return 'UNKNOWN';
+      const tmpId = `tmp-${Date.now()}-${++tmpSeq}`;
+      const optimistic: ThreadMessage = {
+        id: tmpId,
+        role: 'human',
+        content: input.content,
+        metadata: { sentBy: { id: me.id, name: me.name }, template: input.template },
+        createdAt: new Date().toISOString(),
+        delivery: 'sending',
+      };
+      setMessages((prev) => [...prev, optimistic]);
+      try {
+        const result = await api.post<{ message: ThreadMessage }>(`/api/conversations/${id}/template`, {
+          templateId: input.templateId,
+          params: input.params,
+        });
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === result.message.id)) return prev.filter((m) => m.id !== tmpId);
+          return prev.map((m) => (m.id === tmpId ? { ...result.message, metadata: result.message.metadata ?? {} } : m));
+        });
+        return null;
+      } catch (err) {
+        setMessages((prev) => prev.filter((m) => m.id !== tmpId));
+        return err instanceof ApiError && err.code ? err.code : 'UNKNOWN';
       }
     },
     [me],
@@ -683,6 +751,9 @@ export function useConversationThread(conversationId: string | null, me: Me | nu
     reload: load,
     loadOlder,
     addMessages,
+    applyStatus,
+    windowClosedByServer,
+    sendTemplate,
     applyTakeover,
     applyClosed,
     applyHandoff,
@@ -706,7 +777,15 @@ export type ConversationThreadState = ReturnType<typeof useConversationThread>;
 
 /** Normaliza los mensajes que llegan por `message:new` (con o sin arreglo, con o sin id). */
 export function normalizeIncoming(data: {
-  messages?: Array<{ id?: string; role: string; content: string; metadata?: Record<string, unknown>; createdAt?: string }>;
+  messages?: Array<{
+    id?: string;
+    role: string;
+    content: string;
+    metadata?: Record<string, unknown>;
+    createdAt?: string;
+    deliveryStatus?: string | null;
+    deliveryError?: { code: number | null; title: string | null; details: string | null; kind: string } | null;
+  }>;
   role?: string;
   content?: string;
 }): ThreadMessage[] {
@@ -717,5 +796,7 @@ export function normalizeIncoming(data: {
     content: m.content,
     metadata: ('metadata' in m && m.metadata) || {},
     createdAt: ('createdAt' in m && m.createdAt) || new Date().toISOString(),
+    ...('deliveryStatus' in m && m.deliveryStatus ? { deliveryStatus: m.deliveryStatus as DeliveryStatus } : {}),
+    ...('deliveryError' in m && m.deliveryError ? { deliveryError: m.deliveryError as DeliveryError } : {}),
   }));
 }

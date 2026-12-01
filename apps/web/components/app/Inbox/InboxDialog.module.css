@@ -23,6 +23,10 @@
   outline: none;
 }
 
+.wide {
+  width: min(540px, 100%);
+}
+
 .head {
   display: flex;
   align-items: center;
@@ -67,12 +71,16 @@
 }
 
 .foot {
+  /* web-48: con contenido largo, los botones quedan a la vista sin tapar los campos */
+  position: sticky;
+  bottom: 0;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
   padding: 14px 20px 18px;
   border-top: 1px solid var(--app-line-soft);
+  background: var(--app-card);
 }
 
 @keyframes fade {

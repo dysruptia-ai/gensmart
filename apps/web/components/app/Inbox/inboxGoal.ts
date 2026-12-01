@@ -3,6 +3,7 @@
  * atención (businessMinutesBetween), no en minutos reales.
  */
 import { businessMinutesBetween, isOpenAt, nextOpening, type BusinessHours } from '@gensmart/shared';
+import { waitDuration } from './inboxFormat';
 
 export interface GoalConfig {
   goalMinutes: number;
@@ -43,4 +44,30 @@ export function formatWaitMinutes(minutes: number): string {
   if (m < 60) return `${m} min`;
   const rest = m % 60;
   return rest ? `${Math.floor(m / 60)} h ${rest} min` : `${Math.floor(m / 60)} h`;
+}
+
+export interface WaitTimes {
+  /** Lo que se muestra: minutos de atención, como la meta. Sin meta cargada, el tiempo real. */
+  shown: string;
+  /** El tiempo real desde que escribió ("2 d", "15 h 36 min"). */
+  real: string;
+  /** Si `shown` está en minutos de atención (para el tooltip). */
+  business: boolean;
+}
+
+/**
+ * La espera de una conversación (web-48b): la misma en la etiqueta de la lista, el aviso del hilo
+ * y el aviso rojo de la meta. Cuenta minutos de atención; el tiempo real va en el tooltip.
+ */
+export function waitTimes(since: string, cfg: GoalConfig | null | undefined, now: number): WaitTimes {
+  const real = waitDuration(since, now);
+  if (!cfg) return { shown: real, real, business: false };
+  return { shown: formatWaitMinutes(waitBusinessMinutes(since, cfg, now)), real, business: true };
+}
+
+type Translate = (key: string, values?: Record<string, string | number>) => string;
+
+/** "Escribió hace 2 d (15 h 36 min en horario de atención)", o nada si se muestra el tiempo real. */
+export function waitTitle(w: WaitTimes, t: Translate): string | undefined {
+  return w.business ? t('inbox.goal.waitTitle', { real: w.real, business: w.shown }) : undefined;
 }

@@ -1,11 +1,12 @@
 'use client';
 
 import React, { memo, useRef } from 'react';
-import { AlarmClock, Clock, Search, User } from 'lucide-react';
+import { AlarmClock, Clock, MessageSquareWarning, Search, User } from 'lucide-react';
+import { isWhatsAppWindowOpen } from '@gensmart/shared';
 import { useTranslation } from '@/hooks/useTranslation';
 import { getChannelMeta } from './channelMeta';
-import { isOverGoal, type GoalConfig } from './inboxGoal';
-import { contactName, formatScore, initialsOf, relativeTime, snoozeLabel, waitDuration } from './inboxFormat';
+import { isOverGoal, waitTimes, waitTitle, type GoalConfig } from './inboxGoal';
+import { contactName, formatScore, initialsOf, relativeTime, snoozeLabel } from './inboxFormat';
 import { highlightMatch, matchesQuery } from './inboxSearch';
 import type { ConversationRow } from './types';
 import styles from './InboxRow.module.css';
@@ -101,6 +102,11 @@ function InboxRow({
   }
   const contactMatches =
     !!query && (matchesQuery(row.contact?.name, query) || matchesQuery(row.contact?.phone, query) || matchesQuery(row.contact?.email, query));
+  // web-48: WhatsApp abierta con la ventana de 24 h vencida, y el último saliente que no se entregó
+  const isWhatsApp = row.channel === 'whatsapp';
+  const undelivered = isWhatsApp && !!row.lastOutboundUndelivered;
+  const windowClosed =
+    isWhatsApp && row.status !== 'closed' && row.lastCustomerMessageAt !== undefined && !isWhatsAppWindowOpen(row.lastCustomerMessageAt, now);
   // La fila abierta no se ve como no leída
   const unread = !!row.unread && !current;
   const className = [styles.row, row.needsAttention && styles.needs, unread && styles.unread, selecting && styles.selecting]
@@ -168,18 +174,26 @@ function InboxRow({
           </span>
         )}
         <span className={styles.line3}>
+          {undelivered && (
+            <span className={`${styles.tag} ${styles.tagBad}`}>
+              <MessageSquareWarning size={11} aria-hidden="true" />
+              {t('inbox.row.undelivered')}
+            </span>
+          )}
+          {windowClosed && (
+            <span className={`${styles.tag} ${styles.tagMute}`}>{t('inbox.row.windowClosed')}</span>
+          )}
           {row.waitingSince &&
-            (isOverGoal(row.waitingSince, goal ?? null, now) ? (
-              <span className={`${styles.tag} ${styles.tagBad}`}>
-                <Clock size={11} aria-hidden="true" />
-                {t('inbox.row.waitingOver', { time: waitDuration(row.waitingSince, now) })}
-              </span>
-            ) : (
-              <span className={`${styles.tag} ${styles.tagWarn}`}>
-                <Clock size={11} aria-hidden="true" />
-                {t('inbox.row.waiting', { time: waitDuration(row.waitingSince, now) })}
-              </span>
-            ))}
+            (() => {
+              const wait = waitTimes(row.waitingSince, goal, now);
+              const over = isOverGoal(row.waitingSince, goal ?? null, now);
+              return (
+                <span className={`${styles.tag} ${over ? styles.tagBad : styles.tagWarn}`} title={waitTitle(wait, t)}>
+                  <Clock size={11} aria-hidden="true" />
+                  {t(over ? 'inbox.row.waitingOver' : 'inbox.row.waiting', { time: wait.shown })}
+                </span>
+              );
+            })()}
           {row.snoozedUntil && row.status !== 'closed' && (
             <span className={`${styles.tag} ${styles.tagInfo}`}>
               <AlarmClock size={11} aria-hidden="true" />

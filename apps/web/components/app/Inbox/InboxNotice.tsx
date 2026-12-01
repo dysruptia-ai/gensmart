@@ -15,12 +15,14 @@ export interface InboxNoticeProps {
   /** Sin bordes redondeados, a lo ancho (el `banner slim` del diseño, sobre el compositor). */
   slim?: boolean;
   className?: string;
+  /** Tooltip con el detalle (p. ej. el tiempo real de la espera, web-48b). */
+  title?: string;
 }
 
 /** El `.banner` del diseño (web-45) con los tokens de la app. El color nunca va solo: siempre hay texto. */
-export default function InboxNotice({ tone, icon: Icon, children, action, role = 'status', slim, className }: InboxNoticeProps) {
+export default function InboxNotice({ tone, icon: Icon, children, action, role = 'status', slim, className, title }: InboxNoticeProps) {
   return (
-    <div role={role} className={[styles.notice, styles[tone], slim && styles.slim, className].filter(Boolean).join(' ')}>
+    <div role={role} title={title} className={[styles.notice, styles[tone], slim && styles.slim, className].filter(Boolean).join(' ')}>
       <Icon size={16} aria-hidden="true" className={styles.icon} />
       <span className={styles.text}>{children}</span>
       {action && <span className={styles.action}>{action}</span>}

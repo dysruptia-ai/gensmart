@@ -7,7 +7,7 @@
  * - Cada generación se reserva en conversation_ai_outputs con UNIQUE (conversation_id, kind, anchor_id)
  *   antes de llamar al modelo: dos pestañas, dos clics o un reintento nunca cobran dos veces.
  */
-import { HANDOFF_REASONS, INBOX_AI, type HandoffReason } from '@gensmart/shared';
+import { HANDOFF_REASONS, INBOX_AI, isWhatsAppWindowOpen, type HandoffReason } from '@gensmart/shared';
 import { query } from '../config/database';
 import { chat, type ChatMessage } from './llm.service';
 import { checkLimit, incrementMessages } from './usage.service';
@@ -18,7 +18,6 @@ import { emitConversationChange } from './conversation-events.service';
 /** Los tests reemplazan `chat` aquí: nunca llaman al modelo real. */
 export const inboxAiDeps = { chat };
 
-const WHATSAPP_WINDOW_MS = 24 * 60 * 60 * 1000;
 /** Una reserva sin contenido más vieja que esto se da por perdida (el proceso murió a mitad). */
 const STALE_RESERVATION_SQL = "interval '2 minutes'";
 const PENDING_WAIT_MS = 8000;
@@ -398,7 +397,7 @@ export async function getSuggestions(
   if (!access.enabled) return { suggestions: [], reason: 'disabled' };
   if (!access.planAllows) return { suggestions: [], reason: 'plan' };
   if (access.limitReached) return { suggestions: [], reason: 'limit' };
-  if (conv.channel === 'whatsapp' && Date.now() - new Date(last.created_at).getTime() > WHATSAPP_WINDOW_MS) {
+  if (conv.channel === 'whatsapp' && !isWhatsAppWindowOpen(last.created_at)) {
     return { suggestions: [], reason: 'window' };
   }
 

@@ -1,0 +1,317 @@
+.lead {
+  font-size: 13.5px;
+  color: var(--app-mute);
+}
+
+.lead + .cost {
+  margin-top: 4px;
+}
+
+.cost {
+  font-size: 12.5px;
+  color: var(--app-soft);
+}
+
+.stale {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 7px 10px;
+  border-radius: var(--app-r-sm);
+  background: var(--app-warn-bg);
+  color: var(--app-warn);
+  font-size: 12.5px;
+}
+
+.stale span {
+  flex: 1;
+}
+
+.staleRetry {
+  flex: none;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.staleRetry:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.item {
+  display: grid;
+  gap: 8px;
+}
+
+/* .opt del diseño, con los tokens del shell */
+.opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-md);
+  background: var(--app-card);
+  color: var(--app-ink);
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: border-color var(--app-t-fast) var(--app-ease), background var(--app-t-fast) var(--app-ease);
+}
+
+.opt:hover {
+  background: var(--app-card-2);
+}
+
+.opt:has(input:checked) {
+  border-color: var(--app-go);
+  box-shadow: inset 0 0 0 1px var(--app-go);
+  background: var(--app-active);
+}
+
+.opt:has(input:focus-visible) {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.opt input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--app-go);
+}
+
+.optDisabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.optDisabled:hover {
+  background: var(--app-card);
+}
+
+.optBody {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.optHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.optName {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.chips {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.chip {
+  padding: 1px 6px;
+  border-radius: var(--app-r-pill);
+  background: var(--app-card-2);
+  box-shadow: inset 0 0 0 1px var(--app-line);
+  color: var(--app-mute);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.optText {
+  color: var(--app-mute);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.optText b {
+  font-weight: 700;
+  color: var(--app-ink);
+}
+
+.optText .emptyVar {
+  color: var(--app-faint);
+  font-weight: 600;
+}
+
+.optReason {
+  color: var(--app-soft);
+  font-size: 12px;
+}
+
+.fields {
+  display: grid;
+  gap: 10px;
+  margin-left: 26px;
+  padding: 2px 0 4px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+}
+
+.fieldLabel {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.input {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-sm);
+  background: var(--app-card);
+  color: var(--app-ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.input::placeholder {
+  color: var(--app-faint);
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 1px;
+  border-color: var(--app-go);
+}
+
+.skeleton {
+  display: grid;
+  gap: 8px;
+  padding: 12px 12px 12px 38px;
+  border: 1px solid var(--app-line-soft);
+  border-radius: var(--app-r-md);
+}
+
+.skLine,
+.skLineLong {
+  display: block;
+  height: 10px;
+  border-radius: var(--app-r-pill);
+  background: var(--app-card-2);
+  animation: pulse 1.4s var(--app-ease) infinite;
+}
+
+.skLine {
+  width: 38%;
+}
+
+.skLineLong {
+  width: 86%;
+}
+
+.empty {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: var(--app-r-md);
+  background: var(--app-card-2);
+  color: var(--app-ink);
+  font-size: 13.5px;
+}
+
+.emptyAdmin {
+  color: var(--app-soft);
+  font-size: 12.5px;
+}
+
+.problem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--app-r-sm);
+  background: var(--app-err-bg);
+  color: var(--app-err);
+  font-size: 13px;
+}
+
+.problem > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.problem > span {
+  flex: 1;
+}
+
+.link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.inlineButton {
+  flex: none;
+}
+
+.sendError {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--app-err);
+  font-size: 13px;
+  text-align: right;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opt {
+    transition: none;
+  }
+
+  .skLine,
+  .skLineLong {
+    animation: none;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .fields {
+    margin-left: 0;
+  }
+
+  .input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .sendError {
+    text-align: left;
+  }
+}

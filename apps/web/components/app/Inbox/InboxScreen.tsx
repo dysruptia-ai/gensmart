@@ -15,7 +15,7 @@ import BulkBar from './BulkBar';
 import ChannelIssueNotice from './ChannelIssueNotice';
 import InboxGoalBar from './InboxGoalBar';
 import InboxNotice from './InboxNotice';
-import { formatWaitMinutes, isOverGoal, waitBusinessMinutes } from './inboxGoal';
+import { isOverGoal, waitTimes, waitTitle } from './inboxGoal';
 import { useGoalConfig, useInboxSettings } from './useInboxSettings';
 import { BulkAssignDialog, BulkCloseDialog, BulkLabelDialog } from './BulkDialogs';
 import { topSkipReason } from './bulkAssign';
@@ -50,7 +50,7 @@ import { normalizeIncoming, useConversationThread } from './useConversationThrea
 import { useInboxLabels } from './useInboxLabels';
 import { useQuickReplies } from './useQuickReplies';
 import { useSavedViews } from './useSavedViews';
-import type { BulkResult, CloseOutcome, InboxFilters, InboxView, LabelRef, SavedView, SavedViewFilters } from './types';
+import type { BulkResult, CloseOutcome, DeliveryError, InboxFilters, InboxView, LabelRef, SavedView, SavedViewFilters } from './types';
 import listStyles from './InboxList.module.css';
 import styles from './InboxScreen.module.css';
 
@@ -141,10 +141,16 @@ export default function InboxScreen() {
   const [noteDeleting, setNoteDeleting] = useState(false);
   const noteCancelRef = useRef<HTMLButtonElement>(null);
 
+  // web-48: prellena {{empresa}} en las plantillas de WhatsApp
+  const [orgName, setOrgName] = useState<string | null>(null);
+  // web-48b: el idioma de la organización ordena las plantillas (los contactos no guardan idioma)
+  const [orgLanguage, setOrgLanguage] = useState<string | null>(null);
   useEffect(() => {
     api
-      .get<{ plan?: string; settings?: { timezone?: unknown } }>('/api/organization')
+      .get<{ name?: string; plan?: string; settings?: { timezone?: unknown; language?: unknown } }>('/api/organization')
       .then((org) => {
+        setOrgName(typeof org.name === 'string' ? org.name : null);
+        setOrgLanguage(typeof org.settings?.language === 'string' ? org.settings.language : null);
         setPlan(org.plan ?? 'solo');
         setTimeZone(validTimeZone(org.settings?.timezone));
       })
@@ -320,6 +326,7 @@ export default function InboxScreen() {
           createdAt: last.createdAt,
           sentByName: last.metadata.sentBy?.name ?? null,
           sentById: last.metadata.sentBy?.id ?? null,
+          deliveryStatus: last.deliveryStatus ?? null,
         },
       });
       rc();
@@ -327,6 +334,15 @@ export default function InboxScreen() {
       if (msgs.some((m) => m.role === 'user')) {
         setAnnouncement(tr('inbox.live.newMessage', { name: nameOf(data.conversationId) }));
       }
+    };
+
+    // web-48: un saliente no se entregó (o se entregó): el hilo abierto y la etiqueta de la fila
+    const handleStatus: WebSocketEvents['message:status'] = (data) => {
+      const { list: l, thread: th, conversationId: openId } = live.current;
+      if (data.conversationId === openId) {
+        th.applyStatus(data.messageId, data.deliveryStatus, data.deliveryError as DeliveryError | null);
+      }
+      if (data.deliveryStatus === 'failed') l.patch({ conversationId: data.conversationId, fields: { lastOutboundUndelivered: true } });
     };
 
     const handleUpdate: WebSocketEvents['conversation:update'] = (data) => {
@@ -452,6 +468,7 @@ export default function InboxScreen() {
     on('conversation:read-state', handleReadState);
     on('inbox-views:changed', handleViews);
     on('message:new', handleMessage);
+    on('message:status', handleStatus);
     on('conversation:note', handleNote);
     on('conversation:note-deleted', handleNoteDeleted);
     on('inbox-labels:changed', handleLabels);
@@ -464,6 +481,7 @@ export default function InboxScreen() {
       off('conversation:read-state', handleReadState);
       off('inbox-views:changed', handleViews);
       off('message:new', handleMessage);
+      off('message:status', handleStatus);
       off('conversation:note', handleNote);
       off('conversation:note-deleted', handleNoteDeleted);
       off('inbox-labels:changed', handleLabels);
@@ -1075,8 +1093,8 @@ export default function InboxScreen() {
   const threadTopNotices = c ? (
     <>
       {c.status !== 'closed' && c.waitingSince && isOverGoal(c.waitingSince, goal, now) && goal && (
-        <InboxNotice tone="bad" icon={Clock} slim>
-          <b>{t('inbox.goal.threadWaiting', { time: formatWaitMinutes(waitBusinessMinutes(c.waitingSince, goal, now)) })}</b>{' '}
+        <InboxNotice tone="bad" icon={Clock} slim title={waitTitle(waitTimes(c.waitingSince, goal, now), t)}>
+          <b>{t('inbox.goal.threadWaiting', { time: waitTimes(c.waitingSince, goal, now).shown })}</b>{' '}
           {t('inbox.goal.threadGoal', { minutes: goal.goalMinutes })}
         </InboxNotice>
       )}
@@ -1269,6 +1287,7 @@ export default function InboxScreen() {
           {conversationId ? (
             <InboxThread
               goalOver={!!c && c.status !== 'closed' && isOverGoal(c.waitingSince, goal, now)}
+              goal={goal}
               agentPaused={!!c && pausedAgentIds.has(c.agentId)}
               topNotices={threadTopNotices}
               composerNotices={threadComposerNotices}
@@ -1302,6 +1321,9 @@ export default function InboxScreen() {
               quickReplies={quick.replies}
               onUseReply={quick.markUsed}
               myName={user?.name ?? null}
+              orgName={orgName}
+              orgLanguage={orgLanguage}
+              onToast={showToast}
               onAskDeleteNote={setNoteToDelete}
               labelPicker={labelPicker}
               onMarkUnread={markUnread}

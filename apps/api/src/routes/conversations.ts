@@ -5,7 +5,7 @@ import { validateUUID } from '../middleware/validateUUID';
 import { requireRole } from '../middleware/requireRole';
 import { query } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
-import { INBOX_LIMITS, PLAN_LIMITS } from '@gensmart/shared';
+import { INBOX_LIMITS, PLAN_LIMITS, isWhatsAppWindowOpen } from '@gensmart/shared';
 import { getIO } from '../config/websocket';
 import { withoutReservedChannelKeys } from '../services/channel-metadata-keys';
 import {
@@ -27,6 +27,8 @@ import {
 import { parseListFilters } from '../services/inbox-list-params';
 import { HANDLED_BY_AGENT_SQL } from '../services/reports.service';
 import { getChannelIssues, observeSend } from '../services/channel-health.service';
+import { deliveryErrorFrom, recordSendOutcome, type DeliveryState, type SendOutcome } from '../services/whatsapp-delivery.service';
+import { lastCustomerMessageAt, sendTemplateToConversation } from '../services/whatsapp-templates.service';
 import { findOwnView, mergeSavedView } from '../services/inbox-views.service';
 import {
   SNOOZE_MAX_DAYS,
@@ -202,6 +204,8 @@ router.get(
         closed_by_name: string | null;
         labels: LabelRef[];
         unread: boolean;
+        last_customer_message_at: string | null;
+        last_outbound_undelivered: boolean | null;
         search_content: string | null;
         search_role: string | null;
         search_created_at: string | null;
@@ -226,7 +230,9 @@ router.get(
            ${followUpPendingSql(`$${paramIndex + 2}`)} AS follow_up_pending,
            c.closed_outcome, c.closed_at, c.closed_by, cb.name AS closed_by_name,
            ${CONVERSATION_LABELS_SQL} AS labels,
-           ${unreadRowSql} AS unread
+           ${unreadRowSql} AS unread,
+           wc.last_customer_at AS last_customer_message_at,
+           (wo.out_status = 'failed' AND (wc.last_customer_at IS NULL OR wo.out_at > wc.last_customer_at)) AS last_outbound_undelivered
          ${INBOX_FROM}
          LEFT JOIN users u ON c.taken_over_by = u.id
          LEFT JOIN users cb ON c.closed_by = cb.id
@@ -235,6 +241,18 @@ router.get(
            WHERE conversation_id = c.id
            ORDER BY created_at DESC LIMIT 1
          ) lm ON true
+         -- web-48: solo WhatsApp (el filtro de canal va dentro: las demás filas no leen messages).
+         -- Ventana de 24 h y último saliente no entregado, con el índice (conversation_id, created_at).
+         LEFT JOIN LATERAL (
+           SELECT om.delivery_status AS out_status, om.created_at AS out_at FROM messages om
+           WHERE c.channel = 'whatsapp' AND om.conversation_id = c.id AND om.role IN ('human', 'assistant')
+           ORDER BY om.created_at DESC LIMIT 1
+         ) wo ON true
+         LEFT JOIN LATERAL (
+           SELECT um.created_at AS last_customer_at FROM messages um
+           WHERE c.channel = 'whatsapp' AND um.conversation_id = c.id AND um.role = 'user'
+           ORDER BY um.created_at DESC LIMIT 1
+         ) wc ON true
          WHERE ${where}
          ORDER BY ${inboxOrderBy(effectiveView, order, followUpPendingSql(`$${paramIndex + 2}`), unreadRowSql, !!search)}
          LIMIT $${paramIndex} OFFSET $${paramIndex + 1}${
@@ -292,6 +310,9 @@ router.get(
           closedByName: row.closed_by_name,
           labels: row.labels ?? [],
           unread: row.unread,
+          ...(row.channel === 'whatsapp'
+            ? { lastCustomerMessageAt: row.last_customer_message_at, lastOutboundUndelivered: !!row.last_outbound_undelivered }
+            : {}),
           searchMatch:
             search && row.search_content !== null
               ? {
@@ -657,8 +678,10 @@ router.get(
         content: string;
         metadata: Record<string, unknown>;
         created_at: string;
+        delivery_status: string | null;
+        delivery_error: Record<string, unknown> | null;
       }>(
-        `SELECT id, role, content, metadata, created_at
+        `SELECT id, role, content, metadata, created_at, delivery_status, delivery_error
          FROM messages
          WHERE ${msgConditions.join(' AND ')}
          ORDER BY created_at DESC
@@ -744,6 +767,8 @@ router.get(
           content: m.content,
           metadata: m.metadata ?? {},
           createdAt: m.created_at,
+          deliveryStatus: m.delivery_status,
+          deliveryError: m.delivery_error,
         })),
         pagination: {
           total: totalMessages,
@@ -792,6 +817,11 @@ router.post(
 
       if (conv.taken_over_by !== req.user!.userId) {
         throw new AppError(403, 'You are not the active agent for this conversation', 'FORBIDDEN');
+      }
+
+      // web-48: fuera de la ventana de 24 h WhatsApp solo acepta plantillas. No se guarda nada.
+      if (conv.channel === 'whatsapp' && !isWhatsAppWindowOpen(await lastCustomerMessageAt(conversationId))) {
+        throw new AppError(409, 'The WhatsApp 24-hour window is closed: send an approved template', 'WHATSAPP_WINDOW_CLOSED');
       }
 
       // Plan gating for multimedia
@@ -854,13 +884,9 @@ router.post(
         [conversationId, messageContent, JSON.stringify(msgMetadata)]
       );
 
-      const message = {
-        id: msgResult.rows[0]!.id,
-        role: 'human',
-        content: messageContent,
-        metadata: msgMetadata,
-        createdAt: msgResult.rows[0]!.created_at,
-      };
+      const savedId = msgResult.rows[0]!.id;
+      // web-48: el resultado del envío por el canal (null = no salió por ningún canal con estados)
+      let outcome: SendOutcome | null = null;
 
       // Update conversation
       await query(
@@ -877,7 +903,9 @@ router.post(
           );
           const waConfig = agentResult.rows[0]?.whatsapp_config;
 
-          if (waConfig?.['connected'] && waConfig?.['phone_number_id'] && waConfig?.['access_token_encrypted']) {
+          const { sendTextMessage, decryptAccessToken, isWhatsAppFakeSend } = await import('../services/whatsapp.service');
+          const fake = isWhatsAppFakeSend();
+          if (waConfig?.['connected'] && waConfig?.['phone_number_id'] && (waConfig?.['access_token_encrypted'] || fake)) {
             const contactResult = await query<{ phone: string | null }>(
               'SELECT phone FROM contacts WHERE id = (SELECT contact_id FROM conversations WHERE id = $1)',
               [conversationId]
@@ -885,13 +913,14 @@ router.post(
             const phone = contactResult.rows[0]?.phone;
 
             if (phone) {
-              const { sendTextMessage, decryptAccessToken } = await import('../services/whatsapp.service');
-              const accessToken = decryptAccessToken(String(waConfig['access_token_encrypted']));
-              await sendTextMessage(String(waConfig['phone_number_id']), accessToken, phone, messageContent);
+              const accessToken = waConfig['access_token_encrypted'] ? decryptAccessToken(String(waConfig['access_token_encrypted'])) : 'fake';
+              const sent = await sendTextMessage(String(waConfig['phone_number_id']), accessToken, phone, messageContent);
+              outcome = { ok: true, externalId: sent.messageId };
               observeSend(conv.agent_id, 'whatsapp', null);
             }
           }
         } catch (err) {
+          outcome = { ok: false, error: deliveryErrorFrom(err, 'whatsapp') };
           observeSend(conv.agent_id, 'whatsapp', err);
           console.error(`[conversations] WhatsApp send error:`, (err as Error).message);
           // Non-fatal — message is saved, just couldn't send via WhatsApp
@@ -921,6 +950,7 @@ router.post(
             }
           }
         } catch (err) {
+          outcome = { ok: false, error: deliveryErrorFrom(err, 'facebook') };
           observeSend(conv.agent_id, 'facebook', err);
           console.error(`[conversations] Messenger send error:`, (err as Error).message);
           // Non-fatal — message is saved, just couldn't send via Messenger
@@ -950,6 +980,7 @@ router.post(
             }
           }
         } catch (err) {
+          outcome = { ok: false, error: deliveryErrorFrom(err, 'telegram') };
           observeSend(conv.agent_id, 'telegram', err);
           console.error(`[conversations] Telegram send error:`, (err as Error).message);
           // Non-fatal — message is saved, just couldn't send via Telegram
@@ -990,6 +1021,7 @@ router.post(
             }
           }
         } catch (err) {
+          outcome = { ok: false, error: deliveryErrorFrom(err, 'instagram') };
           const { InstagramMessagingDisabledError } = await import('../services/instagram.service');
           if (err instanceof InstagramMessagingDisabledError) {
             console.warn(`[conversations] Instagram: cliente no activó "Permitir acceso a mensajes" — conv: ${conversationId}`);
@@ -1000,6 +1032,16 @@ router.post(
           // Non-fatal — message is saved, just couldn't send via Instagram
         }
       }
+
+      const delivery: DeliveryState = outcome ? await recordSendOutcome(savedId, outcome) : { deliveryStatus: null, deliveryError: null };
+      const message = {
+        id: savedId,
+        role: 'human',
+        content: messageContent,
+        metadata: msgMetadata,
+        createdAt: msgResult.rows[0]!.created_at,
+        ...delivery,
+      };
 
       // Emit WebSocket events
       try {
@@ -1022,6 +1064,22 @@ router.post(
       }
 
       res.status(201).json({ message });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// ── POST /api/conversations/:id/template ────────────────────────────────────
+// web-48: plantilla aprobada por Meta (fuera de la ventana de 24 h). Mismas reglas que /:id/message.
+router.post(
+  '/:id/template',
+  validateUUID('id'),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const body = (req.body ?? {}) as { templateId?: unknown; params?: unknown };
+      const result = await sendTemplateToConversation(req.org!.id, req.user!.userId, String(req.params['id']), body);
+      res.status(201).json(result);
     } catch (err) {
       next(err);
     }

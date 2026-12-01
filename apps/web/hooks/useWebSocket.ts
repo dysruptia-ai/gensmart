@@ -205,6 +205,13 @@ export interface WebSocketEvents {
   'inbox-settings:changed': (data: { updatedBy: string }) => void;
   'inbox-presence:changed': (data: { userId: string; online: boolean }) => void;
   'agent:update': (data: { agentId: string; inboxPausedAt: string | null; inboxPausedByName: string | null }) => void;
+  /** web-48: un mensaje saliente no se entregó (o se entregó por primera vez). */
+  'message:status': (data: {
+    conversationId: string;
+    messageId: string;
+    deliveryStatus: 'sent' | 'delivered' | 'read' | 'failed' | null;
+    deliveryError: { code: number | null; title: string | null; details: string | null; kind: string } | null;
+  }) => void;
   'message:new': (data: {
     conversationId: string;
     messages?: Array<{
@@ -213,6 +220,8 @@ export interface WebSocketEvents {
       content: string;
       metadata?: Record<string, unknown>;
       createdAt?: string;
+      deliveryStatus?: 'sent' | 'delivered' | 'read' | 'failed' | null;
+      deliveryError?: { code: number | null; title: string | null; details: string | null; kind: string } | null;
     }>;
     role?: string;
     content?: string;
