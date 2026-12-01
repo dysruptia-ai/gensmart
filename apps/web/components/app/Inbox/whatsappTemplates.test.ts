@@ -14,6 +14,14 @@ import {
   prefillFor,
   valuesReady,
   type InboxTemplate,
+  editorErrors,
+  editorName,
+  insertAtCursor,
+  normalizeVariableName,
+  rejectionKey,
+  settingsTemplates,
+  statusChip,
+  templateLabel,
 } from './whatsappTemplates';
 
 const t = (key: string, values?: Record<string, string | number>) => (values ? `${key}|${JSON.stringify(values)}` : key);
@@ -120,4 +128,81 @@ test('isWhatsAppWindowOpen en el límite exacto de 24 h', () => {
   assert.equal(isWhatsAppWindowOpen(at, ms + 24 * 3600_000 - 1), true);
   assert.equal(isWhatsAppWindowOpen(at, ms + 24 * 3600_000), false);
   assert.equal(isWhatsAppWindowOpen(at, new Date(ms + 3600_000)), true);
+});
+
+// ── web-48c: Ajustes › Plantillas de WhatsApp ──
+
+const row = (id: string, status: string, title: string, language = 'es'): InboxTemplate => ({
+  ...named,
+  id,
+  status,
+  title,
+  name: id,
+  language,
+});
+
+test('48c: el nombre en Meta se arma en vivo desde el título; al corregir queda fijo', () => {
+  assert.equal(editorName({ title: 'Seguimiento de cotización' }), 'seguimiento_de_cotizacion');
+  assert.equal(editorName({ title: 'Promo fin de año!!' }), 'promo_fin_de_ano');
+  assert.equal(editorName({ title: '' }), '');
+  assert.equal(editorName({ title: 'Otro título' }, 'pedido_en_camino'), 'pedido_en_camino');
+});
+
+test('48c: orden de la tabla: idioma de la organización, estado y título; sin DELETED', () => {
+  const list = [
+    row('a', 'APPROVED', 'Zeta'),
+    row('b', 'APPROVED', 'Alfa'),
+    row('c', 'PENDING', 'Promo'),
+    row('d', 'REJECTED', 'Pedido'),
+    row('e', 'PAUSED', 'Pausada'),
+    row('f', 'DELETED', 'Borrada'),
+    row('g', 'REJECTED', 'English one', 'en_US'),
+    row('h', 'IN_APPEAL', 'Apelada'),
+  ];
+  assert.deepEqual(settingsTemplates(list, 'es').map((x) => x.id), ['d', 'h', 'c', 'b', 'a', 'e', 'g']);
+  assert.deepEqual(settingsTemplates(list, 'en').map((x) => x.id)[0], 'g');
+  assert.equal(templateLabel({ name: 'order_follow_up', title: null }), 'Order follow up');
+  assert.equal(statusChip('IN_APPEAL').tone, 'info');
+});
+
+test('48c: cada razón de rechazo tiene su texto, y un genérico para las demás', () => {
+  for (const code of ['ABUSIVE_CONTENT', 'CATEGORY_NOT_AVAILABLE', 'INCORRECT_CATEGORY', 'INVALID_FORMAT', 'PROMOTIONAL', 'SCAM', 'TAG_CONTENT_MISMATCH']) {
+    assert.equal(rejectionKey(code), `inbox.waTemplates.rejection.${code}`);
+  }
+  assert.equal(rejectionKey('INVALID_FORMAT — La variable está al final'), 'inbox.waTemplates.rejection.INVALID_FORMAT');
+  assert.equal(rejectionKey('NEW_META_REASON'), 'inbox.waTemplates.rejection.GENERIC');
+  assert.equal(rejectionKey(null), 'inbox.waTemplates.rejection.GENERIC');
+  // los textos existen en ES y EN
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const es = require('../../../i18n/app/es.json') as { inbox: { waTemplates: { rejection: Record<string, string> } } };
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const en = require('../../../i18n/app/en.json') as { inbox: { waTemplates: { rejection: Record<string, string> } } };
+  for (const dict of [es, en]) {
+    for (const k of ['ABUSIVE_CONTENT', 'CATEGORY_NOT_AVAILABLE', 'INCORRECT_CATEGORY', 'INVALID_FORMAT', 'PROMOTIONAL', 'SCAM', 'TAG_CONTENT_MISMATCH', 'GENERIC']) {
+      assert.ok(dict.inbox.waTemplates.rejection[k]?.length, k);
+    }
+  }
+});
+
+test('48c: insertar una variable en el cursor (o reemplazando la selección)', () => {
+  assert.deepEqual(insertAtCursor('Hola , gracias.', 5, 5, '{{nombre}}'), { text: 'Hola {{nombre}}, gracias.', cursor: 15 });
+  assert.deepEqual(insertAtCursor('Hola XX, gracias.', 5, 7, '{{nombre}}'), { text: 'Hola {{nombre}}, gracias.', cursor: 15 });
+  assert.deepEqual(insertAtCursor('Hola', null, null, ' {{x}}'), { text: 'Hola {{x}}', cursor: 10 });
+  assert.deepEqual(insertAtCursor('ab', 99, 99, 'c'), { text: 'abc', cursor: 3 });
+  assert.equal(normalizeVariableName('Número de Pedido'), 'numero_de_pedido');
+  assert.equal(normalizeVariableName('  tienda 2 '), 'tienda');
+  assert.equal(normalizeVariableName('123'), '');
+});
+
+test('48c: errores del editor por campo', () => {
+  const base = { title: 'Pedido listo', language: 'es', category: 'UTILITY', body: 'Hola {{nombre}}, listo. Gracias.', footer: '', examples: { nombre: 'Laura' } };
+  assert.equal(editorErrors(base).any, false);
+  assert.equal(editorErrors({ ...base, title: '' }).fields.title?.key, 'inbox.waTemplates.errors.title_required');
+  assert.equal(editorErrors({ ...base, title: '¡¿?!' }).fields.title?.key, 'inbox.waTemplates.errors.name_format');
+  const end = editorErrors({ ...base, body: 'Te esperamos hasta las {{hora}}', examples: { hora: '7' } }).fields.body;
+  assert.deepEqual(end, { key: 'inbox.waTemplates.errors.dangling_end', values: { param: 'hora' } });
+  const start = editorErrors({ ...base, body: '{{nombre}}, tu pedido llegó.' }).fields.body;
+  assert.equal(start?.key, 'inbox.waTemplates.errors.dangling_start');
+  assert.equal(editorErrors({ ...base, examples: { nombre: '' } }).examples['nombre']?.key, 'inbox.waTemplates.errors.missing_example');
+  assert.equal(editorErrors({ ...base, footer: 'Hola {{nombre}}' }).fields.footer?.key, 'inbox.waTemplates.errors.footer_param');
 });

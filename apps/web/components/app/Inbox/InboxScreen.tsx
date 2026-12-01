@@ -1175,6 +1175,14 @@ export default function InboxScreen() {
               userId={user?.id}
               inbox={inboxSettings}
               onOpenRail={wide ? undefined : () => setRailOpen(true)}
+              templates={{
+                canTakeover,
+                orgLanguage,
+                orgName,
+                myName: user?.name ?? null,
+                timeZone,
+                onToast: showToast,
+              }}
             />
           </div>
         </div>
@@ -1204,6 +1212,8 @@ export default function InboxScreen() {
             </div>
           </div>
         )}
+        {/* web-48c: los avisos de las plantillas de WhatsApp */}
+        <InboxToast toast={toast} onDismiss={() => setToast(null)} />
       </div>
     );
   }

@@ -10,8 +10,8 @@ import InboxButton from './InboxButton';
 import InboxDialog from './InboxDialog';
 import {
   fillTemplate,
-  humanTemplateName,
   initialValues,
+  templateLabel,
   languageChip,
   paramLabel,
   defaultTemplateId,
@@ -191,7 +191,16 @@ export default function TemplateDialog({ agentId, prefill, conversationLanguage,
     content = (
       <div className={styles.empty}>
         <p>{t('inbox.templates.empty')}</p>
-        {isManager && <p className={styles.emptyAdmin}>{t('inbox.templates.emptyAdmin')}</p>}
+        {isManager && (
+          <p className={styles.emptyAdmin}>
+            <Link
+              href={`/dashboard/conversations/settings?tab=whatsapp-templates&agent=${encodeURIComponent(agentId)}`}
+              className={styles.link}
+            >
+              {t('inbox.templates.createLink')}
+            </Link>
+          </p>
+        )}
       </div>
     );
   } else {
@@ -217,7 +226,7 @@ export default function TemplateDialog({ agentId, prefill, conversationLanguage,
                 />
                 <span className={styles.optBody}>
                   <span className={styles.optHead}>
-                    <b className={styles.optName}>{humanTemplateName(tpl.name)}</b>
+                    <b className={styles.optName}>{templateLabel(tpl)}</b>
                     {chips(tpl)}
                   </span>
                   <span className={styles.optText}>{body(tpl, vals)}</span>
@@ -258,7 +267,7 @@ export default function TemplateDialog({ agentId, prefill, conversationLanguage,
             <input type="radio" name={groupName} value={tpl.id} disabled aria-describedby={`${groupName}-${tpl.id}-reason`} />
             <span className={styles.optBody}>
               <span className={styles.optHead}>
-                <b className={styles.optName}>{humanTemplateName(tpl.name)}</b>
+                <b className={styles.optName}>{templateLabel(tpl)}</b>
                 {chips(tpl)}
               </span>
               <span className={styles.optText}>{body(tpl, null)}</span>

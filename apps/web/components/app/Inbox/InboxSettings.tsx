@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Menu } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -10,17 +10,19 @@ import HoursSettings from './HoursSettings';
 import LabelsSettings from './LabelsSettings';
 import QuickRepliesSettings from './QuickRepliesSettings';
 import AiAssistSettings from './AiAssistSettings';
+import WhatsAppTemplatesSettings, { type WhatsAppTemplatesSettingsProps } from './WhatsAppTemplatesSettings';
 import type { useInboxSettings } from './useInboxSettings';
 import styles from './InboxSettings.module.css';
 
-type SettingsTab = 'assignment' | 'hours' | 'quick-replies' | 'labels';
-// El orden del diseño ("Cuándo pide ayuda" va en Entrenamiento)
-const TABS: SettingsTab[] = ['assignment', 'hours', 'quick-replies', 'labels'];
+type SettingsTab = 'assignment' | 'hours' | 'quick-replies' | 'labels' | 'whatsapp-templates';
+// El orden del diseño ("Cuándo pide ayuda" va en Entrenamiento); web-48c agrega las plantillas al final
+const TABS: SettingsTab[] = ['assignment', 'hours', 'quick-replies', 'labels', 'whatsapp-templates'];
 const TAB_LABEL: Record<SettingsTab, string> = {
   assignment: 'inbox.settings.assign.tab',
   hours: 'inbox.settings.hours.tab',
   'quick-replies': 'inbox.settings.qr.title',
   labels: 'inbox.labels.title',
+  'whatsapp-templates': 'inbox.waTemplates.tab',
 };
 
 export interface InboxSettingsProps {
@@ -30,16 +32,29 @@ export interface InboxSettingsProps {
   inbox: ReturnType<typeof useInboxSettings>;
   /** Bajo 1180 px: abre el riel en un cajón. */
   onOpenRail?: () => void;
+  /** web-48c: lo que necesita la pestaña de plantillas de WhatsApp (sin isManager). */
+  templates: Omit<WhatsAppTemplatesSettingsProps, 'isManager'>;
 }
 
 /** Ajustes de la bandeja: Asignación y Horarios y meta (web-45), Respuestas rápidas y Etiquetas (web-43). */
-export default function InboxSettings({ isManager, userId, inbox, onOpenRail }: InboxSettingsProps) {
+export default function InboxSettings({ isManager, userId, inbox, onOpenRail, templates }: InboxSettingsProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const params = useSearchParams();
   const raw = params.get('tab');
   const tab: SettingsTab = TABS.includes(raw as SettingsTab) ? (raw as SettingsTab) : 'assignment';
-  const tabRefs = useRef<Record<SettingsTab, HTMLButtonElement | null>>({ assignment: null, hours: null, 'quick-replies': null, labels: null });
+  const tabRefs = useRef<Record<SettingsTab, HTMLButtonElement | null>>({
+    assignment: null,
+    hours: null,
+    'quick-replies': null,
+    labels: null,
+    'whatsapp-templates': null,
+  });
+
+  // En el teléfono las pestañas se desplazan: la activa queda a la vista (web-48c, la quinta no cabía)
+  useEffect(() => {
+    tabRefs.current[tab]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [tab]);
 
   const go = (next: SettingsTab) => router.replace(`/dashboard/conversations/settings?tab=${next}`, { scroll: false });
 
@@ -87,6 +102,7 @@ export default function InboxSettings({ isManager, userId, inbox, onOpenRail }: 
       </header>
       <div className={styles.body} role="tabpanel" id={`settings-panel-${tab}`} aria-labelledby={`settings-tab-${tab}`}>
         {tab === 'labels' && <LabelsSettings isManager={isManager} />}
+        {tab === 'whatsapp-templates' && <WhatsAppTemplatesSettings isManager={isManager} {...templates} />}
         {tab === 'quick-replies' && (
           <div className={styles.tabStack}>
             <AiAssistSettings data={inbox.data} onSaved={inbox.setData} isManager={isManager} />

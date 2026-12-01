@@ -5,8 +5,12 @@
  * El waba_id nunca viene del cliente: sale siempre del whatsapp_config de un agente de la organización.
  */
 import {
+  WHATSAPP_SUGGESTED_TEMPLATES,
   WHATSAPP_TEMPLATE_LIMITS,
   extractTemplateBody,
+  suggestedLanguage,
+  templateNameFromTitle,
+  uniqueTemplateName,
   fillTemplate,
   templateParamNames,
   templateParamValueError,
@@ -14,6 +18,7 @@ import {
   validateTemplateDraft,
   type MetaTemplateComponent,
   type TemplateDraft,
+  type SuggestedTemplateKey,
   type TemplateParam,
   type TemplateUnsupportedReason,
 } from '@gensmart/shared';
@@ -22,7 +27,7 @@ import { redis } from '../config/redis';
 import { getIO } from '../config/websocket';
 import { AppError } from '../middleware/errorHandler';
 import { createNotification } from './notification.service';
-import { META_BASE_URL, isWhatsAppFakeSend, resolveAccessToken, sendTemplateMessage } from './whatsapp.service';
+import { META_BASE_URL, getPhoneNumberInfo, isWhatsAppFakeSend, resolveAccessToken, sendTemplateMessage } from './whatsapp.service';
 import { deliveryErrorFrom, recordSendOutcome, type DeliveryState, type SendOutcome } from './whatsapp-delivery.service';
 import { observeSend } from './channel-health.service';
 
@@ -51,23 +56,38 @@ export interface TemplateRow {
   quality: string | null;
   source: 'gensmart' | 'meta';
   created_by: string | null;
+  /** web-48c: el nombre legible que escribió la persona (NULL en las que llegan de Meta). */
+  title: string | null;
+  rejection_info: TemplateRejectionInfo | null;
+  /** Solo cuando la consulta hace JOIN con users. */
+  created_by_name?: string | null;
   last_synced_at: string | null;
   created_at: string;
   updated_at: string;
 }
 
+export interface TemplateRejectionInfo {
+  reason: string | null;
+  recommendation: string | null;
+}
+
 export interface PublicTemplate {
   id: string;
   name: string;
+  title: string | null;
   language: string;
   category: string | null;
   status: string;
   parameterFormat: 'NAMED' | 'POSITIONAL';
   bodyText: string;
+  /** El pie (texto fijo), si tiene. */
+  footer: string | null;
   params: TemplateParam[];
   rejectedReason: string | null;
+  rejectionInfo: TemplateRejectionInfo | null;
   quality: string | null;
   source: 'gensmart' | 'meta';
+  createdByName: string | null;
   supported: boolean;
   unsupportedReason: TemplateUnsupportedReason | null;
   updatedAt: string;
@@ -78,15 +98,19 @@ export function toPublicTemplate(row: TemplateRow): PublicTemplate {
   return {
     id: row.id,
     name: row.name,
+    title: row.title ?? null,
     language: row.language,
     category: row.category,
     status: row.status,
     parameterFormat: row.parameter_format === 'NAMED' ? 'NAMED' : 'POSITIONAL',
     bodyText: row.body_text,
+    footer: (row.components ?? []).find((c) => c.type?.toUpperCase() === 'FOOTER')?.text ?? null,
     params: row.params ?? [],
     rejectedReason: row.rejected_reason,
+    rejectionInfo: row.rejection_info ?? null,
     quality: row.quality,
     source: row.source,
+    createdByName: row.created_by_name ?? null,
     supported: support.supported,
     unsupportedReason: support.unsupportedReason,
     updatedAt: row.updated_at,
@@ -220,6 +244,8 @@ export async function syncTemplates(organizationId: string, agentId: string): Pr
          body_text = EXCLUDED.body_text,
          params = EXCLUDED.params,
          rejected_reason = EXCLUDED.rejected_reason,
+         -- La API solo da el código (rejected_reason); el detalle llega por el webhook y se conserva
+         rejection_info = CASE WHEN EXCLUDED.status = 'REJECTED' THEN whatsapp_templates.rejection_info ELSE NULL END,
          quality = EXCLUDED.quality,
          last_synced_at = NOW(),
          updated_at = CASE
@@ -257,8 +283,9 @@ export async function syncTemplates(organizationId: string, agentId: string): Pr
 
 async function storedTemplates(organizationId: string, wabaId: string): Promise<TemplateRow[]> {
   const r = await query<TemplateRow>(
-    `SELECT * FROM whatsapp_templates WHERE organization_id = $1 AND waba_id = $2 AND status <> 'DELETED'
-     ORDER BY name, language`,
+    `SELECT t.*, u.name AS created_by_name FROM whatsapp_templates t LEFT JOIN users u ON u.id = t.created_by
+     WHERE t.organization_id = $1 AND t.waba_id = $2 AND t.status <> 'DELETED'
+     ORDER BY t.name, t.language`,
     [organizationId, wabaId]
   );
   return r.rows;
@@ -274,7 +301,7 @@ export async function listTemplates(
   organizationId: string,
   agentId: string,
   options: { refresh?: boolean; waitMs?: number } = {}
-): Promise<{ templates: PublicTemplate[]; stale: boolean; lastSyncedAt: string | null }> {
+): Promise<{ templates: PublicTemplate[]; stale: boolean; lastSyncedAt: string | null; suggested: SuggestedForOrg[] }> {
   const { wabaId } = await getAgentWaba(organizationId, agentId);
   const last = await query<{ at: string | null }>(
     'SELECT MAX(last_synced_at) AS at FROM whatsapp_templates WHERE organization_id = $1 AND waba_id = $2',
@@ -308,17 +335,25 @@ export async function listTemplates(
     'SELECT MAX(last_synced_at) AS at FROM whatsapp_templates WHERE organization_id = $1 AND waba_id = $2',
     [organizationId, wabaId]
   );
-  return { templates: rows.map(toPublicTemplate), stale, lastSyncedAt: synced.rows[0]?.at ?? null };
+  const lang = suggestedLanguage(await orgLanguage(organizationId));
+  return {
+    templates: rows.map(toPublicTemplate),
+    stale,
+    lastSyncedAt: synced.rows[0]?.at ?? null,
+    suggested: suggestedFor(lang, rows),
+  };
 }
 
-// ── Crear y borrar (web-48c usará esta API) ─────────────────────────────────
+// ── Crear, editar y borrar (web-48c) ───────────────────────────────────────
 
 export interface CreateTemplateInput extends TemplateDraft {
   agentId: string;
+  /** El nombre legible ("Seguimiento de cotización"); si `name` viene vacío, el nombre sale de aquí. */
+  title?: string | null;
 }
 
-/** El payload exacto de creación que va a Meta (variables con nombre). */
-export function buildCreatePayload(input: TemplateDraft): Record<string, unknown> {
+/** Los componentes del cuerpo y el pie (variables con nombre): los mismos al crear y al editar. */
+function draftComponents(input: Pick<TemplateDraft, 'body' | 'footer' | 'examples'>): Record<string, unknown>[] {
   const names = templateParamNames(input.body);
   const body: Record<string, unknown> = { type: 'BODY', text: input.body };
   if (names.length) {
@@ -326,47 +361,92 @@ export function buildCreatePayload(input: TemplateDraft): Record<string, unknown
   }
   const components: Record<string, unknown>[] = [body];
   if (input.footer && input.footer.trim()) components.push({ type: 'FOOTER', text: input.footer });
+  return components;
+}
+
+/** El payload exacto de creación que va a Meta (variables con nombre). */
+export function buildCreatePayload(input: TemplateDraft): Record<string, unknown> {
   return {
     name: input.name,
     language: input.language,
     category: input.category,
     parameter_format: 'named',
-    components,
+    components: draftComponents(input),
   };
 }
 
-export async function createTemplate(organizationId: string, userId: string, input: CreateTemplateInput): Promise<PublicTemplate> {
-  const check = validateTemplateDraft(input);
-  if (!check.ok) throw new AppError(400, 'Invalid template', 'TEMPLATE_INVALID', { errors: check.errors });
-  const { wabaId, waConfig } = await getAgentWaba(organizationId, input.agentId);
+/**
+ * El payload de edición de una rechazada: `POST /{meta_template_id}` con la categoría y los componentes.
+ * Meta no deja cambiar el nombre ni el idioma, así que no van.
+ */
+export function buildEditPayload(input: Pick<TemplateDraft, 'category' | 'body' | 'footer' | 'examples'>): Record<string, unknown> {
+  return {
+    category: input.category,
+    parameter_format: 'named',
+    components: draftComponents(input),
+  };
+}
 
-  // Límite propio: 20 por hora por organización
+function metaRejected(err: MetaApiError, fallback: string): AppError {
+  return new AppError(422, err.error.error_user_msg || err.error.message || fallback, 'META_REJECTED', {
+    ...(err.error.error_user_title ? { title: err.error.error_user_title } : {}),
+    ...(typeof err.error.code === 'number' ? { metaCode: err.error.code } : {}),
+  });
+}
+
+/** Límite propio: 20 creaciones por hora por organización. Si Redis falla, no bloquea. */
+async function consumeCreateQuota(organizationId: string): Promise<void> {
   const hourKey = `wa:tpl:create:${organizationId}:${Math.floor(Date.now() / 3_600_000)}`;
+  let count = 0;
   try {
-    const count = await redis.incr(hourKey);
+    count = await redis.incr(hourKey);
     if (count === 1) await redis.expire(hourKey, 3600);
-    if (count > WHATSAPP_TEMPLATE_LIMITS.createsPerHourPerOrg) {
-      throw new AppError(429, 'Too many templates created in the last hour', 'TEMPLATE_CREATE_LIMIT');
-    }
-  } catch (err) {
-    if (err instanceof AppError) throw err;
+  } catch {
+    return;
   }
+  if (count > WHATSAPP_TEMPLATE_LIMITS.createsPerHourPerOrg) {
+    throw new AppError(429, 'Too many templates created in the last hour', 'TEMPLATE_CREATE_LIMIT');
+  }
+}
 
-  const payload = buildCreatePayload(input);
+async function takenNames(wabaId: string, language: string): Promise<Set<string>> {
+  // Las DELETED también cuentan: Meta no deja reusar un nombre borrado durante unas semanas
+  const r = await query<{ name: string }>('SELECT name FROM whatsapp_templates WHERE waba_id = $1 AND language = $2', [wabaId, language]);
+  return new Set(r.rows.map((x) => x.name));
+}
+
+async function withCreatorName(row: TemplateRow): Promise<PublicTemplate> {
+  if (!row.created_by) return toPublicTemplate(row);
+  const u = await query<{ name: string | null }>('SELECT name FROM users WHERE id = $1', [row.created_by]);
+  return toPublicTemplate({ ...row, created_by_name: u.rows[0]?.name ?? null });
+}
+
+export async function createTemplate(organizationId: string, userId: string, input: CreateTemplateInput): Promise<PublicTemplate> {
+  const title = input.title?.trim() || null;
+  const derived = !input.name?.trim();
+  const { wabaId, waConfig } = await getAgentWaba(organizationId, input.agentId);
+  let name = input.name?.trim() ?? '';
+  if (derived) {
+    const base = title ? templateNameFromTitle(title) : '';
+    name = base ? uniqueTemplateName(base, await takenNames(wabaId, input.language)) : '';
+  }
+  const draft: TemplateDraft = { ...input, name };
+  const check = validateTemplateDraft(draft);
+  if (!check.ok) throw new AppError(400, 'Invalid template', 'TEMPLATE_INVALID', { errors: check.errors });
+
+  await consumeCreateQuota(organizationId);
+
+  const payload = buildCreatePayload(draft);
   const token = await tokenFor(waConfig);
   let created: { id?: string; status?: string; category?: string };
   if (!token) {
-    created = { id: `fake-${Date.now()}`, status: 'PENDING', category: input.category };
+    // Modo falso (WHATSAPP_FAKE_SEND, fuera de producción): no se llama a Meta
+    created = { id: `fake-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, status: 'PENDING', category: input.category };
   } else {
     try {
       created = await graph(`${META_BASE_URL}/${encodeURIComponent(wabaId)}/message_templates`, token, { method: 'POST', body: payload });
     } catch (err) {
-      if (err instanceof MetaApiError) {
-        throw new AppError(422, err.error.error_user_msg || err.error.message || 'Meta rejected the template', 'META_REJECTED', {
-          ...(err.error.error_user_title ? { title: err.error.error_user_title } : {}),
-          ...(typeof err.error.code === 'number' ? { metaCode: err.error.code } : {}),
-        });
-      }
+      if (err instanceof MetaApiError) throw metaRejected(err, 'Meta rejected the template');
       throw err;
     }
   }
@@ -376,19 +456,20 @@ export async function createTemplate(organizationId: string, userId: string, inp
   const r = await query<TemplateRow>(
     `INSERT INTO whatsapp_templates
        (organization_id, waba_id, meta_template_id, name, language, category, status, parameter_format,
-        components, body_text, params, source, created_by, last_synced_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, 'NAMED', $8::jsonb, $9, $10::jsonb, 'gensmart', $11, NOW())
+        components, body_text, params, source, created_by, title, last_synced_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, 'NAMED', $8::jsonb, $9, $10::jsonb, 'gensmart', $11, $12, NOW())
      ON CONFLICT (waba_id, name, language) DO UPDATE SET
        organization_id = EXCLUDED.organization_id, meta_template_id = EXCLUDED.meta_template_id,
        category = EXCLUDED.category, status = EXCLUDED.status, parameter_format = 'NAMED',
        components = EXCLUDED.components, body_text = EXCLUDED.body_text, params = EXCLUDED.params,
-       rejected_reason = NULL, source = 'gensmart', created_by = EXCLUDED.created_by, updated_at = NOW()
+       rejected_reason = NULL, rejection_info = NULL, source = 'gensmart', created_by = EXCLUDED.created_by,
+       title = EXCLUDED.title, updated_at = NOW()
      RETURNING *`,
     [
       organizationId,
       wabaId,
       created.id ?? null,
-      input.name,
+      name,
       input.language,
       created.category ?? input.category,
       created.status ?? 'PENDING',
@@ -396,9 +477,63 @@ export async function createTemplate(organizationId: string, userId: string, inp
       bodyText,
       JSON.stringify(params),
       userId,
+      title,
     ]
   );
-  return toPublicTemplate(r.rows[0]!);
+  return withCreatorName(r.rows[0]!);
+}
+
+export interface EditTemplateInput {
+  title?: string | null;
+  category: string;
+  body: string;
+  footer?: string | null;
+  examples: Record<string, string>;
+}
+
+/** El token de un agente de la organización conectado al WABA de la plantilla. */
+async function wabaConfig(organizationId: string, wabaId: string): Promise<Record<string, unknown>> {
+  const agent = await query<{ whatsapp_config: Record<string, unknown> }>(
+    `SELECT whatsapp_config FROM agents WHERE organization_id = $1 AND whatsapp_config->>'waba_id' = $2
+     ORDER BY (COALESCE(whatsapp_config->>'connected', 'true') <> 'false') DESC LIMIT 1`,
+    [organizationId, wabaId]
+  );
+  const cfg = agent.rows[0]?.whatsapp_config;
+  if (!cfg) throw new AppError(409, 'WhatsApp is not connected for this template', 'WHATSAPP_NOT_CONNECTED');
+  return cfg;
+}
+
+/** PATCH /:id: corregir una rechazada y volver a mandarla a revisión. El nombre y el idioma no cambian. */
+export async function editTemplate(organizationId: string, templateId: string, input: EditTemplateInput): Promise<PublicTemplate> {
+  const r = await query<TemplateRow>('SELECT * FROM whatsapp_templates WHERE id = $1 AND organization_id = $2', [templateId, organizationId]);
+  const row = r.rows[0];
+  if (!row || row.status === 'DELETED') throw new AppError(404, 'Template not found', 'NOT_FOUND');
+  if (row.status !== 'REJECTED') throw new AppError(409, 'Only rejected templates can be edited', 'TEMPLATE_NOT_EDITABLE');
+  const draft: TemplateDraft = { name: row.name, language: row.language, ...input };
+  const check = validateTemplateDraft(draft);
+  if (!check.ok) throw new AppError(400, 'Invalid template', 'TEMPLATE_INVALID', { errors: check.errors });
+
+  const payload = buildEditPayload(input);
+  const token = await tokenFor(await wabaConfig(organizationId, row.waba_id));
+  if (token) {
+    if (!row.meta_template_id) throw new AppError(409, 'The template has no Meta id', 'TEMPLATE_NOT_EDITABLE');
+    try {
+      await graph(`${META_BASE_URL}/${encodeURIComponent(row.meta_template_id)}`, token, { method: 'POST', body: payload });
+    } catch (err) {
+      if (err instanceof MetaApiError) throw metaRejected(err, 'Meta rejected the template');
+      throw err;
+    }
+  }
+  const components = payload['components'] as MetaTemplateComponent[];
+  const { bodyText, params } = extractTemplateBody(components, 'NAMED');
+  const title = input.title === undefined ? row.title : input.title?.trim() || null;
+  const u = await query<TemplateRow>(
+    `UPDATE whatsapp_templates SET status = 'PENDING', category = $3, parameter_format = 'NAMED', components = $4::jsonb,
+       body_text = $5, params = $6::jsonb, title = $7, rejected_reason = NULL, rejection_info = NULL, updated_at = NOW()
+     WHERE id = $1 AND organization_id = $2 RETURNING *`,
+    [row.id, organizationId, input.category, JSON.stringify(components), bodyText, JSON.stringify(params), title]
+  );
+  return withCreatorName(u.rows[0]!);
 }
 
 export async function deleteTemplate(organizationId: string, templateId: string): Promise<void> {
@@ -406,14 +541,7 @@ export async function deleteTemplate(organizationId: string, templateId: string)
   const row = r.rows[0];
   if (!row) throw new AppError(404, 'Template not found', 'NOT_FOUND');
   if (row.status === 'DELETED') return;
-  // El token sale de un agente de la organización conectado a ese mismo WABA
-  const agent = await query<{ id: string; whatsapp_config: Record<string, unknown> }>(
-    `SELECT id, whatsapp_config FROM agents WHERE organization_id = $1 AND whatsapp_config->>'waba_id' = $2 LIMIT 1`,
-    [organizationId, row.waba_id]
-  );
-  const cfg = agent.rows[0]?.whatsapp_config;
-  if (!cfg) throw new AppError(409, 'WhatsApp is not connected for this template', 'WHATSAPP_NOT_CONNECTED');
-  const token = await tokenFor(cfg);
+  const token = await tokenFor(await wabaConfig(organizationId, row.waba_id));
   if (token) {
     const params = new URLSearchParams({ name: row.name });
     if (row.meta_template_id) params.set('hsm_id', row.meta_template_id);
@@ -427,6 +555,150 @@ export async function deleteTemplate(organizationId: string, templateId: string)
     }
   }
   await query(`UPDATE whatsapp_templates SET status = 'DELETED', updated_at = NOW() WHERE id = $1`, [row.id]);
+}
+
+// ── Las sugeridas (web-48c) ─────────────────────────────────────────────────
+
+export interface SuggestedForOrg {
+  key: SuggestedTemplateKey;
+  category: 'UTILITY';
+  language: 'es' | 'en';
+  name: string;
+  title: string;
+  body: string;
+  examples: Record<string, string>;
+  exists: boolean;
+}
+
+async function orgLanguage(organizationId: string): Promise<string | null> {
+  const r = await query<{ language: string | null }>(`SELECT settings->>'language' AS language FROM organizations WHERE id = $1`, [organizationId]);
+  return r.rows[0]?.language ?? null;
+}
+
+/** "Ya la tienes": hay en el WABA una con el mismo nombre e idioma que no está DELETED. */
+function suggestedFor(lang: 'es' | 'en', rows: Array<Pick<TemplateRow, 'name' | 'language' | 'status'>>): SuggestedForOrg[] {
+  return WHATSAPP_SUGGESTED_TEMPLATES.map((s) => {
+    const v = s[lang];
+    return {
+      key: s.key,
+      category: s.category,
+      language: lang,
+      ...v,
+      exists: rows.some((r) => r.name === v.name && r.language === lang && r.status !== 'DELETED'),
+    };
+  });
+}
+
+export interface SuggestedCreateResult {
+  created: PublicTemplate[];
+  skipped: Array<{ key: SuggestedTemplateKey; reason: 'exists' | 'error'; code?: string }>;
+}
+
+/** POST /suggested: crea en el WABA del agente las sugeridas que faltan. Si una falla, las demás siguen. */
+export async function createSuggestedTemplates(
+  organizationId: string,
+  userId: string,
+  agentId: string,
+  keys?: SuggestedTemplateKey[]
+): Promise<SuggestedCreateResult> {
+  const { wabaId } = await getAgentWaba(organizationId, agentId);
+  const lang = suggestedLanguage(await orgLanguage(organizationId));
+  const rows = await query<Pick<TemplateRow, 'name' | 'language' | 'status'>>(
+    'SELECT name, language, status FROM whatsapp_templates WHERE organization_id = $1 AND waba_id = $2',
+    [organizationId, wabaId]
+  );
+  const wanted = suggestedFor(lang, rows.rows).filter((s) => !keys || keys.includes(s.key));
+  const result: SuggestedCreateResult = { created: [], skipped: [] };
+  for (const s of wanted) {
+    if (s.exists) {
+      result.skipped.push({ key: s.key, reason: 'exists' });
+      continue;
+    }
+    try {
+      result.created.push(
+        await createTemplate(organizationId, userId, {
+          agentId,
+          title: s.title,
+          name: s.name,
+          language: lang,
+          category: s.category,
+          body: s.body,
+          footer: null,
+          examples: s.examples,
+        })
+      );
+    } catch (err) {
+      const code = err instanceof AppError ? err.code : 'UNKNOWN';
+      result.skipped.push({ key: s.key, reason: 'error', ...(code ? { code } : {}) });
+      // Con el límite alcanzado, las siguientes tampoco saldrían
+      if (code === 'TEMPLATE_CREATE_LIMIT') {
+        for (const rest of wanted.slice(wanted.indexOf(s) + 1)) {
+          result.skipped.push(rest.exists ? { key: rest.key, reason: 'exists' } : { key: rest.key, reason: 'error', code });
+        }
+        break;
+      }
+    }
+  }
+  return result;
+}
+
+// ── Los números con WhatsApp (web-48c) ──────────────────────────────────────
+
+export interface TemplateNumber {
+  agentId: string;
+  agentName: string;
+  displayPhone: string | null;
+  wabaId: string;
+  sharesWabaWith: string[];
+}
+
+/**
+ * Si el número visible no está guardado, se pide a Meta una vez (como mucho cada hora por agente) y se
+ * guarda en whatsapp_config.display_phone. Si falla o no hay token, null: la web muestra solo el agente.
+ */
+async function resolveDisplayPhone(agentId: string, cfg: Record<string, unknown>): Promise<string | null> {
+  const saved = cfg['display_phone'];
+  if (typeof saved === 'string' && saved) return saved;
+  const phoneId = typeof cfg['phone_number_id'] === 'string' ? cfg['phone_number_id'] : '';
+  if (!phoneId || !cfg['access_token_encrypted']) return null;
+  const lock = await redis.set(`wa:display-phone:${agentId}`, '1', 'EX', 3600, 'NX').catch(() => null);
+  if (lock !== 'OK') return null;
+  try {
+    const token = await resolveAccessToken(cfg);
+    const info = await getPhoneNumberInfo(phoneId, token);
+    const phone = info.display_phone_number || null;
+    if (phone) {
+      await query(`UPDATE agents SET whatsapp_config = whatsapp_config || jsonb_build_object('display_phone', $2::text) WHERE id = $1`, [
+        agentId,
+        phone,
+      ]);
+    }
+    return phone;
+  } catch {
+    return null;
+  }
+}
+
+export async function listTemplateNumbers(organizationId: string): Promise<TemplateNumber[]> {
+  const r = await query<{ id: string; name: string; whatsapp_config: Record<string, unknown> }>(
+    `SELECT id, name, whatsapp_config FROM agents
+     WHERE organization_id = $1 AND COALESCE(whatsapp_config->>'waba_id', '') <> ''
+       AND COALESCE(whatsapp_config->>'connected', 'true') <> 'false'
+     ORDER BY name`,
+    [organizationId]
+  );
+  const out: TemplateNumber[] = [];
+  for (const a of r.rows) {
+    out.push({
+      agentId: a.id,
+      agentName: a.name,
+      displayPhone: await resolveDisplayPhone(a.id, a.whatsapp_config),
+      wabaId: String(a.whatsapp_config['waba_id']),
+      sharesWabaWith: [],
+    });
+  }
+  for (const n of out) n.sharesWabaWith = out.filter((o) => o.wabaId === n.wabaId && o.agentId !== n.agentId).map((o) => o.agentName);
+  return out;
 }
 
 // ── Webhook message_template_status_update ──────────────────────────────────
@@ -467,14 +739,20 @@ export async function handleTemplateStatusUpdate(wabaId: string, value: Template
     (x): x is string => typeof x === 'string' && !!x.trim() && x !== 'NONE'
   );
   const reason = reasons.length ? [...new Set(reasons)].join(' — ') : null;
+  // web-48c: { reason, recommendation } tal cual (texto libre de Meta, en inglés)
+  const info = value.rejection_info;
+  const str = (x: unknown) => (typeof x === 'string' && x.trim() && x !== 'NONE' ? x : null);
+  const rejectionInfo =
+    info && (str(info.reason) || str(info.recommendation)) ? { reason: str(info.reason), recommendation: str(info.recommendation) } : null;
   const r = await query<TemplateRow>(
     `UPDATE whatsapp_templates SET status = $3,
        category = COALESCE($4, category),
        rejected_reason = CASE WHEN $3 = 'REJECTED' THEN COALESCE($5, rejected_reason) ELSE $5 END,
+       rejection_info = CASE WHEN $3 = 'REJECTED' THEN COALESCE($6::jsonb, rejection_info) ELSE NULL END,
        updated_at = NOW()
      WHERE meta_template_id = $1 AND waba_id = $2
      RETURNING *`,
-    [metaId, wabaId, event, value.message_template_category ?? null, reason]
+    [metaId, wabaId, event, value.message_template_category ?? null, reason, rejectionInfo ? JSON.stringify(rejectionInfo) : null]
   );
   const row = r.rows[0];
   if (!row) {
@@ -486,13 +764,20 @@ export async function handleTemplateStatusUpdate(wabaId: string, value: Template
     const u = await query<{ language: string | null }>('SELECT language FROM users WHERE id = $1', [row.created_by]);
     const es = u.rows[0]?.language === 'es';
     const approved = event === 'APPROVED';
+    const label = row.title || row.name;
+    // El enlace abre Ajustes › Plantillas de WhatsApp con el agente de ese WABA (web-48c)
+    const agent = await query<{ id: string }>(
+      `SELECT id FROM agents WHERE organization_id = $1 AND whatsapp_config->>'waba_id' = $2
+       ORDER BY (COALESCE(whatsapp_config->>'connected', 'true') <> 'false') DESC, created_at LIMIT 1`,
+      [row.organization_id, row.waba_id]
+    );
     const title = approved
       ? es
-        ? `Meta aprobó tu plantilla «${row.name}»`
-        : `Meta approved your template “${row.name}”`
+        ? `Meta aprobó tu plantilla «${label}»`
+        : `Meta approved your template “${label}”`
       : es
-        ? `Meta rechazó tu plantilla «${row.name}»${reason ? `: ${reason}` : ''}`
-        : `Meta rejected your template “${row.name}”${reason ? `: ${reason}` : ''}`;
+        ? `Meta rechazó tu plantilla «${label}»${reason ? `: ${reason}` : ''}`
+        : `Meta rejected your template “${label}”${reason ? `: ${reason}` : ''}`;
     const message = approved
       ? es
         ? 'Ya puedes enviarla desde la Bandeja.'
@@ -506,7 +791,7 @@ export async function handleTemplateStatusUpdate(wabaId: string, value: Template
       type: 'template_status',
       title,
       message,
-      data: { templateId: row.id, status: event, ...(reason ? { reason } : {}) },
+      data: { templateId: row.id, status: event, ...(agent.rows[0] ? { agentId: agent.rows[0].id } : {}), ...(reason ? { reason } : {}) },
       sendEmail: false,
     }).catch((err: unknown) => console.error('[wa-templates] Failed to notify:', (err as Error).message));
   }

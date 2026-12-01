@@ -322,3 +322,133 @@ export function validateTemplateDraft(draft: TemplateDraft): { ok: true } | { ok
 
   return errors.length ? { ok: false, errors } : { ok: true };
 }
+
+// ── web-48c: nombre desde el título, sugeridas y razones de rechazo ─────────
+
+/**
+ * "Seguimiento de cotización" → `seguimiento_de_cotizacion`: minúsculas, sin tildes (ñ → n), espacios y
+ * signos → `_`, sin `_` repetidos ni en los extremos, hasta 64 caracteres.
+ */
+export function templateNameFromTitle(title: string): string {
+  return title
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 64)
+    .replace(/_+$/g, '');
+}
+
+/** El nombre libre: `base`, `base_2`, `base_3`… (sin pasar de 64 caracteres). */
+export function uniqueTemplateName(base: string, taken: ReadonlySet<string>): string {
+  if (!taken.has(base)) return base;
+  for (let n = 2; ; n++) {
+    const suffix = `_${n}`;
+    const candidate = base.slice(0, 64 - suffix.length).replace(/_+$/g, '') + suffix;
+    if (!taken.has(candidate)) return candidate;
+  }
+}
+
+export type SuggestedTemplateKey = 'follow_up' | 'quote' | 'appointment';
+export type SuggestedTemplateLanguage = 'es' | 'en';
+
+export interface SuggestedTemplateVariant {
+  name: string;
+  title: string;
+  body: string;
+  examples: Record<string, string>;
+}
+
+export interface SuggestedTemplate {
+  key: SuggestedTemplateKey;
+  category: 'UTILITY';
+  es: SuggestedTemplateVariant;
+  en: SuggestedTemplateVariant;
+}
+
+/** Las tres sugeridas (web-48c), de Utilidad, en ES y EN. */
+export const WHATSAPP_SUGGESTED_TEMPLATES: readonly SuggestedTemplate[] = [
+  {
+    key: 'follow_up',
+    category: 'UTILITY',
+    es: {
+      name: 'retomar_conversacion',
+      title: 'Retomar la conversación',
+      body: 'Hola {{nombre}}, soy {{agente}} de {{empresa}}. Te escribo para continuar con tu consulta. ¿Seguimos por aquí?',
+      examples: { nombre: 'Laura', agente: 'Camila', empresa: 'Tienda Aurora' },
+    },
+    en: {
+      name: 'follow_up_conversation',
+      title: 'Follow up on the conversation',
+      body: "Hi {{first_name}}, this is {{agent_name}} from {{company}}. I'm following up on your question. Shall we continue here?",
+      examples: { first_name: 'Laura', agent_name: 'Camila', company: 'Tienda Aurora' },
+    },
+  },
+  {
+    key: 'quote',
+    category: 'UTILITY',
+    es: {
+      name: 'seguimiento_cotizacion',
+      title: 'Seguimiento de cotización',
+      body: 'Hola {{nombre}}, soy {{agente}} de {{empresa}}. Te escribo para saber si pudiste revisar la cotización que te enviamos.',
+      examples: { nombre: 'Laura', agente: 'Camila', empresa: 'Tienda Aurora' },
+    },
+    en: {
+      name: 'quote_follow_up',
+      title: 'Quote follow-up',
+      body: "Hi {{first_name}}, this is {{agent_name}} from {{company}}. I'm checking whether you had a chance to review the quote we sent you.",
+      examples: { first_name: 'Laura', agent_name: 'Camila', company: 'Tienda Aurora' },
+    },
+  },
+  {
+    key: 'appointment',
+    category: 'UTILITY',
+    es: {
+      name: 'recordatorio_cita',
+      title: 'Recordatorio de cita',
+      body: 'Hola {{nombre}}, te recordamos tu cita del {{fecha}}. Responde 1 para confirmar o 2 para cambiarla.',
+      examples: { nombre: 'Laura', fecha: 'jueves 7 de noviembre a las 10:00' },
+    },
+    en: {
+      name: 'appointment_reminder',
+      title: 'Appointment reminder',
+      body: 'Hi {{first_name}}, this is a reminder of your appointment on {{date}}. Reply 1 to confirm or 2 to reschedule.',
+      examples: { first_name: 'Laura', date: 'Thursday, November 7 at 10:00' },
+    },
+  },
+];
+
+/** El idioma de las sugeridas: `es` si la organización está en español (o no dice nada), si no `en`. */
+export function suggestedLanguage(orgLanguage: string | null | undefined): SuggestedTemplateLanguage {
+  const base = (orgLanguage ?? '').split(/[_-]/)[0]?.toLowerCase();
+  return base === 'en' ? 'en' : 'es';
+}
+
+/** Las variables que la web ofrece insertar, por idioma base. */
+export const TEMPLATE_INSERT_VARIABLES: Record<SuggestedTemplateLanguage, readonly string[]> = {
+  es: ['nombre', 'agente', 'empresa'],
+  en: ['first_name', 'agent_name', 'company'],
+};
+
+/**
+ * Razones de rechazo de Meta (`reason` del webhook y `rejected_reason` de la API). `NONE` = pausada.
+ * `CATEGORY_NOT_AVAILABLE` está marcada como obsoleta, pero puede llegar en plantillas viejas.
+ */
+export const TEMPLATE_REJECTION_REASONS = [
+  'ABUSIVE_CONTENT',
+  'CATEGORY_NOT_AVAILABLE',
+  'INCORRECT_CATEGORY',
+  'INVALID_FORMAT',
+  'PROMOTIONAL',
+  'SCAM',
+  'TAG_CONTENT_MISMATCH',
+] as const;
+export type TemplateRejectionReason = (typeof TEMPLATE_REJECTION_REASONS)[number];
+
+/** La razón conocida dentro de `rejected_reason` (que puede traer "INVALID_FORMAT — texto libre"); si no, null. */
+export function templateRejectionCode(rejected: string | null | undefined): TemplateRejectionReason | null {
+  if (!rejected) return null;
+  const head = rejected.split(/\s+—\s+/)[0]!.trim().toUpperCase();
+  return (TEMPLATE_REJECTION_REASONS as readonly string[]).includes(head) ? (head as TemplateRejectionReason) : null;
+}

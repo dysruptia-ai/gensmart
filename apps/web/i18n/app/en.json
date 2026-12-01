@@ -2420,7 +2420,6 @@
       "loading": "Loading templates",
       "stale": "We couldn't update from Meta; a new template may be missing.",
       "empty": "You don't have templates approved by Meta for this number yet.",
-      "emptyAdmin": "Soon you'll be able to create them from Inbox settings.",
       "permission": "Reconnect WhatsApp to use templates.",
       "permissionLink": "Go to the agent's channels",
       "loadError": "We couldn't load the templates.",
@@ -2454,7 +2453,8 @@
         "FORBIDDEN": "This conversation is no longer yours.",
         "NO_PHONE": "The contact has no phone number.",
         "UNKNOWN": "The template couldn't be sent. Try again."
-      }
+      },
+      "createLink": "Create templates"
     },
     "delivery": {
       "undelivered": "Not delivered",
@@ -2471,6 +2471,175 @@
         "other": "WhatsApp didn't deliver it (code {code}).",
         "otherNoCode": "WhatsApp didn't deliver it.",
         "otherChannel": "It couldn't be delivered through {channel}."
+      }
+    },
+    "waTemplates": {
+      "tab": "WhatsApp templates",
+      "title": "WhatsApp templates",
+      "text": "Use them to message a customer when more than 24 hours have passed since their last message. Meta reviews each template before you can send it.",
+      "new": "New template",
+      "number": "Number",
+      "numberHelp": "Templates belong to this number's WhatsApp Business account.",
+      "shares": "Shared with {names} (same WhatsApp Business account).",
+      "synced": "Updated from Meta {when}",
+      "neverSynced": "Not updated from Meta yet",
+      "refresh": "Refresh",
+      "stale": "We couldn't update from Meta; a new template may be missing.",
+      "loading": "Loading templates",
+      "loadError": "We couldn't load the templates.",
+      "col": {
+        "template": "Template",
+        "language": "Language",
+        "category": "Category",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "createdInMeta": "created in Meta",
+      "status": {
+        "approved": "Approved",
+        "pending": "In review",
+        "rejected": "Rejected",
+        "paused": "Paused",
+        "disabled": "Disabled",
+        "other": "Other status"
+      },
+      "statusHelp": {
+        "pending": "Meta usually replies within minutes",
+        "paused": "Meta paused it for quality; it resumes on its own in a few hours",
+        "disabled": "Meta disabled it and it can no longer be sent"
+      },
+      "seeWhy": "See why",
+      "tapWhy": "tap to see why",
+      "view": "View",
+      "viewAria": "View “{name}”",
+      "deleteAria": "Delete “{name}”",
+      "unsupportedShort": {
+        "media_header": "Has an image: it can't be sent from GenSmart yet",
+        "header_param": "Has a variable in the header: it can't be sent from GenSmart yet",
+        "button_param": "Has a button with a variable: it can't be sent from GenSmart yet",
+        "carousel": "It's a carousel: it can't be sent from GenSmart yet",
+        "other": "It can't be sent from GenSmart yet"
+      },
+      "suggested": {
+        "title": "Suggested",
+        "text": "Ready to submit for review. You can change the text first.",
+        "use": "Use this one",
+        "useAria": "Use “{name}”",
+        "have": "You already have it",
+        "note": "Suggestions use the organization's language (ES or EN). The ones this number already has say “You already have it”."
+      },
+      "member": "You can see them and use them in the Inbox. Creating or deleting them is for owners and admins.",
+      "solo": "Replying in person, and therefore sending templates, starts with the Starter plan.",
+      "empty": {
+        "title": "This number has no templates yet",
+        "text": "Without an approved template you can't message a customer after 24 hours. Start with the suggestions: Meta usually approves them within minutes.",
+        "sendAll": "Submit the {count} suggestions for review",
+        "member": "This number has no templates yet. Ask an admin to create them."
+      },
+      "suggestedSent_one": "We submitted 1 template for review. We'll let you know when Meta approves it",
+      "suggestedSent_other": "We submitted {count} templates for review. We'll let you know when Meta approves them",
+      "suggestedFailed": "We couldn't submit: {names}.",
+      "suggestedNone": "We couldn't submit the suggestions. Try again.",
+      "permission": {
+        "title": "We can't see this number's templates",
+        "text": "The WhatsApp connection of {agent} doesn't include permission to manage templates. Reconnect it with Facebook and accept that permission. It takes a minute and doesn't interrupt conversations.",
+        "action": "Reconnect WhatsApp",
+        "member": "Ask an admin to reconnect WhatsApp."
+      },
+      "noWhatsApp": {
+        "title": "Connect WhatsApp to use templates",
+        "text": "Templates belong to each WhatsApp number. Connect one in an agent's editor and come back here.",
+        "action": "Go to My agents"
+      },
+      "editor": {
+        "newTitle": "New WhatsApp template",
+        "editTitle": "Fix template",
+        "forNumber": "For the number of {number}.",
+        "title": "Title",
+        "titlePlaceholder": "Order ready for pickup",
+        "metaName": "Name in Meta:",
+        "fixedHelp": "The name and language don't change when you fix it.",
+        "language": "Language",
+        "category": "Category",
+        "utility": "Utility",
+        "utilityHelp": "Updates about something the customer asked for: orders, appointments, accounts.",
+        "marketing": "Marketing",
+        "marketingHelp": "Promotions, news or offers.",
+        "body": "Text",
+        "insert": "Insert:",
+        "otherVariable": "Other variable",
+        "variableName": "Variable name",
+        "variablePlaceholder": "store",
+        "variableAdd": "Insert",
+        "variableCancel": "Cancel",
+        "examples": "Examples for Meta",
+        "examplesHelp": "Meta asks for an example of each variable to review it. The customer doesn't see them.",
+        "footer": "Footer (optional, no variables)",
+        "preview": "What the customer will see",
+        "note1": "Meta reviews it, usually within minutes. We'll let you know when it's approved or rejected.",
+        "note2": "Meta charges your WhatsApp Business account for each template sent, based on the category and the customer's country.",
+        "note3": "If the category doesn't match the text, Meta may change it or reject the template.",
+        "submit": "Submit for Meta review",
+        "cancel": "Cancel",
+        "fixFirst": "Fix the text to submit it.",
+        "sent": "We submitted “{title}” for review. We'll let you know when Meta replies",
+        "limit": "You reached the limit of 20 templates per hour. Try again later.",
+        "saveError": "We couldn't submit it to Meta. Try again.",
+        "metaError": "Meta didn't accept it: {message}",
+        "discardTitle": "Discard the template?",
+        "discardText": "What you wrote won't be saved.",
+        "discard": "Discard",
+        "keep": "Keep editing"
+      },
+      "errors": {
+        "title_required": "Write a title.",
+        "title_length": "The title can be up to 80 characters.",
+        "name_format": "The title needs at least one letter or number.",
+        "body_length": "Write the text (up to 1,024 characters).",
+        "body_whitespace": "The text can't have tabs or more than 4 spaces in a row.",
+        "param_name": "Variables go in double braces, lowercase and with _ instead of spaces: {{customer_name}}.",
+        "duplicate_param": "The variable {{{param}}} is repeated. Each variable can appear only once.",
+        "dangling_end": "The text can't end with a variable. Add something after {{{param}}}, for example “. Thanks!”.",
+        "dangling_start": "The text can't start with a variable. Add something before {{{param}}}, for example “Hi”.",
+        "adjacent_params": "Two variables can't be next to each other. Write something between them.",
+        "missing_example": "Write an example.",
+        "footer_length": "The footer can be up to 60 characters.",
+        "footer_param": "The footer can't have variables.",
+        "category": "Choose a category.",
+        "language": "Choose a language."
+      },
+      "detail": {
+        "language": "Language",
+        "category": "Category",
+        "createdBy": "Created by",
+        "inMeta": "In Meta",
+        "reviewed": "Reviewed",
+        "body": "Text submitted for review",
+        "rejectedLead": "Meta rejected it:",
+        "recommendation": "Meta's recommendation:",
+        "fix": "Fix and resubmit",
+        "close": "Close",
+        "delete": "Delete"
+      },
+      "rejection": {
+        "TAG_CONTENT_MISMATCH": "the category doesn't match the text. If it offers discounts or news, it's Marketing: remove the promotion to keep it as Utility, or change it to Marketing.",
+        "INCORRECT_CATEGORY": "the chosen category doesn't fit the content. Check whether it's Utility or Marketing.",
+        "CATEGORY_NOT_AVAILABLE": "that category is no longer available. Choose Utility or Marketing.",
+        "INVALID_FORMAT": "the format isn't valid: check the variables (not at the start or end, not next to each other) and that the examples make sense.",
+        "PROMOTIONAL": "the text is promotional for the chosen category. Remove the offer or change it to Marketing.",
+        "ABUSIVE_CONTENT": "Meta considers the content to break its policies. Review the text and remove anything that could seem offensive or misleading.",
+        "SCAM": "Meta considers the text could look like a scam. Avoid asking for payments, passwords or sensitive data, and say clearly who is writing.",
+        "GENERIC": "Meta didn't give a specific reason. Review the text, the category and the examples, and resubmit it."
+      },
+      "deleteDialog": {
+        "title": "Delete “{name}”?",
+        "text1": "It's also deleted in Meta, for this number. It can no longer be sent from the Inbox.",
+        "text2": "Messages you already sent with it don't change. This can't be undone.",
+        "cancel": "Cancel",
+        "confirm": "Delete template",
+        "deleted": "We deleted “{name}”",
+        "error": "We couldn't delete it: {message}",
+        "errorGeneric": "We couldn't delete it. Try again."
       }
     }
   },

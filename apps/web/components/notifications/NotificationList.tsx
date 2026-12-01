@@ -60,6 +60,15 @@ function getNavTarget(notif: Notification): string | null {
     const agentId = notif.data?.['agentId'];
     if (typeof agentId === 'string') return `/dashboard/agents/${encodeURIComponent(agentId)}?tab=channels`;
   }
+  // web-48c: aprobada o rechazada → Ajustes › Plantillas de WhatsApp, con el detalle de esa plantilla
+  if (notif.type === 'template_status') {
+    const agentId = notif.data?.['agentId'];
+    const templateId = notif.data?.['templateId'];
+    const q = new URLSearchParams({ tab: 'whatsapp-templates' });
+    if (typeof agentId === 'string') q.set('agent', agentId);
+    if (typeof templateId === 'string') q.set('template', templateId);
+    return `/dashboard/conversations/settings?${q.toString()}`;
+  }
   if (notif.type === 'plan_usage_80' || notif.type === 'plan_usage_100' || notif.type === 'plan_canceled') {
     return '/dashboard/billing';
   }

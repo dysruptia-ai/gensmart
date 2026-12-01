@@ -2420,7 +2420,6 @@
       "loading": "Cargando plantillas",
       "stale": "No pudimos actualizar desde Meta; puede faltar alguna plantilla nueva.",
       "empty": "Todavía no tienes plantillas aprobadas por Meta para este número.",
-      "emptyAdmin": "Pronto podrás crearlas desde Ajustes de la Bandeja.",
       "permission": "Reconecta WhatsApp para usar plantillas.",
       "permissionLink": "Ir a los canales del agente",
       "loadError": "No pudimos cargar las plantillas.",
@@ -2454,7 +2453,8 @@
         "FORBIDDEN": "La conversación ya no está a tu cargo.",
         "NO_PHONE": "El contacto no tiene número de teléfono.",
         "UNKNOWN": "No se pudo enviar la plantilla. Intenta de nuevo."
-      }
+      },
+      "createLink": "Crear plantillas"
     },
     "delivery": {
       "undelivered": "No entregado",
@@ -2471,6 +2471,175 @@
         "other": "WhatsApp no lo entregó (código {code}).",
         "otherNoCode": "WhatsApp no lo entregó.",
         "otherChannel": "No se pudo entregar por {channel}."
+      }
+    },
+    "waTemplates": {
+      "tab": "Plantillas de WhatsApp",
+      "title": "Plantillas de WhatsApp",
+      "text": "Se usan para escribirle a un cliente cuando pasaron más de 24 horas desde su último mensaje. Meta revisa cada plantilla antes de que puedas enviarla.",
+      "new": "Nueva plantilla",
+      "number": "Número",
+      "numberHelp": "Las plantillas son de la cuenta de WhatsApp Business de este número.",
+      "shares": "Las comparte con {names} (misma cuenta de WhatsApp Business).",
+      "synced": "Actualizado desde Meta {when}",
+      "neverSynced": "Todavía no se actualizó desde Meta",
+      "refresh": "Actualizar",
+      "stale": "No pudimos actualizar desde Meta; puede faltar alguna plantilla nueva.",
+      "loading": "Cargando plantillas",
+      "loadError": "No pudimos cargar las plantillas.",
+      "col": {
+        "template": "Plantilla",
+        "language": "Idioma",
+        "category": "Categoría",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "createdInMeta": "creada en Meta",
+      "status": {
+        "approved": "Aprobada",
+        "pending": "En revisión",
+        "rejected": "Rechazada",
+        "paused": "Pausada",
+        "disabled": "Deshabilitada",
+        "other": "Otro estado"
+      },
+      "statusHelp": {
+        "pending": "Meta suele responder en minutos",
+        "paused": "Meta la pausó por la calidad; vuelve sola en unas horas",
+        "disabled": "Meta la deshabilitó y ya no se puede enviar"
+      },
+      "seeWhy": "Ver por qué",
+      "tapWhy": "toca para ver por qué",
+      "view": "Ver",
+      "viewAria": "Ver «{name}»",
+      "deleteAria": "Borrar «{name}»",
+      "unsupportedShort": {
+        "media_header": "Lleva imagen: todavía no se puede enviar desde GenSmart",
+        "header_param": "Lleva una variable en el encabezado: todavía no se puede enviar desde GenSmart",
+        "button_param": "Lleva un botón con variable: todavía no se puede enviar desde GenSmart",
+        "carousel": "Es un carrusel: todavía no se puede enviar desde GenSmart",
+        "other": "Todavía no se puede enviar desde GenSmart"
+      },
+      "suggested": {
+        "title": "Sugeridas",
+        "text": "Listas para enviar a revisión. Puedes cambiar el texto antes.",
+        "use": "Usar esta",
+        "useAria": "Usar «{name}»",
+        "have": "Ya la tienes",
+        "note": "Las sugeridas salen en el idioma de la organización (ES o EN). Las que ya existen en el número dicen «Ya la tienes»."
+      },
+      "member": "Las ves y las usas en la Bandeja. Crearlas o borrarlas es de owner y admin.",
+      "solo": "Responder en persona, y por tanto enviar plantillas, es desde el plan Starter.",
+      "empty": {
+        "title": "Este número todavía no tiene plantillas",
+        "text": "Sin una plantilla aprobada no puedes escribirle a un cliente después de 24 horas. Empieza con las sugeridas: Meta suele aprobarlas en minutos.",
+        "sendAll": "Enviar las {count} sugeridas a revisión",
+        "member": "Este número todavía no tiene plantillas. Pídele a un administrador que las cree."
+      },
+      "suggestedSent_one": "Enviamos 1 plantilla a revisión. Te avisamos cuando Meta la apruebe",
+      "suggestedSent_other": "Enviamos {count} plantillas a revisión. Te avisamos cuando Meta las apruebe",
+      "suggestedFailed": "No pudimos enviar: {names}.",
+      "suggestedNone": "No pudimos enviar las sugeridas. Intenta de nuevo.",
+      "permission": {
+        "title": "No podemos ver las plantillas de este número",
+        "text": "La conexión de WhatsApp de {agent} no incluye el permiso para administrar plantillas. Reconéctala con Facebook y acepta ese permiso. Toma un minuto y no corta las conversaciones.",
+        "action": "Reconectar WhatsApp",
+        "member": "Avísale a un administrador para que reconecte WhatsApp."
+      },
+      "noWhatsApp": {
+        "title": "Conecta WhatsApp para usar plantillas",
+        "text": "Las plantillas son de cada número de WhatsApp. Conecta uno en el editor de un agente y vuelve aquí.",
+        "action": "Ir a Mis agentes"
+      },
+      "editor": {
+        "newTitle": "Nueva plantilla de WhatsApp",
+        "editTitle": "Corregir plantilla",
+        "forNumber": "Para el número de {number}.",
+        "title": "Título",
+        "titlePlaceholder": "Pedido listo para recoger",
+        "metaName": "Nombre en Meta:",
+        "fixedHelp": "El nombre y el idioma no cambian al corregirla.",
+        "language": "Idioma",
+        "category": "Categoría",
+        "utility": "Utilidad",
+        "utilityHelp": "Avisos sobre algo que el cliente pidió: pedidos, citas, cuentas.",
+        "marketing": "Marketing",
+        "marketingHelp": "Promociones, novedades u ofertas.",
+        "body": "Texto",
+        "insert": "Insertar:",
+        "otherVariable": "Otra variable",
+        "variableName": "Nombre de la variable",
+        "variablePlaceholder": "tienda",
+        "variableAdd": "Insertar",
+        "variableCancel": "Cancelar",
+        "examples": "Ejemplos para Meta",
+        "examplesHelp": "Meta pide un ejemplo de cada variable para revisarla. El cliente no los ve.",
+        "footer": "Pie (opcional, sin variables)",
+        "preview": "Así lo verá el cliente",
+        "note1": "Meta la revisa, normalmente en minutos. Te avisamos cuando la apruebe o la rechace.",
+        "note2": "Meta cobra cada plantilla enviada a tu cuenta de WhatsApp Business, según la categoría y el país del cliente.",
+        "note3": "Si la categoría no coincide con el texto, Meta puede cambiarla o rechazar la plantilla.",
+        "submit": "Enviar a revisión de Meta",
+        "cancel": "Cancelar",
+        "fixFirst": "Corrige el texto para enviarla.",
+        "sent": "Enviamos «{title}» a revisión. Te avisamos cuando Meta responda",
+        "limit": "Llegaste al límite de 20 plantillas por hora. Intenta más tarde.",
+        "saveError": "No pudimos enviarla a Meta. Intenta de nuevo.",
+        "metaError": "Meta no la aceptó: {message}",
+        "discardTitle": "¿Descartar la plantilla?",
+        "discardText": "Lo que escribiste no se guarda.",
+        "discard": "Descartar",
+        "keep": "Seguir editando"
+      },
+      "errors": {
+        "title_required": "Escribe un título.",
+        "title_length": "El título puede tener hasta 80 caracteres.",
+        "name_format": "El título necesita al menos una letra o un número.",
+        "body_length": "Escribe el texto (hasta 1.024 caracteres).",
+        "body_whitespace": "El texto no puede llevar tabulaciones ni más de 4 espacios seguidos.",
+        "param_name": "Las variables van entre llaves dobles, en minúsculas y con _ en vez de espacios: {{nombre_cliente}}.",
+        "duplicate_param": "La variable {{{param}}} está repetida. Cada variable puede ir una sola vez.",
+        "dangling_end": "El texto no puede terminar con una variable. Agrega algo después de {{{param}}}, por ejemplo «. ¡Gracias!».",
+        "dangling_start": "El texto no puede empezar con una variable. Agrega algo antes de {{{param}}}, por ejemplo «Hola».",
+        "adjacent_params": "Dos variables no pueden ir juntas. Escribe algo entre ellas.",
+        "missing_example": "Escribe un ejemplo.",
+        "footer_length": "El pie puede tener hasta 60 caracteres.",
+        "footer_param": "El pie no puede llevar variables.",
+        "category": "Elige una categoría.",
+        "language": "Elige un idioma."
+      },
+      "detail": {
+        "language": "Idioma",
+        "category": "Categoría",
+        "createdBy": "Creada por",
+        "inMeta": "En Meta",
+        "reviewed": "Revisada",
+        "body": "Texto enviado a revisión",
+        "rejectedLead": "Meta la rechazó:",
+        "recommendation": "Recomendación de Meta (en inglés):",
+        "fix": "Corregir y volver a enviar",
+        "close": "Cerrar",
+        "delete": "Borrar"
+      },
+      "rejection": {
+        "TAG_CONTENT_MISMATCH": "la categoría no coincide con el texto. Si ofrece descuentos o novedades, es Marketing: quita la promoción para dejarla en Utilidad, o cámbiala a Marketing.",
+        "INCORRECT_CATEGORY": "la categoría elegida no corresponde al contenido. Revisa si es Utilidad o Marketing.",
+        "CATEGORY_NOT_AVAILABLE": "esa categoría ya no está disponible. Elige Utilidad o Marketing.",
+        "INVALID_FORMAT": "el formato no es válido: revisa las variables (no al principio ni al final, no juntas) y que los ejemplos tengan sentido.",
+        "PROMOTIONAL": "el texto es promocional para la categoría elegida. Quita la oferta o cámbiala a Marketing.",
+        "ABUSIVE_CONTENT": "Meta considera que el contenido incumple sus políticas. Revisa el texto y quita lo que pueda parecer ofensivo o engañoso.",
+        "SCAM": "Meta considera que el texto podría parecer un fraude. Evita pedir pagos, contraseñas o datos sensibles y di claramente quién escribe.",
+        "GENERIC": "Meta no dio una razón concreta. Revisa el texto, la categoría y los ejemplos, y vuelve a enviarla."
+      },
+      "deleteDialog": {
+        "title": "¿Borrar «{name}»?",
+        "text1": "Se borra también en Meta, para este número. Ya no se podrá enviar desde la Bandeja.",
+        "text2": "Los mensajes que ya enviaste con ella no cambian. No se puede deshacer.",
+        "cancel": "Cancelar",
+        "confirm": "Borrar plantilla",
+        "deleted": "Borramos «{name}»",
+        "error": "No pudimos borrarla: {message}",
+        "errorGeneric": "No pudimos borrarla. Intenta de nuevo."
       }
     }
   },

@@ -15,10 +15,29 @@ export interface InboxDialogProps {
   initialFocusRef?: React.RefObject<HTMLElement | null>;
   /** Más ancho (web-48: plantillas de WhatsApp, con textos largos). */
   wide?: boolean;
+  /** web-48c: el editor de plantillas (dos columnas, ~920 px). */
+  xl?: boolean;
+  /** En el teléfono ocupa toda la pantalla en vez de abrirse como hoja (web-48c). */
+  fullOnMobile?: boolean;
+  /** `alertdialog` para las confirmaciones destructivas. */
+  role?: 'dialog' | 'alertdialog';
+  /** Id del texto que describe la confirmación (aria-describedby). */
+  describedBy?: string;
 }
 
 /** Cuadro de diálogo dentro de la página (nunca `confirm()`): atrapa el foco, Escape cierra y devuelve el foco. */
-export default function InboxDialog({ title, onClose, children, footer, initialFocusRef, wide }: InboxDialogProps) {
+export default function InboxDialog({
+  title,
+  onClose,
+  children,
+  footer,
+  initialFocusRef,
+  wide,
+  xl,
+  fullOnMobile,
+  role = 'dialog',
+  describedBy,
+}: InboxDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
@@ -32,7 +51,9 @@ export default function InboxDialog({ title, onClose, children, footer, initialF
     const target = initialFocusRef?.current ?? boxRef.current?.querySelector<HTMLElement>('[data-autofocus]') ?? boxRef.current;
     target?.focus();
     return () => {
-      if (opener && opener.isConnected) opener.focus();
+      // Solo si el foco quedó en el aire: otro diálogo que se abrió mientras tanto lo conserva (web-48c)
+      const active = document.activeElement;
+      if (opener && opener.isConnected && (!active || active === document.body)) opener.focus();
     };
   }, [initialFocusRef]);
 
@@ -45,10 +66,11 @@ export default function InboxDialog({ title, onClose, children, footer, initialF
     >
       <div
         ref={boxRef}
-        className={`${styles.box} ${wide ? styles.wide : ''}`}
-        role="dialog"
+        className={[styles.box, wide && styles.wide, xl && styles.xl, fullOnMobile && styles.fullOnMobile].filter(Boolean).join(' ')}
+        role={role}
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={describedBy}
         tabIndex={-1}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {

@@ -27,6 +27,10 @@
   width: min(540px, 100%);
 }
 
+.xl {
+  width: min(920px, 100%);
+}
+
 .head {
   display: flex;
   align-items: center;
@@ -112,6 +116,17 @@
 
   .foot :global(button) {
     min-height: 44px;
+  }
+
+  /* web-48c: el detalle y el editor de plantillas ocupan la pantalla */
+  .scrim:has(.fullOnMobile) {
+    place-items: stretch;
+  }
+
+  .box.fullOnMobile {
+    max-height: none;
+    height: 100dvh;
+    border-radius: 0;
   }
 }
 
