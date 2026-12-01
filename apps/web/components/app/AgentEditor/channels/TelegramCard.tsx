@@ -152,7 +152,7 @@ export default function TelegramCard({ agentId, enabled, readOnly, issue, onTogg
                   placeholder="123456789:AAH…"
                   value={token}
                   aria-invalid={!!fieldError || !!error || undefined}
-                  aria-describedby={fieldError || error ? `tg-err-${agentId}` : undefined}
+                  aria-describedby={`tg-hint-${agentId}${fieldError || error ? ` tg-err-${agentId}` : ''}`}
                   onChange={(e) => {
                     setToken(e.target.value);
                     setError(null);
@@ -162,6 +162,9 @@ export default function TelegramCard({ agentId, enabled, readOnly, issue, onTogg
                 <InboxButton type="submit" variant="primary" loading={connecting} disabled={!trimmed}>
                   {tt('connect')}
                 </InboxButton>
+              </span>
+              <span id={`tg-hint-${agentId}`} className={f.help}>
+                {tt('tokenHint')}
               </span>
               {(fieldError || error) && (
                 <span id={`tg-err-${agentId}`} className={f.error} role="alert">

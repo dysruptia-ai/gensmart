@@ -25,6 +25,7 @@ import {
   parseInboxView,
 } from '../services/inbox-query.service';
 import { parseListFilters } from '../services/inbox-list-params';
+import { agentVariablesOf } from '../services/inbox-query.service';
 import { HANDLED_BY_AGENT_SQL } from '../services/reports.service';
 import { getChannelIssues, observeSend } from '../services/channel-health.service';
 import { deliveryErrorFrom, recordSendOutcome, type DeliveryState, type SendOutcome } from '../services/whatsapp-delivery.service';
@@ -637,9 +638,10 @@ router.get(
         closed_at: string | null;
         closed_by: string | null;
         closed_by_name: string | null;
+        agent_variables: unknown;
       }>(
         `SELECT
-           c.id, c.agent_id, a.name as agent_name, c.organization_id,
+           c.id, c.agent_id, a.name as agent_name, a.variables AS agent_variables, c.organization_id,
            c.contact_id,
            co.name as contact_name, co.phone as contact_phone, co.email as contact_email,
            co.avatar_url as contact_avatar, co.ai_score as contact_ai_score,
@@ -747,6 +749,8 @@ router.get(
           aiScore: conv.ai_score,
           aiSummary: conv.ai_summary,
           capturedVariables: conv.captured_variables ?? {},
+          // web-52: los datos que el agente debe capturar (como la barra lateral de producción)
+          agentVariables: agentVariablesOf(conv.agent_variables),
           channelMetadata: conv.channel_metadata ?? {},
           lastMessageAt: conv.last_message_at,
           messageCount: conv.message_count,

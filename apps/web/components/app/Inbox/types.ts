@@ -223,6 +223,8 @@ export interface ConversationDetail {
   takenOverAt: string | null;
   aiScore: number | null;
   capturedVariables: Record<string, unknown>;
+  /** web-52: los datos que el agente debe capturar, en su orden (la ficha muestra también los que faltan). */
+  agentVariables?: { name: string; type?: string; required?: boolean; description?: string }[];
   /** Datos del canal; en WhatsApp, `referral` si la conversación llegó desde un anuncio de Meta. */
   channelMetadata?: Record<string, unknown>;
   lastMessageAt: string | null;

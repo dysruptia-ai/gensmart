@@ -873,7 +873,8 @@
   "notifications": {
     "title": "Notificaciones",
     "markAllRead": "Marcar todo como leído",
-    "noNotificationsYet": "Aún no hay notificaciones"
+    "noNotificationsYet": "Aún no hay notificaciones",
+    "unread": "No leída"
   },
   "errors": {
     "captchaFailed": "La verificación captcha falló. Intenta de nuevo.",
@@ -1131,7 +1132,7 @@
   },
   "inbox": {
     "retry": "Reintentar",
-    "offline": "Sin conexión. Reintentando…",
+    "offline": "Sin conexión en tiempo real.",
     "views": {
       "all": "Todas",
       "needs": "Necesitan a alguien",
@@ -1242,7 +1243,8 @@
       "unreadSr": "Sin leer.",
       "waitingOver": "Espera {time} · pasó la meta",
       "windowClosed": "Ventana de 24 h cerrada",
-      "undelivered": "No entregado"
+      "undelivered": "No entregado",
+      "live": "En vivo"
     },
     "thread": {
       "loading": "Cargando la conversación",
@@ -1370,7 +1372,7 @@
         "customer": "Cliente"
       },
       "variables": "Lo que capturó el agente",
-      "noVariables": "El agente todavía no capturó datos.",
+      "noVariables": "El agente capturará información a medida que avance la conversación.",
       "timeline": "Línea de tiempo",
       "noActivity": "Sin actividad todavía.",
       "timelineError": "No pudimos cargar la actividad.",
@@ -1384,7 +1386,9 @@
       "adLink": "Ver anuncio",
       "adVideo": "Ver el video del anuncio",
       "why": "Por qué te llegó",
-      "whyPaused": "Llegó con el agente pausado."
+      "whyPaused": "Llegó con el agente pausado.",
+      "variableMissing": "Sin capturar",
+      "variableRequiredMissing": "Obligatorio · falta"
     },
     "closeDialog": {
       "pickOutcome": "Elige cómo terminó la conversación",
@@ -2172,7 +2176,8 @@
         "error": "No pudimos borrarla: {message}",
         "errorGeneric": "No pudimos borrarla. Intenta de nuevo."
       }
-    }
+    },
+    "refresh": "Actualizar"
   },
   "reports": {
     "period": {
@@ -2501,7 +2506,7 @@
       "title": "Probar",
       "reset": "Reiniciar",
       "close": "Cerrar la prueba",
-      "note": "Prueba lo que estás editando, aunque no lo hayas guardado. Nadie más ve esta conversación.",
+      "note": "Prueba lo que estás editando, aunque no lo hayas guardado. Nadie más ve esta conversación y no gasta mensajes de tu plan.",
       "empty": "Escribe como si fueras un cliente para ver cómo responde.",
       "placeholder": "Escribe como si fueras el cliente",
       "send": "Enviar",
@@ -2587,7 +2592,12 @@
       "emptyActionReadOnly": "Ver Configuración avanzada"
     },
     "pricing": {
-      "salePriceFor": "Precio de venta de {name}"
+      "salePriceFor": "Precio de venta de {name}",
+      "margin": {
+        "green": "Margen saludable",
+        "yellow": "Margen bajo",
+        "red": "Margen negativo"
+      }
     },
     "settings": {
       "model": {
@@ -3205,7 +3215,8 @@
           "unavailable": "Telegram no responde. Inténtalo en un momento.",
           "webhookSetFailed": "No se pudo activar el bot. Inténtalo de nuevo.",
           "notConfigured": "Telegram no está configurado en este servidor."
-        }
+        },
+        "tokenHint": "Tu token se guarda cifrado y no se vuelve a mostrar."
       },
       "email": {
         "title": "Correo",
@@ -3245,7 +3256,15 @@
         "disconnectTitle": "¿Desactivar el correo?",
         "disconnectBody": "El agente deja de responder los correos que lleguen a su dirección.",
         "disconnected": "Correo desactivado",
-        "loadFailed": "No se pudo leer el estado del correo."
+        "loadFailed": "No se pudo leer el estado del correo.",
+        "howTitle": "Cómo se usa",
+        "useCaseDirectTitle": "Correo directo al agente",
+        "useCaseDirectDesc": "Alguien le escribe a la dirección de tu agente (o reenvías ahí un correo normal). El agente responde como en una conversación de chat.",
+        "useCaseFormTitle": "Formulario de tu sitio web",
+        "useCaseFormDesc": "Configura tu plugin de formularios (Contact Form 7, WPForms, Gravity Forms, Elementor, etc.) para avisar por correo y reenvía esos avisos a la dirección de tu agente. GenSmart reconoce el formulario y crea el contacto con el nombre, el correo y el teléfono reales del visitante, no con la dirección técnica del plugin (por ejemplo, wordpress@tusitio.com).",
+        "noreplyWarning": "El aviso del formulario debe salir de una dirección real del plugin. Los remitentes noreply@ y no-reply@ se bloquean para evitar bucles de correo.",
+        "howLink": "Cómo funciona",
+        "howDialogTitle": "Cómo funciona el correo del agente"
       }
     }
   }

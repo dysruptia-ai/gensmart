@@ -7,6 +7,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from '../../Inbox/InboxButton';
 import InboxDialog from '../../Inbox/InboxDialog';
 import InboxSwitch from '../../Inbox/InboxSwitch';
+import Notice from '../../Notice/Notice';
 import ChannelCard, { Spinner } from './ChannelCard';
 import f from '../editorForm.module.css';
 import styles from './Channels.module.css';
@@ -43,6 +44,7 @@ export default function EmailCard({ agentId, enabled, readOnly, onToggle, onConn
   const [status, setStatus] = useState<EmailStatus | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [open, setOpen] = useState(false);
+  const [howOpen, setHowOpen] = useState(false);
   const [fromName, setFromName] = useState('');
   const [signature, setSignature] = useState('');
   const [autoReply, setAutoReply] = useState(false);
@@ -138,6 +140,33 @@ export default function EmailCard({ agentId, enabled, readOnly, onToggle, onConn
     }
   }
 
+  // web-52b: los dos usos del canal, el aviso de remitentes bloqueados y los pasos. Se ve antes de activar
+  // (como producción, donde la explicación estaba siempre a la vista) en «Cómo funciona», y en Configurar.
+  const howContent = (
+    <>
+      {/* web-52b: los dos usos del canal y el aviso de remitentes bloqueados (como producción) */}
+      <div className={f.field}>
+        <span className={f.label}>{te('howTitle')}</span>
+        <ul className={styles.useCases}>
+          <li className={styles.useCase}>
+            <b className={styles.strong}>{te('useCaseDirectTitle')}</b>
+            <span>{te('useCaseDirectDesc')}</span>
+          </li>
+          <li className={styles.useCase}>
+            <b className={styles.strong}>{te('useCaseFormTitle')}</b>
+            <span>{te('useCaseFormDesc')}</span>
+          </li>
+        </ul>
+        <Notice kind="warning">{te('noreplyWarning')}</Notice>
+      </div>
+      <ol className={styles.small}>
+        <li>{te('step1')}</li>
+        <li>{te('step2')}</li>
+        <li>{te('step3')}</li>
+      </ol>
+    </>
+  );
+
   const connected = !!status?.connected;
   return (
     <ChannelCard
@@ -169,13 +198,16 @@ export default function EmailCard({ agentId, enabled, readOnly, onToggle, onConn
           </span>
           {!status.serverConfigured && <span className={styles.small}>{te('notConfigured')}</span>}
           <span className={styles.small}>{te('settingsLine')}</span>
-          {!readOnly && (
-            <span className={styles.actions}>
+          <span className={styles.actions}>
+            {!readOnly && (
               <InboxButton variant={connected ? 'ghost' : 'primary'} onClick={() => setOpen(true)}>
                 {connected ? te('configure') : te('activate')}
               </InboxButton>
-            </span>
-          )}
+            )}
+            <button type="button" className={styles.issueLink} onClick={() => setHowOpen(true)}>
+              {te('howLink')}
+            </button>
+          </span>
         </>
       )}
 
@@ -209,11 +241,7 @@ export default function EmailCard({ agentId, enabled, readOnly, onToggle, onConn
               </span>
               <span className={f.help}>{te('addressHint')}</span>
             </div>
-            <ol className={styles.small}>
-              <li>{te('step1')}</li>
-              <li>{te('step2')}</li>
-              <li>{te('step3')}</li>
-            </ol>
+            {howContent}
             <label className={f.field}>
               <span className={f.label}>{te('fromName')}</span>
               <input className={f.input} value={fromName} maxLength={60} onChange={(e) => setFromName(e.target.value)} />
@@ -260,6 +288,38 @@ export default function EmailCard({ agentId, enabled, readOnly, onToggle, onConn
               </p>
             )}
           </form>
+        </InboxDialog>
+      )}
+
+      {howOpen && status && (
+        <InboxDialog
+          title={te('howDialogTitle')}
+          onClose={() => setHowOpen(false)}
+          wide
+          footer={
+            <>
+              <InboxButton onClick={() => setHowOpen(false)}>{t('common.close')}</InboxButton>
+              {!readOnly && !connected && (
+                <InboxButton
+                  variant="primary"
+                  onClick={() => {
+                    setHowOpen(false);
+                    setOpen(true);
+                  }}
+                >
+                  {te('activate')}
+                </InboxButton>
+              )}
+            </>
+          }
+        >
+          <div className={f.stack}>
+            <div className={f.field}>
+              <span className={f.label}>{te('address')}</span>
+              <code className={styles.code}>{status.inboundAddress}</code>
+            </div>
+            {howContent}
+          </div>
         </InboxDialog>
       )}
 

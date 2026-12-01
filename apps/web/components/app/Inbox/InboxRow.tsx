@@ -6,7 +6,7 @@ import { isWhatsAppWindowOpen } from '@gensmart/shared';
 import { useTranslation } from '@/hooks/useTranslation';
 import { getChannelMeta } from './channelMeta';
 import { isOverGoal, waitTimes, waitTitle, type GoalConfig } from './inboxGoal';
-import { contactName, formatScore, initialsOf, relativeTime, snoozeLabel } from './inboxFormat';
+import { contactName, formatScore, initialsOf, isRecentlyActive, relativeTime, snoozeLabel } from './inboxFormat';
 import { highlightMatch, matchesQuery } from './inboxSearch';
 import type { ConversationRow } from './types';
 import styles from './InboxRow.module.css';
@@ -109,6 +109,8 @@ function InboxRow({
     isWhatsApp && row.status !== 'closed' && row.lastCustomerMessageAt !== undefined && !isWhatsAppWindowOpen(row.lastCustomerMessageAt, now);
   // La fila abierta no se ve como no leída
   const unread = !!row.unread && !current;
+  // web-52b: actividad en los últimos 2 minutos (como producción); `now` se actualiza solo
+  const live = row.status !== 'closed' && isRecentlyActive(row.lastMessageAt, now);
   const className = [styles.row, row.needsAttention && styles.needs, unread && styles.unread, selecting && styles.selecting]
     .filter(Boolean)
     .join(' ');
@@ -134,6 +136,7 @@ function InboxRow({
         ) : (
           <User size={16} />
         )}
+        {live && <span className={styles.liveDot} title={t('inbox.row.live')} />}
         <span className={styles.channelBadge} style={{ background: channel.color }}>
           <ChannelIcon size={9} />
         </span>
@@ -143,6 +146,7 @@ function InboxRow({
           {unread && <span className={styles.unreadDot} aria-hidden="true" />}
           <b className={styles.name}>
             {unread && <span className="gsSr">{t('inbox.row.unreadSr')} </span>}
+            {live && <span className="gsSr">{t('inbox.row.live')} </span>}
             {contactMatches && row.contact?.name ? <HighlightedName text={name} query={query} /> : name}
           </b>
           {score && (

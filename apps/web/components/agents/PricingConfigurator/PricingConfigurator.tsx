@@ -189,6 +189,8 @@ export default function PricingConfigurator({ agentId, readOnly }: PricingConfig
                       <span className={`${styles.marginBadge} ${styles[semaphore]}`}>
                         <CircleDot size={10} aria-hidden="true" />
                         {formatCOP(gananciaNeta)}
+                        {/* web-52: el estado no depende solo del color */}
+                        {semaphore !== 'neutral' && <span className="gsSr"> · {t(`agentEditor.pricing.margin.${semaphore}`)}</span>}
                       </span>
                     ) : (
                       '—'

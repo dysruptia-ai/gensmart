@@ -873,7 +873,8 @@
   "notifications": {
     "title": "Notifications",
     "markAllRead": "Mark all as read",
-    "noNotificationsYet": "No notifications yet"
+    "noNotificationsYet": "No notifications yet",
+    "unread": "Unread"
   },
   "errors": {
     "captchaFailed": "Captcha verification failed. Please try again.",
@@ -1131,7 +1132,7 @@
   },
   "inbox": {
     "retry": "Try again",
-    "offline": "No connection. Retrying…",
+    "offline": "No real-time connection.",
     "views": {
       "all": "All",
       "needs": "Need someone",
@@ -1242,7 +1243,8 @@
       "unreadSr": "Unread.",
       "waitingOver": "Waiting {time} · past the goal",
       "windowClosed": "24-hour window closed",
-      "undelivered": "Not delivered"
+      "undelivered": "Not delivered",
+      "live": "Live"
     },
     "thread": {
       "loading": "Loading the conversation",
@@ -1370,7 +1372,7 @@
         "customer": "Customer"
       },
       "variables": "What the agent captured",
-      "noVariables": "The agent hasn't captured any data yet.",
+      "noVariables": "The agent will capture information as the conversation goes on.",
       "timeline": "Timeline",
       "noActivity": "No activity yet.",
       "timelineError": "We couldn't load the activity.",
@@ -1384,7 +1386,9 @@
       "adLink": "View ad",
       "adVideo": "View ad video",
       "why": "Why it came to you",
-      "whyPaused": "It came in while the agent was paused."
+      "whyPaused": "It came in while the agent was paused.",
+      "variableMissing": "Not captured",
+      "variableRequiredMissing": "Required · missing"
     },
     "closeDialog": {
       "pickOutcome": "Choose how the conversation ended",
@@ -2172,7 +2176,8 @@
         "error": "We couldn't delete it: {message}",
         "errorGeneric": "We couldn't delete it. Try again."
       }
-    }
+    },
+    "refresh": "Refresh"
   },
   "reports": {
     "period": {
@@ -2501,7 +2506,7 @@
       "title": "Test",
       "reset": "Restart",
       "close": "Close the test",
-      "note": "Tests what you're editing, even if you haven't saved it. No one else sees this conversation.",
+      "note": "Test what you're editing, even if you haven't saved it. No one else sees this conversation and it doesn't use your plan's messages.",
       "empty": "Write as if you were a customer to see how it answers.",
       "placeholder": "Write as if you were the customer",
       "send": "Send",
@@ -2587,7 +2592,12 @@
       "emptyActionReadOnly": "View Advanced Configuration"
     },
     "pricing": {
-      "salePriceFor": "Sale price of {name}"
+      "salePriceFor": "Sale price of {name}",
+      "margin": {
+        "green": "Healthy margin",
+        "yellow": "Low margin",
+        "red": "Negative margin"
+      }
     },
     "settings": {
       "model": {
@@ -3205,7 +3215,8 @@
           "unavailable": "Telegram isn't responding. Try again in a moment.",
           "webhookSetFailed": "Couldn't turn on the bot. Try again.",
           "notConfigured": "Telegram isn't configured on this server."
-        }
+        },
+        "tokenHint": "Your token is stored encrypted and is never shown again."
       },
       "email": {
         "title": "Email",
@@ -3245,7 +3256,15 @@
         "disconnectTitle": "Deactivate email?",
         "disconnectBody": "The agent stops replying to emails that reach its address.",
         "disconnected": "Email deactivated",
-        "loadFailed": "Couldn't read the email's status."
+        "loadFailed": "Couldn't read the email's status.",
+        "howTitle": "How it's used",
+        "useCaseDirectTitle": "Direct email to the agent",
+        "useCaseDirectDesc": "Someone emails your agent's address (or you forward a regular email there). The agent replies as in a chat conversation.",
+        "useCaseFormTitle": "Your website's contact form",
+        "useCaseFormDesc": "Set your form plugin (Contact Form 7, WPForms, Gravity Forms, Elementor, etc.) to notify by email and forward those notifications to your agent's address. GenSmart recognizes the form and creates the contact with the visitor's real name, email and phone, not the plugin's technical address (e.g. wordpress@yoursite.com).",
+        "noreplyWarning": "The form notification must come from a real plugin address. noreply@ and no-reply@ senders are blocked to prevent email loops.",
+        "howLink": "How it works",
+        "howDialogTitle": "How the agent's email works"
       }
     }
   }

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { capturedRows, isRecentlyActive } from './inboxFormat';
 import { EMPTY_FILTERS, activeFilterCount, filtersQuery, listApiQuery, readFilters, rowMatches, sortRows } from './inboxFormat';
 import type { ConversationRow, InboxFilters } from './types';
 
@@ -91,4 +92,28 @@ test('web-45b: "Más urgente" pone primero la que más espera dentro de las que 
   const short = row({ id: 'w7', needsAttention: true, waitingSince: at(7), lastMessageAt: at(1) });
   const fine = row({ id: 'ok', needsAttention: false, waitingSince: null, lastMessageAt: at(0) });
   assert.deepEqual(sortRows([fine, short, long], 'all', 'needs').map((r) => r.id), ['w22', 'w7', 'ok']);
+});
+
+test('capturedRows: las variables del agente con valor, sin capturar y obligatorias (web-52)', () => {
+  const vars = [
+    { name: 'nombre', required: true },
+    { name: 'fecha', required: true },
+    { name: 'color' },
+  ];
+  assert.deepEqual(capturedRows(vars, { nombre: 'Ana', viejo: 'x', color: '' }), [
+    { name: 'nombre', value: 'Ana', required: true },
+    { name: 'fecha', value: null, required: true },
+    { name: 'color', value: null, required: false },
+    { name: 'viejo', value: 'x', required: false },
+  ]);
+  assert.deepEqual(capturedRows([], { a: 1, b: null }), [{ name: 'a', value: '1', required: false }]);
+  assert.deepEqual(capturedRows(undefined, undefined), []);
+});
+
+test('isRecentlyActive: menos de 2 minutos desde el último mensaje (web-52b)', () => {
+  const now = Date.parse('2026-12-01T12:00:00Z');
+  assert.equal(isRecentlyActive('2026-12-01T11:58:30Z', now), true);
+  assert.equal(isRecentlyActive('2026-12-01T11:58:00Z', now), false);
+  assert.equal(isRecentlyActive(null, now), false);
+  assert.equal(isRecentlyActive('no es fecha', now), false);
 });

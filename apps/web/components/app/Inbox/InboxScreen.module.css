@@ -249,3 +249,21 @@
   gap: 8px;
   margin-top: 10px;
 }
+
+/* web-52b: «Actualizar» en el aviso de corte del tiempo real */
+.offlineAction {
+  margin-left: 6px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--app-r-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.offlineAction:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 1px;
+}

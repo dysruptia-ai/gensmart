@@ -2,13 +2,13 @@
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Clock, Filter, PauseCircle, SquareCheck, Trash2, WifiOff, X } from 'lucide-react';
+import { Clock, Filter, PauseCircle, RefreshCw, SquareCheck, Trash2, WifiOff, X } from 'lucide-react';
 import { INBOX_LIMITS, PLAN_LIMITS } from '@gensmart/shared';
 import { api } from '@/lib/api';
 import { trapTab } from '@/lib/focus-trap';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/hooks/useTranslation';
-import { useWebSocket, type WebSocketEvents } from '@/hooks/useWebSocket';
+import { reconnectSocket, useWebSocket, type WebSocketEvents } from '@/hooks/useWebSocket';
 import { useOrgAgents } from '@/components/app/AppShell/useShellData';
 import AgentStrip, { type AgentPause } from './AgentStrip';
 import BulkBar from './BulkBar';
@@ -494,12 +494,19 @@ export default function InboxScreen() {
   }, [on, off, markRead]);
 
   // Al volver la conexión se recarga lo que se pudo perder
-  const { online } = useConnection(() => {
+  const reloadAll = useCallback(() => {
     const { list: l, thread: th, refreshCounts: rc } = live.current;
     l.reload();
     rc();
     th.reload({ quiet: true });
-  });
+  }, []);
+  const { showOffline } = useConnection(reloadAll);
+  // web-52b: «Actualizar» (como producción): recarga la lista, los contadores y la conversación abierta, y
+  // vuelve a intentar el tiempo real si se cortó
+  const refreshNow = useCallback(() => {
+    reconnectSocket();
+    reloadAll();
+  }, [reloadAll]);
 
   // ── acciones del hilo ──
   const c = thread.conversation;
@@ -1001,6 +1008,7 @@ export default function InboxScreen() {
     <InboxButton variant="icon" icon={X} onClick={exitSelection} aria-label={t('inbox.bulk.exit')} />
   ) : (
     <>
+      <InboxButton variant="icon" icon={RefreshCw} onClick={refreshNow} aria-label={t('inbox.refresh')} title={t('inbox.refresh')} />
       <InboxButton
         variant="icon"
         icon={SquareCheck}
@@ -1220,10 +1228,13 @@ export default function InboxScreen() {
 
   return (
     <div className={styles.screen} data-pane={pane} data-open={conversationId ? 'yes' : 'no'}>
-      {!online && (
+      {showOffline && (
         <div className={styles.offline} role="status">
           <WifiOff size={14} aria-hidden="true" />
           {t('inbox.offline')}
+          <button type="button" className={styles.offlineAction} onClick={refreshNow}>
+            {t('inbox.refresh')}
+          </button>
         </div>
       )}
 

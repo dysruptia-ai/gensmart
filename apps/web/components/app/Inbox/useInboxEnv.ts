@@ -1,7 +1,18 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { useWebSocket } from '@/hooks/useWebSocket';
+import { isSocketConnected, useWebSocket } from '@/hooks/useWebSocket';
+import {
+  OFFLINE_NOTICE_DELAY_MS,
+  applyConnection,
+  initialConnection,
+  isOnline,
+  showOfflineNotice,
+  type ConnectionEvent,
+  type ConnectionState,
+} from './connectionState';
+
+export { OFFLINE_NOTICE_DELAY_MS };
 import { storageGet, storageSet } from '@/lib/safe-storage';
 
 /** `true` mientras la media query se cumpla (en el servidor, `serverValue`). */
@@ -35,43 +46,44 @@ export function useNow(intervalMs = 30000): number {
 }
 
 /**
- * Conexión en tiempo real y de red. `online` es falso si el navegador está sin red o el socket
- * se cayó. `onReconnect` se llama cada vez que vuelve, para recargar lo que se pudo perder.
+ * Conexión en tiempo real y de red. `online` es falso si el navegador está sin red o el socket no está
+ * conectado (también mientras la primera conexión no llega). `showOffline` es el aviso, después del umbral.
+ * `onReconnect` se llama cada vez que vuelve (o conecta por primera vez), para recargar lo que se pudo perder.
  */
-export function useConnection(onReconnect: () => void): { online: boolean } {
+export function useConnection(onReconnect: () => void): { online: boolean; showOffline: boolean } {
   const { on, off } = useWebSocket();
-  const network = useSyncExternalStore(
-    (listener) => {
-      window.addEventListener('online', listener);
-      window.addEventListener('offline', listener);
-      return () => {
-        window.removeEventListener('online', listener);
-        window.removeEventListener('offline', listener);
-      };
-    },
-    () => navigator.onLine,
-    () => true,
+  const [state, setState] = useState<ConnectionState>(() =>
+    initialConnection(Date.now(), isSocketConnected(), typeof navigator === 'undefined' ? true : navigator.onLine),
   );
-  const [socket, setSocket] = useState(true);
-  const wasOffline = useRef(false);
   const reconnectRef = useRef(onReconnect);
   useLayoutEffect(() => {
     reconnectRef.current = onReconnect;
   });
 
   useEffect(() => {
-    const handleConnect = () => setSocket(true);
-    const handleDisconnect = () => setSocket(false);
-    on('connect', handleConnect);
-    on('disconnect', handleDisconnect);
-    // El socket puede tardar en crearse (token): no se marca caído hasta que avise
+    const handler = (event: ConnectionEvent) => () => setState((s) => applyConnection(s, event, Date.now()));
+    const onConnect = handler('connect');
+    const onDisconnect = handler('disconnect');
+    const onError = handler('connect_error');
+    const onNetOn = handler('network-on');
+    const onNetOff = handler('network-off');
+    on('connect', onConnect);
+    on('disconnect', onDisconnect);
+    on('connect_error', onError);
+    window.addEventListener('online', onNetOn);
+    window.addEventListener('offline', onNetOff);
     return () => {
-      off('connect', handleConnect);
-      off('disconnect', handleDisconnect);
+      off('connect', onConnect);
+      off('disconnect', onDisconnect);
+      off('connect_error', onError);
+      window.removeEventListener('online', onNetOn);
+      window.removeEventListener('offline', onNetOff);
     };
   }, [on, off]);
 
-  const online = network && socket;
+  const online = isOnline(state);
+  // Recarga al volver; también la primera vez que conecta si empezó sin conexión
+  const wasOffline = useRef(!online);
   useEffect(() => {
     if (!online) {
       wasOffline.current = true;
@@ -83,8 +95,18 @@ export function useConnection(onReconnect: () => void): { online: boolean } {
     }
   }, [online]);
 
-  return { online };
+  // El aviso aparece cuando pasa el umbral: un temporizador despierta el render en ese momento
+  const [tick, setTick] = useState(() => Date.now());
+  useEffect(() => {
+    if (state.downSince === null) return;
+    const wait = Math.max(0, state.downSince + OFFLINE_NOTICE_DELAY_MS - Date.now());
+    const id = setTimeout(() => setTick(Date.now()), wait + 50);
+    return () => clearTimeout(id);
+  }, [state.downSince]);
+
+  return { online, showOffline: showOfflineNotice(state, Math.max(tick, state.downSince ?? 0)) };
 }
+
 
 // ── "Detalles" abierto o cerrado (por debajo de 1600 px), recordado entre visitas ──
 const DETAILS_KEY = 'gs.inbox.details';

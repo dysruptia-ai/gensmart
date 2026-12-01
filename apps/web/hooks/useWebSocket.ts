@@ -63,6 +63,18 @@ export function disconnectSharedSocket(): void {
   }
 }
 
+/** web-52b: si el socket compartido ya está conectado (sin crearlo). */
+export function isSocketConnected(): boolean {
+  return !!sharedSocket?.connected;
+}
+
+// web-52b: «Actualizar» en la Bandeja vuelve a intentar la conexión
+/** Vuelve a intentar la conexión (después de agotar los reintentos automáticos, socket.io se detiene). */
+export function reconnectSocket(): void {
+  const socket = getOrCreateSocket();
+  if (socket && !socket.connected) socket.connect();
+}
+
 function getOrCreateSocket(): Socket | null {
   const token = getAccessToken();
   if (!token) {
@@ -164,6 +176,8 @@ export interface WebSocketEvents {
   /** Eventos propios de Socket.IO: la Bandeja los usa para la franja "Sin conexión". */
   connect: () => void;
   disconnect: (reason: string) => void;
+  /** web-52b: la primera conexión (o un reintento) falló. */
+  connect_error: (err: Error) => void;
   'conversation:update': (data: {
     conversationId: string;
     lastMessage?: string;

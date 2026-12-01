@@ -128,7 +128,12 @@ export default function NotificationList({
                 <span className={styles.itemMessage}>{notif.message}</span>
                 <span className={styles.itemTime}>{formatRelativeTime(notif.createdAt, language)}</span>
               </span>
-              {!notif.read && <span className={styles.unreadDot} aria-label={t('notifications.noNotificationsYet')} />}
+              {!notif.read && (
+                <>
+                  <span className={styles.unreadDot} aria-hidden="true" />
+                  <span className="gsSr">{t('notifications.unread')}</span>
+                </>
+              )}
             </button>
           ))
         )}

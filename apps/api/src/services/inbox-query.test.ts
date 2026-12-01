@@ -9,7 +9,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
-import { NEEDS_SQL, NOT_SNOOZED_SQL, RECENT_SQL, buildInboxConditions, mineSql, parseInboxView } from './inbox-query.service';
+import { NEEDS_SQL, NOT_SNOOZED_SQL, RECENT_SQL, agentVariablesOf, buildInboxConditions, mineSql, parseInboxView } from './inbox-query.service';
 
 const ORG = '00000000-0000-0000-0000-000000000001';
 const USER = '00000000-0000-0000-0000-000000000002';
@@ -247,4 +247,20 @@ test('endpoint: vistas, contadores, waitingSince y la lista de siempre', { skip:
       await query('DELETE FROM organizations WHERE id = $1', [orgId]);
     }
   }
+});
+
+test('agentVariablesOf: las variables del agente en su orden (web-52)', () => {
+  assert.deepEqual(agentVariablesOf(null), []);
+  assert.deepEqual(
+    agentVariablesOf([
+      { name: 'nombre', type: 'string', required: true, description: 'Nombre' },
+      { name: '' },
+      'basura',
+      { name: 'fecha' },
+    ]),
+    [
+      { name: 'nombre', type: 'string', required: true, description: 'Nombre' },
+      { name: 'fecha', type: 'string', required: false, description: '' },
+    ]
+  );
 });

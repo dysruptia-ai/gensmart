@@ -299,3 +299,27 @@ export function buildCountsGroupQuery(
          GROUP BY c.channel ORDER BY COUNT(*) DESC`;
   return { sql, params: [orgId] };
 }
+
+export interface AgentVariableLite {
+  name: string;
+  type: string;
+  required: boolean;
+  description: string;
+}
+
+/**
+ * web-52: las variables del agente (agents.variables) para la ficha de la Bandeja, en su orden: nombre,
+ * tipo, si es obligatoria y descripción. Lo que no tenga nombre se descarta.
+ */
+export function agentVariablesOf(raw: unknown): AgentVariableLite[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((v): v is Record<string, unknown> => !!v && typeof v === 'object' && typeof (v as Record<string, unknown>)['name'] === 'string')
+    .filter((v) => String(v['name']).trim() !== '')
+    .map((v) => ({
+      name: String(v['name']),
+      type: typeof v['type'] === 'string' ? v['type'] : 'string',
+      required: v['required'] === true,
+      description: typeof v['description'] === 'string' ? v['description'] : '',
+    }));
+}

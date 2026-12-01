@@ -567,3 +567,14 @@
   font-size: 13px;
   line-height: 1.45;
 }
+
+/* web-52: datos del agente que todavía no se capturaron */
+.kv dd.varMissing {
+  font-weight: 400;
+  color: var(--app-soft);
+}
+
+.kv dd.varMissingRequired {
+  font-weight: 600;
+  color: var(--app-warn);
+}

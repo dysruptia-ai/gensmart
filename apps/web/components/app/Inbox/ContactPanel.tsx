@@ -9,7 +9,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from './InboxButton';
 import LabelPicker, { type LabelPickerData } from './LabelPicker';
 import { getChannelMeta } from './channelMeta';
-import { contactName, formatScore, initialsOf, relativeTime } from './inboxFormat';
+import { capturedRows, contactName, formatScore, initialsOf, relativeTime } from './inboxFormat';
 import { reasonKey } from './summaryText';
 import type { ApiNote, ConversationDetail, HandoffInfo, TimelineEvent } from './types';
 import styles from './ContactPanel.module.css';
@@ -38,13 +38,6 @@ export interface ContactPanelProps {
 
 type Tab = 'contact' | 'activity' | 'notes';
 const TABS: Tab[] = ['contact', 'activity', 'notes'];
-
-function readable(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  return JSON.stringify(value);
-}
 
 interface AdReferral {
   headline: string | null;
@@ -179,9 +172,7 @@ export default function ContactPanel({
   const channel = getChannelMeta(c.channel);
   const score = contact?.aiScore ?? c.aiScore;
   const scoreText = formatScore(score);
-  const variables = Object.entries(c.capturedVariables ?? {}).filter(
-    ([, v]) => readable(v) !== '',
-  );
+  const variables = capturedRows(c.agentVariables, c.capturedVariables);
   const stage = contact?.funnelStage;
   // "Necesitan a alguien": pidió ayuda y nadie la tomó
   const needsSomeone = c.handoffActive && !c.takenOverBy && c.status !== 'closed';
@@ -349,10 +340,16 @@ export default function ContactPanel({
             <h3 className={styles.heading}>{t('inbox.contact.variables')}</h3>
             {variables.length ? (
               <dl className={styles.kv}>
-                {variables.map(([key, value]) => (
-                  <div key={key}>
-                    <dt>{key}</dt>
-                    <dd title={readable(value)}>{readable(value)}</dd>
+                {variables.map((row) => (
+                  <div key={row.name}>
+                    <dt>{row.name}</dt>
+                    {row.value !== null ? (
+                      <dd title={row.value}>{row.value}</dd>
+                    ) : (
+                      <dd className={row.required ? styles.varMissingRequired : styles.varMissing}>
+                        {row.required ? t('inbox.contact.variableRequiredMissing') : t('inbox.contact.variableMissing')}
+                      </dd>
+                    )}
                   </div>
                 ))}
               </dl>

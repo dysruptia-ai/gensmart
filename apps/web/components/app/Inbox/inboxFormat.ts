@@ -405,3 +405,54 @@ export function sortRows(rows: ConversationRow[], view: InboxView, order: InboxO
   }
   return copy;
 }
+
+// ── Datos a capturar en la ficha (web-52, como la barra lateral de producción) ───────────────────────
+
+export interface AgentVariableLite {
+  name: string;
+  type?: string;
+  required?: boolean;
+  description?: string;
+}
+
+export interface CapturedRow {
+  name: string;
+  /** El valor legible, o null si todavía no se capturó. */
+  value: string | null;
+  required: boolean;
+}
+
+export function readableValue(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return JSON.stringify(value);
+}
+
+/**
+ * Las variables del agente en su orden, con su valor o sin capturar. Lo capturado que no es una variable del
+ * agente (variables borradas después) se agrega al final para no esconderlo. Sin variables del agente, solo lo
+ * capturado (como producción).
+ */
+export function capturedRows(agentVariables: readonly AgentVariableLite[] | undefined, captured: Record<string, unknown> | undefined): CapturedRow[] {
+  const values = captured ?? {};
+  const rows: CapturedRow[] = (agentVariables ?? []).map((v) => {
+    const text = readableValue(values[v.name]);
+    return { name: v.name, value: text === '' ? null : text, required: v.required === true };
+  });
+  const known = new Set(rows.map((r) => r.name));
+  for (const [name, raw] of Object.entries(values)) {
+    const text = readableValue(raw);
+    if (!known.has(name) && text !== '') rows.push({ name, value: text, required: false });
+  }
+  return rows;
+}
+
+/** web-52b: «En vivo», la misma regla de producción: el último mensaje llegó hace menos de 2 minutos. */
+export const LIVE_WINDOW_MS = 2 * 60 * 1000;
+
+export function isRecentlyActive(lastMessageAt: string | null | undefined, now: number): boolean {
+  if (!lastMessageAt) return false;
+  const at = new Date(lastMessageAt).getTime();
+  return Number.isFinite(at) && now - at < LIVE_WINDOW_MS;
+}
