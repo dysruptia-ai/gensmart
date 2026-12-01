@@ -59,6 +59,9 @@
 
 /* Pantallas nuevas: ponen su propia cabecera (PageHeader) y su relleno */
 .content {
+  /* web-51b: contiene a los absolutos (p. ej. .gsSr); sin esto se ubican respecto al documento y lo
+     alargan más allá del contenedor con desplazamiento (pantalla en blanco al final en el teléfono) */
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;

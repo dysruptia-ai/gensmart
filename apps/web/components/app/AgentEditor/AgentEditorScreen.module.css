@@ -93,19 +93,6 @@
   outline-offset: -2px;
 }
 
-/* Herramientas y Canales siguen con el diseño viejo hasta web-51 */
-.legacy {
-  padding: 1.25rem;
-  border-radius: 12px;
-}
-
-.legacyFieldset {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
 /* Chat de prueba: fijo en escritorio */
 .dock {
   width: 400px;

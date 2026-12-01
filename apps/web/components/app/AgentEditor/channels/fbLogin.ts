@@ -22,11 +22,11 @@ export function fbLoginEmbeddedSignup(
   onResult: FBLoginCallback,
   opts?: FBLoginOptions
 ): void {
-  var responseType = opts && opts.responseType === 'token' ? 'token' : 'code';
+  const responseType = opts && opts.responseType === 'token' ? 'token' : 'code';
   FB.login(
     function(response) {
-      var auth = response && response.authResponse;
-      var value = auth && (responseType === 'token' ? auth.accessToken : auth.code);
+      const auth = response && response.authResponse;
+      const value = auth && (responseType === 'token' ? auth.accessToken : auth.code);
       onResult(value || null);
     },
     {

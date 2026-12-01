@@ -1,7 +1,12 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { clearChannelHealth } from '../services/channel-health.service';
 import { applyWhatsAppStatus, type WhatsAppStatusUpdate } from '../services/whatsapp-delivery.service';
-import { handleTemplateStatusUpdate, type TemplateStatusValue } from '../services/whatsapp-templates.service';
+import {
+  handleTemplateStatusUpdate,
+  phoneIdentityConfig,
+  resolvePhoneIdentity,
+  type TemplateStatusValue,
+} from '../services/whatsapp-templates.service';
 import crypto from 'crypto';
 import { requireAuth } from '../middleware/auth';
 import { orgContext } from '../middleware/orgContext';
@@ -589,9 +594,11 @@ router.post(
 
       // Validate access token by calling Meta API
       let phoneDisplay = phoneNumberId;
+      let verifiedName: string | null = null;
       try {
         const info = await getPhoneNumberInfo(phoneNumberId, finalAccessToken);
         phoneDisplay = info.display_phone_number;
+        verifiedName = info.verified_name || null;
       } catch {
         throw new AppError(400, 'Invalid access token or phone number ID. Please check your credentials.', 'INVALID_CREDENTIALS');
       }
@@ -652,6 +659,8 @@ router.post(
               access_token_encrypted: encryptedToken,
               verify_token: agentVerifyToken,
               connected: true,
+              // web-51: el número visible y el nombre verificado, para no preguntarle a Meta cada vez
+              ...phoneIdentityConfig(phoneDisplay !== phoneNumberId ? phoneDisplay : null, verifiedName),
             }),
             agentId,
           ]
@@ -1333,9 +1342,11 @@ router.post(
 
       // 8. Validate the customer's business token can access this phone number
       let verifiedPhoneDisplay = displayPhone;
+      let verifiedName: string | null = null;
       try {
         const info = await getPhoneNumberInfo(phoneNumberId, fbAccessToken);
         verifiedPhoneDisplay = info.display_phone_number || displayPhone;
+        verifiedName = info.verified_name || null;
       } catch {
         console.warn(`[embedded-signup] Customer business token cannot access phone ${phoneNumberId} — using display number from WABA discovery`);
       }
@@ -1366,6 +1377,7 @@ router.post(
               token_expires_at: tokenExpiresAt,
               token_type: tokenType,
               token_checked_at: new Date().toISOString(),
+              ...phoneIdentityConfig(verifiedPhoneDisplay || null, verifiedName),
             }),
             agentId,
           ]
@@ -1432,8 +1444,13 @@ router.get(
       }
 
       const cfg = agent.whatsapp_config ?? {};
+      const connected = !!cfg['connected'];
+      // web-51: lo guardado al conectar; si falta (conexiones viejas), se pregunta a Meta una vez
+      const identity = connected ? await resolvePhoneIdentity(agentId, cfg) : { displayPhone: null, verifiedName: null };
       res.json({
-        connected: !!(cfg['connected']),
+        connected,
+        displayPhone: identity.displayPhone,
+        verifiedName: identity.verifiedName,
         phoneNumberId: cfg['phone_number_id'] ?? null,
         wabaId: cfg['waba_id'] ?? null,
         verifyToken: cfg['verify_token'] ?? null,

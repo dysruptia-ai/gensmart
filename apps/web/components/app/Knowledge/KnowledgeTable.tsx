@@ -16,6 +16,8 @@ export interface KnowledgeTableProps {
   now: number;
   onReprocess: (source: KnowledgeSource) => void;
   onDelete: (source: KnowledgeSource) => void;
+  /** Sin la columna Agente (el gestor de un solo agente en el editor, web-51c). */
+  showAgent?: boolean;
 }
 
 function TypeIcon({ type }: { type: string }) {
@@ -28,7 +30,7 @@ function TypeIcon({ type }: { type: string }) {
 }
 
 /** Tabla de fuentes (web-49); en el teléfono, una lista de tarjetas con nombre, agente, estado y menú. */
-export default function KnowledgeTable({ sources, canEdit, timeZone, now, onReprocess, onDelete }: KnowledgeTableProps) {
+export default function KnowledgeTable({ sources, canEdit, timeZone, now, onReprocess, onDelete, showAgent = true }: KnowledgeTableProps) {
   const { t, language } = useTranslation();
   const fullDate = (iso: string) =>
     new Intl.DateTimeFormat(language === 'es' ? 'es' : 'en', {
@@ -90,7 +92,7 @@ export default function KnowledgeTable({ sources, canEdit, timeZone, now, onRepr
           <thead>
             <tr>
               <th scope="col">{t('knowledge.table.name')}</th>
-              <th scope="col">{t('knowledge.table.agent')}</th>
+              {showAgent && <th scope="col">{t('knowledge.table.agent')}</th>}
               <th scope="col">{t('knowledge.table.type')}</th>
               <th scope="col" className={styles.num}>
                 {t('knowledge.table.size')}
@@ -109,7 +111,7 @@ export default function KnowledgeTable({ sources, canEdit, timeZone, now, onRepr
             {sources.map((s) => (
               <tr key={s.id}>
                 <td>{nameCell(s)}</td>
-                <td>{agentLink(s)}</td>
+                {showAgent && <td>{agentLink(s)}</td>}
                 <td>{typeName(s)}</td>
                 <td className={styles.num}>{formatBytes(s.size, language)}</td>
                 <td className={styles.num}>{s.status === 'ready' ? s.chunks : '—'}</td>
@@ -128,7 +130,10 @@ export default function KnowledgeTable({ sources, canEdit, timeZone, now, onRepr
             <div className={styles.mobileMain}>
               {nameCell(s)}
               <span className={styles.mobileMeta}>
-                {agentLink(s)} · {typeName(s)}
+                {showAgent && <>{agentLink(s)} · </>}
+                {typeName(s)}
+                {s.status === 'ready' && <> · {t('knowledge.chunksCount', { count: s.chunks })}</>}
+                {s.size !== null && <> · {formatBytes(s.size, language)}</>}
               </span>
               {statusCell(s)}
             </div>

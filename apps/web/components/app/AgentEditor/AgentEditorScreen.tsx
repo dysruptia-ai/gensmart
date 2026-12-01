@@ -9,7 +9,6 @@ import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useTabTitle } from '@/lib/tab-title';
-import ToolConfigurator from '@/components/agents/ToolConfigurator';
 import ConfigVariablesEditor from '@/components/agents/ConfigVariablesEditor';
 import PricingConfigurator from '@/components/agents/PricingConfigurator';
 import VariablesEditor from '@/components/agents/VariablesEditor';
@@ -21,7 +20,8 @@ import { useNow } from '../Inbox/useInboxEnv';
 import { useOrgInfo } from '../useOrgInfo';
 import { activeChannels } from '../Agents/agentsFormat';
 import EditorHeader from './EditorHeader';
-import LegacyChannelsTab from './LegacyChannelsTab';
+import ChannelsTab from './channels/ChannelsTab';
+import ToolsTab from './tools/ToolsTab';
 import PromptTab from './PromptTab';
 import SettingsTab from './SettingsTab';
 import TestChat from './TestChat';
@@ -112,7 +112,12 @@ export default function AgentEditorScreen() {
   // Título de la pestaña con el nombre guardado (cambia al guardar un nombre nuevo)
   useTabTitle(agent?.name);
 
-  const notify = useCallback((text: string) => setToast({ id: Date.now(), text }), []);
+  const notify = useCallback(
+    (text: string, action?: ToastData['action']) => setToast({ id: Date.now(), text, ...(action ? { action } : {}) }),
+    []
+  );
+  // web-51: el formulario de una herramienta tiene cambios sin guardar (aviso al salir o cambiar de pestaña)
+  const [toolDirty, setToolDirty] = useState(false);
 
   // ── Pestaña en la URL ──────────────────────────────────────────────────────
   const requestedTab = readTab(searchParams.get('tab'));
@@ -123,10 +128,20 @@ export default function AgentEditorScreen() {
       const q = new URLSearchParams(searchParams.toString());
       if (next === 'prompt') q.delete('tab');
       else q.set('tab', next);
+      // El formulario de herramienta vive en ?tool= dentro de Herramientas
+      if (next !== 'tools') {
+        q.delete('tool');
+        q.delete('test');
+      }
       const s = q.toString();
-      router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
+      const href = s ? `${pathname}?${s}` : pathname;
+      if (toolDirty && next !== 'tools') {
+        setDialog({ kind: 'leave', href });
+        return;
+      }
+      router.replace(href, { scroll: false });
     },
-    [pathname, router, searchParams]
+    [pathname, router, searchParams, toolDirty]
   );
 
   // ── Chat de prueba: fijo en escritorio, panel en pantallas angostas ───────
@@ -387,8 +402,9 @@ export default function AgentEditorScreen() {
     return () => window.removeEventListener('keydown', onKey);
   }, [canSave]);
 
+  const anyDirty = dirty || toolDirty;
   useEffect(() => {
-    if (!dirty) return;
+    if (!anyDirty) return;
     function onBeforeUnload(e: BeforeUnloadEvent) {
       e.preventDefault();
     }
@@ -397,7 +413,7 @@ export default function AgentEditorScreen() {
       const anchor = (e.target as HTMLElement | null)?.closest('a');
       const href = anchor?.getAttribute('href');
       if (!anchor || !href || !href.startsWith('/') || anchor.target === '_blank') return;
-      if (href.split('?')[0] === pathname) return;
+      if (href.split('?')[0] === pathname && !toolDirty) return;
       e.preventDefault();
       e.stopPropagation();
       setDialog({ kind: 'leave', href });
@@ -408,7 +424,7 @@ export default function AgentEditorScreen() {
       window.removeEventListener('beforeunload', onBeforeUnload);
       document.removeEventListener('click', onClick, true);
     };
-  }, [dirty, pathname]);
+  }, [anyDirty, pathname, toolDirty]);
 
   // ── Pestañas con flechas ───────────────────────────────────────────────────
   const tabRefs = useRef<Partial<Record<EditorTab, HTMLButtonElement | null>>>({});
@@ -472,15 +488,6 @@ export default function AgentEditorScreen() {
   const panelId = `agent-tab-${tab}`;
 
   const tabLabel = (id: EditorTab) => t(`agentEditor.tabs.${id}`);
-  const legacy = (content: React.ReactNode) => (
-    <div className={`gsLegacy ${styles.legacy}`}>
-      {/* Miembros: los controles viejos quedan deshabilitados de una vez */}
-      <fieldset className={styles.legacyFieldset} disabled={readOnly}>
-        {content}
-      </fieldset>
-    </div>
-  );
-
   return (
     <div className={styles.screen}>
       {readOnly && (
@@ -556,25 +563,32 @@ export default function AgentEditorScreen() {
           {tab === 'variables' && (
             <VariablesEditor variables={form.variables} onChange={(variables) => patch({ variables })} readOnly={readOnly} />
           )}
-          {tab === 'tools' && legacy(<ToolConfigurator key={toolsRefreshKey} agentId={agentId} orgPlan={plan} orgPlanLoaded />)}
+          {tab === 'tools' && (
+            <ToolsTab
+              agentId={agentId}
+              agentName={agent.name}
+              plan={plan}
+              readOnly={readOnly || isSuspended}
+              refreshKey={toolsRefreshKey}
+              notify={notify}
+              onDirtyChange={setToolDirty}
+            />
+          )}
           {tab === 'settings' && (
             <SettingsTab value={form} onChange={patch} plan={plan} handoffErrors={hErrors} readOnly={readOnly} />
           )}
-          {tab === 'channels' &&
-            legacy(
-              <LegacyChannelsTab
-                agentId={agentId}
-                plan={plan}
-                channels={channels}
-                onToggle={(ch) => void toggleChannel(ch)}
-                webConfig={form.webConfig}
-                onWidgetChange={(webConfig: WebConfig) => patch({ webConfig })}
-                onWidgetSaved={(webConfig: WebConfig) => {
-                  patch({ webConfig });
-                  setBaseline((b) => (b ? { ...b, webConfig } : b));
-                }}
-              />
-            )}
+          {tab === 'channels' && (
+            <ChannelsTab
+              agentId={agentId}
+              readOnly={readOnly || isSuspended}
+              channels={channels}
+              onToggle={(ch) => void toggleChannel(ch)}
+              onChannelsChange={setChannels}
+              webConfig={form.webConfig}
+              onWebConfigChange={(webConfig: WebConfig) => patch({ webConfig })}
+              notify={notify}
+            />
+          )}
           {tab === 'pricing' && <PricingConfigurator agentId={agentId} readOnly={readOnly} />}
           {tab === 'versions' && (
             <VersionsTab
@@ -706,13 +720,14 @@ export default function AgentEditorScreen() {
                 onClick={() => {
                   const href = dialog.href;
                   setBaseline(form);
+                  setToolDirty(false);
                   setDialog(null);
                   router.push(href);
                 }}
               >
                 {t('agentEditor.leave.discard')}
               </InboxButton>
-              {!readOnly && (
+              {!readOnly && dirty && !toolDirty && (
                 <InboxButton
                   variant="primary"
                   loading={saving}
@@ -731,7 +746,7 @@ export default function AgentEditorScreen() {
             </>
           }
         >
-          <p id="leave-body">{t('agentEditor.leave.body')}</p>
+          <p id="leave-body">{toolDirty ? t('agentEditor.tools.form.leaveBody') : t('agentEditor.leave.body')}</p>
         </InboxDialog>
       )}
 

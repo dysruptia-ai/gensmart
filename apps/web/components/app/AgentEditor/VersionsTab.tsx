@@ -40,7 +40,7 @@ export default function VersionsTab({ versions, publishedWithoutVersions, timeZo
       </div>
       {versions.length === 0 ? (
         <p className={form.empty}>
-          {publishedWithoutVersions ? t('agentEditor.versions.emptyPublished') : t('agentEditor.versions.empty')}
+          {publishedWithoutVersions ? t(readOnly ? 'agentEditor.versions.emptyPublishedMember' : 'agentEditor.versions.emptyPublished') : t(readOnly ? 'agentEditor.versions.emptyMember' : 'agentEditor.versions.empty')}
         </p>
       ) : (
         <ul className={styles.list}>

@@ -25,6 +25,7 @@ import {
   type WidgetVerifyDeps,
 } from '../services/widget-verify.service';
 import { env } from '../config/env';
+import { widgetConfigCacheKey, widgetPublicConfig } from '../services/widget-config';
 
 const router = Router();
 
@@ -163,7 +164,7 @@ router.get(
       const agentId = req.params['agentId'];
 
       // Try Redis cache first
-      const cacheKey = `widget:config:${agentId}`;
+      const cacheKey = widgetConfigCacheKey(String(agentId));
       const cached = await redis.get(cacheKey);
       if (cached) {
         res.json(JSON.parse(cached));
@@ -207,16 +208,7 @@ router.get(
       const { schema, values } = await loadAgentConfigForDeepInject(agentId as string);
       const resolvedWelcomeMessage = injectConfigVariables(rawWelcomeMessage, schema, values);
 
-      const config = {
-        agentId: agent.id,
-        name: agent.name,
-        avatar_url: agent.avatar_url,
-        avatar_initials: agent.avatar_initials ?? (agent.name.charAt(0).toUpperCase()),
-        primary_color: (webCfg['primary_color'] as string) ?? '#25D366',
-        welcome_message: resolvedWelcomeMessage,
-        bubble_text: (webCfg['bubble_text'] as string) ?? 'Chat with us',
-        position: (webCfg['position'] as string) ?? 'bottom-right',
-      };
+      const config = widgetPublicConfig(agent, webCfg, resolvedWelcomeMessage);
 
       // Cache for 5 minutes
       await redis.set(cacheKey, JSON.stringify(config), 'EX', 300);

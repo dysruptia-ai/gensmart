@@ -48,6 +48,13 @@ test('permisos por rol en /api/agents y los canales', { skip: !dbEnabled }, asyn
       ['POST', `/agents/${agent}/tools`, { type: 'custom_function', name: 'x' }],
       ['POST', '/telegram/connect', { agentId: agent, botToken: '1:abc' }],
       ['POST', '/telegram/disconnect', { agentId: agent }],
+      // web-51: lo que usan las pestañas Herramientas y Canales
+      ['PUT', `/agents/${agent}/tools/${zero}`, { isEnabled: false }],
+      ['DELETE', `/agents/${agent}/tools/${zero}`],
+      ['POST', `/agents/${agent}/tools/${zero}/test`, { params: {} }],
+      ['POST', '/whatsapp/connect', { agentId: agent, phoneNumberId: '1', wabaId: '2' }],
+      ['DELETE', `/whatsapp/disconnect/${agent}`],
+      ['POST', '/whatsapp/templates/suggested', { agentId: agent }],
     ];
     for (const [method, p, body] of forbidden) {
       const r = await fx.call(member.token, method, p, body);
@@ -62,14 +69,24 @@ test('permisos por rol en /api/agents y los canales', { skip: !dbEnabled }, asyn
     assert.equal((await fx.call(member.token, 'GET', '/agents')).status, 200);
     assert.equal((await fx.call(member.token, 'GET', `/agents/${agent}/versions`)).status, 200);
     assert.equal((await fx.call(member.token, 'GET', `/agents/${agent}/knowledge`)).status, 200);
+    assert.equal((await fx.call(member.token, 'GET', `/agents/${agent}/tools`)).status, 200);
+    assert.equal((await fx.call(member.token, 'GET', `/whatsapp/status/${agent}`)).status, 200, 'el miembro ve el estado del canal');
     assert.equal((await fx.call(member.token, 'POST', `/agents/${agent}/preview/reset`, {})).status, 200);
     // sin mensaje: la validación responde antes de llamar al modelo; lo que importa es que no es 403
     const preview = await fx.call(member.token, 'POST', `/agents/${agent}/preview`, {});
     assert.notEqual(preview.status, 403);
 
     // ── Admin: pasa ──
-    const put = await fx.call(admin.token, 'PUT', `/agents/${agent}`, { name: 'Ventas 2' });
+    // web-51b: guardar borra la caché de la configuración del widget de ese agente
+    const { redis } = await import('../config/redis');
+    const { widgetConfigCacheKey } = await import('./widget-config');
+    await redis.set(widgetConfigCacheKey(agent), '{"stale":true}', 'EX', 300);
+    await redis.set(widgetConfigCacheKey(other), '{"stale":true}', 'EX', 300);
+    const put = await fx.call(admin.token, 'PUT', `/agents/${agent}`, { name: 'Ventas 2', webConfig: { show_powered_by: false } });
     assert.equal(put.status, 200);
+    assert.equal(await redis.get(widgetConfigCacheKey(agent)), null, 'la caché del widget se borra al guardar');
+    assert.equal(await redis.get(widgetConfigCacheKey(other)), '{"stale":true}', 'la de otro agente no se toca');
+    await redis.del(widgetConfigCacheKey(other));
     const pub = await fx.call(admin.token, 'POST', `/agents/${agent}/publish`, {});
     assert.equal(pub.status, 200);
     assert.equal(pub.json['version'], 1);

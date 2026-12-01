@@ -306,6 +306,8 @@ export interface WebConfig {
   welcome_message: string;
   bubble_text: string;
   position: 'bottom-right' | 'bottom-left';
+  /** web-51: «Funciona con GenSmart» en el widget; sin valor guardado cuenta como encendido. */
+  show_powered_by: boolean;
 }
 
 export interface EditorForm {
@@ -351,6 +353,7 @@ export function webConfigOf(raw?: Partial<WebConfig> | null): WebConfig {
     welcome_message: raw?.welcome_message ?? 'Hello! How can I help you?',
     bubble_text: raw?.bubble_text ?? 'Chat with us',
     position: raw?.position === 'bottom-left' ? 'bottom-left' : 'bottom-right',
+    show_powered_by: raw?.show_powered_by !== false,
   };
 }
 

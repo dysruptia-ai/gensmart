@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  webConfigOf,
   capturedInTest,
   firstModelFor,
   formFromAgent,
@@ -134,4 +135,10 @@ test('capturedInTest: el último valor de cada dato', () => {
     capturedInTest([{ metadata: { capturedVariables: { a: '1' } } }, {}, { metadata: { capturedVariables: { a: '2', b: 'x' } } }]),
     [['a', '2'], ['b', 'x']]
   );
+});
+
+test('webConfigOf: «Funciona con GenSmart» encendido salvo que se haya apagado', () => {
+  assert.equal(webConfigOf(null).show_powered_by, true);
+  assert.equal(webConfigOf({ primary_color: '#000' }).show_powered_by, true);
+  assert.equal(webConfigOf({ show_powered_by: false }).show_powered_by, false);
 });

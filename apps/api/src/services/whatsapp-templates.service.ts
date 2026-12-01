@@ -652,31 +652,51 @@ export interface TemplateNumber {
   sharesWabaWith: string[];
 }
 
+/** web-51: lo que se guarda en whatsapp_config al conectar (solo lo que se conoce). */
+export function phoneIdentityConfig(displayPhone: string | null, verifiedName: string | null): Record<string, string> {
+  return {
+    ...(displayPhone ? { display_phone: displayPhone } : {}),
+    ...(verifiedName ? { verified_name: verifiedName } : {}),
+  };
+}
+
+export interface PhoneIdentity {
+  displayPhone: string | null;
+  verifiedName: string | null;
+}
+
 /**
- * Si el número visible no está guardado, se pide a Meta una vez (como mucho cada hora por agente) y se
- * guarda en whatsapp_config.display_phone. Si falla o no hay token, null: la web muestra solo el agente.
+ * El número visible y el nombre verificado. Se usa lo guardado al conectar (web-51); si falta el número
+ * (conexiones anteriores), se pide a Meta una vez (como mucho cada hora por agente) y se guarda en
+ * whatsapp_config. Si falla o no hay token, lo que haya: la web muestra solo el agente.
  */
-async function resolveDisplayPhone(agentId: string, cfg: Record<string, unknown>): Promise<string | null> {
-  const saved = cfg['display_phone'];
-  if (typeof saved === 'string' && saved) return saved;
+export async function resolvePhoneIdentity(agentId: string, cfg: Record<string, unknown>): Promise<PhoneIdentity> {
+  const savedPhone = typeof cfg['display_phone'] === 'string' && cfg['display_phone'] ? cfg['display_phone'] : null;
+  const savedName = typeof cfg['verified_name'] === 'string' && cfg['verified_name'] ? cfg['verified_name'] : null;
+  if (savedPhone) return { displayPhone: savedPhone, verifiedName: savedName };
   const phoneId = typeof cfg['phone_number_id'] === 'string' ? cfg['phone_number_id'] : '';
-  if (!phoneId || !cfg['access_token_encrypted']) return null;
+  if (!phoneId || !cfg['access_token_encrypted']) return { displayPhone: null, verifiedName: savedName };
   const lock = await redis.set(`wa:display-phone:${agentId}`, '1', 'EX', 3600, 'NX').catch(() => null);
-  if (lock !== 'OK') return null;
+  if (lock !== 'OK') return { displayPhone: null, verifiedName: savedName };
   try {
     const token = await resolveAccessToken(cfg);
     const info = await getPhoneNumberInfo(phoneId, token);
-    const phone = info.display_phone_number || null;
-    if (phone) {
-      await query(`UPDATE agents SET whatsapp_config = whatsapp_config || jsonb_build_object('display_phone', $2::text) WHERE id = $1`, [
-        agentId,
-        phone,
-      ]);
+    const identity: PhoneIdentity = {
+      displayPhone: info.display_phone_number || null,
+      verifiedName: info.verified_name || savedName,
+    };
+    const patch = phoneIdentityConfig(identity.displayPhone, identity.verifiedName);
+    if (Object.keys(patch).length > 0) {
+      await query(`UPDATE agents SET whatsapp_config = whatsapp_config || $2::jsonb WHERE id = $1`, [agentId, JSON.stringify(patch)]);
     }
-    return phone;
+    return identity;
   } catch {
-    return null;
+    return { displayPhone: null, verifiedName: savedName };
   }
+}
+
+async function resolveDisplayPhone(agentId: string, cfg: Record<string, unknown>): Promise<string | null> {
+  return (await resolvePhoneIdentity(agentId, cfg)).displayPhone;
 }
 
 export async function listTemplateNumbers(organizationId: string): Promise<TemplateNumber[]> {

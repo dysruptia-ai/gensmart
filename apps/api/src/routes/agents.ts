@@ -60,6 +60,7 @@ import {
   type EmailNotificationToolConfig,
 } from '../services/send-email-notification.service';
 import { redis } from '../config/redis';
+import { widgetConfigCacheKey } from '../services/widget-config';
 import { stripAndExtractToolCallArtifacts } from '../utils/text';
 import { mentionsShippingCost, correctShippingHallucination, isEmptyShippingZonesResult } from '../services/shipping-guard.service';
 import { randomUUID } from 'crypto';
@@ -1651,6 +1652,9 @@ router.put(
       }
 
       const agent = await agentService.updateAgent(req.org!.id, String(req.params['id']), body);
+      // web-51b: el widget lee su configuración (nombre, canales, chat web) de una caché de 5 min: se
+      // borra al guardar para que el cambio llegue al momento
+      await redis.del(widgetConfigCacheKey(agent.id)).catch(() => undefined);
       res.json({ agent });
     } catch (err) {
       next(err);

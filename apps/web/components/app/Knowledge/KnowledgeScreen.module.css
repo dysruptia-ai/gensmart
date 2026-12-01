@@ -416,7 +416,15 @@
   .content {
     padding: 14px 16px 24px;
   }
+}
 
+/* web-51c: tabla o tarjetas según el ancho del contenedor (la pantalla o el panel del editor) */
+.content,
+.manager {
+  container-type: inline-size;
+}
+
+@container (max-width: 720px) {
   .uploadRow {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -443,4 +451,9 @@
     display: grid;
     gap: 8px;
   }
+}
+
+.manager {
+  display: grid;
+  gap: 12px;
 }

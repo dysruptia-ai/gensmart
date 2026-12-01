@@ -156,6 +156,19 @@ test('ajustes de plantillas con la base', { skip: !dbEnabled }, async () => {
     const cached = await fx.query<{ p: string }>(`SELECT whatsapp_config->>'display_phone' AS p FROM agents WHERE id = $1`, [otro]);
     assert.equal(cached.rows[0]!.p, '+57 311 000 0000', 'queda guardado');
 
+    // ── web-51: /whatsapp/status devuelve lo guardado sin preguntar a Meta; el nombre verificado también se guarda ──
+    const verified = await fx.query<{ n: string }>(`SELECT whatsapp_config->>'verified_name' AS n FROM agents WHERE id = $1`, [otro]);
+    assert.equal(verified.rows[0]!.n, 'X', 'el nombre verificado queda guardado con el número');
+    metaCalls.length = 0;
+    const st = await fx.call(ana.token, 'GET', `/whatsapp/status/${otro}`);
+    assert.equal(st.status, 200);
+    assert.equal(st.json['displayPhone'], '+57 311 000 0000');
+    assert.equal(st.json['verifiedName'], 'X');
+    assert.equal(metaCalls.length, 0, 'con lo guardado no se llama a Meta');
+    const { phoneIdentityConfig } = await import('./whatsapp-templates.service');
+    assert.deepEqual(phoneIdentityConfig('+57 300', 'Floristería Ana'), { display_phone: '+57 300', verified_name: 'Floristería Ana' });
+    assert.deepEqual(phoneIdentityConfig(null, null), {}, 'lo que no se conoce no se guarda');
+
     // ── POST con título: el nombre sale del título y se numera si ya existe ──
     let seq = 0;
     metaCalls.length = 0;

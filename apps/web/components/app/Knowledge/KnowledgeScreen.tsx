@@ -1,45 +1,40 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { BookOpen, Globe, RotateCcw, Search, UploadCloud } from 'lucide-react';
+import { BookOpen, Globe, RotateCcw, Search } from 'lucide-react';
 import { PLAN_LIMITS } from '@gensmart/shared';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { getNavItem } from '@/lib/app-nav';
 import { useTranslation } from '@/hooks/useTranslation';
 import PageHeader from '../PageHeader/PageHeader';
 import InboxButton from '../Inbox/InboxButton';
-import InboxDialog from '../Inbox/InboxDialog';
 import InboxToast, { type ToastData } from '../Inbox/InboxToast';
 import { useNow } from '../Inbox/useInboxEnv';
 import ChipSelect from '../ChipSelect/ChipSelect';
 import { useOrgInfo } from '../useOrgInfo';
 import { planQuota } from '../Agents/agentsFormat';
 import AddPageDialog from './AddPageDialog';
+import KnowledgeDeleteDialog from './KnowledgeDeleteDialog';
+import KnowledgeUploadZone from './KnowledgeUploadZone';
+import { useKnowledgeSources } from './useKnowledgeSources';
 import KnowledgeTable from './KnowledgeTable';
 import {
   KNOWLEDGE_STATUSES,
   KNOWLEDGE_TYPES,
-  UPLOAD_ACCEPT,
-  UPLOAD_MAX_BYTES,
-  anyProcessing,
   hasKnowledgeFilters,
   knowledgeApiQuery,
   knowledgeFiltersQuery,
   readKnowledgeFilters,
   type KnowledgeFilters,
-  type KnowledgeList,
-  type KnowledgeSource,
   type KnowledgeStatus,
   type KnowledgeType,
 } from './knowledgeFormat';
 import styles from './KnowledgeScreen.module.css';
 
 type PlanKey = keyof typeof PLAN_LIMITS;
-/** Mientras haya fuentes procesando, la lista se vuelve a pedir cada tanto (no hay evento de socket). */
-const POLL_MS = 4000;
 
 interface AgentOption {
   id: string;
@@ -61,17 +56,13 @@ export default function KnowledgeScreen() {
 
   const filters = useMemo(() => readKnowledgeFilters(new URLSearchParams(searchParams.toString())), [searchParams]);
   const [agents, setAgents] = useState<AgentOption[] | null>(null);
-  const [data, setData] = useState<KnowledgeList | null>(null);
-  const [error, setError] = useState(false);
   const [pickedAgent, setPickedAgent] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [dragOver, setDragOver] = useState(false);
   const [pageOpen, setPageOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<KnowledgeSource | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const [toast, setToast] = useState<ToastData | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const apiQuery = knowledgeApiQuery(filters);
+  const notify = (text: string) => setToast({ id: Date.now(), text });
+  const { data, error, load: loadSources, uploading, uploadFiles, reprocess, deleteTarget, setDeleteTarget, deleting, confirmDelete } =
+    useKnowledgeSources(apiQuery, notify, false);
 
   const setFilters = useCallback(
     (patch: Partial<KnowledgeFilters>) => {
@@ -81,39 +72,35 @@ export default function KnowledgeScreen() {
     [filters, pathname, router]
   );
 
-  const loadSources = useCallback(async () => {
-    try {
-      const list = await api.get<KnowledgeList>(`/api/knowledge${apiQuery}`);
-      setData(list);
-      setError(false);
-    } catch {
-      setError(true);
-    }
-  }, [apiQuery]);
-
+  const [agentsError, setAgentsError] = useState(false);
   const loadAll = useCallback(async () => {
-    setError(false);
     try {
       const res = await api.get<{ agents: AgentOption[] }>('/api/agents?limit=100');
+      setAgentsError(false);
       setAgents(res.agents.map((a) => ({ id: a.id, name: a.name })));
     } catch {
-      setError(true);
+      setAgentsError(true);
       return;
     }
     await loadSources();
   }, [loadSources]);
 
   useEffect(() => {
-    void loadAll();
-  }, [loadAll]);
-
-  // Refresco mientras haya fuentes en "procesando"; para cuando no queda ninguna
-  const processing = data ? anyProcessing(data.sources) : false;
-  useEffect(() => {
-    if (!processing) return;
-    const id = setInterval(() => void loadSources(), POLL_MS);
-    return () => clearInterval(id);
-  }, [processing, loadSources]);
+    let alive = true;
+    api
+      .get<{ agents: AgentOption[] }>('/api/agents?limit=100')
+      .then((res) => {
+        if (!alive) return;
+        setAgents(res.agents.map((a) => ({ id: a.id, name: a.name })));
+        void loadSources();
+      })
+      .catch(() => {
+        if (alive) setAgentsError(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [loadSources]);
 
   // El agente de la subida: el elegido, si no el del filtro, si no el primero
   const targetAgent =
@@ -123,66 +110,6 @@ export default function KnowledgeScreen() {
   const quota = planQuota(data?.usage.files ?? 0, org ? PLAN_LIMITS[planKey].knowledgeFiles : null);
   const noAgents = agents !== null && agents.length === 0;
   const uploadDisabled = !canEdit || noAgents || quota.full || !targetAgent || uploading;
-
-  const notify = (text: string) => setToast({ id: Date.now(), text });
-
-  async function uploadFiles(files: File[]) {
-    if (!targetAgent || files.length === 0) return;
-    setUploading(true);
-    let added = 0;
-    try {
-      for (const file of files) {
-        const ext = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`;
-        if (!UPLOAD_ACCEPT.split(',').includes(ext)) {
-          notify(t('knowledge.upload.badType', { name: file.name }));
-          continue;
-        }
-        if (file.size > UPLOAD_MAX_BYTES) {
-          notify(t('knowledge.upload.tooBig', { name: file.name }));
-          continue;
-        }
-        const form = new FormData();
-        form.append('file', file);
-        try {
-          await api.upload(`/api/agents/${targetAgent.id}/knowledge`, form);
-          added += 1;
-        } catch (err) {
-          const code = err instanceof ApiError ? err.code : undefined;
-          notify(code === 'PLAN_LIMIT_REACHED' ? t('knowledge.limitReached') : t('knowledge.upload.error', { name: file.name }));
-          if (code === 'PLAN_LIMIT_REACHED') break;
-        }
-      }
-      if (added > 0) notify(t('knowledge.upload.done', { count: added }));
-      await loadSources();
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  async function reprocess(source: KnowledgeSource) {
-    try {
-      await api.post(`/api/agents/${source.agentId}/knowledge/${source.id}/reprocess`, {});
-      notify(t('knowledge.reprocessing'));
-      await loadSources();
-    } catch {
-      notify(t('knowledge.actionError'));
-    }
-  }
-
-  async function confirmDelete() {
-    if (!deleteTarget) return;
-    setDeleting(true);
-    try {
-      await api.delete(`/api/agents/${deleteTarget.agentId}/knowledge/${deleteTarget.id}`);
-      notify(t('knowledge.deleted'));
-      setDeleteTarget(null);
-      await loadSources();
-    } catch {
-      notify(t('knowledge.actionError'));
-    } finally {
-      setDeleting(false);
-    }
-  }
 
   const disabledReason = isSuspended
     ? t('knowledge.upload.suspended')
@@ -195,98 +122,50 @@ export default function KnowledgeScreen() {
         : null;
 
   const uploadZone = (
-    <section className={styles.uploadRow} aria-label={t('knowledge.upload.region')}>
-      <div
-        className={`${styles.drop} ${dragOver ? styles.dropOver : ''} ${uploadDisabled && !uploading ? styles.dropOff : ''}`}
-        onDragOver={(e) => {
-          if (uploadDisabled) return;
-          e.preventDefault();
-          setDragOver(true);
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragOver(false);
-          if (!uploadDisabled) void uploadFiles(Array.from(e.dataTransfer.files));
-        }}
-      >
-        <span className={styles.dropIcon} aria-hidden="true">
-          <UploadCloud size={20} />
-        </span>
-        <span className={styles.dropText}>
-          <b>
-            {t('knowledge.upload.drag')}{' '}
-            <button
-              type="button"
-              className={styles.inlineButton}
-              disabled={uploadDisabled}
-              aria-busy={uploading || undefined}
-              onClick={() => fileRef.current?.click()}
-            >
-              {uploading ? t('knowledge.upload.uploading') : t('knowledge.upload.choose')}
-            </button>
-          </b>
-          <span>{disabledReason ?? t('knowledge.upload.formats')}</span>
-          {quota.full && canEdit && !noAgents && (
-            <Link className={styles.link} href="/dashboard/billing">
-              {t('knowledge.upgrade')}
-            </Link>
+    <KnowledgeUploadZone
+      disabled={uploadDisabled}
+      uploading={uploading}
+      reason={disabledReason}
+      showUpgrade={quota.full && canEdit && !noAgents}
+      showCreateAgent={noAgents}
+      onFiles={(files) => {
+        if (targetAgent) void uploadFiles(targetAgent.id, files);
+      }}
+      side={
+        <>
+          <label className={styles.fieldLabel} htmlFor="knowledge-agent">
+            {t('knowledge.upload.forAgent')}
+          </label>
+          <select
+            id="knowledge-agent"
+            className={styles.field}
+            value={targetAgent?.id ?? ''}
+            disabled={!agents || noAgents}
+            onChange={(e) => setPickedAgent(e.target.value)}
+          >
+            {(agents ?? []).map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+          {data && org && (
+            <span className={styles.quota}>
+              {quota.limit === null
+                ? t('knowledge.quota.unlimited', { count: quota.used })
+                : t('knowledge.quota.used', { used: quota.used, limit: quota.limit })}
+            </span>
           )}
-          {noAgents && (
-            <Link className={styles.link} href="/dashboard/agents/new">
-              {t('knowledge.createAgent')}
-            </Link>
-          )}
-        </span>
-        <input
-          ref={fileRef}
-          type="file"
-          multiple
-          accept={UPLOAD_ACCEPT}
-          className={styles.srOnly}
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={(e) => {
-            // Copiar antes de limpiar el input (limpiarlo vacía su FileList)
-            const files = Array.from(e.target.files ?? []);
-            e.target.value = '';
-            void uploadFiles(files);
-          }}
-        />
-      </div>
-      <div className={styles.side}>
-        <label className={styles.fieldLabel} htmlFor="knowledge-agent">
-          {t('knowledge.upload.forAgent')}
-        </label>
-        <select
-          id="knowledge-agent"
-          className={styles.field}
-          value={targetAgent?.id ?? ''}
-          disabled={!agents || noAgents}
-          onChange={(e) => setPickedAgent(e.target.value)}
-        >
-          {(agents ?? []).map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </select>
-        {data && org && (
-          <span className={styles.quota}>
-            {quota.limit === null
-              ? t('knowledge.quota.unlimited', { count: quota.used })
-              : t('knowledge.quota.used', { used: quota.used, limit: quota.limit })}
-          </span>
-        )}
-        <InboxButton icon={Globe} disabled={uploadDisabled} onClick={() => setPageOpen(true)}>
-          {t('knowledge.page.open')}
-        </InboxButton>
-      </div>
-    </section>
+          <InboxButton icon={Globe} disabled={uploadDisabled} onClick={() => setPageOpen(true)}>
+            {t('knowledge.page.open')}
+          </InboxButton>
+        </>
+      }
+    />
   );
 
   let body: React.ReactNode;
-  if (error) {
+  if (error || agentsError) {
     body = (
       <div className={styles.stateBox} role="alert">
         <p>{t('knowledge.error')}</p>
@@ -341,7 +220,6 @@ export default function KnowledgeScreen() {
     );
   }
 
-  const filteredAgent = agents?.find((a) => a.id === filters.agentId) ?? null;
 
   return (
     <div className={styles.screen}>
@@ -387,17 +265,7 @@ export default function KnowledgeScreen() {
 
         {body}
 
-        <p className={styles.footnote}>
-          {t('knowledge.footnote.before')}{' '}
-          {filteredAgent ? (
-            <Link className={styles.link} href={`/dashboard/agents/${filteredAgent.id}?tab=tools`}>
-              {t('knowledge.footnote.link')}
-            </Link>
-          ) : (
-            t('knowledge.footnote.link')
-          )}
-          {t('knowledge.footnote.after')}
-        </p>
+        <p className={styles.footnote}>{t('knowledge.footnote')}</p>
       </div>
 
       {pageOpen && targetAgent && (
@@ -414,24 +282,7 @@ export default function KnowledgeScreen() {
       )}
 
       {deleteTarget && (
-        <InboxDialog
-          title={t('knowledge.deleteDialog.title')}
-          role="alertdialog"
-          describedBy="knowledge-delete-text"
-          onClose={() => !deleting && setDeleteTarget(null)}
-          footer={
-            <>
-              <InboxButton onClick={() => setDeleteTarget(null)} disabled={deleting} data-autofocus>
-                {t('knowledge.deleteDialog.cancel')}
-              </InboxButton>
-              <InboxButton variant="danger" loading={deleting} onClick={() => void confirmDelete()}>
-                {t('knowledge.deleteDialog.confirm')}
-              </InboxButton>
-            </>
-          }
-        >
-          <p id="knowledge-delete-text">{t('knowledge.deleteDialog.text', { name: deleteTarget.name, agent: deleteTarget.agentName })}</p>
-        </InboxDialog>
+        <KnowledgeDeleteDialog source={deleteTarget} deleting={deleting} onCancel={() => setDeleteTarget(null)} onConfirm={() => void confirmDelete()} />
       )}
       <InboxToast toast={toast} onDismiss={() => setToast(null)} />
     </div>

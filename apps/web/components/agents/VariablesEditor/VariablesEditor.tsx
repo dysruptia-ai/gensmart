@@ -98,7 +98,7 @@ export default function VariablesEditor({ variables, onChange, readOnly }: Varia
       </div>
 
       {variables.length === 0 ? (
-        <p className={form.empty}>{t('agentEditor.data.empty')}</p>
+        <p className={form.empty}>{t(readOnly ? 'agentEditor.data.emptyMember' : 'agentEditor.data.empty')}</p>
       ) : (
         <ul className={styles.list}>
           {variables.map((v, idx) => (

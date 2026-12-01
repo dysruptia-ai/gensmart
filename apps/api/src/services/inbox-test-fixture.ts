@@ -29,6 +29,7 @@ export async function startInboxFixture(prefix: string) {
   const whatsappTemplatesRouter = (await import('../routes/whatsapp-templates')).default;
   const knowledgeRouter = (await import('../routes/knowledge')).default;
   const telegramRouter = (await import('../routes/telegram')).default;
+  const whatsappRouter = (await import('../routes/whatsapp')).default;
 
   const app = express();
   app.use(express.json());
@@ -42,6 +43,7 @@ export async function startInboxFixture(prefix: string) {
   app.use('/api/whatsapp/templates', whatsappTemplatesRouter);
   app.use('/api/knowledge', knowledgeRouter);
   app.use('/api/telegram', telegramRouter);
+  app.use('/api/whatsapp', whatsappRouter);
   app.use(errorHandler);
   const server = app.listen(0);
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;

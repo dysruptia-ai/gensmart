@@ -17,6 +17,7 @@
     "test:safe-url": "tsx --test src/services/safe-url.headers.test.ts",
     "test:whatsapp-format": "tsx --test src/services/whatsapp-format.test.ts",
     "test:widget-turnstile": "tsx --test src/services/widget-turnstile.test.ts",
+    "test:widget-config": "tsx --test src/services/widget-config.test.ts",
     "test:register-terms": "tsx --test src/services/register-terms.test.ts",
     "test:language": "tsx --test src/utils/language.test.ts",
     "test:welcome-survey": "tsx --test src/services/welcome-survey.test.ts",
