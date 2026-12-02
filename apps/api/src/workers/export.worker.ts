@@ -198,34 +198,23 @@ async function processExport(exportRequestId: string, organizationId: string): P
     [zipPath, expiresAt.toISOString(), exportRequestId]
   );
 
-  // Create in-app notification
+  // In-app notification (web-58): to whoever asked for it, in their language; if they are no longer a
+  // member, to the first owner/admin as before.
   try {
-    // Find org owner/admin to notify
-    const ownerResult = await query<{ id: string }>(
-      `SELECT user_id AS id FROM user_organizations
-       WHERE organization_id = $1 AND role IN ('owner', 'admin')
-       ORDER BY created_at LIMIT 1`,
-      [organizationId]
-    );
-    const userId = ownerResult.rows[0]?.id;
-    if (userId) {
+    const target = await exportNotificationTarget(organizationId, exportRequestId);
+    if (target) {
+      const text = exportReadyText(target.language);
       await query(
         `INSERT INTO notifications (id, organization_id, user_id, type, title, message, created_at)
          VALUES (gen_random_uuid(), $1, $2, 'data_export_ready', $3, $4, NOW())`,
-        [
-          organizationId,
-          userId,
-          'Data Export Ready',
-          'Your data export has been prepared. Download it from Settings > Data & Privacy.',
-        ]
+        [organizationId, target.id, text.title, text.message]
       );
-      // Emit WebSocket event
       try {
         const { getIO } = await import('../config/websocket');
         getIO().to(`org:${organizationId}`).emit('notification:new', {
           type: 'data_export_ready',
-          title: 'Data Export Ready',
-          message: 'Your data export is ready to download.',
+          title: text.title,
+          message: text.message,
         });
       } catch {
         // WebSocket not available
@@ -271,4 +260,36 @@ export function startExportWorker(): void {
   });
 
   console.log('[export-worker] Started — listening for data-export jobs');
+}
+
+/** web-58: title and message of the "export ready" notification. */
+export function exportReadyText(language: string | null | undefined): { title: string; message: string } {
+  return language === 'es'
+    ? { title: 'Tu exportación está lista', message: 'Descárgala en Ajustes › Datos y cuenta. Está disponible 7 días.' }
+    : { title: 'Your data export is ready', message: 'Download it in Settings › Data & account. It is available for 7 days.' };
+}
+
+/**
+ * web-58: who gets the notification. The person who requested the export while they are still a member
+ * of the organization; otherwise the first owner/admin (the old behaviour).
+ */
+export async function exportNotificationTarget(
+  organizationId: string,
+  exportRequestId: string
+): Promise<{ id: string; language: string | null } | null> {
+  const requester = await query<{ id: string; language: string | null }>(
+    `SELECT u.id, u.language FROM data_export_requests r
+     JOIN user_organizations uo ON uo.user_id = r.requested_by AND uo.organization_id = r.organization_id
+     JOIN users u ON u.id = uo.user_id
+     WHERE r.id = $1 AND r.organization_id = $2`,
+    [exportRequestId, organizationId]
+  );
+  if (requester.rows[0]) return requester.rows[0];
+  const fallback = await query<{ id: string; language: string | null }>(
+    `SELECT u.id, u.language FROM user_organizations uo JOIN users u ON u.id = uo.user_id
+     WHERE uo.organization_id = $1 AND uo.role IN ('owner', 'admin')
+     ORDER BY uo.created_at LIMIT 1`,
+    [organizationId]
+  );
+  return fallback.rows[0] ?? null;
 }

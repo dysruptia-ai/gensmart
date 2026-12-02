@@ -4,6 +4,7 @@ import { rateLimiter } from '../middleware/rateLimiter';
 import { verifyTurnstileToken } from '../services/turnstile.service';
 import { validate } from '../middleware/validate';
 import { requireAuth } from '../middleware/auth';
+import { setRefreshCookie } from '../utils/refresh-cookie';
 import * as authService from '../services/auth.service';
 import { registerSchema, loginSchema, userLanguageSchema } from '@gensmart/shared';
 import { resolveUserLanguage } from '../utils/language';
@@ -89,17 +90,6 @@ const updateMeSchema = z.object({
   name: z.string().min(1).max(255).optional(),
 });
 
-function setRefreshCookie(res: Response, token: string): void {
-  const isProduction = process.env['NODE_ENV'] === 'production';
-  res.cookie('refresh_token', token, {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-    path: '/',
-    ...(isProduction && { domain: '.gensmart.co' }),
-  });
-}
 
 router.post(
   '/register',

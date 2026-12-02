@@ -21,6 +21,7 @@ import {
 import { AppError } from '../middleware/errorHandler';
 import { TERMS_VERSION } from '@gensmart/shared';
 import { pickSessionMembership } from './access-rules';
+import { resolveEffectiveRole } from '../middleware/effective-role';
 import { getSettingValue } from './platform-settings.service';
 import { resolveWelcomeStatus, WELCOME_SURVEY_COLUMNS, type WelcomeSurveyFlagsRow } from './welcome-survey.service';
 import type { WelcomeSurveyStatus } from '@gensmart/shared';
@@ -637,6 +638,47 @@ export async function verifySession(currentRefreshToken: string): Promise<{ isSu
   return { isSuperAdmin: user.is_super_admin || false };
 }
 
+/**
+ * web-58: the user's role in the organization itself and, when it is a sub-account, in its parent
+ * (the same two values orgContext reads). Feed them to resolveEffectiveRole.
+ */
+async function sessionRoles(userId: string, orgId: string): Promise<[string | null, string | null]> {
+  const r = await query<{ member_role: string | null; parent_role: string | null }>(
+    `SELECT (SELECT uo.role FROM user_organizations uo
+              WHERE uo.user_id = $1 AND uo.organization_id = $2) AS member_role,
+            (SELECT po.role FROM sub_accounts sa
+               JOIN user_organizations po
+                 ON po.organization_id = sa.parent_organization_id AND po.user_id = $1
+              WHERE sa.child_organization_id = $2
+              ORDER BY CASE po.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END
+              LIMIT 1) AS parent_role`,
+    [userId, orgId]
+  );
+  return [r.rows[0]?.member_role ?? null, r.rows[0]?.parent_role ?? null];
+}
+
+/**
+ * web-58: a full session (access + refresh, same as login) in `orgId` for a user who is already signed in.
+ * Used to enter a sub-account and to go back to its parent. The caller checks the user may go there;
+ * here the effective role is read again and a user without one gets 403 NOT_A_MEMBER.
+ */
+export async function issueSessionForOrg(userId: string, orgId: string): Promise<AuthTokens> {
+  const userResult = await query<UserRow>(
+    `SELECT u.id, u.email, u.name, u.role, u.organization_id, u.password_hash,
+            u.totp_enabled, u.totp_secret_encrypted, u.last_login_at, u.language,
+            u.is_super_admin
+     FROM users u WHERE u.id = $1`,
+    [userId]
+  );
+  const user = userResult.rows[0];
+  if (!user) throw new AppError(401, 'User not found', 'USER_NOT_FOUND');
+  const role = resolveEffectiveRole(...(await sessionRoles(userId, orgId)));
+  if (!role) throw new AppError(403, 'Not a member of this organization', 'NOT_A_MEMBER');
+  const org = (await query<OrgRow>(SESSION_ORG_SQL, [orgId])).rows[0];
+  if (!org) throw new AppError(404, 'Organization not found', 'ORG_NOT_FOUND');
+  return buildAuthTokens({ ...user, organization_id: orgId, role }, org);
+}
+
 export async function refreshToken(currentRefreshToken: string): Promise<AuthTokens> {
   const tokenHash = hashToken(currentRefreshToken);
 
@@ -701,12 +743,10 @@ export async function refreshToken(currentRefreshToken: string): Promise<AuthTok
     throw new AppError(401, 'User not found', 'USER_NOT_FOUND');
   }
 
-  const membershipResult = await query<{ role: string }>(
-    'SELECT role FROM user_organizations WHERE user_id = $1 AND organization_id = $2',
-    [payload.userId, payload.orgId]
-  );
-  const membership = membershipResult.rows[0];
-  if (!membership) {
+  // web-58: a sub-account session has no membership row of its own; its role comes from the parent
+  // (same rule as orgContext: resolveEffectiveRole, only owner/admin of the parent).
+  const role = resolveEffectiveRole(...(await sessionRoles(payload.userId, payload.orgId)));
+  if (!role) {
     throw new AppError(403, 'User is no longer a member of this organization', 'NOT_A_MEMBER');
   }
 
@@ -719,7 +759,7 @@ export async function refreshToken(currentRefreshToken: string): Promise<AuthTok
     throw new AppError(404, 'Organization not found', 'ORG_NOT_FOUND');
   }
 
-  const targetUser: UserRow = { ...user, organization_id: payload.orgId, role: membership.role };
+  const targetUser: UserRow = { ...user, organization_id: payload.orgId, role };
   return buildAuthTokens(targetUser, org);
 }
 

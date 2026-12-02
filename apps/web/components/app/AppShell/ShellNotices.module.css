@@ -23,6 +23,23 @@
   color: var(--app-warn);
 }
 
+.info {
+  background: var(--app-info-bg);
+  color: var(--app-info);
+}
+
+/* web-58: el botón "Volver a…" lleva ícono */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 .bad {
   background: var(--app-err-bg);
   color: var(--app-err);

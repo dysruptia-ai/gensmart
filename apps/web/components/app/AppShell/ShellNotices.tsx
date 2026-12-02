@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { AlertTriangle, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Building2, X } from 'lucide-react';
+import { api, setAccessToken } from '@/lib/api';
 import { USAGE_WARNING_PERCENT } from '@gensmart/shared';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -80,8 +81,39 @@ export default function ShellNotices({ org, usage }: Props) {
 
   const messages = usage?.messages;
 
+  // web-58: en una subcuenta, volver a la principal (sesión nueva con su cookie de refresh)
+  const [goingBack, setGoingBack] = useState(false);
+  const [backError, setBackError] = useState(false);
+  async function backToParent() {
+    setGoingBack(true);
+    setBackError(false);
+    try {
+      const r = await api.post<{ accessToken: string }>('/api/organization/switch-to-parent');
+      setAccessToken(r.accessToken);
+      window.location.replace('/dashboard');
+    } catch {
+      setBackError(true);
+      setGoingBack(false);
+    }
+  }
+
   return (
     <div className={styles.notices}>
+      {org?.parent && (
+        <div className={`${styles.notice} ${styles.info}`} role="status">
+          <Building2 size={16} aria-hidden="true" className={styles.icon} />
+          <p className={styles.text}>
+            {t('settings.parent.band', { name: org.name ?? '' })}
+            {backError && <> {t('settings.parent.backFailed')}</>}
+          </p>
+          <div className={styles.actions}>
+            <button type="button" className={`${styles.btn} ${styles.btnStrong}`} onClick={() => void backToParent()} disabled={goingBack} aria-busy={goingBack || undefined}>
+              <ArrowLeft size={14} aria-hidden="true" />
+              {t('settings.parent.back', { parent: org.parent.name })}
+            </button>
+          </div>
+        </div>
+      )}
       {org?.trialEndsAt && <TrialNotice trialEndsAt={org.trialEndsAt} canPay={canPay} />}
 
       {isSuspended && (

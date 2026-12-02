@@ -4,6 +4,7 @@ import { query, getClient } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { sendInvitationEmail } from '../config/email';
 import { canInviteRole } from './access-rules';
+import { ATTEMPT_LIMITS, buildAttemptKey, recordFailure } from './attempt-limiter';
 import { visibleTrialEndsAt } from './trial-banner';
 import { disconnectUserFromOrg } from '../config/websocket';
 
@@ -14,6 +15,15 @@ export interface OrgMember {
   role: string;
   avatar_url: string | null;
   created_at: string;
+  /** web-58: invited and never signed in (see isPendingInvite). */
+  pending: boolean;
+  /** web-58: when the user row was created (the invitation date for invited people). */
+  invitedAt: string;
+}
+
+/** web-58: "Pending" = never signed in, email not verified, and not the owner. */
+export function isPendingInvite(row: { last_login_at: string | Date | null; email_verified: boolean | null; role: string }): boolean {
+  return row.last_login_at === null && row.email_verified !== true && row.role !== 'owner';
 }
 
 export interface OrganizationData {
@@ -81,15 +91,93 @@ export async function updateOrganization(
 }
 
 export async function getMembers(orgId: string): Promise<OrgMember[]> {
-  const result = await query<OrgMember>(
-    `SELECT u.id, u.name, u.email, uo.role, u.avatar_url, u.created_at
+  const result = await query<Omit<OrgMember, 'pending' | 'invitedAt'> & { last_login_at: string | null; email_verified: boolean | null }>(
+    `SELECT u.id, u.name, u.email, uo.role, u.avatar_url, u.created_at, u.last_login_at, u.email_verified
      FROM user_organizations uo
      JOIN users u ON u.id = uo.user_id
      WHERE uo.organization_id = $1
      ORDER BY uo.created_at ASC`,
     [orgId]
   );
-  return result.rows;
+  return result.rows.map(({ last_login_at, email_verified, ...m }) => ({
+    ...m,
+    pending: isPendingInvite({ last_login_at, email_verified, role: m.role }),
+    invitedAt: m.created_at,
+  }));
+}
+
+/** Role of a user in an organization (membership first, primary user row as fallback). */
+async function roleInOrg(userId: string, orgId: string): Promise<string | undefined> {
+  const membership = await query<{ role: string }>(
+    'SELECT role FROM user_organizations WHERE user_id = $1 AND organization_id = $2',
+    [userId, orgId]
+  );
+  if (membership.rows[0]) return membership.rows[0].role;
+  const fallback = await query<{ role: string }>('SELECT role FROM users WHERE id = $1 AND organization_id = $2', [userId, orgId]);
+  return fallback.rows[0]?.role;
+}
+
+/**
+ * web-58: send the invitation again. Only to a pending member of this organization; an admin only to
+ * members (canInviteRole). Old setup links are marked used and a new 24 h one is created. 3 per hour per user.
+ */
+export async function resendInvitation(orgId: string, requesterId: string, targetUserId: string): Promise<void> {
+  const requesterRole = await roleInOrg(requesterId, orgId);
+  if (requesterRole !== 'owner' && requesterRole !== 'admin') {
+    throw new AppError(403, 'Only owners and admins can invite members', 'FORBIDDEN');
+  }
+  const target = await query<{ email: string; role: string; language: string | null; last_login_at: string | null; email_verified: boolean | null }>(
+    `SELECT u.email, uo.role, u.language, u.last_login_at, u.email_verified
+     FROM user_organizations uo JOIN users u ON u.id = uo.user_id
+     WHERE uo.user_id = $1 AND uo.organization_id = $2`,
+    [targetUserId, orgId]
+  );
+  const row = target.rows[0];
+  if (!row) throw new AppError(404, 'Member not found', 'MEMBER_NOT_FOUND');
+  if (!canInviteRole(requesterRole, row.role)) {
+    throw new AppError(403, 'Only the owner can invite admins', 'FORBIDDEN');
+  }
+  if (!isPendingInvite(row)) throw new AppError(409, 'This person already signed in', 'NOT_PENDING');
+
+  try {
+    const count = await recordFailure(buildAttemptKey(['resend-invite', targetUserId]), ATTEMPT_LIMITS.forgotPasswordPerEmail.windowSeconds);
+    if (count > ATTEMPT_LIMITS.forgotPasswordPerEmail.max) {
+      throw new AppError(429, 'Too many invitations sent to this person. Try again in an hour.', 'TOO_MANY_INVITES');
+    }
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    console.warn('[org] Resend-invite limiter unavailable (Redis error): request allowed');
+  }
+
+  const token = crypto.randomBytes(32).toString('hex');
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours, same as inviteMember
+  const client = await getClient();
+  try {
+    await client.query('BEGIN');
+    await client.query('UPDATE password_resets SET used = true WHERE user_id = $1 AND used = false', [targetUserId]);
+    await client.query(
+      `INSERT INTO password_resets (id, user_id, token_hash, expires_at, created_at)
+       VALUES (gen_random_uuid(), $1, $2, $3, NOW())`,
+      [targetUserId, tokenHash, expiresAt.toISOString()]
+    );
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw err;
+  } finally {
+    client.release();
+  }
+
+  const org = (await query<{ name: string }>('SELECT name FROM organizations WHERE id = $1', [orgId])).rows[0];
+  const inviter = (await query<{ name: string }>('SELECT name FROM users WHERE id = $1', [requesterId])).rows[0];
+  sendInvitationEmail({
+    inviterName: inviter?.name,
+    inviteeEmail: row.email,
+    organizationName: org?.name ?? 'GenSmart',
+    token,
+    language: row.language,
+  }).catch((err) => console.error('[Email] Failed to resend invitation:', err));
 }
 
 export async function inviteMember(

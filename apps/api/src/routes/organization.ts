@@ -12,11 +12,24 @@ import { AppError } from '../middleware/errorHandler';
 import * as orgService from '../services/organization.service';
 import * as subAccountService from '../services/sub-account.service';
 import { languageFromRequest } from '../utils/language';
+import { setRefreshCookie } from '../utils/refresh-cookie';
 import * as welcomeSurveyService from '../services/welcome-survey.service';
 
 type PlanKey = keyof typeof PLAN_LIMITS;
 
 const router = Router();
+
+// web-58: from a sub-account back to its parent (owner/admin of the parent). Mounted before the
+// suspension gate: changing organization changes no data, and a suspended sub-account must not trap the user.
+router.post('/switch-to-parent', requireAuth, orgContext, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const tokens = await subAccountService.switchToParent(req.user!.userId, req.user!.orgId);
+    setRefreshCookie(res, tokens.refreshToken);
+    res.json({ accessToken: tokens.accessToken, user: tokens.user });
+  } catch (err) {
+    next(err);
+  }
+});
 
 // All org routes require auth
 router.use(requireAuth, orgContext, requireActiveSubscription());
@@ -52,8 +65,11 @@ const apiKeysSchema = z.object({
 // ── Organization ──
 router.get('/', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const org = await orgService.getOrganization(req.user!.orgId);
-    res.json(org);
+    const [org, parent] = await Promise.all([
+      orgService.getOrganization(req.user!.orgId),
+      subAccountService.getParent(req.user!.orgId),
+    ]);
+    res.json({ ...org, parent });
   } catch (err) {
     next(err);
   }
@@ -140,6 +156,20 @@ router.put(
         req.body.role
       );
       res.json({ message: 'Role updated' });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// web-58: send the invitation again to someone who never signed in
+router.post(
+  '/members/:userId/resend-invite',
+  requireRole('owner', 'admin'),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      await orgService.resendInvitation(req.user!.orgId, req.user!.userId, String(req.params['userId']));
+      res.json({ message: 'Invitation sent' });
     } catch (err) {
       next(err);
     }
@@ -343,14 +373,14 @@ router.post(
   requireRole('owner', 'admin'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const result = await subAccountService.switchToSubAccount(
+      // web-58: also the refresh cookie of the sub-account (before, only an access token: reloading went back)
+      const tokens = await subAccountService.switchToSubAccount(
         req.user!.userId,
-        req.user!.email,
-        req.user!.role,
         req.user!.orgId,
         String(req.params['childOrgId'])
       );
-      res.json(result);
+      setRefreshCookie(res, tokens.refreshToken);
+      res.json({ accessToken: tokens.accessToken, user: tokens.user });
     } catch (err) {
       next(err);
     }

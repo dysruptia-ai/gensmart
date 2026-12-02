@@ -1,0 +1,299 @@
+/* Piezas comunes de las pantallas de Ajustes (web-58): tarjetas, filas, etiquetas y campos. */
+
+.card {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
+}
+
+.danger {
+  border-color: var(--app-err);
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardTitleBox {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.cardTitle {
+  margin: 0;
+  font-family: var(--app-font-display);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--app-ink);
+}
+
+.hint {
+  margin: 0;
+  color: var(--app-soft);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.small {
+  margin: 0;
+  color: var(--app-mute);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 767.98px) {
+  .grid2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card {
+    padding: 16px;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.actionsStart {
+  justify-content: flex-start;
+}
+
+/* Campo de solo lectura y select con el mismo aspecto que TextField */
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.label {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--app-ink);
+}
+
+.readonly {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--app-line-soft);
+  border-radius: var(--app-r-md);
+  background: var(--app-card-2);
+  color: var(--app-soft);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.select,
+.textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-md);
+  background: var(--app-card);
+  color: var(--app-ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.textarea {
+  min-height: 88px;
+  padding: 10px 14px;
+  resize: vertical;
+}
+
+.select:focus-visible,
+.textarea:focus-visible {
+  outline: none;
+  border-color: var(--app-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-focus) 25%, transparent);
+}
+
+.select:disabled {
+  opacity: 0.6;
+}
+
+/* Etiquetas pequeñas (rol, estado) */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: var(--app-r-pill);
+  background: var(--app-card-2);
+  color: var(--app-soft);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  /* web-58b: del ancho de su texto también dentro de una grilla o columna */
+  justify-self: start;
+  align-self: flex-start;
+  width: fit-content;
+}
+
+.ok {
+  background: var(--app-ok-bg);
+  color: var(--app-ok);
+}
+
+.warn {
+  background: var(--app-warn-bg);
+  color: var(--app-warn);
+}
+
+.bad {
+  background: var(--app-err-bg);
+  color: var(--app-err);
+}
+
+.info {
+  background: var(--app-info-bg);
+  color: var(--app-info);
+}
+
+/* Filas de lista (equipo, subcuentas) */
+.rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--app-line-soft);
+}
+
+.row:first-child {
+  border-top: 0;
+}
+
+.rowMain {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.rowTitle {
+  color: var(--app-ink);
+  font-weight: 600;
+  font-size: 14.5px;
+  overflow-wrap: anywhere;
+}
+
+.rowSub {
+  color: var(--app-mute);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--app-avatar);
+  color: var(--app-avatar-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Botón peligroso (el AppButton solo tiene primario y secundario) */
+.dangerBtn {
+  border-color: var(--app-err) !important;
+  background: var(--app-err-bg) !important;
+  color: var(--app-err) !important;
+}
+
+.list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--app-soft);
+  font-size: 13.5px;
+}
+
+.linkBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--app-link);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.link {
+  color: var(--app-link);
+  font-weight: 600;
+}
+
+.iconBtn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: var(--app-r-sm);
+  background: transparent;
+  color: var(--app-soft);
+  cursor: pointer;
+}
+
+.iconBtn:hover {
+  background: var(--app-active);
+  color: var(--app-ink);
+}
+
+.iconBtn:focus-visible,
+.linkBtn:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+}
+
+.dlg {
+  display: grid;
+  gap: 14px;
+}

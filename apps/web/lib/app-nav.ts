@@ -109,7 +109,7 @@ export const APP_NAV: readonly AppNavGroup[] = [
     items: [
       item('reports', '/dashboard/reports', LineChart, 'ready'),
       item('billing', '/dashboard/billing', CreditCard, 'ready'),
-      item('settings', '/dashboard/settings', Settings),
+      item('settings', '/dashboard/settings', Settings, 'ready'),
     ],
   },
 ];

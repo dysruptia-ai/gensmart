@@ -1,6 +1,7 @@
 import { query } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
-import { generateAccessToken } from '../config/jwt';
+import { issueSessionForOrg, type AuthTokens } from './auth.service';
+import { resolveEffectiveRole } from '../middleware/effective-role';
 import { PLAN_LIMITS } from '@gensmart/shared';
 import { performAccountDeletion } from './account-deletion.service';
 
@@ -138,14 +139,15 @@ export async function removeSubAccount(
   await performAccountDeletion(childOrgId);
 }
 
+/**
+ * web-58: entering a sub-account opens a full session there (access + refresh), so reloading the page
+ * stays in it. Only for a sub-account of the current organization (the route already requires owner/admin).
+ */
 export async function switchToSubAccount(
   userId: string,
-  userEmail: string,
-  userRole: string,
   parentOrgId: string,
   childOrgId: string
-): Promise<{ accessToken: string }> {
-  // Verify the link exists
+): Promise<AuthTokens> {
   const link = await query<{ id: string }>(
     'SELECT id FROM sub_accounts WHERE parent_organization_id = $1 AND child_organization_id = $2',
     [parentOrgId, childOrgId]
@@ -153,13 +155,33 @@ export async function switchToSubAccount(
   if (!link.rows[0]) {
     throw new AppError(403, 'Not authorized to switch to this account', 'FORBIDDEN');
   }
+  return issueSessionForOrg(userId, childOrgId);
+}
 
-  const accessToken = generateAccessToken({
-    userId,
-    orgId: childOrgId,
-    role: userRole,
-    email: userEmail,
-  });
+/** web-58: the parent of a sub-account, or null. */
+export async function getParent(childOrgId: string): Promise<{ id: string; name: string } | null> {
+  const r = await query<{ id: string; name: string }>(
+    `SELECT o.id, o.name FROM sub_accounts sa
+     JOIN organizations o ON o.id = sa.parent_organization_id
+     WHERE sa.child_organization_id = $1 LIMIT 1`,
+    [childOrgId]
+  );
+  return r.rows[0] ?? null;
+}
 
-  return { accessToken };
+/**
+ * web-58: from a sub-account session back to its parent. The user must be owner/admin of the parent
+ * (the same rule as resolveEffectiveRole; checked again by issueSessionForOrg).
+ */
+export async function switchToParent(userId: string, childOrgId: string): Promise<AuthTokens> {
+  const parent = await getParent(childOrgId);
+  if (!parent) throw new AppError(409, 'This organization is not a sub-account', 'NOT_A_SUB_ACCOUNT');
+  const role = await query<{ role: string }>(
+    'SELECT role FROM user_organizations WHERE user_id = $1 AND organization_id = $2',
+    [userId, parent.id]
+  );
+  if (!resolveEffectiveRole(null, role.rows[0]?.role ?? null)) {
+    throw new AppError(403, 'Not authorized to switch to this account', 'FORBIDDEN');
+  }
+  return issueSessionForOrg(userId, parent.id);
 }

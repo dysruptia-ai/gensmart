@@ -23,7 +23,10 @@ export function appButtonClass({ variant = 'primary', size = 'md', fullWidth, lo
 
 export interface AppButtonProps
   extends AppButtonStyleOptions,
-    Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {}
+    Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
+  /** web-58: para devolver el foco a este botón al cerrar un diálogo (React 19: `ref` es una prop). */
+  ref?: React.Ref<HTMLButtonElement>;
+}
 
 /**
  * Botón de la plataforma nueva. Primario: verde #3DDC84 con tinta oscura (nunca texto blanco).

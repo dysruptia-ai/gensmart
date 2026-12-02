@@ -62,6 +62,8 @@ export interface OrgSummary {
   name: string | null;
   plan: string | null;
   trialEndsAt: string | null;
+  /** web-58: en una subcuenta, su cuenta principal (franja "Volver a…"). */
+  parent: { id: string; name: string } | null;
 }
 
 export interface UsageSummary {
@@ -82,8 +84,10 @@ export function useOrgSummary(enabled: boolean): { org: OrgSummary | null; usage
   const load = useCallback(() => {
     api.get<UsageSummary>('/api/billing/usage').then(setUsage).catch(() => { /* no crítico */ });
     api
-      .get<{ name?: string; plan?: string; trial_ends_at?: string | null }>('/api/organization')
-      .then((o) => setOrg({ name: o.name ?? null, plan: o.plan ?? null, trialEndsAt: o.trial_ends_at ?? null }))
+      .get<{ name?: string; plan?: string; trial_ends_at?: string | null; parent?: { id: string; name: string } | null }>('/api/organization')
+      .then((o) =>
+        setOrg({ name: o.name ?? null, plan: o.plan ?? null, trialEndsAt: o.trial_ends_at ?? null, parent: o.parent ?? null })
+      )
       .catch(() => { /* no crítico */ });
   }, []);
 
