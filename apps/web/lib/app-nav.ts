@@ -108,7 +108,7 @@ export const APP_NAV: readonly AppNavGroup[] = [
     labelKey: 'shell.groups.business',
     items: [
       item('reports', '/dashboard/reports', LineChart, 'ready'),
-      item('billing', '/dashboard/billing', CreditCard),
+      item('billing', '/dashboard/billing', CreditCard, 'ready'),
       item('settings', '/dashboard/settings', Settings),
     ],
   },

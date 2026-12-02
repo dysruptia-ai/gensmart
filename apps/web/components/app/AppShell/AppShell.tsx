@@ -12,13 +12,11 @@ import { useAppTheme } from '@/lib/app-theme';
 import { activeNavItem, isInboxRoute, routeStatus } from '@/lib/app-nav';
 import { trapTab } from '@/lib/focus-trap';
 import Spinner from '@/components/ui/Spinner';
-import UpgradeBanner from '@/components/billing/UpgradeBanner';
-import SuspendedBanner from '@/components/billing/SuspendedBanner';
 import AppRail, { type RailCounters } from './AppRail';
 import AppRailCompact from './AppRailCompact';
 import CommandPalette from './CommandPalette';
 import ShellLogo from './ShellLogo';
-import TrialNotice from './TrialNotice';
+import ShellNotices from './ShellNotices';
 import { useIsDesktop, useOrgAgents, useOrgSummary, useShortcutLabel } from './useShellData';
 import styles from './AppShell.module.css';
 
@@ -216,17 +214,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
       <div className={styles.main}>
         <div className={styles.notices}>
-          {org?.trialEndsAt && <TrialNotice trialEndsAt={org.trialEndsAt} />}
-          <div className={`gsLegacy ${styles.legacyNotices}`}>
-            <SuspendedBanner />
-            {usage && (
-              <UpgradeBanner
-                messagesPercent={usage.messages.percent}
-                messagesUsed={usage.messages.used}
-                messagesLimit={usage.messages.limit}
-              />
-            )}
-          </div>
+          <ShellNotices org={org} usage={usage} />
         </div>
         <main id="main" className={legacy ? `gsLegacy ${styles.legacyContent}` : styles.content}>
           {children}

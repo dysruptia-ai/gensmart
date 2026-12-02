@@ -35,10 +35,10 @@ test('routeStatus: Embudo y Agenda son ready (web-56)', () => {
   assert.equal(routeStatus('/dashboard/calendar'), 'ready');
 });
 
-test('app-nav: en legacy solo quedan Facturación y Ajustes (grupos C y D; Admin va fuera del menú)', () => {
+test('app-nav: en legacy solo quedan Ajustes (web-57: Facturación es ready; Admin va fuera del menú)', () => {
   const legacy = APP_NAV_ITEMS.filter((i) => i.status === 'legacy').map((i) => i.id);
-  assert.deepEqual(legacy, ['billing', 'settings']);
+  assert.deepEqual(legacy, ['settings']);
   assert.ok(APP_NAV_ITEMS.every((i) => !i.legacySubpaths?.length));
-  assert.equal(routeStatus('/dashboard/billing'), 'legacy');
+  assert.equal(routeStatus('/dashboard/billing'), 'ready');
   assert.equal(routeStatus('/dashboard/settings/team'), 'legacy');
 });

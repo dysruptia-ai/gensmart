@@ -115,7 +115,17 @@
       "title": "This screen is on its way"
     },
     "notifications": "Notifications",
-    "notificationsUnread": "Notifications ({count} unread)"
+    "notificationsUnread": "Notifications ({count} unread)",
+    "notices": {
+      "close": "Dismiss notice",
+      "suspended": "Your subscription isn't active: your agents don't reply and you can't create or change anything. Your data is still here.",
+      "suspendedMember": "Ask the owner or an admin to reactivate it.",
+      "reactivate": "Reactivate",
+      "usage80": "You've used {p}% of this month's messages: {used} of {limit}. They reset on {date}.",
+      "usage100": "You used all {limit} messages this month. Your agents won't reply until you buy extra messages or until {date}.",
+      "buyMessages": "Buy messages",
+      "changePlan": "Change plan"
+    }
   },
   "access": {
     "meta": {
@@ -161,7 +171,7 @@
       "forgot": "Forgot your password?",
       "submit": "Sign in",
       "noAccount": "Don't have an account yet?",
-      "createAccount": "Create one free",
+      "createAccount": "Start your free trial",
       "badCredentials": "The email or password don't match. Check and try again.",
       "unverified": "Your email isn't verified yet. We sent you a link when you signed up.",
       "resend": "Resend link",
@@ -575,84 +585,135 @@
   },
   "billing": {
     "currentPlan": {
-      "changePlan": "Change Plan",
-      "manageSubscription": "Manage Subscription",
+      "planName": "{plan} plan",
+      "changePlan": "Change plan",
+      "manageSubscription": "Manage payment",
+      "manageHint": "Manage payment opens Stripe in another tab: card, billing details and cancellation.",
+      "memberHint": "Only the owner or an admin can change the plan.",
       "subscriptionActive": "Active",
       "subscriptionCancelled": "Cancelled",
       "cancelsAtPeriodEnd": "Cancels at period end",
       "paymentPastDue": "Payment past due",
       "trial": "Trial",
-      "cancels": "Cancels",
-      "renews": "Renews",
+      "cancels": "Cancels on {date}",
+      "renews": "Renews on {date}",
       "freeTrial": "Free trial",
       "trialEndsOn": "Ends on {date}",
       "payPlan": "Pay the {plan} plan",
-      "subscribedFirstCharge": "Subscribed · first charge on {date}"
+      "subscribedFirstCharge": "Subscribed · first charge on {date}",
+      "price": "{price} {per} · billed {cycle}",
+      "per": {
+        "monthly": "per month",
+        "quarterly": "every 3 months",
+        "yearly": "per year"
+      },
+      "cycleName": {
+        "monthly": "monthly",
+        "quarterly": "quarterly",
+        "yearly": "yearly"
+      },
+      "includedLabel": "What the plan includes",
+      "loading": "Loading your plan…"
+    },
+    "includes": {
+      "agents_one": "{n} agent",
+      "agents_other": "{n} agents",
+      "agentsUnlimited": "Unlimited agents",
+      "messages": "{n} messages per month",
+      "contacts_one": "{n} contact",
+      "contacts_other": "{n} contacts",
+      "contactsUnlimited": "Unlimited contacts",
+      "files_one": "{n} knowledge file",
+      "files_other": "{n} knowledge files",
+      "filesUnlimited": "Unlimited knowledge files",
+      "subAccounts_one": "{n} sub-account",
+      "subAccounts_other": "{n} sub-accounts",
+      "subAccountsUnlimited": "Unlimited sub-accounts",
+      "subAccountsNone": "No sub-accounts",
+      "channels": "{n} channels"
     },
     "usage": {
-      "title": "Usage This Month",
+      "title": "Usage this month",
+      "resets": "They reset on {date}.",
       "messages": "Messages",
       "agents": "Agents",
       "contacts": "Contacts",
-      "knowledgeFiles": "Knowledge Files",
+      "knowledgeFiles": "Knowledge files",
       "unlimited": "Unlimited",
-      "loadingUsage": "Loading usage data...",
+      "of": "of {limit}",
+      "loadingUsage": "Loading usage…",
+      "error": "Usage could not be loaded.",
       "addonNote": "Includes {count} add-on messages"
     },
     "addons": {
-      "sectionTitle": "Message Add-ons",
-      "oneTimePurchase": "One-time purchase — valid for the current month",
+      "sectionTitle": "Extra messages",
+      "oneTimePurchase": "One-time payment, valid for the current month. Used after your plan's messages.",
       "extraMessages": "extra messages",
-      "perMessage": "per message",
-      "buyNow": "Buy Now"
+      "perMessage": "{price} each",
+      "buyNow": "Buy",
+      "buyLabel": "Buy {n} extra messages for {price}",
+      "popular": "Most chosen",
+      "validUntil": "Valid until {last}. On {reset} they reset along with your plan's messages.",
+      "memberHint": "Only the owner or an admin can buy messages."
     },
     "invoices": {
-      "title": "Invoice History",
+      "title": "Invoices",
       "date": "Date",
       "amount": "Amount",
       "status": "Status",
       "download": "Download",
-      "loading": "Loading invoices...",
-      "noneYet": "No invoices yet. They will appear here after your first payment.",
-      "invoice": "Invoice",
-      "view": "View"
+      "loading": "Loading invoices…",
+      "noneYet": "No invoices yet. They appear here after your first payment.",
+      "membersHidden": "Only the owner or an admin can see invoices.",
+      "invoice": "Number",
+      "view": "View",
+      "pdf": "PDF",
+      "statuses": {
+        "paid": "Paid",
+        "open": "Open",
+        "void": "Void",
+        "uncollectible": "Uncollectible",
+        "draft": "Draft",
+        "unknown": "No status"
+      }
     },
     "upgrade": {
-      "title": "Upgrade your plan",
-      "choosePlan": "Choose the plan that fits your needs. Cancel anytime.",
-      "popular": "Popular",
+      "title": "Change plan",
+      "choosePlan": "Choose the plan and billing cycle. Cancel anytime.",
+      "cycleLabel": "Billing cycle",
+      "plansLabel": "Plans",
+      "popular": "Most chosen",
       "current": "Current",
-      "upgradeTo": "Upgrade to {plan}",
-      "selectPlan": "Select a Plan",
-      "currentlyOn": "Currently on {plan} plan · Powered by Stripe",
+      "selected": "Selected",
+      "perMonth": "per month",
+      "billedAs": "{price} {per}",
+      "upgradeTo": "Switch to {plan}",
+      "selectPlan": "Choose a plan",
       "payPlan": "Pay {plan}",
+      "cancel": "Cancel",
       "deferredCharge": "You save your card today. The first charge is on {date}, when your trial ends.",
-      "chargedToday": "You are charged today."
-    },
-    "banner": {
-      "allUsed": "You've used all {limit} of your monthly messages. Your agents are paused.",
-      "partialUsed": "You've used {percent}% of your monthly messages ({used} / {limit}).",
-      "buyAddon": "Buy Add-on",
-      "upgradePlan": "Upgrade Plan"
-    },
-    "suspendedBanner": {
-      "message": "Your subscription is paused — your agents have stopped responding to new messages.",
-      "cta": "Reactivate Subscription"
+      "chargedToday": "You are charged today.",
+      "prorated": "From {from} to {to}, billed {cycle}: {price}. This period's difference is added to your next invoice.",
+      "over": {
+        "agents": "You have {used} agents and {plan} allows {limit}: all {used} keep working, but you won't be able to create more.",
+        "knowledgeFiles": "You have {used} knowledge files and {plan} allows {limit}: all {used} keep working, but you won't be able to upload more.",
+        "contacts": "You have {used} contacts and {plan} allows {limit}: new ones are still saved, but we'll let you know you're over the limit."
+      }
     },
     "cycle": {
       "monthly": "Monthly",
       "quarterly": "Quarterly",
       "yearly": "Yearly",
-      "save10": "Save 10%",
-      "save20": "Save 20%"
+      "discount": "−{n}%"
     },
     "toast": {
       "paidDeferred": "Done. Your plan stays active and the first charge is on {date}.",
       "paidNow": "Done. Your plan is paid.",
-      "planUpdated": "Plan updated successfully.",
-      "addonPurchased": "Add-on messages purchased successfully.",
+      "paymentPending": "We're confirming your payment with Stripe. If you don't see the change in a few minutes, reload the page.",
+      "planUpdated": "Plan updated.",
+      "addonPurchased": "Add-on messages purchased.",
       "portalFailed": "Could not open the billing portal.",
-      "checkoutFailed": "Could not start checkout."
+      "checkoutFailed": "Could not start the payment."
     }
   },
   "settings": {

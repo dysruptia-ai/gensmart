@@ -1,0 +1,247 @@
+.lead {
+  margin: 0 0 14px !important;
+  font-size: 13px;
+}
+
+.cycles {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-md);
+  background: var(--app-card-2);
+}
+
+.cycle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--app-r-sm);
+  background: transparent;
+  color: var(--app-mute);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cycle[aria-pressed='true'] {
+  background: var(--app-card);
+  color: var(--app-ink);
+  box-shadow: inset 0 0 0 1px var(--app-line);
+}
+
+.off {
+  padding: 1px 6px;
+  border-radius: var(--app-r-pill);
+  background: var(--app-ok-bg);
+  color: var(--app-ok);
+  font-size: 11px;
+}
+
+.plans {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planItem {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
+  color: var(--app-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--app-t-fast) var(--app-ease);
+}
+
+.plan:hover:not(:disabled) {
+  border-color: var(--app-soft);
+}
+
+.plan[aria-pressed='true'] {
+  border-color: var(--app-go);
+  box-shadow: inset 0 0 0 1px var(--app-go);
+}
+
+.plan:disabled {
+  cursor: default;
+  background: var(--app-card-2);
+}
+
+.plan:focus-visible,
+.cycle:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.planHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.planName {
+  flex: 1;
+  font-family: var(--app-font-display);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.tag {
+  padding: 1px 8px;
+  border-radius: var(--app-r-pill);
+  background: var(--app-active);
+  color: var(--app-mute);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tagCurrent {
+  background: var(--app-info-bg);
+  color: var(--app-info);
+}
+
+.tagSelected {
+  background: var(--app-go);
+  color: var(--app-go-ink);
+}
+
+.price {
+  font-size: 13px;
+  color: var(--app-mute);
+}
+
+.price b {
+  font-family: var(--app-font-display);
+  font-size: 22px;
+  color: var(--app-ink);
+}
+
+.billed {
+  font-size: 12px;
+  color: var(--app-soft);
+}
+
+.features {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--app-line-soft);
+}
+
+.feature {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--app-ink);
+}
+
+.feature svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--app-ok);
+}
+
+.over {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--app-r-md);
+  background: var(--app-warn-bg);
+  color: var(--app-warn);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.over svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.over p {
+  color: var(--app-ink);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  width: 100%;
+}
+
+.summary {
+  flex: 1 1 320px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--app-mute);
+}
+
+.footerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+@media (max-width: 1023.98px) {
+  .plans {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 599.98px) {
+  .plans {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* web-57b: los tres ciclos en una fila a 375 px; el descuento va debajo del nombre */
+  .cycles {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+
+  .cycle {
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 4px 6px;
+    white-space: nowrap;
+  }
+
+  .off {
+    font-size: 10.5px;
+  }
+}

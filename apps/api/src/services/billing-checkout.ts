@@ -135,3 +135,52 @@ export async function runCreateCheckout(
   );
   return { kind: 'checkout', url: session.url };
 }
+
+// ── GET /api/billing/invoices (web-57) ─────────────────────────────────────
+
+/** Lo único que la ruta usa del cliente de Stripe para listar facturas (simulable en las pruebas). */
+export interface InvoicesStripeClient {
+  invoices: {
+    list: (params: Stripe.InvoiceListParams) => Promise<{ data: Stripe.Invoice[] }>;
+  };
+}
+
+export interface InvoiceResponse {
+  id: string | undefined;
+  number: string | null;
+  /** Lo pagado (centavos). Una factura abierta lo trae en 0: para esa, `amountDue`. */
+  amount: number;
+  /** Lo que se debe o se cobró (centavos), aditivo en web-57. */
+  amountDue: number;
+  currency: string;
+  status: Stripe.Invoice.Status | null;
+  description: string | null;
+  created: number;
+  periodStart: number;
+  periodEnd: number;
+  pdfUrl: string | null | undefined;
+  hostedUrl: string | null | undefined;
+}
+
+export function invoiceResponse(inv: Stripe.Invoice): InvoiceResponse {
+  return {
+    id: inv.id,
+    number: inv.number,
+    amount: inv.amount_paid,
+    amountDue: inv.amount_due,
+    currency: inv.currency,
+    status: inv.status,
+    description: inv.description,
+    created: inv.created,
+    periodStart: inv.period_start,
+    periodEnd: inv.period_end,
+    pdfUrl: inv.invoice_pdf,
+    hostedUrl: inv.hosted_invoice_url,
+  };
+}
+
+/** Las últimas facturas del cliente, en la forma que devuelve la API. */
+export async function listInvoices(client: InvoicesStripeClient, customerId: string, limit = 20): Promise<InvoiceResponse[]> {
+  const result = await client.invoices.list({ customer: customerId, limit, expand: ['data.subscription'] });
+  return result.data.map(invoiceResponse);
+}

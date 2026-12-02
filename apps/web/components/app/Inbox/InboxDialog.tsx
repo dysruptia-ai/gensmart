@@ -17,8 +17,12 @@ export interface InboxDialogProps {
   wide?: boolean;
   /** web-48c: el editor de plantillas (dos columnas, ~920 px). */
   xl?: boolean;
+  /** web-57: los 4 planes de Facturación lado a lado (~1160 px). */
+  xxl?: boolean;
   /** En el teléfono ocupa toda la pantalla en vez de abrirse como hoja (web-48c). */
   fullOnMobile?: boolean;
+  /** web-57b: a dónde vuelve el foco si quien lo abrió ya no está en la página. */
+  returnFocusRef?: React.RefObject<HTMLElement | null>;
   /** `alertdialog` para las confirmaciones destructivas. */
   role?: 'dialog' | 'alertdialog';
   /** Id del texto que describe la confirmación (aria-describedby). */
@@ -34,9 +38,11 @@ export default function InboxDialog({
   initialFocusRef,
   wide,
   xl,
+  xxl,
   fullOnMobile,
   role = 'dialog',
   describedBy,
+  returnFocusRef,
 }: InboxDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -46,16 +52,34 @@ export default function InboxDialog({
     closeRef.current = onClose;
   });
 
+  // web-57b: quien abrió el diálogo se toma una sola vez, antes de mover el foco. Antes se tomaba en el
+  // mismo efecto del foco inicial: en el modo estricto (o si cambiaba `initialFocusRef`) el efecto se
+  // repetía con el foco ya dentro del diálogo, y al cerrar el foco quedaba en <body>.
+  const openerRef = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!openerRef.current) openerRef.current = document.activeElement as HTMLElement | null;
+  }, []);
+
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
     const target = initialFocusRef?.current ?? boxRef.current?.querySelector<HTMLElement>('[data-autofocus]') ?? boxRef.current;
     target?.focus();
-    return () => {
+  }, [initialFocusRef]);
+
+  const returnRef = useRef(returnFocusRef);
+  useLayoutEffect(() => {
+    returnRef.current = returnFocusRef;
+  });
+  useEffect(
+    () => () => {
       // Solo si el foco quedó en el aire: otro diálogo que se abrió mientras tanto lo conserva (web-48c)
       const active = document.activeElement;
-      if (opener && opener.isConnected && (!active || active === document.body)) opener.focus();
-    };
-  }, [initialFocusRef]);
+      if (active && active !== document.body) return;
+      const opener = openerRef.current;
+      const target = opener && opener.isConnected && !boxRef.current?.contains(opener) ? opener : returnRef.current?.current;
+      target?.focus();
+    },
+    []
+  );
 
   return (
     <div
@@ -66,7 +90,7 @@ export default function InboxDialog({
     >
       <div
         ref={boxRef}
-        className={[styles.box, wide && styles.wide, xl && styles.xl, fullOnMobile && styles.fullOnMobile].filter(Boolean).join(' ')}
+        className={[styles.box, wide && styles.wide, xl && styles.xl, xxl && styles.xxl, fullOnMobile && styles.fullOnMobile].filter(Boolean).join(' ')}
         role={role}
         aria-modal="true"
         aria-labelledby={titleId}

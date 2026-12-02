@@ -7,7 +7,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import type Stripe from 'stripe';
 import { TRIAL_DEFERRED_CHARGE_MIN_HOURS } from '@gensmart/shared';
-import { checkoutTrialEnd, runCreateCheckout, type CheckoutStripeClient } from './billing-checkout';
+import { checkoutTrialEnd, listInvoices, runCreateCheckout, type CheckoutStripeClient, type InvoicesStripeClient } from './billing-checkout';
 
 const NOW = new Date('2026-11-28T12:00:00.000Z');
 const H = 60 * 60 * 1000;
@@ -122,5 +122,46 @@ describe('create-checkout (simulated Stripe)', () => {
     await runCreateCheckout(client, { ...base, plan: 'starter', org: { stripe_subscription_id: null, trial_ends_at: null } });
     assert.equal(calls.sessions.length, 1);
     assert.equal(calls.sessions[0]!.subscription_data?.metadata?.['plan'], 'starter');
+  });
+});
+
+describe('listInvoices (web-57: amountDue)', () => {
+  const inv = (over: Partial<Stripe.Invoice>): Stripe.Invoice =>
+    ({
+      id: 'in_1',
+      number: 'GS-0001',
+      amount_paid: 7900,
+      amount_due: 7900,
+      currency: 'usd',
+      status: 'paid',
+      description: null,
+      created: 1764000000,
+      period_start: 1764000000,
+      period_end: 1766600000,
+      invoice_pdf: 'https://pdf.test/1',
+      hosted_invoice_url: 'https://hosted.test/1',
+      ...over,
+    }) as unknown as Stripe.Invoice;
+
+  test('paid and open invoices carry amount and amountDue; the list asks for the customer and limit', async () => {
+    const calls: Stripe.InvoiceListParams[] = [];
+    const client: InvoicesStripeClient = {
+      invoices: {
+        list: async (params) => {
+          calls.push(params);
+          return { data: [inv({}), inv({ id: 'in_2', status: 'open', amount_paid: 0, amount_due: 21330 })] };
+        },
+      },
+    };
+    const out = await listInvoices(client, 'cus_1', 20);
+    assert.equal(calls[0]?.customer, 'cus_1');
+    assert.equal(calls[0]?.limit, 20);
+    assert.equal(out.length, 2);
+    assert.equal(out[0]?.amount, 7900);
+    assert.equal(out[0]?.amountDue, 7900);
+    assert.equal(out[1]?.status, 'open');
+    assert.equal(out[1]?.amount, 0, 'amount stays amount_paid (unchanged shape)');
+    assert.equal(out[1]?.amountDue, 21330);
+    assert.equal(out[1]?.pdfUrl, 'https://pdf.test/1');
   });
 });

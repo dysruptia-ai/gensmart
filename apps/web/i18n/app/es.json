@@ -115,7 +115,17 @@
       "title": "Esta pantalla viene en camino"
     },
     "notifications": "Notificaciones",
-    "notificationsUnread": "Notificaciones ({count} sin leer)"
+    "notificationsUnread": "Notificaciones ({count} sin leer)",
+    "notices": {
+      "close": "Cerrar aviso",
+      "suspended": "Tu suscripción no está activa: tus agentes no responden y no puedes crear ni cambiar nada. Tus datos siguen aquí.",
+      "suspendedMember": "Pídele a la dueña o a un administrador que la reactive.",
+      "reactivate": "Reactivar",
+      "usage80": "Llevas el {p} % de los mensajes del mes: {used} de {limit}. Se reinician el {date}.",
+      "usage100": "Usaste los {limit} mensajes del mes. Tus agentes no responden hasta que compres mensajes extra o hasta el {date}.",
+      "buyMessages": "Comprar mensajes",
+      "changePlan": "Cambiar de plan"
+    }
   },
   "access": {
     "meta": {
@@ -161,7 +171,7 @@
       "forgot": "¿Olvidaste tu contraseña?",
       "submit": "Ingresar",
       "noAccount": "¿Aún no tienes cuenta?",
-      "createAccount": "Crea una gratis",
+      "createAccount": "Empieza tu prueba gratis",
       "badCredentials": "El correo o la contraseña no coinciden. Revisa e inténtalo de nuevo.",
       "unverified": "Falta verificar tu correo. Te enviamos un enlace al registrarte.",
       "resend": "Reenviar enlace",
@@ -575,80 +585,131 @@
   },
   "billing": {
     "currentPlan": {
-      "changePlan": "Cambiar plan",
-      "manageSubscription": "Gestionar suscripción",
+      "planName": "Plan {plan}",
+      "changePlan": "Cambiar de plan",
+      "manageSubscription": "Administrar pago",
+      "manageHint": "Administrar pago abre Stripe en otra pestaña: tarjeta, datos de facturación y cancelación.",
+      "memberHint": "Solo la dueña o un administrador pueden cambiar el plan.",
       "subscriptionActive": "Activa",
       "subscriptionCancelled": "Cancelada",
       "cancelsAtPeriodEnd": "Se cancela al fin del período",
       "paymentPastDue": "Pago vencido",
       "trial": "Prueba",
-      "cancels": "Se cancela",
-      "renews": "Se renueva",
+      "cancels": "Se cancela el {date}",
+      "renews": "Se renueva el {date}",
       "freeTrial": "Prueba gratis",
       "trialEndsOn": "Termina el {date}",
       "payPlan": "Pagar el plan {plan}",
-      "subscribedFirstCharge": "Suscrito · primer cobro el {date}"
+      "subscribedFirstCharge": "Suscrito · primer cobro el {date}",
+      "price": "{price} {per} · pago {cycle}",
+      "per": {
+        "monthly": "al mes",
+        "quarterly": "cada 3 meses",
+        "yearly": "al año"
+      },
+      "cycleName": {
+        "monthly": "mensual",
+        "quarterly": "trimestral",
+        "yearly": "anual"
+      },
+      "includedLabel": "Lo incluido en el plan",
+      "loading": "Cargando tu plan…"
+    },
+    "includes": {
+      "agents_one": "{n} agente",
+      "agents_other": "{n} agentes",
+      "agentsUnlimited": "Agentes ilimitados",
+      "messages": "{n} mensajes al mes",
+      "contacts_one": "{n} contacto",
+      "contacts_other": "{n} contactos",
+      "contactsUnlimited": "Contactos ilimitados",
+      "files_one": "{n} archivo de conocimiento",
+      "files_other": "{n} archivos de conocimiento",
+      "filesUnlimited": "Archivos de conocimiento ilimitados",
+      "subAccounts_one": "{n} subcuenta",
+      "subAccounts_other": "{n} subcuentas",
+      "subAccountsUnlimited": "Subcuentas ilimitadas",
+      "subAccountsNone": "Sin subcuentas",
+      "channels": "{n} canales"
     },
     "usage": {
-      "title": "Uso este mes",
+      "title": "Uso de este mes",
+      "resets": "Se reinician el {date}.",
       "messages": "Mensajes",
       "agents": "Agentes",
       "contacts": "Contactos",
       "knowledgeFiles": "Archivos de conocimiento",
-      "unlimited": "Ilimitado",
-      "loadingUsage": "Cargando datos de uso...",
+      "unlimited": "Ilimitados",
+      "of": "de {limit}",
+      "loadingUsage": "Cargando el uso…",
+      "error": "No se pudo cargar el uso.",
       "addonNote": "Incluye {count} mensajes adicionales"
     },
     "addons": {
-      "sectionTitle": "Mensajes adicionales",
-      "oneTimePurchase": "Compra única — válida para el mes actual",
+      "sectionTitle": "Mensajes extra",
+      "oneTimePurchase": "Pago único, válido para el mes actual. Se usan después de los del plan.",
       "extraMessages": "mensajes extra",
-      "perMessage": "por mensaje",
-      "buyNow": "Comprar ahora"
+      "perMessage": "{price} c/u",
+      "buyNow": "Comprar",
+      "buyLabel": "Comprar {n} mensajes extra por {price}",
+      "popular": "Más elegido",
+      "validUntil": "Valen hasta el {last}. El {reset} vuelven a cero junto con los del plan.",
+      "memberHint": "Solo la dueña o un administrador pueden comprar mensajes."
     },
     "invoices": {
-      "title": "Historial de facturas",
+      "title": "Facturas",
       "date": "Fecha",
       "amount": "Monto",
       "status": "Estado",
       "download": "Descargar",
-      "loading": "Cargando facturas...",
-      "noneYet": "Sin facturas aún. Aparecerán aquí después de tu primer pago.",
-      "invoice": "Factura",
-      "view": "Ver"
+      "loading": "Cargando facturas…",
+      "noneYet": "Aún no hay facturas. Aparecen aquí después de tu primer pago.",
+      "membersHidden": "Solo la dueña o un administrador ven las facturas.",
+      "invoice": "Número",
+      "view": "Ver",
+      "pdf": "PDF",
+      "statuses": {
+        "paid": "Pagada",
+        "open": "Pendiente",
+        "void": "Anulada",
+        "uncollectible": "Incobrable",
+        "draft": "Borrador",
+        "unknown": "Sin estado"
+      }
     },
     "upgrade": {
-      "title": "Mejora tu plan",
-      "choosePlan": "Elige el plan que se adapte a tus necesidades. Cancela cuando quieras.",
-      "popular": "Popular",
+      "title": "Cambiar de plan",
+      "choosePlan": "Elige el plan y el ciclo de pago. Cancelas cuando quieras.",
+      "cycleLabel": "Ciclo de pago",
+      "plansLabel": "Planes",
+      "popular": "Más elegido",
       "current": "Actual",
-      "upgradeTo": "Mejorar a {plan}",
-      "selectPlan": "Selecciona un plan",
-      "currentlyOn": "Actualmente en plan {plan} · Con tecnología de Stripe",
+      "selected": "Elegido",
+      "perMonth": "al mes",
+      "billedAs": "{price} {per}",
+      "upgradeTo": "Cambiar a {plan}",
+      "selectPlan": "Elige un plan",
       "payPlan": "Pagar {plan}",
+      "cancel": "Cancelar",
       "deferredCharge": "Guardas tu tarjeta hoy. El primer cobro es el {date}, cuando termina tu prueba.",
-      "chargedToday": "Se cobra hoy."
-    },
-    "banner": {
-      "allUsed": "Has usado todos tus {limit} mensajes mensuales. Tus agentes están pausados.",
-      "partialUsed": "Has usado el {percent}% de tus mensajes mensuales ({used} / {limit}).",
-      "buyAddon": "Comprar mensajes",
-      "upgradePlan": "Mejorar plan"
-    },
-    "suspendedBanner": {
-      "message": "Tu suscripción está en pausa — tus agentes dejaron de responder nuevos mensajes.",
-      "cta": "Reactivar suscripción"
+      "chargedToday": "Se cobra hoy.",
+      "prorated": "De {from} a {to}, pago {cycle}: {price}. La diferencia de este período se suma a tu próxima factura.",
+      "over": {
+        "agents": "Tienes {used} agentes y {plan} permite {limit}: los {used} siguen funcionando, pero no podrás crear más.",
+        "knowledgeFiles": "Tienes {used} archivos de conocimiento y {plan} permite {limit}: los {used} siguen funcionando, pero no podrás subir más.",
+        "contacts": "Tienes {used} contactos y {plan} permite {limit}: se siguen guardando los nuevos, pero te avisaremos que pasaste el límite."
+      }
     },
     "cycle": {
       "monthly": "Mensual",
       "quarterly": "Trimestral",
       "yearly": "Anual",
-      "save10": "Ahorra 10%",
-      "save20": "Ahorra 20%"
+      "discount": "−{n} %"
     },
     "toast": {
       "paidDeferred": "Listo. Tu plan sigue activo y el primer cobro es el {date}.",
       "paidNow": "Listo. Tu plan quedó pagado.",
+      "paymentPending": "Estamos confirmando tu pago con Stripe. Si en unos minutos no ves el cambio, recarga la página.",
       "planUpdated": "Plan actualizado.",
       "addonPurchased": "Mensajes adicionales comprados.",
       "portalFailed": "No se pudo abrir el portal de facturación.",

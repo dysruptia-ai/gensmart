@@ -40,15 +40,6 @@
   flex: none;
 }
 
-.legacyNotices {
-  padding: 12px 24px 0;
-  background: var(--color-bg-main);
-}
-
-.legacyNotices:empty {
-  display: none;
-}
-
 /* Pantallas viejas: el mismo marco que el shell anterior (relleno de 1.5rem y scroll propio) */
 .legacyContent {
   flex: 1;
@@ -148,10 +139,6 @@
 @media (max-width: 1079px) {
   .shell {
     flex-direction: column;
-  }
-
-  .legacyNotices {
-    padding: 12px 16px 0;
   }
 }
 

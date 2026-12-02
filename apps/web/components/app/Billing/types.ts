@@ -1,0 +1,29 @@
+/** Respuestas de `/api/billing/*` que usa Plan y facturación (web-57). */
+export interface SubscriptionData {
+  plan: string;
+  status: string;
+  subscriptionId: string | null;
+  customerId: string | null;
+  currentPeriodStart: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  interval: string | null;
+  /** Prueba de GenSmart en curso (null cuando ya hay suscripción de Stripe). */
+  trialEndsAt: string | null;
+  /** Pagó durante la prueba: Stripe queda en `trialing` hasta este primer cobro. */
+  firstChargeAt: string | null;
+}
+
+export interface Invoice {
+  id: string;
+  number: string | null;
+  /** Lo pagado, en centavos. */
+  amount: number;
+  /** Lo que se debe (web-57); falta en una API anterior. */
+  amountDue?: number;
+  currency: string;
+  status: string | null;
+  created: number;
+  pdfUrl: string | null;
+  hostedUrl: string | null;
+}

@@ -31,6 +31,10 @@
   width: min(920px, 100%);
 }
 
+.xxl {
+  width: min(1160px, 100%);
+}
+
 .head {
   display: flex;
   align-items: center;

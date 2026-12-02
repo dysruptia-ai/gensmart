@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { api } from '@/lib/api';
+import { ORG_SUMMARY_REFRESH_EVENT } from '@/lib/billingEvents';
+import { useWebSocket } from '@/hooks/useWebSocket';
 
 export interface ShellAgent {
   id: string;
@@ -66,18 +68,47 @@ export interface UsageSummary {
   messages: { used: number; limit: number | null; percent: number };
 }
 
-/** Las dos llamadas que ya hacía el shell viejo: la organización (plan, prueba) y el consumo. */
+/**
+ * Las dos llamadas que ya hacía el shell viejo: la organización (plan, prueba) y el consumo.
+ * web-57: se vuelven a pedir con `ORG_SUMMARY_REFRESH_EVENT` (Facturación) y con los eventos de
+ * WebSocket de facturación y uso, para que la franja de prueba se vaya sin recargar cuando el
+ * webhook de Stripe llega tarde.
+ */
 export function useOrgSummary(enabled: boolean): { org: OrgSummary | null; usage: UsageSummary | null } {
   const [org, setOrg] = useState<OrgSummary | null>(null);
   const [usage, setUsage] = useState<UsageSummary | null>(null);
-  useEffect(() => {
-    if (!enabled) return;
+  const { on, off } = useWebSocket();
+
+  const load = useCallback(() => {
     api.get<UsageSummary>('/api/billing/usage').then(setUsage).catch(() => { /* no crítico */ });
     api
       .get<{ name?: string; plan?: string; trial_ends_at?: string | null }>('/api/organization')
       .then((o) => setOrg({ name: o.name ?? null, plan: o.plan ?? null, trialEndsAt: o.trial_ends_at ?? null }))
       .catch(() => { /* no crítico */ });
-  }, [enabled]);
+  }, []);
+
+  // web-57b: la primera carga, una sola vez (el modo estricto vuelve a ejecutar el efecto en desarrollo)
+  const loadedOnce = useRef(false);
+  useEffect(() => {
+    if (!enabled) return;
+    if (!loadedOnce.current) {
+      loadedOnce.current = true;
+      load();
+    }
+    const refresh = () => load();
+    window.addEventListener(ORG_SUMMARY_REFRESH_EVENT, refresh);
+    on('billing:subscription_updated', refresh);
+    on('billing:addon_applied', refresh);
+    on('org:reactivated', refresh);
+    on('usage:limit_reached', refresh);
+    return () => {
+      window.removeEventListener(ORG_SUMMARY_REFRESH_EVENT, refresh);
+      off('billing:subscription_updated', refresh);
+      off('billing:addon_applied', refresh);
+      off('org:reactivated', refresh);
+      off('usage:limit_reached', refresh);
+    };
+  }, [enabled, load, on, off]);
   return { org, usage };
 }
 

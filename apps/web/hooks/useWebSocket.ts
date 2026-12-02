@@ -281,6 +281,10 @@ export interface WebSocketEvents {
   }) => void;
   'org:suspended': (data: { reason: string }) => void;
   'org:reactivated': (data: Record<string, never>) => void;
+  /** stripe.service.ts: el webhook cambió el plan o el estado de la suscripción. */
+  'billing:subscription_updated': (data: { plan?: string; status: string }) => void;
+  /** stripe.service.ts: se acreditó un paquete de mensajes extra. */
+  'billing:addon_applied': (data: { addon: string; messageCount: number }) => void;
   'notification:new': (data: {
     id: string;
     type: string;

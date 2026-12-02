@@ -11,7 +11,7 @@ import { PLAN_LIMITS } from '@gensmart/shared';
 import * as stripeService from '../services/stripe.service';
 import { getMessageCount } from '../services/usage.service';
 import { stripe } from '../config/stripe';
-import { runCreateCheckout } from '../services/billing-checkout';
+import { listInvoices, runCreateCheckout } from '../services/billing-checkout';
 import { visibleTrialEndsAt } from '../services/trial-banner';
 
 type PlanKey = keyof typeof PLAN_LIMITS;
@@ -217,22 +217,7 @@ router.get(
         return;
       }
 
-      const invoices = await stripeService.getInvoices(customerId, 20);
-      res.json({
-        invoices: invoices.map((inv) => ({
-          id: inv.id,
-          number: inv.number,
-          amount: inv.amount_paid,
-          currency: inv.currency,
-          status: inv.status,
-          description: inv.description,
-          created: inv.created,
-          periodStart: inv.period_start,
-          periodEnd: inv.period_end,
-          pdfUrl: inv.invoice_pdf,
-          hostedUrl: inv.hosted_invoice_url,
-        })),
-      });
+      res.json({ invoices: await listInvoices(stripe, customerId, 20) });
     } catch (err) {
       next(err);
     }
