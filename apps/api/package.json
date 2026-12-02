@@ -77,7 +77,9 @@
     "test:agent-roles:db": "AGENT_ROLES_DB_TEST=1 dotenv -e ../../.env -- tsx --test --test-force-exit --test-concurrency=1 src/services/agent-roles.test.ts",
     "test:whatsapp-templates:db": "WA_TEMPLATES_DB_TEST=1 dotenv -e ../../.env -- tsx --test --test-force-exit --test-concurrency=1 src/services/whatsapp-templates.test.ts src/services/whatsapp-templates-settings.test.ts",
     "test:settings": "tsx --test src/services/settings-web58.test.ts",
-    "test:settings:db": "SETTINGS_DB_TEST=1 SMTP_HOST= dotenv -e ../../.env -- tsx --test --test-force-exit --test-concurrency=1 src/services/settings-web58.test.ts"
+    "test:settings:db": "SETTINGS_DB_TEST=1 SMTP_HOST= dotenv -e ../../.env -- tsx --test --test-force-exit --test-concurrency=1 src/services/settings-web58.test.ts",
+    "test:web59": "tsx --test src/services/web59.test.ts",
+    "test:web59:db": "WEB59_DB_TEST=1 SMTP_HOST= dotenv -e ../../.env -- tsx --test --test-force-exit --test-concurrency=1 src/services/web59.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.78.0",

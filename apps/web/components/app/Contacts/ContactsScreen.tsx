@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Download, RotateCcw, Search, Users } from 'lucide-react';
 import { api, getAccessToken } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useAuth } from '@/contexts/AuthContext';
 import { getNavItem } from '@/lib/app-nav';
 import PageHeader from '../PageHeader/PageHeader';
 import ChipSelect from '../ChipSelect/ChipSelect';
@@ -45,6 +46,9 @@ interface Settled {
  */
 export default function ContactsScreen() {
   const { t, language } = useTranslation();
+  const { user } = useAuth();
+  // web-59: exportar es solo de owner y admin (POST /api/contacts/export).
+  const canManage = user?.role === 'owner' || user?.role === 'admin';
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -136,10 +140,12 @@ export default function ContactsScreen() {
   ];
   const stageOptions = FUNNEL_STAGES.map((s) => ({ value: s, label: t(`contacts.stages.${s}`) }));
 
-  const exportButton = (
+  const exportButton = canManage ? (
     <InboxButton icon={Download} loading={exporting} onClick={() => void handleExport()} compactLabel disabled={!data || data.total === 0}>
       {t('contactsList.export')}
     </InboxButton>
+  ) : (
+    <p className={styles.memberHint}>{t('contactsList.onlyManagersExport')}</p>
   );
 
   const nameOf = (c: ContactListItem) => c.name || c.phone || c.email || t('contactsList.noName');

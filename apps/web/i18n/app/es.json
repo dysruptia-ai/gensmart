@@ -2475,7 +2475,19 @@
       "title": "¿Borrar «{name}»?",
       "text": "Se borran el agente, su configuración, sus fuentes de conocimiento y sus conversaciones. No se puede deshacer.",
       "cancel": "Cancelar",
-      "confirm": "Borrar agente"
+      "confirm": "Borrar agente",
+      "impact": {
+        "calendars_one": "{count} calendario",
+        "calendars_other": "{count} calendarios",
+        "appointments_one": "{count} cita",
+        "appointments_other": "{count} citas",
+        "conversations_one": "{count} conversación",
+        "conversations_other": "{count} conversaciones",
+        "and": "y",
+        "deleted_one": "Se borra {list}.",
+        "deleted_other": "Se borran {list}.",
+        "kept": "«{name}» se queda porque lo usa «{agents}»."
+      }
     },
     "hasActive": "No se puede borrar: tiene conversaciones abiertas. Ciérralas primero en la Bandeja."
   },
@@ -3898,7 +3910,8 @@
       "text": "Los contactos se crean solos cuando alguien conversa con tus agentes."
     },
     "noResults": "Ningún contacto coincide con estos filtros.",
-    "error": "No se pudieron cargar los contactos."
+    "error": "No se pudieron cargar los contactos.",
+    "onlyManagersExport": "Solo la dueña o un administrador pueden exportar contactos."
   },
   "contactDetail": {
     "breadcrumb": "Ruta",
@@ -3941,7 +3954,8 @@
       "text_other": "Se borran el contacto, sus {count} conversaciones y todos sus mensajes. Las citas se conservan, sin el contacto. No se puede deshacer.",
       "confirm": "Borrar contacto",
       "cancel": "Cancelar",
-      "failed": "No se pudo borrar el contacto."
+      "failed": "No se pudo borrar el contacto.",
+      "onlyManagers": "Solo la dueña o un administrador pueden borrar contactos."
     },
     "summary": {
       "title": "Resumen del agente",
@@ -4143,7 +4157,8 @@
       "deleteText_other": "También se borran sus {count} citas (las pasadas, las próximas y las canceladas) y no se pueden recuperar.",
       "deleteTextNone": "No tiene citas.",
       "deleteAgents": "Si un agente agenda en este calendario, dejará de encontrar horarios libres: quítalo de su herramienta Agenda o marca otro.",
-      "deleteConfirm": "Borrar calendario"
+      "deleteConfirm": "Borrar calendario",
+      "onlyManagersDelete": "Solo la dueña o un administrador pueden borrar calendarios."
     }
   }
 }

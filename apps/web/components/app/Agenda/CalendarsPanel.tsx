@@ -4,6 +4,7 @@ import React, { useId, useState } from 'react';
 import { Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useAuth } from '@/contexts/AuthContext';
 import { zoneName } from '@/lib/org-time';
 import InboxButton from '../Inbox/InboxButton';
 import InboxDialog from '../Inbox/InboxDialog';
@@ -33,6 +34,9 @@ type Mode = { kind: 'list' } | { kind: 'form'; editing: CalendarRecord | null } 
  */
 export default function CalendarsPanel({ calendars, error, onRetry, onChanged, notify, onClose, startCreating }: CalendarsPanelProps) {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  // web-59: borrar un calendario (y sus citas) es solo de owner y admin. Crear y editar siguen abiertos.
+  const canDelete = user?.role === 'owner' || user?.role === 'admin';
   const tc = (key: string, values?: Record<string, string | number>) => t(`agenda.calendars.${key}`, values);
   const [mode, setMode] = useState<Mode>(startCreating ? { kind: 'form', editing: null } : { kind: 'list' });
   const [deleting, setDeleting] = useState(false);
@@ -56,7 +60,7 @@ export default function CalendarsPanel({ calendars, error, onRetry, onChanged, n
     );
   }
 
-  if (mode.kind === 'delete') {
+  if (mode.kind === 'delete' && canDelete) {
     const count = Number(mode.calendar.appointment_count ?? 0);
     const doDelete = async () => {
       setDeleting(true);
@@ -117,6 +121,7 @@ export default function CalendarsPanel({ calendars, error, onRetry, onChanged, n
       }
     >
       <p className={styles.panelIntro}>{tc('intro')}</p>
+      {!canDelete && <p className={styles.panelIntro}>{tc('onlyManagersDelete')}</p>}
       {error && !calendars ? (
         <div className={styles.calState} role="alert">
           <p>{tc('loadError')}</p>
@@ -157,17 +162,19 @@ export default function CalendarsPanel({ calendars, error, onRetry, onChanged, n
                   <InboxButton variant="icon" icon={Pencil} iconOnly onClick={() => setMode({ kind: 'form', editing: c })}>
                     {tc('edit', { name: c.name })}
                   </InboxButton>
-                  <InboxButton
-                    variant="icon"
-                    icon={Trash2}
-                    iconOnly
-                    onClick={() => {
-                      setDeleteError(null);
-                      setMode({ kind: 'delete', calendar: c });
-                    }}
-                  >
-                    {tc('delete', { name: c.name })}
-                  </InboxButton>
+                  {canDelete && (
+                    <InboxButton
+                      variant="icon"
+                      icon={Trash2}
+                      iconOnly
+                      onClick={() => {
+                        setDeleteError(null);
+                        setMode({ kind: 'delete', calendar: c });
+                      }}
+                    >
+                      {tc('delete', { name: c.name })}
+                    </InboxButton>
+                  )}
                 </div>
               </li>
             );

@@ -350,3 +350,10 @@
     justify-content: space-between;
   }
 }
+
+/* web-59: lo que ve un miembro en lugar del botón que no puede usar */
+.memberHint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--app-soft);
+}

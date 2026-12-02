@@ -4,6 +4,7 @@ import { requireAuth } from '../middleware/auth';
 import { orgContext } from '../middleware/orgContext';
 import { requireActiveSubscription } from '../middleware/suspension';
 import { validateUUID } from '../middleware/validateUUID';
+import { requireRole } from '../middleware/requireRole';
 import { validate } from '../middleware/validate';
 import { AppError } from '../middleware/errorHandler';
 import { query } from '../config/database';
@@ -36,9 +37,10 @@ const updateStageSchema = z.object({
   stage: z.enum(['lead', 'opportunity', 'customer']),
 });
 
-// POST /contacts/export — must be before /:id routes
+// POST /contacts/export — must be before /:id routes. web-59: solo owner y admin.
 router.post(
   '/export',
+  requireRole('owner', 'admin'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const b = req.body as Record<string, unknown>;
@@ -121,9 +123,10 @@ router.put(
   }
 );
 
-// DELETE /contacts/:id
+// DELETE /contacts/:id — web-59: solo owner y admin.
 router.delete(
   '/:id',
+  requireRole('owner', 'admin'),
   validateUUID('id'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {

@@ -471,3 +471,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* web-59: el texto del diálogo de borrar agente y lo que pasa con calendarios y conversaciones */
+.deleteText {
+  display: grid;
+  gap: 8px;
+}

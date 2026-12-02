@@ -4,6 +4,7 @@ import { requireAuth } from '../middleware/auth';
 import { orgContext } from '../middleware/orgContext';
 import { requireActiveSubscription } from '../middleware/suspension';
 import { validate } from '../middleware/validate';
+import { requireRole } from '../middleware/requireRole';
 import { AppError } from '../middleware/errorHandler';
 import {
   createCalendar,
@@ -108,7 +109,8 @@ calendarRouter.put('/:id', validate(calendarUpdateSchema), async (req: Request, 
   res.json({ calendar });
 });
 
-calendarRouter.delete('/:id', async (req: Request, res: Response) => {
+// web-59: borrar un calendario (y sus citas) es solo de owner y admin.
+calendarRouter.delete('/:id', requireRole('owner', 'admin'), async (req: Request, res: Response) => {
   const orgId = req.org!.id;
   const id = String(req.params['id'] ?? '');
   const deleted = await deleteCalendar(orgId, id);

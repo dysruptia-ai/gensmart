@@ -5,6 +5,7 @@ import { PLAN_LIMITS, injectConfigVariablesDeep, getMinimumPlanForChannel, getMi
 import { chat, ChatMessage, ToolDefinition, ToolCall, type ContentPart, supportsVision } from '../services/llm.service';
 import { flushBuffer } from '../services/message-buffer.service';
 import { checkLimit, incrementMessages, incrementWhatsAppMessages } from '../services/usage.service';
+import { byoCoversProvider } from '../services/byo-coverage';
 import {
   buildVariableCaptureInstructions,
   captureVariableToolDef,
@@ -357,8 +358,13 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     void byoApiKey; // resolved per provider below
   }
 
-  // If BYO key active, skip message limit check
-  const hasByoKey = plan === 'enterprise' && (org?.byo_openai_key_encrypted || org?.byo_anthropic_key_encrypted);
+  // web-59: the BYO key only covers its own provider — read the agent's provider (Step 5 still
+  // loads the full agent) and skip the limit check only when byoCoversProvider says so.
+  const agentProviderResult = await query<{ llm_provider: string }>(
+    'SELECT llm_provider FROM agents WHERE id = $1 AND organization_id = $2',
+    [agentId, organizationId]
+  );
+  const hasByoKey = byoCoversProvider(plan, agentProviderResult.rows[0]?.llm_provider, org);
   const usageCheck = hasByoKey
     ? { allowed: true, current: 0, limit: 0 }
     : await checkLimit(organizationId, plan);
@@ -1070,7 +1076,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   // Step 11: Update conversation stats
   await updateConversation(conversationId, bufferedItems.length + 1 + deliveredIntermediates.length);
 
-  // Step 12: Increment usage counter (skip for Enterprise BYO key users)
+  // Step 12: Increment usage counter (skip when the Enterprise BYO key covers the agent's provider)
   if (!hasByoKey) {
     await incrementMessages(organizationId);
   }

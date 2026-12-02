@@ -109,3 +109,37 @@ export function initialsOf(name: string): string {
   const letters = parts.length > 1 ? `${parts[0]![0]}${parts[1]![0]}` : (parts[0] ?? '?').slice(0, 2);
   return letters.toUpperCase();
 }
+
+/** web-59: `GET /api/agents/:id/delete-impact` (lo que pasa al borrar el agente). */
+export interface AgentDeleteImpact {
+  deletedCalendars: Array<{ id: string; name: string; appointments: number }>;
+  keptCalendars: Array<{ id: string; name: string; usedBy: Array<{ id: string; name: string }> }>;
+  conversations: number;
+}
+
+type Translate = (key: string, values?: Record<string, string | number>) => string;
+
+/**
+ * Las líneas del diálogo de borrar agente: qué se borra (calendarios con sus citas y conversaciones) y qué
+ * calendarios se quedan porque los usa otro agente. Sin nada que decir, ninguna línea.
+ */
+export function deleteImpactLines(impact: AgentDeleteImpact, t: Translate): string[] {
+  const k = (key: string, values?: Record<string, string | number>) => t(`myAgents.deleteDialog.impact.${key}`, values);
+  const parts: string[] = [];
+  const cals = impact.deletedCalendars.length;
+  if (cals > 0) {
+    const appts = impact.deletedCalendars.reduce((n, c) => n + c.appointments, 0);
+    const calText = k('calendars', { count: cals });
+    parts.push(appts > 0 ? `${calText} (${k('appointments', { count: appts })})` : calText);
+  }
+  if (impact.conversations > 0) parts.push(k('conversations', { count: impact.conversations }));
+  const lines: string[] = [];
+  if (parts.length > 0) {
+    const single = parts.length === 1 && (cals === 1 || (cals === 0 && impact.conversations === 1));
+    lines.push(k('deleted', { count: single ? 1 : 2, list: parts.join(` ${k('and')} `) }));
+  }
+  for (const c of impact.keptCalendars) {
+    lines.push(k('kept', { name: c.name, agents: c.usedBy.map((a) => a.name).join(', ') }));
+  }
+  return lines;
+}

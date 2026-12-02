@@ -2475,7 +2475,19 @@
       "title": "Delete “{name}”?",
       "text": "This deletes the agent, its settings, its knowledge sources and its conversations. This can't be undone.",
       "cancel": "Cancel",
-      "confirm": "Delete agent"
+      "confirm": "Delete agent",
+      "impact": {
+        "calendars_one": "{count} calendar",
+        "calendars_other": "{count} calendars",
+        "appointments_one": "{count} appointment",
+        "appointments_other": "{count} appointments",
+        "conversations_one": "{count} conversation",
+        "conversations_other": "{count} conversations",
+        "and": "and",
+        "deleted_one": "This deletes {list}.",
+        "deleted_other": "This deletes {list}.",
+        "kept": "“{name}” stays because “{agents}” uses it."
+      }
     },
     "hasActive": "It can't be deleted while it has open conversations. Close them in the Inbox first."
   },
@@ -3898,7 +3910,8 @@
       "text": "Contacts are created automatically when someone talks to your agents."
     },
     "noResults": "No contacts match these filters.",
-    "error": "Couldn't load contacts."
+    "error": "Couldn't load contacts.",
+    "onlyManagersExport": "Only the owner or an admin can export contacts."
   },
   "contactDetail": {
     "breadcrumb": "Breadcrumb",
@@ -3941,7 +3954,8 @@
       "text_other": "This deletes the contact, their {count} conversations and all their messages. Appointments are kept, without the contact. This can't be undone.",
       "confirm": "Delete contact",
       "cancel": "Cancel",
-      "failed": "Couldn't delete the contact."
+      "failed": "Couldn't delete the contact.",
+      "onlyManagers": "Only the owner or an admin can delete contacts."
     },
     "summary": {
       "title": "Agent summary",
@@ -4143,7 +4157,8 @@
       "deleteText_other": "Its {count} appointments are deleted too (past, upcoming and cancelled) and can't be recovered.",
       "deleteTextNone": "It has no appointments.",
       "deleteAgents": "If an agent books in this calendar, it will stop finding available times: remove it from its Scheduling tool or check another one.",
-      "deleteConfirm": "Delete calendar"
+      "deleteConfirm": "Delete calendar",
+      "onlyManagersDelete": "Only the owner or an admin can delete calendars."
     }
   }
 }

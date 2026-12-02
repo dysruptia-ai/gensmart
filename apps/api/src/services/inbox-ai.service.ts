@@ -8,6 +8,7 @@
  *   antes de llamar al modelo: dos pestañas, dos clics o un reintento nunca cobran dos veces.
  */
 import { HANDOFF_REASONS, INBOX_AI, isWhatsAppWindowOpen, type HandoffReason } from '@gensmart/shared';
+import { byoCoversProvider } from './byo-coverage';
 import { query } from '../config/database';
 import { chat, type ChatMessage } from './llm.service';
 import { checkLimit, incrementMessages } from './usage.service';
@@ -46,7 +47,8 @@ export async function getAiAccess(organizationId: string): Promise<AiAccess> {
   ]);
   const org = orgRes.rows[0];
   const plan = org?.plan ?? 'solo';
-  const hasByoKey = plan === 'enterprise' && !!(org?.byo_openai_key_encrypted || org?.byo_anthropic_key_encrypted);
+  // web-59: la IA de la Bandeja usa INBOX_AI.provider (openai): solo su clave la cubre.
+  const hasByoKey = byoCoversProvider(plan, INBOX_AI.provider, org);
   let byoOpenAiKey: string | undefined;
   if (hasByoKey && org?.byo_openai_key_encrypted) {
     try {

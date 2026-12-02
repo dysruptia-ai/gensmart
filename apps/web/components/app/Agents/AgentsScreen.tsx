@@ -21,10 +21,12 @@ import {
   AGENT_CHANNELS,
   AGENT_STATES,
   agentFiltersQuery,
+  deleteImpactLines,
   filterAgents,
   planQuota,
   readAgentFilters,
   type AgentChannel,
+  type AgentDeleteImpact,
   type AgentDayStats,
   type AgentFilters,
   type AgentListItem,
@@ -55,6 +57,8 @@ export default function AgentsScreen() {
   const [error, setError] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<AgentListItem | null>(null);
   const [deleting, setDeleting] = useState(false);
+  // web-59: lo que pasa al borrar (calendarios, citas, conversaciones), pedido al abrir el diálogo.
+  const [deleteImpact, setDeleteImpact] = useState<{ id: string; impact: AgentDeleteImpact } | null>(null);
   const [toast, setToast] = useState<ToastData | null>(null);
 
   const setFilters = useCallback(
@@ -108,6 +112,21 @@ export default function AgentsScreen() {
       setToast({ id: Date.now(), text: code === 'AGENT_LIMIT_REACHED' || code === 'PLAN_LIMIT_REACHED' ? t('myAgents.quota.full', { limit: quota.limit ?? 0 }) : t('myAgents.actionError') });
     }
   }
+
+  useEffect(() => {
+    if (!deleteTarget) return;
+    let alive = true;
+    const id = deleteTarget.id;
+    api
+      .get<{ impact: AgentDeleteImpact }>(`/api/agents/${id}/delete-impact`)
+      .then((d) => alive && setDeleteImpact({ id, impact: d.impact }))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [deleteTarget]);
+  const impactLines =
+    deleteTarget && deleteImpact?.id === deleteTarget.id ? deleteImpactLines(deleteImpact.impact, t) : [];
 
   async function confirmDelete() {
     if (!deleteTarget) return;
@@ -298,7 +317,12 @@ export default function AgentsScreen() {
             </>
           }
         >
-          <p id="agent-delete-text">{t('myAgents.deleteDialog.text')}</p>
+          <div id="agent-delete-text" className={styles.deleteText}>
+            <p>{t('myAgents.deleteDialog.text')}</p>
+            {impactLines.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
         </InboxDialog>
       )}
       <InboxToast toast={toast} onDismiss={() => setToast(null)} />

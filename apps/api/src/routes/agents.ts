@@ -1684,6 +1684,21 @@ router.put(
   }
 );
 
+// GET /api/agents/:id/delete-impact — web-59: qué se borra y qué se queda al borrar el agente (solo lee).
+router.get(
+  '/:id/delete-impact',
+  requireRole(...AGENT_ADMIN_ROLES),
+  validateUUID('id'),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const impact = await agentService.getAgentDeleteImpact(req.org!.id, String(req.params['id']));
+      res.json({ impact });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 // DELETE /api/agents/:id
 router.delete(
   '/:id',

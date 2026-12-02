@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { Inbox, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useAuth } from '@/contexts/AuthContext';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useTabTitle } from '@/lib/tab-title';
 import PageHeader from '../PageHeader/PageHeader';
@@ -50,6 +51,9 @@ export default function ContactDetailScreen() {
   const id = String(params['id'] ?? '');
   const router = useRouter();
   const { t, language } = useTranslation();
+  const { user } = useAuth();
+  // web-59: borrar el contacto es solo de owner y admin (DELETE /api/contacts/:id).
+  const canManage = user?.role === 'owner' || user?.role === 'admin';
   const { on, off } = useWebSocket();
   const org = useOrgInfo();
 
@@ -272,9 +276,13 @@ export default function ContactDetailScreen() {
       <InboxButton icon={Pencil} onClick={() => setEditing(true)} compactLabel>
         {t('contactDetail.edit.open')}
       </InboxButton>
-      <InboxButton icon={Trash2} variant="danger" iconOnly onClick={() => setConfirmDelete(true)}>
-        {t('contactDetail.delete.open')}
-      </InboxButton>
+      {canManage ? (
+        <InboxButton icon={Trash2} variant="danger" iconOnly onClick={() => setConfirmDelete(true)}>
+          {t('contactDetail.delete.open')}
+        </InboxButton>
+      ) : (
+        <p className={styles.memberHint}>{t('contactDetail.delete.onlyManagers')}</p>
+      )}
     </div>
   );
 
@@ -348,7 +356,7 @@ export default function ContactDetailScreen() {
           onSave={saveEdit}
         />
       )}
-      {confirmDelete && (
+      {canManage && confirmDelete && (
         <InboxDialog
           title={t('contactDetail.delete.title', { name })}
           role="alertdialog"

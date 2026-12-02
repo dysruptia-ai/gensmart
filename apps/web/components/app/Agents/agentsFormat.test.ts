@@ -2,14 +2,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   activeChannels,
+  deleteImpactLines,
   agentFiltersQuery,
   agentState,
   filterAgents,
   initialsOf,
   planQuota,
   readAgentFilters,
+  type AgentDeleteImpact,
   type AgentListItem,
 } from './agentsFormat';
+import { translate } from '../../../lib/translate';
+import esDict from '../../../i18n/app/es.json';
+import enDict from '../../../i18n/app/en.json';
 
 const agent = (over: Partial<AgentListItem>): AgentListItem => ({
   id: 'a',
@@ -66,4 +71,47 @@ test('planQuota: con límite, al límite e ilimitado', () => {
 test('initialsOf', () => {
   assert.equal(initialsOf('Ventas Floristería'), 'VF');
   assert.equal(initialsOf('soporte'), 'SO');
+});
+
+// ── web-59: lo que dice el diálogo de borrar agente ──
+
+const tr = (lang: 'es' | 'en') => (key: string, values?: Record<string, string | number>) =>
+  translate(
+    { current: (lang === 'es' ? esDict : enDict) as Record<string, unknown>, fallback: enDict as Record<string, unknown> },
+    lang,
+    key,
+    values
+  );
+const impact = (over: Partial<AgentDeleteImpact>): AgentDeleteImpact => ({ deletedCalendars: [], keptCalendars: [], conversations: 0, ...over });
+
+test('deleteImpactLines: sin nada, ninguna línea', () => {
+  assert.deepEqual(deleteImpactLines(impact({}), tr('es')), []);
+});
+
+test('deleteImpactLines: lo que se borra y lo que se queda (ES y EN)', () => {
+  const i = impact({
+    deletedCalendars: [{ id: 'c1', name: 'Mío', appointments: 4 }],
+    keptCalendars: [{ id: 'c2', name: 'Consultas', usedBy: [{ id: 'a2', name: 'Asistente 2' }] }],
+    conversations: 12,
+  });
+  assert.deepEqual(deleteImpactLines(i, tr('es')), [
+    'Se borran 1 calendario (4 citas) y 12 conversaciones.',
+    '«Consultas» se queda porque lo usa «Asistente 2».',
+  ]);
+  assert.deepEqual(deleteImpactLines(i, tr('en')), [
+    'This deletes 1 calendar (4 appointments) and 12 conversations.',
+    '“Consultas” stays because “Asistente 2” uses it.',
+  ]);
+});
+
+test('deleteImpactLines: singular y calendarios sin citas', () => {
+  assert.deepEqual(deleteImpactLines(impact({ conversations: 1 }), tr('es')), ['Se borra 1 conversación.']);
+  assert.deepEqual(deleteImpactLines(impact({ deletedCalendars: [{ id: 'c', name: 'X', appointments: 0 }] }), tr('es')), ['Se borra 1 calendario.']);
+  assert.deepEqual(
+    deleteImpactLines(
+      impact({ deletedCalendars: [{ id: 'a', name: 'A', appointments: 1 }, { id: 'b', name: 'B', appointments: 0 }] }),
+      tr('es')
+    ),
+    ['Se borran 2 calendarios (1 cita).']
+  );
 });

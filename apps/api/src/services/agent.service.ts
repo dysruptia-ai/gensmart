@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import path from 'path';
-import { query, getClient } from '../config/database';
+import type { PoolClient } from 'pg';
+import { query, getClient, pool } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { resolveCalendarIds } from './calendar.service';
 import { unlinkInside } from './upload-paths';
@@ -457,12 +458,76 @@ export async function updateAgent(
   return formatAgent(result.rows[0]!);
 }
 
-export async function deleteAgent(orgId: string, agentId: string) {
+export interface AgentDeleteImpact {
+  /** Calendarios del agente que nadie más usa: se borran con sus citas (calendars.agent_id ON DELETE CASCADE). */
+  deletedCalendars: Array<{ id: string; name: string; appointments: number }>;
+  /** Calendarios del agente que otro agente de la organización usa en su herramienta Agenda: quedan con agent_id NULL. */
+  keptCalendars: Array<{ id: string; name: string; usedBy: Array<{ id: string; name: string }> }>;
+  /** Conversaciones del agente (se borran en cascada). */
+  conversations: number;
+}
+
+type Queryable = Pick<PoolClient, 'query'>;
+
+/**
+ * web-59: qué pasa al borrar el agente. Un calendario "lo usa otro agente" si aparece en la
+ * herramienta Agenda (type 'scheduling', activa o no) de otro agente de la misma organización,
+ * por `calendar_ids` o por el `calendar_id` heredado (`resolveCalendarIds`).
+ */
+async function computeDeleteImpact(db: Queryable, orgId: string, agentId: string): Promise<AgentDeleteImpact> {
+  const cals = await db.query<{ id: string; name: string; appointments: string }>(
+    `SELECT c.id, c.name, (SELECT COUNT(*) FROM appointments a WHERE a.calendar_id = c.id) AS appointments
+     FROM calendars c WHERE c.agent_id = $1 AND c.organization_id = $2 ORDER BY c.name`,
+    [agentId, orgId]
+  );
+  const tools = await db.query<{ agent_id: string; agent_name: string; config: Record<string, unknown> | null }>(
+    `SELECT t.agent_id, a.name AS agent_name, t.config
+     FROM agent_tools t JOIN agents a ON a.id = t.agent_id
+     WHERE a.organization_id = $1 AND t.agent_id <> $2 AND t.type = 'scheduling'
+     ORDER BY a.name`,
+    [orgId, agentId]
+  );
+  const usedBy = new Map<string, Array<{ id: string; name: string }>>();
+  for (const t of tools.rows) {
+    for (const calId of resolveCalendarIds(t.config ?? {})) {
+      const list = usedBy.get(calId) ?? [];
+      if (!list.some((u) => u.id === t.agent_id)) list.push({ id: t.agent_id, name: t.agent_name });
+      usedBy.set(calId, list);
+    }
+  }
+  const convs = await db.query<{ count: string }>(
+    'SELECT COUNT(*) AS count FROM conversations WHERE agent_id = $1 AND organization_id = $2',
+    [agentId, orgId]
+  );
+  const impact: AgentDeleteImpact = {
+    deletedCalendars: [],
+    keptCalendars: [],
+    conversations: parseInt(convs.rows[0]?.count ?? '0', 10),
+  };
+  for (const c of cals.rows) {
+    const users = usedBy.get(c.id);
+    if (users?.length) impact.keptCalendars.push({ id: c.id, name: c.name, usedBy: users });
+    else impact.deletedCalendars.push({ id: c.id, name: c.name, appointments: parseInt(c.appointments, 10) });
+  }
+  return impact;
+}
+
+async function assertAgentInOrgForDelete(orgId: string, agentId: string): Promise<void> {
   const existing = await query<{ id: string }>(
     'SELECT id FROM agents WHERE id = $1 AND organization_id = $2',
     [agentId, orgId]
   );
   if (!existing.rows[0]) throw new AppError(404, 'Agent not found', 'AGENT_NOT_FOUND');
+}
+
+/** web-59: GET /api/agents/:id/delete-impact. Solo lee. */
+export async function getAgentDeleteImpact(orgId: string, agentId: string): Promise<AgentDeleteImpact> {
+  await assertAgentInOrgForDelete(orgId, agentId);
+  return computeDeleteImpact(pool, orgId, agentId);
+}
+
+export async function deleteAgent(orgId: string, agentId: string) {
+  await assertAgentInOrgForDelete(orgId, agentId);
 
   const activeConvs = await query<{ count: string }>(
     `SELECT COUNT(*) as count FROM conversations
@@ -477,7 +542,27 @@ export async function deleteAgent(orgId: string, agentId: string) {
     );
   }
 
-  await query('DELETE FROM agents WHERE id = $1 AND organization_id = $2', [agentId, orgId]);
+  // web-59: los calendarios que otro agente usa se quedan (agent_id NULL) con sus citas; los demás
+  // se borran como antes (CASCADE). En una transacción para que el cálculo y el borrado vayan juntos.
+  const client = await getClient();
+  try {
+    await client.query('BEGIN');
+    const impact = await computeDeleteImpact(client, orgId, agentId);
+    const keep = impact.keptCalendars.map((c) => c.id);
+    if (keep.length > 0) {
+      await client.query(
+        'UPDATE calendars SET agent_id = NULL, updated_at = NOW() WHERE id = ANY($1::uuid[]) AND organization_id = $2',
+        [keep, orgId]
+      );
+    }
+    await client.query('DELETE FROM agents WHERE id = $1 AND organization_id = $2', [agentId, orgId]);
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 /**
