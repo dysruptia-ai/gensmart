@@ -17,6 +17,10 @@ export interface ActionMenuItem {
   disabled?: boolean;
   /** Opción elegida de un filtro (menuitemradio). */
   checked?: boolean;
+  /** web-56: una línea debajo del nombre (Exportar mes: "Una fila por cita…"). */
+  description?: string;
+  /** web-56: contenido propio en lugar del nombre (la etapa como píldora en "Mover a"); `label` sigue siendo el nombre accesible. */
+  content?: React.ReactNode;
 }
 
 export interface ActionMenuProps {
@@ -33,6 +37,12 @@ export interface ActionMenuProps {
    * `check` (web-55): varias opciones a la vez (menuitemcheckbox); marcar una no cierra el menú.
    */
   kind?: 'actions' | 'radio' | 'check';
+  /** web-56: título pequeño arriba de las opciones ("Mover a", "Exportar noviembre de 2026"). */
+  heading?: string;
+  /** web-56: nota al pie del menú (texto, no es una opción). */
+  note?: string;
+  /** Llamado al abrir o cerrar (la tarjeta del Embudo se marca mientras su menú está abierto). */
+  onOpenChange?: (open: boolean) => void;
 }
 
 /**
@@ -40,8 +50,25 @@ export interface ActionMenuProps {
  * Teclado: Enter/Espacio/↓ abren y enfocan el primero; ↑↓ Inicio Fin se mueven; Esc cierra y devuelve el
  * foco; Tab cierra. Un clic afuera cierra.
  */
-export default function ActionMenu({ items, label, trigger, triggerClassName, align = 'end', kind = 'actions' }: ActionMenuProps) {
+export default function ActionMenu({
+  items,
+  label,
+  trigger,
+  triggerClassName,
+  align = 'end',
+  kind = 'actions',
+  heading,
+  note,
+  onOpenChange,
+}: ActionMenuProps) {
   const [open, setOpen] = useState(false);
+  const openChangeRef = useRef(onOpenChange);
+  useLayoutEffect(() => {
+    openChangeRef.current = onOpenChange;
+  });
+  useEffect(() => {
+    openChangeRef.current?.(open);
+  }, [open]);
   // Fijo en la ventana: no lo recorta una fila con desplazamiento ni una tabla
   const [pos, setPos] = useState<{ top: number; left?: number; right?: number } | null>(null);
   const menuId = useId();
@@ -150,6 +177,11 @@ export default function ActionMenu({ items, label, trigger, triggerClassName, al
           onKeyDown={onMenuKey}
           onClick={(e) => e.stopPropagation()}
         >
+          {heading && (
+            <span className={styles.heading} aria-hidden="true">
+              {heading}
+            </span>
+          )}
           {items.map((item) => {
             const Icon = item.icon;
             const content = (
@@ -157,12 +189,21 @@ export default function ActionMenu({ items, label, trigger, triggerClassName, al
                 {selectable ? (
                   <Check size={15} aria-hidden="true" className={item.checked ? styles.check : styles.checkOff} />
                 ) : (
-                  Icon && <Icon size={15} aria-hidden="true" />
+                  Icon && <Icon size={15} aria-hidden="true" className={item.description ? styles.iconTop : undefined} />
                 )}
-                <span>{item.label}</span>
+                {item.content ? (
+                  <span aria-hidden="true">{item.content}</span>
+                ) : item.description ? (
+                  <span className={styles.twoLine}>
+                    <b className={styles.itemTitle}>{item.label}</b>
+                    <span className={styles.itemDescription}>{item.description}</span>
+                  </span>
+                ) : (
+                  <span>{item.label}</span>
+                )}
               </>
             );
-            const className = `${styles.item} ${item.danger ? styles.danger : ''}`;
+            const className = `${styles.item} ${item.danger ? styles.danger : ''} ${item.description ? styles.itemTall : ''}`;
             return (
               <React.Fragment key={item.key}>
                 {item.dividerBefore && <div className={styles.divider} role="separator" />}
@@ -178,6 +219,7 @@ export default function ActionMenu({ items, label, trigger, triggerClassName, al
                     className={className}
                     tabIndex={-1}
                     aria-checked={selectable ? !!item.checked : undefined}
+                    aria-label={item.content ? item.label : undefined}
                     aria-disabled={item.disabled || undefined}
                     onClick={() => {
                       if (item.disabled) return;
@@ -191,6 +233,12 @@ export default function ActionMenu({ items, label, trigger, triggerClassName, al
               </React.Fragment>
             );
           })}
+          {note && (
+            <>
+              <div className={styles.divider} role="separator" />
+              <p className={styles.note}>{note}</p>
+            </>
+          )}
         </div>
       )}
     </div>

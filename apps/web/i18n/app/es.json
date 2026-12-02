@@ -573,66 +573,6 @@
     "total": "{count} en total",
     "pageInfo": "Página {page} de {total}"
   },
-  "funnel": {
-    "title": "Embudo de ventas",
-    "stats": {
-      "leads": "Leads",
-      "opportunities": "Oportunidades",
-      "customers": "Clientes",
-      "leadToOpp": "Lead → Oport.",
-      "oppToCustomer": "Oport. → Cliente",
-      "avgScore": "Punt. promedio"
-    },
-    "empty": {
-      "description": "Los contactos se mueven aquí automáticamente según su puntuación de IA"
-    },
-    "filterByAgent": "Filtrar por agente",
-    "allAgents": "Todos los agentes",
-    "contacts": "{count} contactos",
-    "noContacts": "Sin contactos en el embudo",
-    "movedTo": "Movido a {stage}",
-    "failedToMove": "Error al mover el contacto",
-    "failedToLoad": "Error al cargar los datos del embudo"
-  },
-  "calendar": {
-    "title": "Calendario",
-    "appointment": {
-      "new": "Nueva cita",
-      "scheduled": "Programada",
-      "completed": "Completada",
-      "cancelled": "Cancelada",
-      "noSlots": "Sin horarios disponibles para esta fecha",
-      "newButton": "Nueva",
-      "editTitle": "Editar cita",
-      "newTitle": "Nueva cita",
-      "titleLabel": "Título",
-      "calendarLabel": "Calendario",
-      "dateLabel": "Fecha",
-      "timeLabel": "Hora",
-      "loadingSlots": "Cargando horarios…",
-      "descriptionOptional": "Descripción (opcional)",
-      "addDetails": "Agrega detalles…",
-      "statusLabel": "Estado",
-      "titleRequired": "El título es obligatorio",
-      "missingFields": "Calendario, fecha y hora son obligatorios",
-      "updated": "Cita actualizada",
-      "booked": "Cita agendada",
-      "cancelSuccess": "Cita cancelada",
-      "cancelFailed": "Error al cancelar la cita",
-      "saveFailed": "Error al guardar la cita",
-      "loadSlotsFailed": "No se pudieron cargar los horarios disponibles",
-      "saveChanges": "Guardar cambios",
-      "bookAppointment": "Agendar cita",
-      "cancelButton": "Cancelar cita",
-      "noAppointments": "Sin citas este día"
-    },
-    "allCalendars": "Todos los calendarios",
-    "allStatuses": "Todos los estados",
-    "loadFailed": "Error al cargar los datos del calendario",
-    "more": "+{count} más",
-    "prevMonth": "Mes anterior",
-    "nextMonth": "Mes siguiente"
-  },
   "billing": {
     "currentPlan": {
       "changePlan": "Cambiar plan",
@@ -3877,6 +3817,153 @@
         "mid": "medio",
         "low": "bajo"
       }
+    }
+  },
+  "pipeline": {
+    "summary_one": "{count} contacto en tres etapas",
+    "summary_other": "{count} contactos en tres etapas",
+    "filters": {
+      "agent": "Agente",
+      "allAgents": "Todos"
+    },
+    "conversion": {
+      "label": "Conversión",
+      "leads": "Leads",
+      "opportunities": "Oportunidades",
+      "customers": "Clientes",
+      "leadToOpp": "pasan a oportunidad",
+      "oppToCustomer": "se vuelven clientes",
+      "avgScore": "puntaje promedio",
+      "hint": "Arrastra una tarjeta o usa su menú ⋯ para moverla. El agente también cambia la etapa según la conversación.",
+      "allAgents": "Las cifras de conversión son de todos los agentes."
+    },
+    "column": {
+      "more": "Ver {count} más",
+      "moreError": "No se pudieron cargar más contactos. Inténtalo de nuevo.",
+      "dropHere": "Suelta aquí para mover a {stage}",
+      "empty": "Sin contactos en esta etapa"
+    },
+    "card": {
+      "move": "Mover a {name}",
+      "moveTo": "Mover a",
+      "moveToStage": "Mover a {stage}",
+      "open": "Abrir la ficha",
+      "noName": "Sin nombre",
+      "scoreOf": "Puntaje {score} de 10",
+      "dragHint": "Arrastra para cambiarla de etapa, o usa su menú"
+    },
+    "moved": "{name} pasó a {stage}",
+    "moveFailed": "No se pudo mover a {name}. Volvió a su etapa.",
+    "loadError": "No se pudo cargar el embudo.",
+    "empty": {
+      "title": "Todavía no hay contactos en el embudo",
+      "text": "Los contactos llegan solos cuando hablan con tus agentes y pasan de etapa según su puntaje."
+    },
+    "emptyAgent": "Este agente todavía no tiene contactos."
+  },
+  "agenda": {
+    "newAppointment": "Nueva cita",
+    "calendarsButton": "Calendarios",
+    "export": {
+      "button": "Exportar mes",
+      "heading": "Exportar {month}",
+      "csv": "Excel (CSV)",
+      "csvHint": "Una fila por cita: fecha, hora, duración, título, contacto, calendario, agente y estado.",
+      "ics": "Calendario (.ics)",
+      "icsHint": "Para importar en Google Calendar, Outlook o Apple Calendar.",
+      "note": "Exporta el mes que estás viendo, con los filtros de calendario y estado. Las horas van en la zona de cada calendario.",
+      "failed": "No se pudo exportar. Inténtalo de nuevo."
+    },
+    "filters": {
+      "calendar": "Calendario",
+      "status": "Estado",
+      "all": "Todos"
+    },
+    "status": {
+      "scheduled": "Agendada",
+      "completed": "Completada",
+      "cancelled": "Cancelada"
+    },
+    "legend": "Colores de estado",
+    "today": "Hoy",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "monthCaption": "Citas de {month}",
+    "dayLabel_one": "{date}, {count} cita",
+    "dayLabel_other": "{date}, {count} citas",
+    "more": "+{count} más",
+    "zone": "hora de {zone}",
+    "day": {
+      "count_one": "{count} cita",
+      "count_other": "{count} citas",
+      "none": "Sin citas este día",
+      "pick": "Elige un día para ver sus citas.",
+      "hint": "Las agenda el agente o tu equipo. Toca una cita para cambiar su estado o cancelarla.",
+      "minutes": "{count} min"
+    },
+    "loadError": "No se pudo cargar la Agenda.",
+    "noCalendars": {
+      "title": "Crea tu primer calendario",
+      "text": "Un calendario define los días y horarios en que se pueden agendar citas. Después, márcalo en la herramienta Agenda de tu agente para que agende solo.",
+      "button": "Crear calendario"
+    },
+    "appointment": {
+      "newTitle": "Nueva cita",
+      "editTitle": "Cita",
+      "title": "Título",
+      "titlePlaceholder": "Por ejemplo, Llamada de cotización",
+      "calendar": "Calendario",
+      "calendarOption": "{name} ({minutes} min)",
+      "date": "Fecha",
+      "slots": "Horarios libres",
+      "slotsLoading": "Buscando horarios libres…",
+      "noSlots": "No hay horarios libres ese día.",
+      "pickDate": "Elige una fecha para ver los horarios libres.",
+      "slotsHint": "Salen del horario del calendario y de las citas que ya tiene. Duran {minutes} min.",
+      "slotsError": "No se pudieron cargar los horarios libres.",
+      "description": "Descripción (opcional)",
+      "descriptionPlaceholder": "Agrega detalles…",
+      "when": "Cuándo",
+      "contact": "Contacto",
+      "status": "Estado",
+      "fixedNote": "La fecha y la hora no se cambian. Para moverla, cancélala y agenda otra.",
+      "close": "Cerrar",
+      "book": "Agendar cita",
+      "save": "Guardar cambios",
+      "cancel": "Cancelar cita",
+      "titleRequired": "Escribe un título",
+      "missing": "Elige el calendario, la fecha y un horario libre.",
+      "booked": "Cita agendada",
+      "updated": "Cita guardada",
+      "cancelled": "Cita cancelada",
+      "saveFailed": "No se pudo guardar la cita. Inténtalo de nuevo.",
+      "cancelFailed": "No se pudo cancelar la cita. Inténtalo de nuevo."
+    },
+    "calendars": {
+      "title": "Calendarios",
+      "intro": "Los días y horarios en que se pueden agendar citas. Tu agente agenda en los que marques en su herramienta Agenda.",
+      "create": "Crear calendario",
+      "edit": "Editar {name}",
+      "delete": "Borrar {name}",
+      "loading": "Cargando calendarios…",
+      "loadError": "No se pudieron cargar los calendarios.",
+      "none": "Todavía no tienes calendarios.",
+      "hours": "{start}–{end}",
+      "slot": "citas de {minutes} min",
+      "agent": "Agente: {name}",
+      "noAgent": "Sin agente",
+      "appointments_one": "{count} cita",
+      "appointments_other": "{count} citas",
+      "created": "Calendario creado",
+      "updated": "Calendario guardado",
+      "deleted": "Calendario borrado",
+      "deleteFailed": "No se pudo borrar el calendario. Inténtalo de nuevo.",
+      "deleteTitle": "¿Borrar «{name}»?",
+      "deleteText_one": "También se borra su {count} cita (las pasadas, las próximas y las canceladas) y no se puede recuperar.",
+      "deleteText_other": "También se borran sus {count} citas (las pasadas, las próximas y las canceladas) y no se pueden recuperar.",
+      "deleteTextNone": "No tiene citas.",
+      "deleteAgents": "Si un agente agenda en este calendario, dejará de encontrar horarios libres: quítalo de su herramienta Agenda o marca otro.",
+      "deleteConfirm": "Borrar calendario"
     }
   }
 }

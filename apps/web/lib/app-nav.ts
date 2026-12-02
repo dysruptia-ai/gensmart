@@ -90,8 +90,8 @@ export const APP_NAV: readonly AppNavGroup[] = [
       item('today', '/dashboard', Home, 'ready', true),
       item('inbox', '/dashboard/conversations', Inbox, 'ready'),
       item('contacts', '/dashboard/contacts', Users, 'ready'),
-      item('pipeline', '/dashboard/funnel', Filter),
-      item('calendar', '/dashboard/calendar', Calendar),
+      item('pipeline', '/dashboard/funnel', Filter, 'ready'),
+      item('calendar', '/dashboard/calendar', Calendar, 'ready'),
     ],
   },
   {

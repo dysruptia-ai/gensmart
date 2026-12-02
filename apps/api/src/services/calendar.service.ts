@@ -100,9 +100,18 @@ export async function createCalendar(orgId: string, data: CalendarData): Promise
   return result.rows[0]!;
 }
 
-export async function getCalendars(orgId: string): Promise<CalendarRow[]> {
-  const result = await query<CalendarRow>(
-    'SELECT * FROM calendars WHERE organization_id = $1 ORDER BY created_at DESC',
+/**
+ * web-56: además, el nombre del agente y cuántas citas tiene (la Agenda los muestra y la confirmación de
+ * borrar dice cuántas citas se van con él). Los campos de antes no cambian.
+ */
+export async function getCalendars(orgId: string): Promise<Array<CalendarRow & { agent_name: string | null; appointment_count: number }>> {
+  const result = await query<CalendarRow & { agent_name: string | null; appointment_count: number }>(
+    `SELECT cal.*, ag.name AS agent_name,
+            (SELECT COUNT(*)::int FROM appointments a WHERE a.calendar_id = cal.id AND a.organization_id = cal.organization_id) AS appointment_count
+     FROM calendars cal
+     LEFT JOIN agents ag ON ag.id = cal.agent_id AND ag.organization_id = cal.organization_id
+     WHERE cal.organization_id = $1
+     ORDER BY cal.created_at DESC`,
     [orgId]
   );
   return result.rows;

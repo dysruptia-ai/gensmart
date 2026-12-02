@@ -2,25 +2,15 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Pencil, Plus, Save } from 'lucide-react';
-import { api, ApiError } from '@/lib/api';
+import { Pencil, Plus } from 'lucide-react';
+import { api } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import Checkbox from '../../Checkbox/Checkbox';
 import InboxButton from '../../Inbox/InboxButton';
-import InboxDialog from '../../Inbox/InboxDialog';
 import TextButton from '../../TextButton/TextButton';
-import {
-  BUFFER_MINUTES,
-  CALENDAR_TIMEZONES,
-  DEFAULT_CALENDAR_FORM,
-  SLOT_DURATIONS,
-  calendarBody,
-  calendarFormFrom,
-  toggleDay,
-  type CalendarForm,
-  type CalendarRecord,
-  type ToolForm,
-} from './toolFormat';
+import CalendarFormDialog from '../../Calendars/CalendarFormDialog';
+import type { CalendarRecord } from '../../Calendars/calendarForm';
+import type { ToolForm } from './toolFormat';
 import f from '../editorForm.module.css';
 import styles from './Tools.module.css';
 
@@ -31,20 +21,16 @@ export interface SchedulingFieldsProps {
   notify: (text: string) => void;
 }
 
-const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
-
 /**
- * Agenda: los calendarios con casilla, crear y editar calendarios (como en producción, es el único lugar
- * donde se crean) y las funciones que gana el agente.
+ * Agenda: los calendarios con casilla, crear y editar calendarios (con el diálogo común; desde web-56
+ * también se gestionan en la Agenda) y las funciones que gana el agente.
  */
 export default function SchedulingFields({ agentId, form, set, notify }: SchedulingFieldsProps) {
   const { t } = useTranslation();
   const ts = (key: string, values?: Record<string, string | number>) => t(`agentEditor.tools.scheduling.${key}`, values);
   const [calendars, setCalendars] = useState<CalendarRecord[] | null>(null);
-  const [dialog, setDialog] = useState<{ editing: CalendarRecord | null; value: CalendarForm } | null>(null);
-  const [touched, setTouched] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [serverError, setServerError] = useState<string | null>(null);
+  // undefined: cerrado; null: crear; un calendario: editarlo
+  const [dialog, setDialog] = useState<CalendarRecord | null | undefined>(undefined);
 
   const load = () =>
     api
@@ -56,47 +42,17 @@ export default function SchedulingFields({ agentId, form, set, notify }: Schedul
     void load();
   }, []);
 
-  function openCreate() {
-    setTouched(false);
-    setServerError(null);
-    setDialog({ editing: null, value: { ...DEFAULT_CALENDAR_FORM } });
+  const openCreate = () => setDialog(null);
+  const openEdit = (c: CalendarRecord) => setDialog(c);
+
+  function onSaved(calendar: CalendarRecord, created: boolean) {
+    // Como hoy: el calendario nuevo queda marcado en la herramienta
+    if (created) set({ calendarIds: [...form.calendarIds, calendar.id] });
+    notify(ts(created ? 'calendarCreated' : 'calendarUpdated'));
+    setDialog(undefined);
+    void load();
   }
 
-  function openEdit(c: CalendarRecord) {
-    setTouched(false);
-    setServerError(null);
-    setDialog({ editing: c, value: calendarFormFrom(c) });
-  }
-
-  const setCal = (patch: Partial<CalendarForm>) => setDialog((d) => (d ? { ...d, value: { ...d.value, ...patch } } : d));
-  const nameMissing = !!dialog && !dialog.value.name.trim();
-
-  async function saveCalendar() {
-    if (!dialog) return;
-    setTouched(true);
-    if (nameMissing) return;
-    setSaving(true);
-    setServerError(null);
-    try {
-      if (dialog.editing) {
-        await api.put(`/api/calendars/${dialog.editing.id}`, calendarBody(dialog.value));
-        notify(ts('calendarUpdated'));
-      } else {
-        const res = await api.post<{ calendar: CalendarRecord }>('/api/calendars', calendarBody(dialog.value, agentId));
-        // Como hoy: el calendario nuevo queda marcado en la herramienta
-        set({ calendarIds: [...form.calendarIds, res.calendar.id] });
-        notify(ts('calendarCreated'));
-      }
-      setDialog(null);
-      await load();
-    } catch (err) {
-      setServerError(err instanceof ApiError && err.status !== 0 ? err.message : ts('calendarFailed'));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  const v = dialog?.value;
   return (
     <>
       <fieldset className={styles.fieldset}>
@@ -155,121 +111,14 @@ export default function SchedulingFields({ agentId, form, set, notify }: Schedul
         </ul>
       </div>
 
-      {dialog && v && (
-        <InboxDialog
-          title={dialog.editing ? ts('editTitle', { name: dialog.editing.name }) : ts('createTitle')}
-          onClose={() => setDialog(null)}
-          wide
-          footer={
-            <>
-              <InboxButton onClick={() => setDialog(null)}>{t('common.cancel')}</InboxButton>
-              <InboxButton variant="primary" icon={Save} loading={saving} onClick={() => void saveCalendar()}>
-                {dialog.editing ? ts('saveCalendar') : ts('createAndSelect')}
-              </InboxButton>
-            </>
-          }
-        >
-          <div className={f.stack}>
-            {serverError && (
-              <p className={f.error} role="alert">
-                {serverError}
-              </p>
-            )}
-            <label className={f.field}>
-              <span className={f.label}>{ts('name')}</span>
-              <input
-                className={f.input}
-                value={v.name}
-                placeholder={ts('namePlaceholder')}
-                aria-invalid={(touched && nameMissing) || undefined}
-                data-autofocus
-                onChange={(e) => setCal({ name: e.target.value })}
-              />
-              {touched && nameMissing && <span className={f.error}>{ts('nameRequired')}</span>}
-            </label>
-            <label className={f.field}>
-              <span className={f.label}>{ts('timezone')}</span>
-              <select className={f.select} value={v.timezone} onChange={(e) => setCal({ timezone: e.target.value })}>
-                {CALENDAR_TIMEZONES.map((tz) => (
-                  <option key={tz} value={tz}>
-                    {tz}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <fieldset className={styles.fieldset}>
-              <legend className={f.label}>{ts('days')}</legend>
-              <span className={styles.days}>
-                {DAYS.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    className={styles.day}
-                    aria-pressed={v.availableDays.includes(d)}
-                    onClick={() => setCal({ availableDays: toggleDay(v.availableDays, d) })}
-                  >
-                    {ts(`dayShort.${d}`)}
-                  </button>
-                ))}
-              </span>
-            </fieldset>
-            <div className={f.row}>
-              <label className={f.field}>
-                <span className={f.label}>{ts('start')}</span>
-                <input className={f.input} type="time" value={v.startHour} onChange={(e) => setCal({ startHour: e.target.value })} />
-              </label>
-              <label className={f.field}>
-                <span className={f.label}>{ts('end')}</span>
-                <input className={f.input} type="time" value={v.endHour} onChange={(e) => setCal({ endHour: e.target.value })} />
-              </label>
-            </div>
-            <div className={f.row}>
-              <label className={f.field}>
-                <span className={f.label}>{ts('slot')}</span>
-                <select className={f.select} value={v.slotDuration} onChange={(e) => setCal({ slotDuration: Number(e.target.value) })}>
-                  {SLOT_DURATIONS.map((m) => (
-                    <option key={m} value={m}>
-                      {ts('minutes', { count: m })}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className={f.field}>
-                <span className={f.label}>{ts('buffer')}</span>
-                <select className={f.select} value={v.bufferMinutes} onChange={(e) => setCal({ bufferMinutes: Number(e.target.value) })}>
-                  {BUFFER_MINUTES.map((m) => (
-                    <option key={m} value={m}>
-                      {ts('minutes', { count: m })}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <label className={f.field}>
-              <span className={f.label}>{ts('maxAdvance')}</span>
-              <input
-                className={f.input}
-                type="number"
-                min={1}
-                max={365}
-                value={v.maxAdvanceDays}
-                onChange={(e) => setCal({ maxAdvanceDays: Number(e.target.value) })}
-              />
-              <span className={f.help}>{ts('maxAdvanceHint')}</span>
-            </label>
-            <label className={f.field}>
-              <span className={f.label}>{ts('notifyEmail')}</span>
-              <input
-                className={f.input}
-                type="email"
-                value={v.notificationEmail}
-                placeholder="email@example.com"
-                onChange={(e) => setCal({ notificationEmail: e.target.value })}
-              />
-              <span className={f.help}>{ts('notifyEmailHint')}</span>
-            </label>
-          </div>
-        </InboxDialog>
+      {dialog !== undefined && (
+        <CalendarFormDialog
+          editing={dialog}
+          agentId={agentId}
+          createLabel={ts('createAndSelect')}
+          onClose={() => setDialog(undefined)}
+          onSaved={onSaved}
+        />
       )}
     </>
   );

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { routeStatus } from './app-nav';
+import { APP_NAV_ITEMS, routeStatus } from './app-nav';
 
 test('routeStatus: Mis agentes (ruta exacta) es ready', () => {
   assert.equal(routeStatus('/dashboard/agents'), 'ready');
@@ -27,7 +27,18 @@ test('routeStatus: Hoy, Contactos y la ficha del contacto son ready (web-55)', (
   assert.equal(routeStatus('/dashboard'), 'ready');
   assert.equal(routeStatus('/dashboard/contacts'), 'ready');
   assert.equal(routeStatus('/dashboard/contacts/7d1c9a8e-0000-4000-8000-000000000000'), 'ready');
-  // el resto del grupo A sigue en legacy hasta web-56
-  assert.equal(routeStatus('/dashboard/funnel'), 'legacy');
-  assert.equal(routeStatus('/dashboard/calendar'), 'legacy');
+
+});
+
+test('routeStatus: Embudo y Agenda son ready (web-56)', () => {
+  assert.equal(routeStatus('/dashboard/funnel'), 'ready');
+  assert.equal(routeStatus('/dashboard/calendar'), 'ready');
+});
+
+test('app-nav: en legacy solo quedan Facturación y Ajustes (grupos C y D; Admin va fuera del menú)', () => {
+  const legacy = APP_NAV_ITEMS.filter((i) => i.status === 'legacy').map((i) => i.id);
+  assert.deepEqual(legacy, ['billing', 'settings']);
+  assert.ok(APP_NAV_ITEMS.every((i) => !i.legacySubpaths?.length));
+  assert.equal(routeStatus('/dashboard/billing'), 'legacy');
+  assert.equal(routeStatus('/dashboard/settings/team'), 'legacy');
 });

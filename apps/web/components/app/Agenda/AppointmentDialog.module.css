@@ -1,0 +1,107 @@
+/* Cita (web-56). Tokens --app-*, los dos temas. */
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.slots {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.slots legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.slotGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+}
+
+.slot {
+  padding: 7px 4px;
+  border: 0;
+  border-radius: var(--app-r-sm);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--app-line);
+  color: var(--app-soft);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.slot:hover {
+  color: var(--app-ink);
+  box-shadow: inset 0 0 0 1px var(--app-faint);
+}
+
+.slot[aria-checked='true'] {
+  background: var(--app-ok-bg);
+  box-shadow: inset 0 0 0 1.5px var(--app-go);
+  color: var(--app-ink);
+  font-weight: 600;
+}
+
+.slot:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--app-r-md);
+  background: var(--app-card-2);
+}
+
+.facts div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.facts dt {
+  font-size: 12.5px;
+  color: var(--app-mute);
+}
+
+.facts dd {
+  margin: 0;
+  font-size: 13px;
+  color: var(--app-ink);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--app-r-md);
+  background: var(--app-card-2);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--app-soft);
+}
+
+@media (max-width: 480px) {
+  .facts div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}

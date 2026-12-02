@@ -573,66 +573,6 @@
     "total": "{count} total",
     "pageInfo": "Page {page} of {total}"
   },
-  "funnel": {
-    "title": "Sales Funnel",
-    "stats": {
-      "leads": "Leads",
-      "opportunities": "Opportunities",
-      "customers": "Customers",
-      "leadToOpp": "Lead → Opp",
-      "oppToCustomer": "Opp → Customer",
-      "avgScore": "Avg Score"
-    },
-    "empty": {
-      "description": "Contacts move here automatically based on their AI score"
-    },
-    "filterByAgent": "Filter by agent",
-    "allAgents": "All agents",
-    "contacts": "{count} contacts",
-    "noContacts": "No contacts in funnel",
-    "movedTo": "Moved to {stage}",
-    "failedToMove": "Failed to move contact",
-    "failedToLoad": "Failed to load funnel data"
-  },
-  "calendar": {
-    "title": "Calendar",
-    "appointment": {
-      "new": "New Appointment",
-      "scheduled": "Scheduled",
-      "completed": "Completed",
-      "cancelled": "Cancelled",
-      "noSlots": "No available slots for this date",
-      "newButton": "New",
-      "editTitle": "Edit Appointment",
-      "newTitle": "New Appointment",
-      "titleLabel": "Title",
-      "calendarLabel": "Calendar",
-      "dateLabel": "Date",
-      "timeLabel": "Time",
-      "loadingSlots": "Loading slots…",
-      "descriptionOptional": "Description (optional)",
-      "addDetails": "Add details…",
-      "statusLabel": "Status",
-      "titleRequired": "Title is required",
-      "missingFields": "Calendar, date and time are required",
-      "updated": "Appointment updated",
-      "booked": "Appointment booked",
-      "cancelSuccess": "Appointment cancelled",
-      "cancelFailed": "Failed to cancel appointment",
-      "saveFailed": "Failed to save appointment",
-      "loadSlotsFailed": "Could not load available slots",
-      "saveChanges": "Save Changes",
-      "bookAppointment": "Book Appointment",
-      "cancelButton": "Cancel Appointment",
-      "noAppointments": "No appointments this day"
-    },
-    "allCalendars": "All Calendars",
-    "allStatuses": "All Statuses",
-    "loadFailed": "Failed to load calendar data",
-    "more": "+{count} more",
-    "prevMonth": "Previous month",
-    "nextMonth": "Next month"
-  },
   "billing": {
     "currentPlan": {
       "changePlan": "Change Plan",
@@ -3877,6 +3817,153 @@
         "mid": "medium",
         "low": "low"
       }
+    }
+  },
+  "pipeline": {
+    "summary_one": "{count} contact across three stages",
+    "summary_other": "{count} contacts across three stages",
+    "filters": {
+      "agent": "Agent",
+      "allAgents": "All"
+    },
+    "conversion": {
+      "label": "Conversion",
+      "leads": "Leads",
+      "opportunities": "Opportunities",
+      "customers": "Customers",
+      "leadToOpp": "become opportunities",
+      "oppToCustomer": "become customers",
+      "avgScore": "average score",
+      "hint": "Drag a card or use its ⋯ menu to move it. The agent also changes the stage based on the conversation.",
+      "allAgents": "Conversion figures cover all agents."
+    },
+    "column": {
+      "more": "Show {count} more",
+      "moreError": "Couldn't load more contacts. Try again.",
+      "dropHere": "Drop here to move to {stage}",
+      "empty": "No contacts in this stage"
+    },
+    "card": {
+      "move": "Move {name}",
+      "moveTo": "Move to",
+      "moveToStage": "Move to {stage}",
+      "open": "Open contact",
+      "noName": "No name",
+      "scoreOf": "Score {score} out of 10",
+      "dragHint": "Drag to change its stage, or use its menu"
+    },
+    "moved": "{name} moved to {stage}",
+    "moveFailed": "Couldn't move {name}. It's back in its stage.",
+    "loadError": "Couldn't load the pipeline.",
+    "empty": {
+      "title": "No contacts in the pipeline yet",
+      "text": "Contacts arrive on their own when they talk to your agents and move between stages based on their score."
+    },
+    "emptyAgent": "This agent has no contacts yet."
+  },
+  "agenda": {
+    "newAppointment": "New appointment",
+    "calendarsButton": "Calendars",
+    "export": {
+      "button": "Export month",
+      "heading": "Export {month}",
+      "csv": "Excel (CSV)",
+      "csvHint": "One row per appointment: date, time, duration, title, contact, calendar, agent and status.",
+      "ics": "Calendar (.ics)",
+      "icsHint": "To import into Google Calendar, Outlook or Apple Calendar.",
+      "note": "Exports the month you're viewing, with the calendar and status filters. Times are in each calendar's time zone.",
+      "failed": "Couldn't export. Try again."
+    },
+    "filters": {
+      "calendar": "Calendar",
+      "status": "Status",
+      "all": "All"
+    },
+    "status": {
+      "scheduled": "Scheduled",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "legend": "Status colors",
+    "today": "Today",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "monthCaption": "Appointments in {month}",
+    "dayLabel_one": "{date}, {count} appointment",
+    "dayLabel_other": "{date}, {count} appointments",
+    "more": "+{count} more",
+    "zone": "{zone} time",
+    "day": {
+      "count_one": "{count} appointment",
+      "count_other": "{count} appointments",
+      "none": "No appointments this day",
+      "pick": "Pick a day to see its appointments.",
+      "hint": "Your agent or your team books them. Tap an appointment to change its status or cancel it.",
+      "minutes": "{count} min"
+    },
+    "loadError": "Couldn't load the calendar.",
+    "noCalendars": {
+      "title": "Create your first calendar",
+      "text": "A calendar sets the days and hours when appointments can be booked. Then check it in your agent's Scheduling tool so it books on its own.",
+      "button": "Create calendar"
+    },
+    "appointment": {
+      "newTitle": "New appointment",
+      "editTitle": "Appointment",
+      "title": "Title",
+      "titlePlaceholder": "e.g. Quote call",
+      "calendar": "Calendar",
+      "calendarOption": "{name} ({minutes} min)",
+      "date": "Date",
+      "slots": "Available times",
+      "slotsLoading": "Looking for available times…",
+      "noSlots": "No available times that day.",
+      "pickDate": "Pick a date to see the available times.",
+      "slotsHint": "They come from the calendar's hours and the appointments it already has. Each lasts {minutes} min.",
+      "slotsError": "Couldn't load the available times.",
+      "description": "Description (optional)",
+      "descriptionPlaceholder": "Add details…",
+      "when": "When",
+      "contact": "Contact",
+      "status": "Status",
+      "fixedNote": "The date and time can't be changed. To move it, cancel it and book another one.",
+      "close": "Close",
+      "book": "Book appointment",
+      "save": "Save changes",
+      "cancel": "Cancel appointment",
+      "titleRequired": "Enter a title",
+      "missing": "Choose the calendar, the date and an available time.",
+      "booked": "Appointment booked",
+      "updated": "Appointment saved",
+      "cancelled": "Appointment cancelled",
+      "saveFailed": "Couldn't save the appointment. Try again.",
+      "cancelFailed": "Couldn't cancel the appointment. Try again."
+    },
+    "calendars": {
+      "title": "Calendars",
+      "intro": "The days and hours when appointments can be booked. Your agent books in the ones you check in its Scheduling tool.",
+      "create": "Create calendar",
+      "edit": "Edit {name}",
+      "delete": "Delete {name}",
+      "loading": "Loading calendars…",
+      "loadError": "Couldn't load the calendars.",
+      "none": "You don't have any calendars yet.",
+      "hours": "{start}–{end}",
+      "slot": "{minutes} min appointments",
+      "agent": "Agent: {name}",
+      "noAgent": "No agent",
+      "appointments_one": "{count} appointment",
+      "appointments_other": "{count} appointments",
+      "created": "Calendar created",
+      "updated": "Calendar saved",
+      "deleted": "Calendar deleted",
+      "deleteFailed": "Couldn't delete the calendar. Try again.",
+      "deleteTitle": "Delete “{name}”?",
+      "deleteText_one": "Its {count} appointment is deleted too (past, upcoming and cancelled) and can't be recovered.",
+      "deleteText_other": "Its {count} appointments are deleted too (past, upcoming and cancelled) and can't be recovered.",
+      "deleteTextNone": "It has no appointments.",
+      "deleteAgents": "If an agent books in this calendar, it will stop finding available times: remove it from its Scheduling tool or check another one.",
+      "deleteConfirm": "Delete calendar"
     }
   }
 }

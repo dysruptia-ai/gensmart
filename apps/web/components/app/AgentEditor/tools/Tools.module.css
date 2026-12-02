@@ -796,36 +796,6 @@
   outline: 2px solid var(--app-focus);
 }
 
-.days {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.day {
-  min-width: 44px;
-  padding: 6px 10px;
-  border: 1px solid var(--app-line);
-  border-radius: var(--app-r-sm);
-  background: var(--app-card);
-  color: var(--app-mute);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.day[aria-pressed='true'] {
-  border-color: var(--app-go);
-  background: var(--app-go);
-  color: var(--app-go-ink);
-}
-
-.day:focus-visible {
-  outline: 2px solid var(--app-focus);
-  outline-offset: 2px;
-}
-
 .wrap,
 .editor {
   position: relative;

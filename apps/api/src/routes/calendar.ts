@@ -20,6 +20,13 @@ import {
   updateAppointment,
   cancelAppointment,
 } from '../services/appointment.service';
+import {
+  appointmentsToCsv,
+  appointmentsToIcs,
+  getAppointmentsForExport,
+  isExportMonth,
+  type ExportLanguage,
+} from '../services/appointment-export.service';
 
 // ── Zod Schemas ─────────────────────────────────────────────────────────────
 
@@ -129,6 +136,38 @@ appointmentRouter.get('/available-slots', async (req: Request, res: Response) =>
 
   const slots = await getAvailableSlots(req.org!.id, calendarId, date);
   res.json({ slots, date, calendarId });
+});
+
+// web-56: exportar el mes que se ve en la Agenda (con sus filtros) en CSV o .ics
+appointmentRouter.get('/export', async (req: Request, res: Response) => {
+  const format = String(req.query['format'] ?? '');
+  const month = req.query['month'];
+  const status = req.query['status'] ? String(req.query['status']) : undefined;
+  const calendarId = req.query['calendar_id'] ? String(req.query['calendar_id']) : undefined;
+  if ((format !== 'csv' && format !== 'ics') || !isExportMonth(month)) {
+    res.status(400).json({ error: 'format (csv|ics) and month (YYYY-MM) are required' });
+    return;
+  }
+  if (status && !['scheduled', 'completed', 'cancelled'].includes(status)) {
+    res.status(400).json({ error: 'Invalid status' });
+    return;
+  }
+  if (calendarId && !/^[0-9a-f-]{36}$/i.test(calendarId)) {
+    res.status(400).json({ error: 'Invalid calendar_id' });
+    return;
+  }
+  const lang: ExportLanguage = req.query['lang'] === 'es' ? 'es' : 'en';
+  const rows = await getAppointmentsForExport(req.org!.id, { month, calendarId, status });
+  const name = `${lang === 'es' ? 'agenda' : 'calendar'}-${month}`;
+  if (format === 'csv') {
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${name}.csv"`);
+    res.send(appointmentsToCsv(rows, lang));
+  } else {
+    res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${name}.ics"`);
+    res.send(appointmentsToIcs(rows, lang));
+  }
 });
 
 appointmentRouter.get('/', async (req: Request, res: Response) => {

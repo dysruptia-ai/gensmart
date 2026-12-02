@@ -1,0 +1,615 @@
+/* Agenda (web-56). Tokens --app-*, los dos temas. */
+
+.screen {
+  min-width: 0;
+}
+
+.content {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 18px 28px 32px;
+  min-width: 0;
+}
+
+.exportTrigger {
+  gap: 7px;
+}
+
+/* ---------- barra ---------- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.chips {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--app-soft);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.sw_scheduled {
+  background: var(--app-info);
+}
+
+.sw_completed {
+  background: var(--app-ok);
+}
+
+.sw_cancelled {
+  background: var(--app-mute);
+}
+
+/* ---------- mes + día ---------- */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 14px;
+  align-items: start;
+  min-width: 0;
+}
+
+.skeleton {
+  min-height: 560px;
+  border-radius: var(--app-r-lg);
+  background: var(--app-line-soft);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.month {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
+}
+
+.monthHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+}
+
+.monthTitle {
+  flex: 1;
+  margin: 0;
+  font-family: var(--app-font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.stale {
+  opacity: 0.6;
+  transition: opacity var(--app-t-fast) var(--app-ease);
+}
+
+.grid th {
+  padding: 8px;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--app-mute);
+}
+
+.grid td {
+  height: 96px;
+  padding: 0;
+  border-top: 1px solid var(--app-line-soft);
+  border-left: 1px solid var(--app-line-soft);
+  vertical-align: top;
+}
+
+.grid td:first-child {
+  border-left: 0;
+}
+
+.grid .outside {
+  padding: 6px 8px;
+  font-size: 12px;
+  color: var(--app-faint);
+}
+
+.dayBtn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  min-height: 96px;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--app-ink);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dayBtn:hover {
+  background: var(--app-active);
+}
+
+.dayBtn:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: -2px;
+}
+
+.daySelected {
+  background: var(--app-active);
+  box-shadow: inset 0 0 0 1.5px var(--app-go);
+}
+
+.dayNum {
+  display: inline-grid;
+  place-items: center;
+  align-self: flex-start;
+  min-width: 22px;
+  height: 22px;
+  border-radius: var(--app-r-pill);
+}
+
+.dayToday .dayNum {
+  padding: 0 5px;
+  background: var(--app-go);
+  color: var(--app-go-ink);
+  font-weight: 700;
+}
+
+.dayChips {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.chip {
+  display: block;
+  min-width: 0;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+
+.chipText {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st_scheduled {
+  background: var(--app-info-bg);
+  color: var(--app-info);
+}
+
+.st_completed {
+  background: var(--app-ok-bg);
+  color: var(--app-ok);
+}
+
+.st_cancelled {
+  background: var(--app-line-soft);
+  color: var(--app-mute);
+  text-decoration: line-through;
+}
+
+.moreChip {
+  padding: 0 6px;
+  font-size: 11px;
+  color: var(--app-soft);
+}
+
+.dayCount {
+  display: none;
+}
+
+/* ---------- panel del día ---------- */
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--app-line-soft);
+}
+
+.panelHeadText {
+  flex: 1;
+  min-width: 0;
+}
+
+.panelTitle {
+  margin: 0;
+  font-family: var(--app-font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.panelSub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--app-soft);
+}
+
+.panelEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 36px 16px;
+  text-align: center;
+  color: var(--app-mute);
+}
+
+.panelEmpty p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.dayList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+}
+
+.apptRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: var(--app-r-md);
+  background: transparent;
+  color: var(--app-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.apptRow:hover {
+  background: var(--app-active);
+}
+
+.apptRow:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: -2px;
+}
+
+.apptTime {
+  flex: none;
+  width: 78px;
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  color: var(--app-soft);
+}
+
+.apptTime b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.apptZone {
+  font-size: 11px;
+  color: var(--app-mute);
+}
+
+.apptBar {
+  flex: none;
+  align-self: stretch;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--app-info);
+}
+
+.bar_completed {
+  background: var(--app-ok);
+}
+
+.bar_cancelled {
+  background: var(--app-mute);
+}
+
+.apptInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.apptTitle {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.apptMeta {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--app-mute);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: var(--app-r-pill);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.status_scheduled {
+  background: var(--app-info-bg);
+  color: var(--app-info);
+}
+
+.status_completed {
+  background: var(--app-ok-bg);
+  color: var(--app-ok);
+}
+
+.status_cancelled {
+  background: var(--app-line-soft);
+  color: var(--app-mute);
+}
+
+.panelHint {
+  margin: 0;
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--app-line-soft);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--app-mute);
+}
+
+/* ---------- estados ---------- */
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 56px 20px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
+  text-align: center;
+  color: var(--app-soft);
+}
+
+.state p {
+  margin: 0;
+  max-width: 460px;
+  line-height: 1.5;
+}
+
+.stateTitle {
+  margin: 0;
+  font-family: var(--app-font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+/* ---------- panel de calendarios ---------- */
+.panelIntro {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--app-soft);
+}
+
+.calState {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 0;
+  color: var(--app-mute);
+}
+
+.calState p {
+  margin: 0;
+}
+
+.calList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-md);
+}
+
+.calItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.calItem + .calItem {
+  border-top: 1px solid var(--app-line-soft);
+}
+
+.calInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.calName {
+  font-weight: 600;
+  color: var(--app-ink);
+  overflow-wrap: anywhere;
+}
+
+.calMeta {
+  font-size: 12px;
+  color: var(--app-mute);
+}
+
+.calActions {
+  flex: none;
+  display: flex;
+  gap: 2px;
+}
+
+.deleteText {
+  display: grid;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--app-soft);
+}
+
+.deleteText p {
+  margin: 0;
+}
+
+.deleteText .formError {
+  color: var(--app-err);
+}
+
+/* ---------- angosto ---------- */
+@media (max-width: 1180px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .content {
+    padding: 14px 14px 24px;
+  }
+
+  .exportLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .grid th {
+    padding: 6px 2px;
+    font-size: 10.5px;
+    letter-spacing: 0;
+    text-align: center;
+  }
+
+  .grid td {
+    height: 52px;
+  }
+
+  .grid .outside {
+    padding: 6px 2px;
+    text-align: center;
+  }
+
+  .dayBtn {
+    min-height: 52px;
+    align-items: center;
+    padding: 5px 2px;
+  }
+
+  .dayNum {
+    align-self: center;
+  }
+
+  /* En el teléfono, el número de citas en lugar de los títulos */
+  .dayChips {
+    display: none;
+  }
+
+  .dayCount {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: var(--app-r-pill);
+    background: var(--app-info-bg);
+    color: var(--app-info);
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+
+  .monthHead {
+    flex-wrap: wrap;
+  }
+
+  .apptTime {
+    width: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}

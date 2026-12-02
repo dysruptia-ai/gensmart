@@ -97,7 +97,7 @@ test('resúmenes y lista', () => {
 });
 
 test('calendarios: cuerpos de crear y editar como en producción', async () => {
-  const { DEFAULT_CALENDAR_FORM, calendarBody, calendarFormFrom, toggleDay } = await import('./toolFormat');
+  const { DEFAULT_CALENDAR_FORM, calendarBody, calendarFormFrom, toggleDay } = await import('../../Calendars/calendarForm');
   const form = { ...DEFAULT_CALENDAR_FORM, name: 'Taller' };
   assert.deepEqual(calendarBody(form, 'ag-1'), {
     name: 'Taller',
