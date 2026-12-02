@@ -48,7 +48,7 @@
       },
       "training": {
         "name": "Training",
-        "subtitle": "Teach your agents to answer better"
+        "subtitle": "What your agent can't solve yet"
       },
       "knowledge": {
         "name": "Knowledge",
@@ -2244,7 +2244,8 @@
       "other": "Other reason",
       "none": "No cause recorded",
       "count_one": "{count} request",
-      "count_other": "{count} requests"
+      "count_other": "{count} requests",
+      "trainingLink": "See why each agent stopped in Training"
     },
     "agents": {
       "title": "Agents",
@@ -3526,5 +3527,116 @@
       "saved": "Saved"
     },
     "tabTitle": "Create agent"
+  },
+  "training": {
+    "agent": "Agent",
+    "period": {
+      "label": "Period",
+      "7d": "7 days",
+      "30d": "30 days",
+      "90d": "90 days"
+    },
+    "hero": {
+      "lede_one": "time your agent stopped and needed a person, out of {conversations} conversations.",
+      "lede_other": "times your agent stopped and needed a person, out of {conversations} conversations.",
+      "resolved": "It solved {pct} on its own.",
+      "less": "{pct} fewer than {when}",
+      "more": "{pct} more than {when}",
+      "same": "Same as {when}",
+      "when": {
+        "7d": "the previous week",
+        "30d": "the previous 30 days",
+        "90d": "the previous 90 days"
+      },
+      "chart": "Help requests per month",
+      "chartAlt": "Help requests in the last 6 months: {values}",
+      "month": "Month",
+      "requests": "Help requests"
+    },
+    "causes": {
+      "title": "Why it stopped",
+      "lead": "Grouped by cause, most frequent first",
+      "count_one": "{count} request",
+      "count_other": "{count} requests",
+      "status": {
+        "open": "Unresolved",
+        "published": "Published in v{version}",
+        "publishedNoVersion": "Published",
+        "dismissed": "Dismissed"
+      }
+    },
+    "detail": {
+      "back": "All causes",
+      "pattern": "What is happening",
+      "examples_one": "{shown} of {count} conversation",
+      "examples_other": "{shown} of the {count} conversations",
+      "noExamples": "There were no conversations for this cause in the period.",
+      "noSummary": "No summary",
+      "rule": "The missing rule",
+      "hint": "Draft written from the conversations. Read it and adjust it: nothing changes in your agent until you publish.",
+      "hintPublished": "This rule is already in the agent's instructions. If you change it, another version is published.",
+      "publish": "Publish version {version}",
+      "test": "Try it in the chat",
+      "dismiss": "Dismiss cause",
+      "restore": "Restore",
+      "readOnly": "Only an admin can publish rules.",
+      "dismissedNote": "You dismissed this cause: new requests are grouped into others.",
+      "published": "Version {version} was published.",
+      "dismissedToast": "Cause dismissed",
+      "restoredToast": "Cause restored",
+      "error": "The cause could not be loaded.",
+      "actionError": "It could not be completed. Please try again.",
+      "configMissing": "Before publishing, fill in the agent's configuration variables.",
+      "configLink": "Go to Configuration",
+      "effect": "Before and after publishing: {chip}",
+      "measuring": "Measuring…",
+      "unpublish": "Remove the rule",
+      "unpublished": "The rule was removed and version {version} was published.",
+      "unpublishedNoVersion": "The rule was no longer in the instructions: the cause is unresolved again.",
+      "nothingToPublish": "This rule is already in the agent's instructions."
+    },
+    "publishDialog": {
+      "text": "This rule is added to {agent}'s instructions and version {version} is published.",
+      "cancel": "Cancel",
+      "confirm": "Publish",
+      "removeText": "This rule is removed from {agent}'s instructions and version {version} is published.",
+      "removeTitle": "Remove the rule",
+      "removeConfirm": "Remove and publish",
+      "edited": "You edited the Training rules in the instructions by hand. This rule is added at the end and your changes are kept.",
+      "editedRemove": "You edited the Training rules in the instructions by hand. Only this rule's line is removed and your changes are kept."
+    },
+    "testPanel": {
+      "note": "Try it with the rule applied, without publishing it. Nothing you write here is saved.",
+      "loading": "Getting the test chat ready…",
+      "error": "The test chat could not be prepared."
+    },
+    "versions": {
+      "title": "Effect of your corrections",
+      "lead": "Requests for the cause in the 14 days before and after publishing",
+      "version": "Version {version}",
+      "by": "Published on {date} by {name}",
+      "on": "Published on {date}",
+      "restored": "Went back to version {version}",
+      "editor": "Published from the editor",
+      "empty": "When you publish a rule, here you will see whether the agent stopped asking for help for that cause.",
+      "measuring": "Measuring…",
+      "effectLabel": "{title}: {before} requests before, {after} after",
+      "removedRule": "Rule removed: {title}"
+    },
+    "states": {
+      "noAgents": "You don't have agents yet. Create one and here you will see what it can't solve.",
+      "createAgent": "Create agent",
+      "noHandoff": "This agent doesn't have the handoff to a person turned on: without it, it never asks for help and there is nothing to analyze.",
+      "noHandoffLink": "Go to the agent's Settings",
+      "solo": "Cause analysis is available from Starter. With your plan you see the numbers above.",
+      "upgrade": "Upgrade plan",
+      "noRequests": "Your agent didn't need help in this period.",
+      "pending": "We analyze the requests once a day. The next analysis will be today.",
+      "lastRun": "Last analysis: {date}",
+      "noCauses": "There are no causes for this period yet.",
+      "error": "Training could not be loaded.",
+      "retry": "Retry",
+      "selectCause": "Choose a cause to see the details."
+    }
   }
 }

@@ -74,7 +74,7 @@ function localMidnight(ymd: { year: number; month: number; day: number }, timeZo
  * Límites del período en la zona de la organización. Los días se cuentan en el calendario local (no
  * sumando 24 h), así los cambios de horario no corren la medianoche.
  */
-export function periodBounds(key: ReportPeriodKey, timeZone: string, now: Date = new Date()): PeriodBounds {
+export function periodBounds(key: ReportPeriodKey | '90d', timeZone: string, now: Date = new Date()): PeriodBounds {
   const p = localParts(now, timeZone);
   const today = { year: p.year, month: p.month, day: p.day };
   if (key === 'today') {
@@ -88,10 +88,25 @@ export function periodBounds(key: ReportPeriodKey, timeZone: string, now: Date =
     );
     return { start, end: now, prevStart, prevEnd: prevEnd > start ? start : prevEnd };
   }
-  const days = key === '7d' ? 7 : 30;
+  const days = key === '7d' ? 7 : key === '30d' ? 30 : 90;
   const start = localMidnight(shiftDay(today.year, today.month, today.day, -(days - 1)), timeZone);
   const prevStart = localMidnight(shiftDay(today.year, today.month, today.day, -(2 * days - 1)), timeZone);
   return { start, end: now, prevStart, prevEnd: start };
+}
+
+/**
+ * El inicio (medianoche local del día 1) de los últimos `count` meses en la zona de la organización, del más
+ * viejo al actual. Entrenamiento (web-54) cuenta los pedidos de ayuda por mes con estos límites.
+ */
+export function monthStarts(timeZone: string, count: number, now: Date = new Date()): Array<{ year: number; month: number; start: Date }> {
+  const p = localParts(now, timeZone);
+  const out: Array<{ year: number; month: number; start: Date }> = [];
+  for (let i = count - 1; i >= 0; i--) {
+    const d = new Date(Date.UTC(p.year, p.month - 1 - i, 1));
+    const ymd = { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: 1 };
+    out.push({ ...ymd, start: localMidnight(ymd, timeZone) });
+  }
+  return out;
 }
 
 // ── utilidades puras ────────────────────────────────────────────────────────
@@ -373,5 +388,79 @@ export async function buildInboxReport(input: BuildReportInput): Promise<InboxRe
     handoffReasons,
     agents,
     ...(realMinutes ? { realMinutes } : {}),
+  };
+}
+
+// ── un agente (Entrenamiento, web-54) ───────────────────────────────────────
+
+export type AgentHelpPeriodKey = '7d' | '30d' | '90d';
+export const AGENT_HELP_PERIODS: readonly AgentHelpPeriodKey[] = ['7d', '30d', '90d'];
+
+export function parseAgentHelpPeriod(value: unknown): AgentHelpPeriodKey | null {
+  return typeof value === 'string' && (AGENT_HELP_PERIODS as readonly string[]).includes(value) ? (value as AgentHelpPeriodKey) : null;
+}
+
+export interface AgentHelpReport {
+  period: { key: AgentHelpPeriodKey; start: string; end: string; timeZone: string };
+  previous: { start: string; end: string };
+  /** Veces que pidió ayuda (eventos handoff_requested de sus conversaciones). */
+  askedHelp: number;
+  prevAskedHelp: number;
+  conversations: number;
+  resolvedAlone: number;
+  resolvedAlonePct: number | null;
+  /** Pedidos de ayuda por mes, los últimos 6 (el actual va hasta ahora). */
+  months: Array<{ year: number; month: number; count: number }>;
+  /** Pedidos de ayuda de cada agente de la organización en el período (para elegir el agente). */
+  helpByAgent: Record<string, number>;
+}
+
+/**
+ * Los números de Entrenamiento con las mismas reglas y consultas de Informes: conversaciones y "resolvió
+ * solo" de conversationStats, y los pedidos de ayuda de handoffRows.
+ */
+export async function buildAgentHelpReport(input: {
+  organizationId: string;
+  agentId: string | null;
+  period: AgentHelpPeriodKey;
+  timeZone: string;
+  now?: Date;
+}): Promise<AgentHelpReport> {
+  const now = input.now ?? new Date();
+  const { organizationId: org, timeZone: tz } = input;
+  const b = periodBounds(input.period, tz, now);
+  const months = monthStarts(tz, 6, now);
+  const sixStart = months[0]!.start;
+  const firstStart = sixStart < b.prevStart ? sixStart : b.prevStart;
+  const [cur, handoffs] = await Promise.all([conversationStats(org, b.start, b.end, tz), handoffRows(org, firstStart, now)]);
+
+  const helpByAgent: Record<string, number> = {};
+  let askedHelp = 0;
+  let prevAskedHelp = 0;
+  const monthCounts = months.map((m) => ({ year: m.year, month: m.month, count: 0 }));
+  for (const h of handoffs) {
+    const t = h.requestedAt.getTime();
+    if (t >= b.start.getTime() && t < b.end.getTime() && h.agentId) helpByAgent[h.agentId] = (helpByAgent[h.agentId] ?? 0) + 1;
+    if (h.agentId !== input.agentId) continue;
+    if (t >= b.start.getTime() && t < b.end.getTime()) askedHelp++;
+    else if (t >= b.prevStart.getTime() && t < b.prevEnd.getTime()) prevAskedHelp++;
+    for (let i = months.length - 1; i >= 0; i--) {
+      if (t >= months[i]!.start.getTime()) {
+        monthCounts[i]!.count++;
+        break;
+      }
+    }
+  }
+  const s = (input.agentId && cur.byAgent.get(input.agentId)) || { conversations: 0, handled: 0 };
+  return {
+    period: { key: input.period, start: b.start.toISOString(), end: b.end.toISOString(), timeZone: tz },
+    previous: { start: b.prevStart.toISOString(), end: b.prevEnd.toISOString() },
+    askedHelp,
+    prevAskedHelp,
+    conversations: s.conversations,
+    resolvedAlone: s.handled,
+    resolvedAlonePct: pct(s.handled, s.conversations),
+    months: monthCounts,
+    helpByAgent,
   };
 }

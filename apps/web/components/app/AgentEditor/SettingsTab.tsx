@@ -24,6 +24,8 @@ import form from './editorForm.module.css';
 const BUFFER_MAX = 20;
 
 export interface SettingsTabProps {
+  /** web-54: el enlace a Entrenamiento lleva el agente. */
+  agentId?: string;
   value: EditorForm;
   onChange: (patch: Partial<EditorForm>) => void;
   plan: PlanKey;
@@ -34,7 +36,7 @@ export interface SettingsTabProps {
 }
 
 /** Ajustes (web-50, `Ajustes.dc.html`): modelo, conversación y pasar a una persona. */
-export default function SettingsTab({ value, onChange, plan, handoffErrors, showHandoffErrors, readOnly }: SettingsTabProps) {
+export default function SettingsTab({ agentId, value, onChange, plan, handoffErrors, showHandoffErrors, readOnly }: SettingsTabProps) {
   const { t, language } = useTranslation();
   const ids = useId();
   const limits = PLAN_LIMITS[plan];
@@ -222,6 +224,7 @@ export default function SettingsTab({ value, onChange, plan, handoffErrors, show
         showErrors={showHandoffErrors}
         orgPlan={plan}
         readOnly={readOnly}
+        agentId={agentId}
       />
     </div>
   );

@@ -44,3 +44,10 @@ test('csvFilename con la fecha local de la organización', () => {
   assert.equal(csvFilename('es', '7d', d, 'America/Bogota'), 'gensmart-informes-7d-2026-11-28.csv');
   assert.equal(csvFilename('en', 'today', d, 'UTC'), 'gensmart-reports-today-2026-11-29.csv');
 });
+
+test('formatPercent: según el idioma de la interfaz (web-54b)', () => {
+  const { formatPercent } = require('./reportsFormat') as typeof import('./reportsFormat');
+  assert.equal(formatPercent(86.3, 'en'), '86%');
+  assert.equal(formatPercent(86.3, 'es').replace(/\s/g, ' '), '86 %');
+  assert.equal(formatPercent(111, 'en'), '111%');
+});

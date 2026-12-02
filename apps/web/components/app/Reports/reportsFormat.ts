@@ -78,3 +78,11 @@ export function localDate(date: Date, timeZone: string): string {
 export function csvFilename(language: string, period: string, date: Date, timeZone: string): string {
   return `gensmart-${language === 'es' ? 'informes' : 'reports'}-${period}-${localDate(date, timeZone)}.csv`;
 }
+
+/**
+ * Un porcentaje (0-100) en el idioma de la interfaz, sin decimales: "86%" en inglés y "86 %" en español
+ * (Intl). Lo usan Informes y Entrenamiento (web-54b).
+ */
+export function formatPercent(value: number, language: string): string {
+  return new Intl.NumberFormat(language === 'es' ? 'es' : 'en-US', { style: 'percent', maximumFractionDigits: 0 }).format(value / 100);
+}

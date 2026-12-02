@@ -573,7 +573,7 @@ export default function AgentEditorScreen() {
             />
           )}
           {tab === 'settings' && (
-            <SettingsTab value={form} onChange={patch} plan={plan} handoffErrors={hErrors} showHandoffErrors={handoffAttempted} readOnly={readOnly} />
+            <SettingsTab agentId={agentId} value={form} onChange={patch} plan={plan} handoffErrors={hErrors} showHandoffErrors={handoffAttempted} readOnly={readOnly} />
           )}
           {tab === 'channels' && (
             <ChannelsTab

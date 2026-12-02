@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Download, RotateCcw } from 'lucide-react';
 import { getNavItem } from '@/lib/app-nav';
@@ -16,7 +17,7 @@ import HourChart from './HourChart';
 import BarList from './BarList';
 import AgentsTable from './AgentsTable';
 import { useReport } from './useReport';
-import { compare, csvFilename, formatMinutes, formatSeconds, toCsv } from './reportsFormat';
+import { compare, csvFilename, formatMinutes, formatPercent, formatSeconds, toCsv } from './reportsFormat';
 import { reasonLabel, reportCsvRows } from './reportsCsv';
 import { parsePeriod, type InboxReport, type ReportPeriodKey } from './types';
 import styles from './ReportsScreen.module.css';
@@ -116,12 +117,12 @@ function rangeText(r: InboxReport, t: T, language: string): string {
 }
 
 function ReportBody({ r }: { r: InboxReport }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const k = r.kpis;
   const when = t(`reports.compare.when.${r.period.key}`);
   const periodLabel = t(`reports.period.${r.period.key}`);
   const fmtWait = (m: number) => (m < 1 ? t('reports.kpi.lessThanMinute') : formatMinutes(m));
-  const pctText = (p: number) => `${Math.round(p)} %`;
+  const pctText = (p: number) => formatPercent(p, language);
 
   const kpis = (
     <div className={styles.kpis}>
@@ -211,7 +212,7 @@ function ReportBody({ r }: { r: InboxReport }) {
                 color: meta.color,
                 pct: (c.count / channelMax) * 100,
                 value: String(c.count),
-                srLabel: `${meta.label}: ${c.count} (${Math.round((c.count / channelTotal) * 100)} %)`,
+                srLabel: `${meta.label}: ${c.count} (${formatPercent((c.count / channelTotal) * 100, language)})`,
               };
             })}
           />
@@ -227,11 +228,16 @@ function ReportBody({ r }: { r: InboxReport }) {
                   key: x.reason ?? 'none',
                   label,
                   pct: (x.count / reasonMax) * 100,
-                  value: `${x.pct} %`,
-                  srLabel: `${label}: ${x.pct} %, ${t('reports.reasons.count', { count: x.count })}`,
+                  value: formatPercent(x.pct, language),
+                  srLabel: `${label}: ${formatPercent(x.pct, language)}, ${t('reports.reasons.count', { count: x.count })}`,
                 };
               })}
             />
+          )}
+          {r.handoffReasons.length > 0 && (
+            <Link href="/dashboard/training" className={styles.trainingLink}>
+              {t('reports.reasons.trainingLink')}
+            </Link>
           )}
         </ReportCard>
       </div>

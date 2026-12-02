@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useTranslation } from '@/hooks/useTranslation';
+import { formatPercent } from './reportsFormat';
 import type { InboxReport } from './types';
 import styles from './AgentsTable.module.css';
 
@@ -13,11 +14,11 @@ export interface AgentsTableProps {
 
 /** La tabla de agentes; en menos de 768 px, una tarjeta por agente (sin scroll horizontal). */
 export default function AgentsTable({ agents, periodLabel }: AgentsTableProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   if (agents.length === 0) return <p className={styles.empty}>{t('reports.agents.empty')}</p>;
   const convHeader = t('reports.agents.conversations', { period: periodLabel });
   const alone = (a: InboxReport['agents'][number]) =>
-    a.resolvedAlonePct === null ? String(a.resolvedAlone) : `${a.resolvedAlone} (${Math.round(a.resolvedAlonePct)} %)`;
+    a.resolvedAlonePct === null ? String(a.resolvedAlone) : `${a.resolvedAlone} (${formatPercent(a.resolvedAlonePct, language)})`;
   const tag = (a: InboxReport['agents'][number]) => (
     <span className={`${styles.tag} ${styles[a.status]}`}>{t(`reports.agents.${a.status}`)}</span>
   );

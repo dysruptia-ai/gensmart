@@ -48,7 +48,7 @@
       },
       "training": {
         "name": "Entrenamiento",
-        "subtitle": "Enseña a tus agentes a responder mejor"
+        "subtitle": "Lo que tu agente todavía no sabe resolver"
       },
       "knowledge": {
         "name": "Conocimiento",
@@ -2244,7 +2244,8 @@
       "other": "Otra causa",
       "none": "Sin causa registrada",
       "count_one": "{count} pedido",
-      "count_other": "{count} pedidos"
+      "count_other": "{count} pedidos",
+      "trainingLink": "Ver por qué se detuvo cada agente en Entrenamiento"
     },
     "agents": {
       "title": "Agentes",
@@ -3526,5 +3527,116 @@
       "saved": "Guardado"
     },
     "tabTitle": "Crear agente"
+  },
+  "training": {
+    "agent": "Agente",
+    "period": {
+      "label": "Período",
+      "7d": "7 días",
+      "30d": "30 días",
+      "90d": "90 días"
+    },
+    "hero": {
+      "lede_one": "vez tu agente se detuvo y necesitó a una persona, de {conversations} conversaciones.",
+      "lede_other": "veces tu agente se detuvo y necesitó a una persona, de {conversations} conversaciones.",
+      "resolved": "Resolvió solo el {pct}.",
+      "less": "{pct} menos que {when}",
+      "more": "{pct} más que {when}",
+      "same": "Igual que {when}",
+      "when": {
+        "7d": "la semana anterior",
+        "30d": "los 30 días anteriores",
+        "90d": "los 90 días anteriores"
+      },
+      "chart": "Pedidos de ayuda por mes",
+      "chartAlt": "Pedidos de ayuda en los últimos 6 meses: {values}",
+      "month": "Mes",
+      "requests": "Pedidos de ayuda"
+    },
+    "causes": {
+      "title": "Por qué se detuvo",
+      "lead": "Agrupado por causa, de más frecuente a menos",
+      "count_one": "{count} pedido",
+      "count_other": "{count} pedidos",
+      "status": {
+        "open": "Sin resolver",
+        "published": "Publicada en v{version}",
+        "publishedNoVersion": "Publicada",
+        "dismissed": "Descartada"
+      }
+    },
+    "detail": {
+      "back": "Todas las causas",
+      "pattern": "Qué está pasando",
+      "examples_one": "{shown} de {count} conversación",
+      "examples_other": "{shown} de las {count} conversaciones",
+      "noExamples": "No hubo conversaciones de esta causa en el período.",
+      "noSummary": "Sin resumen",
+      "rule": "La regla que falta",
+      "hint": "Borrador escrito a partir de las conversaciones. Léelo y ajústalo: nada cambia en tu agente hasta que publiques.",
+      "hintPublished": "Esta regla ya está en las instrucciones del agente. Si la cambias, se publica otra versión.",
+      "publish": "Publicar versión {version}",
+      "test": "Probar en el chat",
+      "dismiss": "Descartar causa",
+      "restore": "Restaurar",
+      "readOnly": "Solo un administrador puede publicar reglas.",
+      "dismissedNote": "Descartaste esta causa: los pedidos nuevos se agrupan en otras.",
+      "published": "Se publicó la versión {version}.",
+      "dismissedToast": "Causa descartada",
+      "restoredToast": "Causa restaurada",
+      "error": "No se pudo cargar la causa.",
+      "actionError": "No se pudo completar. Inténtalo de nuevo.",
+      "configMissing": "Antes de publicar, completa las variables de configuración del agente.",
+      "configLink": "Ir a Configuración",
+      "effect": "Antes y después de publicar: {chip}",
+      "measuring": "Midiendo…",
+      "unpublish": "Quitar la regla",
+      "unpublished": "Se quitó la regla y se publicó la versión {version}.",
+      "unpublishedNoVersion": "La regla ya no estaba en las instrucciones: la causa vuelve a quedar sin resolver.",
+      "nothingToPublish": "Esta regla ya está en las instrucciones del agente."
+    },
+    "publishDialog": {
+      "text": "Se agrega esta regla a las instrucciones de {agent} y se publica la versión {version}.",
+      "cancel": "Cancelar",
+      "confirm": "Publicar",
+      "removeText": "Se quita esta regla de las instrucciones de {agent} y se publica la versión {version}.",
+      "removeTitle": "Quitar la regla",
+      "removeConfirm": "Quitar y publicar",
+      "edited": "Editaste a mano las reglas de Entrenamiento en las instrucciones. Se agrega esta regla al final y se conservan tus cambios.",
+      "editedRemove": "Editaste a mano las reglas de Entrenamiento en las instrucciones. Solo se quita la línea de esta regla y se conservan tus cambios."
+    },
+    "testPanel": {
+      "note": "Pruebas con la regla aplicada, sin publicarla. Nada de lo que escribas aquí se guarda.",
+      "loading": "Preparando el chat de prueba…",
+      "error": "No se pudo preparar el chat de prueba."
+    },
+    "versions": {
+      "title": "Efecto de tus correcciones",
+      "lead": "Pedidos de la causa en los 14 días antes y después de publicar",
+      "version": "Versión {version}",
+      "by": "Publicada el {date} por {name}",
+      "on": "Publicada el {date}",
+      "restored": "Volvió a la versión {version}",
+      "editor": "Publicada desde el editor",
+      "empty": "Cuando publiques una regla, aquí verás si el agente dejó de pedir ayuda por esa causa.",
+      "measuring": "Midiendo…",
+      "effectLabel": "{title}: {before} pedidos antes, {after} después",
+      "removedRule": "Regla quitada: {title}"
+    },
+    "states": {
+      "noAgents": "Todavía no tienes agentes. Crea uno y aquí verás lo que no sabe resolver.",
+      "createAgent": "Crear agente",
+      "noHandoff": "Este agente no tiene activo el traspaso a una persona: sin traspaso no pide ayuda y no hay nada que analizar.",
+      "noHandoffLink": "Ir a Ajustes del agente",
+      "solo": "El análisis de causas es desde Starter. Con tu plan ves los números de arriba.",
+      "upgrade": "Mejorar plan",
+      "noRequests": "Tu agente no necesitó ayuda en este período.",
+      "pending": "Analizamos los pedidos una vez al día. El próximo análisis será hoy.",
+      "lastRun": "Último análisis: {date}",
+      "noCauses": "Todavía no hay causas para este período.",
+      "error": "No se pudo cargar Entrenamiento.",
+      "retry": "Reintentar",
+      "selectCause": "Elige una causa para ver el detalle."
+    }
   }
 }

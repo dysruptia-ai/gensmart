@@ -130,3 +130,11 @@
     gap: 10px;
   }
 }
+
+/* web-54: de las causas del pedido de ayuda a Entrenamiento */
+.trainingLink {
+  justify-self: start;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--app-link);
+}

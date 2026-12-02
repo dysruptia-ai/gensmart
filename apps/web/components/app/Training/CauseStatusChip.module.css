@@ -1,0 +1,23 @@
+.chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--app-r-pill);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.open {
+  background: var(--app-warn-bg);
+  color: var(--app-warn);
+}
+
+.published {
+  background: var(--app-ok-bg);
+  color: var(--app-ok);
+}
+
+.dismissed {
+  background: var(--app-card-2);
+  color: var(--app-mute);
+}

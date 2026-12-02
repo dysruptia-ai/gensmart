@@ -26,6 +26,8 @@ interface HandoffConfiguratorProps {
   showErrors?: boolean;
   /** Id del campo de WhatsApp del primer contacto, para poder enfocarlo desde fuera. */
   firstPhoneId?: string;
+  /** web-54: con el agente, el enlace a Entrenamiento lo abre en ese agente. */
+  agentId?: string;
 }
 
 interface CalendarOption {
@@ -48,7 +50,7 @@ function nextKey(): string {
  * Pasar a una persona (web-50, `Ajustes.dc.html`). Controlado por el editor: se guarda con su botón
  * Guardar y se valida con las mismas reglas que el servidor (`handoffErrors`).
  */
-export default function HandoffConfigurator({ value, onChange, errors, orgPlan, readOnly, showErrors, firstPhoneId }: HandoffConfiguratorProps) {
+export default function HandoffConfigurator({ value, onChange, errors, orgPlan, readOnly, showErrors, firstPhoneId, agentId }: HandoffConfiguratorProps) {
   const { t, language } = useTranslation();
   const ids = useId();
   const isFreePlan = orgPlan === 'solo';
@@ -373,7 +375,7 @@ export default function HandoffConfigurator({ value, onChange, errors, orgPlan, 
 
       <p className={form.note}>
         {t('agentEditor.handoff.trainingBefore')}{' '}
-        <Link href="/dashboard/training" className={form.link}>
+        <Link href={agentId ? `/dashboard/training?agentId=${agentId}` : '/dashboard/training'} className={form.link}>
           {t('agentEditor.handoff.trainingLink')}
         </Link>
         {t('agentEditor.handoff.trainingAfter')}

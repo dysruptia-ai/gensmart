@@ -99,7 +99,7 @@ export const APP_NAV: readonly AppNavGroup[] = [
     labelKey: 'shell.groups.agents',
     items: [
       item('agents', '/dashboard/agents', Bot, 'ready'),
-      item('training', '/dashboard/training', GraduationCap, 'pending'),
+      item('training', '/dashboard/training', GraduationCap, 'ready'),
       item('knowledge', '/dashboard/knowledge', BookOpen, 'ready'),
     ],
   },

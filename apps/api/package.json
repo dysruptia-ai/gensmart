@@ -63,6 +63,8 @@
     "test:inbox-ai": "tsx --test --test-force-exit src/services/inbox-ai.test.ts",
     "test:inbox-ai:db": "INBOX_AI_DB_TEST=1 dotenv -e ../../.env -- tsx --test --test-force-exit src/services/inbox-ai.test.ts",
     "test:reports": "tsx --test src/services/reports.test.ts",
+    "test:training": "tsx --test src/services/training.test.ts",
+    "test:training:db": "TRAINING_DB_TEST=1 dotenv -e ../../.env -- tsx --test --test-force-exit src/services/training.test.ts",
     "test:reports:db": "REPORTS_DB_TEST=1 dotenv -e ../../.env -- tsx --test --test-force-exit src/services/reports.test.ts",
     "test:channel-health:db": "CHANNEL_HEALTH_DB_TEST=1 dotenv -e ../../.env -- tsx --test --test-force-exit src/services/channel-health.test.ts",
     "test:whatsapp-templates": "tsx --test --test-force-exit src/services/whatsapp-templates.test.ts src/services/whatsapp-templates-settings.test.ts",

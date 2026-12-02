@@ -384,6 +384,23 @@ setInterval(() => {
     });
 }, 60 * 1000);
 
+// Entrenamiento (web-54): every hour, the daily analysis of help requests for the agents that are due
+// (Starter+, new requests, last run over 24 h ago). Platform OpenAI key; never charges plan messages.
+let trainingRunning = false;
+setInterval(() => {
+  if (trainingRunning) return;
+  trainingRunning = true;
+  import('./services/training.service')
+    .then(({ runTrainingRound }) => runTrainingRound())
+    .then((n) => {
+      if (n > 0) console.log(`[training-cron] ${n} agent(s) analyzed`);
+    })
+    .catch((err: unknown) => console.error('[training-cron] Error:', (err as Error).message))
+    .finally(() => {
+      trainingRunning = false;
+    });
+}, 60 * 60 * 1000);
+
 // Start server
 httpServer.listen(env.PORT, () => {
   console.log(`GenSmart API running on port ${env.PORT}`);
