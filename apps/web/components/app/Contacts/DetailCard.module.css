@@ -1,0 +1,75 @@
+/* Tarjetas de la ficha del contacto (web-55): las comparten ContactSummaryCard, ContactNotesCard,
+   ContactConversationsCard, ContactVariablesCard y ContactActivity. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.headIcon {
+  display: inline-flex;
+  color: var(--app-soft);
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--app-font-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.count {
+  padding: 1px 8px;
+  border-radius: var(--app-r-pill);
+  background: var(--app-line-soft);
+  color: var(--app-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--app-ink);
+  white-space: pre-wrap;
+}
+
+.muted {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--app-soft);
+}
+
+.kv {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--app-line-soft);
+  font-size: 13px;
+}
+
+.kv span {
+  color: var(--app-soft);
+}
+
+.kv b {
+  text-align: right;
+  overflow-wrap: anywhere;
+}

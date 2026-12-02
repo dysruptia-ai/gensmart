@@ -1,0 +1,23 @@
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--app-avatar);
+  color: var(--app-avatar-ink);
+  font-weight: 600;
+  object-fit: cover;
+}
+
+.sm {
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
+}
+
+.lg {
+  width: 52px;
+  height: 52px;
+  font-size: 17px;
+}

@@ -31,6 +31,8 @@ export async function startInboxFixture(prefix: string) {
   const knowledgeRouter = (await import('../routes/knowledge')).default;
   const telegramRouter = (await import('../routes/telegram')).default;
   const whatsappRouter = (await import('../routes/whatsapp')).default;
+  const contactsRouter = (await import('../routes/contacts')).default;
+  const dashboardRouter = (await import('../routes/dashboard')).default;
 
   const app = express();
   app.use(express.json());
@@ -46,6 +48,8 @@ export async function startInboxFixture(prefix: string) {
   app.use('/api/knowledge', knowledgeRouter);
   app.use('/api/telegram', telegramRouter);
   app.use('/api/whatsapp', whatsappRouter);
+  app.use('/api/contacts', contactsRouter);
+  app.use('/api/dashboard', dashboardRouter);
   app.use(errorHandler);
   const server = app.listen(0);
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
@@ -126,6 +130,7 @@ export async function startInboxFixture(prefix: string) {
       await query('DELETE FROM inbox_views WHERE organization_id = $1', [id]);
       await query('DELETE FROM notifications WHERE organization_id = $1', [id]);
       await query('DELETE FROM quick_replies WHERE organization_id = $1', [id]);
+      await query('DELETE FROM appointments WHERE organization_id = $1', [id]);
       await query('DELETE FROM contacts WHERE organization_id = $1', [id]);
       await query('DELETE FROM agent_versions WHERE agent_id IN (SELECT id FROM agents WHERE organization_id = $1)', [id]);
       await query('DELETE FROM agents WHERE organization_id = $1', [id]);
@@ -155,7 +160,7 @@ export async function startInboxFixture(prefix: string) {
     return { emits, reset: () => emits.splice(0, emits.length) };
   }
 
-  return { query, makeOrg, makeUser, makeAgent, makeConversation, call, cleanup, spyEmits };
+  return { base, query, makeOrg, makeUser, makeAgent, makeConversation, call, cleanup, spyEmits };
 }
 
 export interface Emitted {

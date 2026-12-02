@@ -7,13 +7,16 @@ type PlanKey = keyof typeof PLAN_LIMITS;
 export interface ContactFilters {
   search?: string;
   agentId?: string;
-  funnelStage?: string;
+  /** Una etapa o varias (web-55); las que no son lead/opportunity/customer se ignoran. */
+  funnelStage?: string | string[];
   scoreMin?: number;
   scoreMax?: number;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
   page?: number;
   limit?: number;
+  /** Tope de `limit` (100 para la lista). Solo la exportación lo sube (web-55b); no viene de la URL. */
+  maxLimit?: number;
 }
 
 export interface ContactRow {
@@ -30,6 +33,8 @@ export interface ContactRow {
   ai_service: string | null;
   funnel_stage: string;
   funnel_updated_at: string | null;
+  /** web-55 (088): cuándo se puntuó por última vez. */
+  ai_scored_at?: string | null;
   custom_variables: Record<string, unknown>;
   source_channel: string | null;
   tags: string[];
@@ -45,6 +50,28 @@ export interface UpdateContactData {
   funnel_stage?: string;
   tags?: string[];
   notes?: string;
+}
+
+export const FUNNEL_STAGES = ['lead', 'opportunity', 'customer'] as const;
+
+/**
+ * El filtro de etapa (web-55): `lead`, `lead,opportunity` o un arreglo (`?stage=lead&stage=customer`, o el
+ * cuerpo del CSV). Devuelve las etapas válidas sin repetir, en el orden del embudo.
+ */
+export function parseStages(raw: unknown): string[] {
+  const parts = (Array.isArray(raw) ? raw : [raw])
+    .filter((v): v is string => typeof v === 'string')
+    .flatMap((v) => v.split(','))
+    .map((v) => v.trim());
+  return FUNNEL_STAGES.filter((s) => parts.includes(s));
+}
+
+/** Contactos de la organización contra el límite del plan (null = ilimitado), para el aviso de Contactos. */
+export async function getContactUsage(orgId: string, plan: string): Promise<{ used: number; limit: number | null }> {
+  const limits = PLAN_LIMITS[plan as PlanKey] ?? PLAN_LIMITS.solo;
+  const limit = limits.contacts as number;
+  const r = await query<{ count: string }>('SELECT COUNT(*) AS count FROM contacts WHERE organization_id = $1', [orgId]);
+  return { used: parseInt(r.rows[0]?.count ?? '0', 10), limit: Number.isFinite(limit) ? limit : null };
 }
 
 export async function getContacts(
@@ -67,10 +94,11 @@ export async function getContacts(
     sortOrder = 'desc',
     page = 1,
     limit = 20,
+    maxLimit = 100,
   } = filters;
 
   const pageNum = Math.max(1, page);
-  const limitNum = Math.min(100, Math.max(1, limit));
+  const limitNum = Math.min(maxLimit, Math.max(1, limit));
   const offset = (pageNum - 1) * limitNum;
 
   const conditions: string[] = ['c.organization_id = $1'];
@@ -91,7 +119,13 @@ export async function getContacts(
     paramIndex++;
   }
 
-  if (funnelStage) {
+  const stages = parseStages(funnelStage);
+  if (stages.length > 0) {
+    conditions.push(`c.funnel_stage = ANY($${paramIndex}::text[])`);
+    filterParams.push(stages);
+    paramIndex++;
+  } else if (typeof funnelStage === 'string' && funnelStage !== '') {
+    // Igual que antes: una etapa desconocida no devuelve nada
     conditions.push(`c.funnel_stage = $${paramIndex}`);
     filterParams.push(funnelStage);
     paramIndex++;
@@ -283,9 +317,10 @@ export async function getContactConversations(orgId: string, contactId: string) 
     message_count: number;
     last_message_at: string | null;
     created_at: string;
+    closed_outcome: string | null;
   }>(
     `SELECT c.id, c.agent_id, a.name as agent_name, c.channel, c.status,
-            c.message_count, c.last_message_at, c.created_at
+            c.message_count, c.last_message_at, c.created_at, c.closed_outcome
      FROM conversations c
      LEFT JOIN agents a ON c.agent_id = a.id
      WHERE c.contact_id = $1 AND c.organization_id = $2
@@ -295,31 +330,59 @@ export async function getContactConversations(orgId: string, contactId: string) 
   return result.rows;
 }
 
-export async function getContactTimeline(orgId: string, contactId: string) {
-  const check = await query<{ id: string }>(
-    'SELECT id FROM contacts WHERE id = $1 AND organization_id = $2',
+export interface TimelineEvent {
+  type: string;
+  description: string;
+  date: string;
+  metadata?: Record<string, unknown>;
+}
+
+/**
+ * La actividad del contacto. Hasta web-54: inicio y cierre de sus conversaciones. web-55 agrega (sin cambiar
+ * esos dos): los pedidos de ayuda (`conversation_events`), sus citas, el último cambio de etapa
+ * (`funnel_updated_at`; no hay historial de etapas) y el último puntaje (`ai_scored_at`, migración 088).
+ */
+export async function getContactTimeline(orgId: string, contactId: string): Promise<TimelineEvent[]> {
+  const check = await query<{
+    id: string;
+    funnel_stage: string;
+    funnel_updated_at: string | null;
+    ai_score: number | null;
+    ai_scored_at: string | null;
+  }>(
+    'SELECT id, funnel_stage, funnel_updated_at, ai_score, ai_scored_at FROM contacts WHERE id = $1 AND organization_id = $2',
     [contactId, orgId]
   );
-  if (!check.rows[0]) return [];
+  const contact = check.rows[0];
+  if (!contact) return [];
 
-  const convResult = await query<{
-    id: string;
-    created_at: string;
-    channel: string;
-    status: string;
-    last_message_at: string | null;
-  }>(
-    `SELECT id, created_at, channel, status, last_message_at
-     FROM conversations WHERE contact_id = $1 ORDER BY created_at DESC`,
-    [contactId]
-  );
-
-  type TimelineEvent = {
-    type: string;
-    description: string;
-    date: string;
-    metadata?: Record<string, unknown>;
-  };
+  const [convResult, handoffs, appts] = await Promise.all([
+    query<{
+      id: string;
+      created_at: string;
+      channel: string;
+      status: string;
+      last_message_at: string | null;
+      closed_outcome: string | null;
+    }>(
+      `SELECT id, created_at, channel, status, last_message_at, closed_outcome
+       FROM conversations WHERE contact_id = $1 AND organization_id = $2 ORDER BY created_at DESC`,
+      [contactId, orgId]
+    ),
+    query<{ id: string; conversation_id: string; created_at: string; reason: string | null }>(
+      `SELECT e.id, e.conversation_id, e.created_at, e.data->>'reason' AS reason
+       FROM conversation_events e
+       JOIN conversations c ON c.id = e.conversation_id
+       WHERE c.contact_id = $1 AND c.organization_id = $2 AND e.organization_id = $2
+         AND e.type = 'handoff_requested'`,
+      [contactId, orgId]
+    ),
+    query<{ id: string; title: string | null; start_time: string; status: string; created_at: string }>(
+      `SELECT id, title, start_time, status, created_at FROM appointments
+       WHERE contact_id = $1 AND organization_id = $2`,
+      [contactId, orgId]
+    ),
+  ]);
 
   const events: TimelineEvent[] = [];
   for (const conv of convResult.rows) {
@@ -334,9 +397,41 @@ export async function getContactTimeline(orgId: string, contactId: string) {
         type: 'conversation_closed',
         description: 'Conversation closed',
         date: conv.last_message_at,
-        metadata: { conversationId: conv.id },
+        metadata: { conversationId: conv.id, ...(conv.closed_outcome ? { outcome: conv.closed_outcome } : {}) },
       });
     }
+  }
+  for (const h of handoffs.rows) {
+    events.push({
+      type: 'handoff_requested',
+      description: 'The agent asked for help',
+      date: h.created_at,
+      metadata: { conversationId: h.conversation_id, ...(h.reason ? { reason: h.reason } : {}) },
+    });
+  }
+  for (const a of appts.rows) {
+    events.push({
+      type: 'appointment_booked',
+      description: `Appointment booked${a.title ? `: ${a.title}` : ''}`,
+      date: a.created_at,
+      metadata: { appointmentId: a.id, title: a.title, startTime: a.start_time, status: a.status },
+    });
+  }
+  if (contact.funnel_updated_at) {
+    events.push({
+      type: 'stage_changed',
+      description: `Moved to ${contact.funnel_stage}`,
+      date: contact.funnel_updated_at,
+      metadata: { stage: contact.funnel_stage },
+    });
+  }
+  if (contact.ai_scored_at && contact.ai_score !== null) {
+    events.push({
+      type: 'scored',
+      description: `Scored ${contact.ai_score}/10`,
+      date: contact.ai_scored_at,
+      metadata: { score: contact.ai_score },
+    });
   }
 
   events.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -363,11 +458,14 @@ export async function updateContactStage(
   return result.rows[0] ?? null;
 }
 
+export const EXPORT_MAX_ROWS = 10000;
+
 export async function exportContactsCSV(
   orgId: string,
   filters: ContactFilters
 ): Promise<string> {
-  const { contacts } = await getContacts(orgId, { ...filters, limit: 10000, page: 1 });
+  // web-55b: antes la lista recortaba a 100 filas; la exportación entrega todos (hasta 10.000)
+  const { contacts } = await getContacts(orgId, { ...filters, limit: EXPORT_MAX_ROWS, maxLimit: EXPORT_MAX_ROWS, page: 1 });
 
   const escape = (val: unknown): string => csvCell(val);
 

@@ -28,8 +28,11 @@ export interface ActionMenuProps {
   triggerClassName?: string;
   /** Alinea el menú al borde derecho del botón (por defecto) o al izquierdo. */
   align?: 'end' | 'start';
-  /** `radio`: los ítems son opciones de un filtro (menuitemradio con check). */
-  kind?: 'actions' | 'radio';
+  /**
+   * `radio`: los ítems son opciones de un filtro (menuitemradio con check).
+   * `check` (web-55): varias opciones a la vez (menuitemcheckbox); marcar una no cierra el menú.
+   */
+  kind?: 'actions' | 'radio' | 'check';
 }
 
 /**
@@ -113,7 +116,8 @@ export default function ActionMenu({ items, label, trigger, triggerClassName, al
     }
   }
 
-  const role = kind === 'radio' ? 'menuitemradio' : 'menuitem';
+  const role = kind === 'radio' ? 'menuitemradio' : kind === 'check' ? 'menuitemcheckbox' : 'menuitem';
+  const selectable = kind === 'radio' || kind === 'check';
 
   return (
     <div ref={wrapRef} className={styles.wrap}>
@@ -150,7 +154,7 @@ export default function ActionMenu({ items, label, trigger, triggerClassName, al
             const Icon = item.icon;
             const content = (
               <>
-                {kind === 'radio' ? (
+                {selectable ? (
                   <Check size={15} aria-hidden="true" className={item.checked ? styles.check : styles.checkOff} />
                 ) : (
                   Icon && <Icon size={15} aria-hidden="true" />
@@ -173,11 +177,11 @@ export default function ActionMenu({ items, label, trigger, triggerClassName, al
                     data-menu-item
                     className={className}
                     tabIndex={-1}
-                    aria-checked={kind === 'radio' ? !!item.checked : undefined}
+                    aria-checked={selectable ? !!item.checked : undefined}
                     aria-disabled={item.disabled || undefined}
                     onClick={() => {
                       if (item.disabled) return;
-                      close(true);
+                      if (kind !== 'check') close(true);
                       item.onSelect?.();
                     }}
                   >

@@ -3638,5 +3638,245 @@
       "retry": "Reintentar",
       "selectCause": "Elige una causa para ver el detalle."
     }
+  },
+  "today": {
+    "greeting": {
+      "morning": "Buenos días, {name}. Esto es lo que pide atención hoy.",
+      "afternoon": "Buenas tardes, {name}. Esto es lo que pide atención hoy.",
+      "evening": "Buenas noches, {name}. Esto es lo que pide atención hoy."
+    },
+    "error": "No se pudo cargar.",
+    "retry": "Reintentar",
+    "forToday": {
+      "label": "Para hoy",
+      "needs_one": "necesita a alguien en la Bandeja",
+      "needs_other": "necesitan a alguien en la Bandeja",
+      "needsLink": "Ir a la Bandeja",
+      "appointments_one": "cita para hoy",
+      "appointments_other": "citas para hoy",
+      "appointmentsNext_one": "cita para hoy, a las {time}",
+      "appointmentsNext_other": "citas para hoy, la próxima a las {time}",
+      "calendarLink": "Ver la agenda",
+      "hot_one": "lead caliente nuevo (puntaje {score} o más)",
+      "hot_other": "leads calientes nuevos (puntaje {score} o más)",
+      "hotLink": "Ver contactos"
+    },
+    "summary": {
+      "label": "Resumen",
+      "leadsMonth": "Leads este mes",
+      "vsLastMonth": "{pct} vs. el mes anterior",
+      "upSr": "Subió {pct} contra el mes anterior",
+      "downSr": "Bajó {pct} contra el mes anterior",
+      "sameAsLastMonth": "Igual que el mes anterior",
+      "todayWeek": "{today} hoy · {week} esta semana",
+      "open": "Conversaciones abiertas",
+      "openSub": "ahora mismo",
+      "avg": "Puntaje promedio",
+      "avgSub": "de tus contactos con puntaje",
+      "messages": "Mensajes del plan",
+      "messagesOf": "{used} de {limit}",
+      "resets": "se reinician el {date}"
+    },
+    "chart": {
+      "title": "Leads nuevos",
+      "period": "Período",
+      "periods": {
+        "7d": "7 días",
+        "30d": "30 días",
+        "90d": "90 días"
+      },
+      "altDaily": "Leads nuevos por día del {from} al {to}: {total} en total, máximo {max} en un día.",
+      "altWeekly": "Leads nuevos por semana del {from} al {to}: {total} en total, máximo {max} en una semana.",
+      "tooltip": "{date}: {count}",
+      "tooltipWeek": "Semana del {date}: {count}",
+      "max": "máx. {max}",
+      "day": "Día",
+      "weekOf": "Semana del",
+      "leads": "Leads",
+      "empty": "Todavía no hay leads en este período."
+    },
+    "funnel": {
+      "title": "Embudo",
+      "total": "Contactos en total",
+      "open": "Abrir el embudo"
+    },
+    "agents": {
+      "title": "Tus agentes",
+      "agent": "Agente",
+      "conversations": "Conversaciones",
+      "contacts": "Contactos",
+      "score": "Puntaje",
+      "status": {
+        "paused": "Pausado",
+        "draft": "Borrador"
+      },
+      "empty": "Todavía no tienes agentes."
+    },
+    "leads": {
+      "title": "Leads recientes con buen puntaje",
+      "name": "Nombre",
+      "score": "Puntaje",
+      "agent": "Agente",
+      "date": "Fecha",
+      "noName": "Sin nombre",
+      "empty": "Todavía no hay leads con puntaje de 5 o más."
+    },
+    "newAccount": {
+      "title": "Empieza por tu primer agente",
+      "text": "Cuando tus agentes empiecen a conversar, aquí verás los leads, el embudo y lo que pide atención cada día.",
+      "inbox": "Ir a la Bandeja"
+    }
+  },
+  "contactsList": {
+    "export": "Exportar CSV",
+    "exportError": "No se pudo exportar. Inténtalo de nuevo.",
+    "searchLabel": "Buscar contactos",
+    "searchPlaceholder": "Buscar por nombre, correo o teléfono",
+    "filters": {
+      "agent": "Agente",
+      "allAgents": "Todos",
+      "stage": "Etapa",
+      "allStages": "Todas",
+      "score": "Puntaje",
+      "allScores": "Todos"
+    },
+    "score": {
+      "0-3": "Bajo (0–3)",
+      "4-6": "Medio (4–6)",
+      "7-10": "Alto (7–10)",
+      "custom": "De {range}"
+    },
+    "clear": "Limpiar filtros",
+    "countAll_one": "{count} contacto",
+    "countAll_other": "{count} contactos",
+    "countFiltered_one": "{count} con estos filtros",
+    "countFiltered_other": "{count} con estos filtros",
+    "limit": {
+      "near": "Tienes {used} de {limit} contactos de tu plan. Los nuevos se siguen creando; si pasas el límite te avisamos.",
+      "over": "Pasaste el límite: tienes {used} de {limit} contactos de tu plan. Los nuevos se siguen creando.",
+      "link": "Ver planes"
+    },
+    "cols": {
+      "name": "Nombre",
+      "email": "Correo",
+      "phone": "Teléfono",
+      "agent": "Agente y canal",
+      "score": "Puntaje",
+      "stage": "Etapa",
+      "service": "Servicio",
+      "created": "Creado"
+    },
+    "scoreOf": "Puntaje {score} de 10",
+    "noName": "Sin nombre",
+    "pages": "Páginas",
+    "range": "{from}–{to} de {total}",
+    "prev": "Anterior",
+    "next": "Siguiente",
+    "pageInfo": "Página {page} de {total}",
+    "empty": {
+      "title": "Todavía no hay contactos",
+      "text": "Los contactos se crean solos cuando alguien conversa con tus agentes."
+    },
+    "noResults": "Ningún contacto coincide con estos filtros.",
+    "error": "No se pudieron cargar los contactos."
+  },
+  "contactDetail": {
+    "breadcrumb": "Ruta",
+    "profile": "Datos del contacto",
+    "loading": "Cargando el contacto",
+    "error": "No se pudo cargar el contacto.",
+    "notFound": {
+      "title": "No encontramos este contacto",
+      "text": "Puede que lo hayan borrado o que sea de otra organización.",
+      "back": "Volver a Contactos"
+    },
+    "openInbox": "Abrir en la Bandeja",
+    "since": "Contacto desde el {date}",
+    "scoreLabel": "puntaje de interés",
+    "tags": "Etiquetas",
+    "stage": {
+      "label": "Etapa",
+      "changed": "Cambió a {stage} {when}",
+      "saved": "Etapa cambiada a {stage}",
+      "failed": "No se pudo cambiar la etapa."
+    },
+    "edit": {
+      "open": "Editar",
+      "title": "Editar contacto",
+      "name": "Nombre",
+      "email": "Correo",
+      "phone": "Teléfono",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "saved": "Contacto actualizado",
+      "failed": "No se pudo guardar el contacto.",
+      "nameRequired": "El nombre no puede quedar vacío.",
+      "emailInvalid": "Escribe un correo válido.",
+      "phoneLong": "El teléfono puede tener hasta 50 caracteres."
+    },
+    "delete": {
+      "open": "Borrar contacto",
+      "title": "¿Borrar a {name}?",
+      "text_one": "Se borran el contacto, su conversación y todos sus mensajes. Las citas se conservan, sin el contacto. No se puede deshacer.",
+      "text_other": "Se borran el contacto, sus {count} conversaciones y todos sus mensajes. Las citas se conservan, sin el contacto. No se puede deshacer.",
+      "confirm": "Borrar contacto",
+      "cancel": "Cancelar",
+      "failed": "No se pudo borrar el contacto."
+    },
+    "summary": {
+      "title": "Resumen del agente",
+      "reanalyze": "Volver a analizar",
+      "queued": "En cola",
+      "queuedToast": "Análisis en cola: el resumen se actualiza en un momento.",
+      "noConversation": "No hay una conversación para analizar.",
+      "failed": "No se pudo pedir el análisis.",
+      "none": "Todavía no hay análisis. Usa Volver a analizar para generar el resumen.",
+      "service": "Servicio detectado"
+    },
+    "notes": {
+      "title": "Notas del equipo",
+      "label": "Notas sobre el contacto",
+      "placeholder": "Escribe una nota para tu equipo…",
+      "help": "Solo las ve tu equipo; tu agente no lee estas notas.",
+      "save": "Guardar nota",
+      "saved": "Nota guardada",
+      "failed": "No se pudo guardar la nota."
+    },
+    "conversations": {
+      "title": "Conversaciones",
+      "empty": "Todavía no hay conversaciones.",
+      "unknownAgent": "Agente borrado",
+      "messages_one": "{count} mensaje",
+      "messages_other": "{count} mensajes",
+      "status": {
+        "active": "Activa",
+        "human_takeover": "La atiende una persona",
+        "closed": "Cerrada"
+      },
+      "closedWith": "Cerrada · {outcome}"
+    },
+    "variables": {
+      "title": "Datos capturados",
+      "empty": "Tu agente todavía no capturó datos de este contacto."
+    },
+    "activity": {
+      "title": "Actividad",
+      "empty": "Todavía no hay actividad.",
+      "started": "Empezó una conversación por {channel}",
+      "closed": "Se cerró una conversación",
+      "closedWith": "Se cerró una conversación: {outcome}",
+      "handoff": "El agente pidió ayuda",
+      "handoffWith": "El agente pidió ayuda: {reason}",
+      "appointment": "Cita agendada: {title}, {when}",
+      "appointmentCancelled": "Cita cancelada: {title}, {when}",
+      "appointmentNoTitle": "cita",
+      "stage": "Cambió a {stage}",
+      "scored": "Puntaje {score}: interés {level}",
+      "level": {
+        "high": "alto",
+        "mid": "medio",
+        "low": "bajo"
+      }
+    }
   }
 }

@@ -1,0 +1,352 @@
+.screen {
+  min-width: 0;
+}
+
+.content {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: 18px 28px 32px;
+  min-width: 0;
+}
+
+/* ---------- barra ---------- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.search {
+  flex: 0 1 340px;
+  min-width: 200px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-md);
+  background: var(--app-card);
+  color: var(--app-soft);
+}
+
+.search:focus-within {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 1px;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--app-ink);
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+}
+
+.search input::placeholder {
+  color: var(--app-faint);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.clear {
+  min-height: 34px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--app-link);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.clear:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 1px;
+  border-radius: var(--app-r-sm);
+}
+
+.count {
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--app-soft);
+}
+
+.noticeLink {
+  font-weight: 700;
+  color: inherit;
+  white-space: nowrap;
+}
+
+/* ---------- resultados ---------- */
+.results {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  transition: opacity var(--app-t-fast) var(--app-ease);
+}
+
+.stale {
+  opacity: 0.6;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--app-line);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--app-soft);
+}
+
+.table td {
+  padding: 10px 12px;
+  border-top: 1px solid var(--app-line-soft);
+  color: var(--app-ink);
+  vertical-align: middle;
+}
+
+.table tbody tr:first-child td {
+  border-top: 0;
+}
+
+.table tbody tr:hover {
+  background: var(--app-active);
+}
+
+.nameLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 240px;
+  font-weight: 600;
+  color: var(--app-ink);
+  text-decoration: none;
+}
+
+.nameLink span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nameLink:hover span:last-child {
+  text-decoration: underline;
+}
+
+.nameLink:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+  border-radius: var(--app-r-sm);
+}
+
+.muted {
+  color: var(--app-soft) !important;
+  white-space: nowrap;
+}
+
+.agentCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.channel {
+  font-size: 12px;
+  color: var(--app-faint);
+}
+
+/* ---------- tarjetas (teléfono) ---------- */
+.cards {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
+  overflow: hidden;
+}
+
+.cards li + li {
+  border-top: 1px solid var(--app-line-soft);
+}
+
+.card {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  color: var(--app-ink);
+  text-decoration: none;
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: -2px;
+}
+
+.cardBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cardName {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardSub {
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--app-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--app-faint);
+}
+
+/* ---------- paginación ---------- */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--app-soft);
+}
+
+.pagerRange {
+  margin-right: auto;
+}
+
+.pagerInfo {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- estados ---------- */
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 220px;
+  padding: 28px;
+  border: 1.5px dashed var(--app-line);
+  border-radius: var(--app-r-lg);
+  text-align: center;
+  color: var(--app-soft);
+}
+
+.state p {
+  max-width: 420px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.stateTitle {
+  margin: 0;
+  font-family: var(--app-font-display);
+  font-size: 16px;
+  color: var(--app-ink);
+}
+
+.skeleton {
+  display: grid;
+  gap: 1px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
+  overflow: hidden;
+}
+
+.skRow {
+  height: 48px;
+  background: var(--app-line-soft);
+  opacity: 0.6;
+}
+
+@media (max-width: 767.98px) {
+  .content {
+    padding: 14px 14px 24px;
+  }
+
+  .search {
+    flex: 1 1 100%;
+  }
+
+  .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: 2px;
+  }
+
+  .count {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+
+  .tableWrap {
+    display: none;
+  }
+
+  .cards {
+    display: block;
+  }
+
+  .pagerRange {
+    display: none;
+  }
+
+  .pager {
+    justify-content: space-between;
+  }
+}

@@ -3638,5 +3638,245 @@
       "retry": "Retry",
       "selectCause": "Choose a cause to see the details."
     }
+  },
+  "today": {
+    "greeting": {
+      "morning": "Good morning, {name}. Here's what needs attention today.",
+      "afternoon": "Good afternoon, {name}. Here's what needs attention today.",
+      "evening": "Good evening, {name}. Here's what needs attention today."
+    },
+    "error": "Couldn't load this.",
+    "retry": "Retry",
+    "forToday": {
+      "label": "For today",
+      "needs_one": "needs someone in the Inbox",
+      "needs_other": "need someone in the Inbox",
+      "needsLink": "Go to the Inbox",
+      "appointments_one": "appointment today",
+      "appointments_other": "appointments today",
+      "appointmentsNext_one": "appointment today, at {time}",
+      "appointmentsNext_other": "appointments today, next at {time}",
+      "calendarLink": "See the calendar",
+      "hot_one": "new hot lead (score {score} or higher)",
+      "hot_other": "new hot leads (score {score} or higher)",
+      "hotLink": "See contacts"
+    },
+    "summary": {
+      "label": "Summary",
+      "leadsMonth": "Leads this month",
+      "vsLastMonth": "{pct} vs. last month",
+      "upSr": "Up {pct} from last month",
+      "downSr": "Down {pct} from last month",
+      "sameAsLastMonth": "Same as last month",
+      "todayWeek": "{today} today · {week} this week",
+      "open": "Open conversations",
+      "openSub": "right now",
+      "avg": "Average score",
+      "avgSub": "across your scored contacts",
+      "messages": "Plan messages",
+      "messagesOf": "{used} of {limit}",
+      "resets": "resets on {date}"
+    },
+    "chart": {
+      "title": "New leads",
+      "period": "Period",
+      "periods": {
+        "7d": "7 days",
+        "30d": "30 days",
+        "90d": "90 days"
+      },
+      "altDaily": "New leads per day from {from} to {to}: {total} in total, at most {max} in a day.",
+      "altWeekly": "New leads per week from {from} to {to}: {total} in total, at most {max} in a week.",
+      "tooltip": "{date}: {count}",
+      "tooltipWeek": "Week of {date}: {count}",
+      "max": "max {max}",
+      "day": "Day",
+      "weekOf": "Week of",
+      "leads": "Leads",
+      "empty": "No leads in this period yet."
+    },
+    "funnel": {
+      "title": "Pipeline",
+      "total": "Total contacts",
+      "open": "Open the pipeline"
+    },
+    "agents": {
+      "title": "Your agents",
+      "agent": "Agent",
+      "conversations": "Conversations",
+      "contacts": "Contacts",
+      "score": "Score",
+      "status": {
+        "paused": "Paused",
+        "draft": "Draft"
+      },
+      "empty": "You don't have any agents yet."
+    },
+    "leads": {
+      "title": "Recent leads with a good score",
+      "name": "Name",
+      "score": "Score",
+      "agent": "Agent",
+      "date": "Date",
+      "noName": "No name",
+      "empty": "No leads with a score of 5 or higher yet."
+    },
+    "newAccount": {
+      "title": "Start with your first agent",
+      "text": "Once your agents start talking to people, you'll see leads, your pipeline and what needs attention each day here.",
+      "inbox": "Go to the Inbox"
+    }
+  },
+  "contactsList": {
+    "export": "Export CSV",
+    "exportError": "Couldn't export. Try again.",
+    "searchLabel": "Search contacts",
+    "searchPlaceholder": "Search by name, email or phone",
+    "filters": {
+      "agent": "Agent",
+      "allAgents": "All",
+      "stage": "Stage",
+      "allStages": "All",
+      "score": "Score",
+      "allScores": "All"
+    },
+    "score": {
+      "0-3": "Low (0–3)",
+      "4-6": "Medium (4–6)",
+      "7-10": "High (7–10)",
+      "custom": "{range}"
+    },
+    "clear": "Clear filters",
+    "countAll_one": "{count} contact",
+    "countAll_other": "{count} contacts",
+    "countFiltered_one": "{count} with these filters",
+    "countFiltered_other": "{count} with these filters",
+    "limit": {
+      "near": "You have {used} of {limit} contacts on your plan. New ones keep being created; we'll let you know if you go over.",
+      "over": "You're over the limit: {used} of {limit} contacts on your plan. New ones keep being created.",
+      "link": "See plans"
+    },
+    "cols": {
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "agent": "Agent and channel",
+      "score": "Score",
+      "stage": "Stage",
+      "service": "Service",
+      "created": "Created"
+    },
+    "scoreOf": "Score {score} of 10",
+    "noName": "No name",
+    "pages": "Pages",
+    "range": "{from}–{to} of {total}",
+    "prev": "Previous",
+    "next": "Next",
+    "pageInfo": "Page {page} of {total}",
+    "empty": {
+      "title": "No contacts yet",
+      "text": "Contacts are created automatically when someone talks to your agents."
+    },
+    "noResults": "No contacts match these filters.",
+    "error": "Couldn't load contacts."
+  },
+  "contactDetail": {
+    "breadcrumb": "Breadcrumb",
+    "profile": "Contact details",
+    "loading": "Loading contact",
+    "error": "Couldn't load this contact.",
+    "notFound": {
+      "title": "We couldn't find this contact",
+      "text": "It may have been deleted or it belongs to another organization.",
+      "back": "Back to Contacts"
+    },
+    "openInbox": "Open in the Inbox",
+    "since": "Contact since {date}",
+    "scoreLabel": "interest score",
+    "tags": "Tags",
+    "stage": {
+      "label": "Stage",
+      "changed": "Moved to {stage} {when}",
+      "saved": "Stage changed to {stage}",
+      "failed": "Couldn't change the stage."
+    },
+    "edit": {
+      "open": "Edit",
+      "title": "Edit contact",
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Contact updated",
+      "failed": "Couldn't save the contact.",
+      "nameRequired": "The name can't be empty.",
+      "emailInvalid": "Enter a valid email.",
+      "phoneLong": "The phone can be up to 50 characters."
+    },
+    "delete": {
+      "open": "Delete contact",
+      "title": "Delete {name}?",
+      "text_one": "This deletes the contact, their conversation and all its messages. Appointments are kept, without the contact. This can't be undone.",
+      "text_other": "This deletes the contact, their {count} conversations and all their messages. Appointments are kept, without the contact. This can't be undone.",
+      "confirm": "Delete contact",
+      "cancel": "Cancel",
+      "failed": "Couldn't delete the contact."
+    },
+    "summary": {
+      "title": "Agent summary",
+      "reanalyze": "Analyze again",
+      "queued": "Queued",
+      "queuedToast": "Analysis queued: the summary will update in a moment.",
+      "noConversation": "There's no conversation to analyze.",
+      "failed": "Couldn't request the analysis.",
+      "none": "No analysis yet. Use Analyze again to generate the summary.",
+      "service": "Detected service"
+    },
+    "notes": {
+      "title": "Team notes",
+      "label": "Notes about the contact",
+      "placeholder": "Write a note for your team…",
+      "help": "Only your team sees these; your agent doesn't read these notes.",
+      "save": "Save note",
+      "saved": "Note saved",
+      "failed": "Couldn't save the note."
+    },
+    "conversations": {
+      "title": "Conversations",
+      "empty": "No conversations yet.",
+      "unknownAgent": "Deleted agent",
+      "messages_one": "{count} message",
+      "messages_other": "{count} messages",
+      "status": {
+        "active": "Active",
+        "human_takeover": "A person is handling it",
+        "closed": "Closed"
+      },
+      "closedWith": "Closed · {outcome}"
+    },
+    "variables": {
+      "title": "Captured data",
+      "empty": "Your agent hasn't captured any data from this contact yet."
+    },
+    "activity": {
+      "title": "Activity",
+      "empty": "No activity yet.",
+      "started": "Started a conversation on {channel}",
+      "closed": "A conversation was closed",
+      "closedWith": "A conversation was closed: {outcome}",
+      "handoff": "The agent asked for help",
+      "handoffWith": "The agent asked for help: {reason}",
+      "appointment": "Appointment booked: {title}, {when}",
+      "appointmentCancelled": "Appointment cancelled: {title}, {when}",
+      "appointmentNoTitle": "appointment",
+      "stage": "Moved to {stage}",
+      "scored": "Score {score}: {level} interest",
+      "level": {
+        "high": "high",
+        "mid": "medium",
+        "low": "low"
+      }
+    }
   }
 }

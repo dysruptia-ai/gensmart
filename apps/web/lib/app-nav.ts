@@ -87,9 +87,9 @@ export const APP_NAV: readonly AppNavGroup[] = [
     id: 'operations',
     labelKey: 'shell.groups.operations',
     items: [
-      item('today', '/dashboard', Home, 'legacy', true),
+      item('today', '/dashboard', Home, 'ready', true),
       item('inbox', '/dashboard/conversations', Inbox, 'ready'),
-      item('contacts', '/dashboard/contacts', Users),
+      item('contacts', '/dashboard/contacts', Users, 'ready'),
       item('pipeline', '/dashboard/funnel', Filter),
       item('calendar', '/dashboard/calendar', Calendar),
     ],
