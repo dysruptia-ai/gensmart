@@ -5,7 +5,7 @@ import { AlertTriangle, Check } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import InboxDialog from '../Inbox/InboxDialog';
 import InboxButton from '../Inbox/InboxButton';
-import { includesList } from './PlanCard';
+import { includesList } from './billingFormat';
 import {
   INTERVALS,
   PLAN_ORDER,

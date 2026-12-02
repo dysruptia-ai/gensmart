@@ -124,7 +124,13 @@
       "usage80": "You've used {p}% of this month's messages: {used} of {limit}. They reset on {date}.",
       "usage100": "You used all {limit} messages this month. Your agents won't reply until you buy extra messages or until {date}.",
       "buyMessages": "Buy messages",
-      "changePlan": "Change plan"
+      "changePlan": "Change plan",
+      "suspendedParent": "The {parent} account isn't active: this sub-account's agents don't reply and you can't create or change anything. Your data is still here.",
+      "askParent": "Ask whoever manages {parent} to reactivate it.",
+      "usage80Parent": "You've used {p}% of {parent}'s messages this month: {used} of {limit}. They reset on {date}.",
+      "usage100Parent": "All {limit} of {parent}'s messages were used this month. Agents won't reply until {parent} buys extra messages or until {date}.",
+      "askParentMessages": "Extra messages are bought by whoever manages {parent}.",
+      "goToParent": "Go to {parent}"
     }
   },
   "access": {
@@ -714,6 +720,19 @@
       "addonPurchased": "Add-on messages purchased.",
       "portalFailed": "Could not open the billing portal.",
       "checkoutFailed": "Could not start the payment."
+    },
+    "parentPlan": {
+      "title": "Uses the {parent} plan",
+      "lead": "This sub-account doesn't pay separately: its messages, agents and contacts add up with those of {parent} and its other sub-accounts.",
+      "own_one": "{name} used {n} of those messages this month ({total} across all accounts).",
+      "own_other": "{name} used {n} of those messages this month ({total} across all accounts).",
+      "seeInParent": "See the plan in {parent}"
+    },
+    "breakdown": {
+      "title": "By account",
+      "lead": "What each account used this month. It all counts against your plan.",
+      "account": "Account",
+      "main": "Main"
     }
   },
   "settings": {
@@ -818,7 +837,7 @@
     },
     "subAccounts": {
       "title": "Sub-accounts",
-      "hint": "Separate businesses with their own agents, contacts and plan. You enter each one without another password.",
+      "hint": "Separate businesses with their own agents and contacts. They use your account's plan: messages, agents and contacts add up across all of them. You enter each one without another password.",
       "create": "Create sub-account",
       "count": "{n} of {max} on your {plan} plan",
       "countUnlimited": "{n} on your {plan} plan · unlimited",
@@ -827,14 +846,15 @@
       "limitReached": "You reached your plan's sub-account limit.",
       "onlyManagers": "Only the owner or an admin can create, enter or delete sub-accounts.",
       "empty": "You don't have sub-accounts yet.",
-      "meta": "{label} · {plan} plan · Created in {date}",
+      "meta_one": "{label} · {n} message this month · Created in {date}",
+      "meta_other": "{label} · {n} messages this month · Created in {date}",
       "enter": "Enter",
       "entering": "Entering…",
       "delete": "Delete {name}",
       "enterFailed": "Couldn't enter the sub-account",
       "aboutTitle": "When you enter a sub-account",
       "aboutSwitch": "Its name shows at the top with a button to go back to the main account.",
-      "aboutPlan": "Each one has its own plan and limits.",
+      "aboutPlan": "They share your account's plan and limits.",
       "aboutDelete": "While you have sub-accounts you can't delete the main account.",
       "createTitle": "Create sub-account",
       "name": "Name",
@@ -844,7 +864,7 @@
       "created": "Sub-account created",
       "createFailed": "Couldn't create the sub-account",
       "deleteTitle": "Delete “{name}”",
-      "deleteText": "{name} is deleted with its agents, conversations, contacts and appointments, and its subscription is cancelled if it has one. This can't be undone.",
+      "deleteText": "{name} is deleted with its agents, conversations, contacts and appointments. This can't be undone.",
       "deleteType": "Type {name} to confirm",
       "deleteSubmit": "Delete sub-account",
       "deleted": "Sub-account deleted",

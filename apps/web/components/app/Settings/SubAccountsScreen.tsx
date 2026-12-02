@@ -13,7 +13,7 @@ import TextField from '../TextField/TextField';
 import InboxDialog from '../Inbox/InboxDialog';
 import InboxToast, { type ToastData } from '../Inbox/InboxToast';
 import { validTimeZone } from '../Inbox/inboxFormat';
-import { planLabel } from '../Billing/billingFormat';
+import { formatCount, planLabel } from '../Billing/billingFormat';
 import { useSettingsOrg } from './SettingsContext';
 import { confirmMatches, formatMonthYear, settingsPermissions, subAccountLimit } from './settingsFormat';
 import styles from './Settings.module.css';
@@ -24,6 +24,8 @@ export interface SubAccount {
   label: string;
   name: string;
   plan: string;
+  /** web-60: mensajes de la subcuenta en el mes (se suman al plan de esta cuenta). */
+  messagesThisMonth?: number;
   created_at: string;
 }
 
@@ -137,7 +139,12 @@ export default function SubAccountsScreen() {
                 <div className={styles.rowMain}>
                   <span className={styles.rowTitle}>{s.name}</span>
                   <span className={styles.rowSub}>
-                    {t('settings.subAccounts.meta', { label: s.label, plan: planLabel(s.plan), date: formatMonthYear(s.created_at, timeZone, language) })}
+                    {t('settings.subAccounts.meta', {
+                      label: s.label,
+                      count: s.messagesThisMonth ?? 0,
+                      n: formatCount(s.messagesThisMonth ?? 0, language),
+                      date: formatMonthYear(s.created_at, timeZone, language),
+                    })}
                   </span>
                 </div>
                 {perms.manageSubAccounts && (

@@ -5,11 +5,11 @@ import { orgContext } from '../middleware/orgContext';
 import { requireRole } from '../middleware/requireRole';
 import { validate } from '../middleware/validate';
 import { query } from '../config/database';
-import { redis } from '../config/redis';
 import { env } from '../config/env';
 import { PLAN_LIMITS } from '@gensmart/shared';
 import * as stripeService from '../services/stripe.service';
-import { getMessageCount } from '../services/usage.service';
+import { getFamilyMessageUsage } from '../services/usage.service';
+import { billingFamily } from '../services/billing-family.service';
 import { stripe } from '../config/stripe';
 import { listInvoices, runCreateCheckout } from '../services/billing-checkout';
 import { visibleTrialEndsAt } from '../services/trial-banner';
@@ -37,11 +37,31 @@ const addonSchema = z.object({
   cancelUrl: z.string().url().optional(),
 });
 
+// web-60: una subcuenta usa el plan de su madre y no paga nada
+async function rejectSubAccount(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { billingOrgId } = await billingFamily(req.user!.orgId);
+    if (billingOrgId !== req.user!.orgId) {
+      res.status(409).json({
+        error: {
+          message: 'This sub-account uses the plan of its parent account. Billing is managed there.',
+          code: 'SUB_ACCOUNT_USES_PARENT_PLAN',
+        },
+      });
+      return;
+    }
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
+
 // ── POST /api/billing/create-checkout ─────────────────────────────────────
 
 router.post(
   '/create-checkout',
   requireRole('owner', 'admin'),
+  rejectSubAccount,
   validate(createCheckoutSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -106,6 +126,7 @@ router.post(
 router.post(
   '/create-portal',
   requireRole('owner', 'admin'),
+  rejectSubAccount,
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const orgResult = await query<{ stripe_customer_id: string | null }>(
@@ -231,45 +252,65 @@ router.get(
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const orgId = req.user!.orgId;
-      const plan = req.org!.plan as PlanKey;
-      const limits = PLAN_LIMITS[plan];
+      // web-60: el uso de la familia (madre + subcuentas) contra el plan de la madre. Las
+      // subcuentas reflejan ese plan; sin subcuentas, la familia es solo esta organización.
+      const family = await billingFamily(orgId);
+      const usage = await getFamilyMessageUsage(orgId, req.org!.plan);
+      const plan = usage.plan as PlanKey;
+      const limits = PLAN_LIMITS[plan] ?? PLAN_LIMITS.solo;
 
-      // Messages (Redis)
-      const messagesUsed = await getMessageCount(orgId);
-      const now = new Date();
-      const yearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      const addonKey = `usage:${orgId}:${yearMonth}:addon_messages`;
-      const addonMessages = parseInt((await redis.get(addonKey)) ?? '0', 10);
-      const messagesLimit = limits.messagesPerMonth + addonMessages;
+      const messagesUsed = usage.used;
+      const addonMessages = usage.addonMessages;
+      const messagesLimit = usage.limit;
       const messagesPercent = messagesLimit === Infinity
         ? 0
         : Math.round((messagesUsed / messagesLimit) * 100);
 
-      // Agents count
-      const agentsResult = await query<{ count: string }>(
-        'SELECT COUNT(*) as count FROM agents WHERE organization_id = $1 AND status != $2',
-        [orgId, 'deleted']
-      );
-      const agentsUsed = parseInt(agentsResult.rows[0]?.count ?? '0', 10);
+      // Agents, contacts and knowledge files of the family, by organization
+      const [agentsResult, contactsResult, filesResult] = await Promise.all([
+        query<{ organization_id: string; count: string }>(
+          `SELECT organization_id, COUNT(*) as count FROM agents
+            WHERE organization_id = ANY($1::uuid[]) AND status != 'deleted' GROUP BY organization_id`,
+          [family.orgIds]
+        ),
+        query<{ organization_id: string; count: string }>(
+          `SELECT organization_id, COUNT(*) as count FROM contacts
+            WHERE organization_id = ANY($1::uuid[]) GROUP BY organization_id`,
+          [family.orgIds]
+        ),
+        query<{ count: string }>(
+          `SELECT COUNT(*) as count FROM knowledge_files kf
+           JOIN agents a ON kf.agent_id = a.id
+           WHERE a.organization_id = ANY($1::uuid[])`,
+          [family.orgIds]
+        ),
+      ]);
+      const byOrg = (rows: Array<{ organization_id: string; count: string }>): Map<string, number> =>
+        new Map(rows.map((r) => [r.organization_id, parseInt(r.count, 10) || 0]));
+      const agentsByOrg = byOrg(agentsResult.rows);
+      const contactsByOrg = byOrg(contactsResult.rows);
+      const sum = (m: Map<string, number>): number => [...m.values()].reduce((a, b) => a + b, 0);
+
+      const agentsUsed = sum(agentsByOrg);
       const agentsLimit = limits.agents;
-
-      // Contacts count
-      const contactsResult = await query<{ count: string }>(
-        'SELECT COUNT(*) as count FROM contacts WHERE organization_id = $1',
-        [orgId]
-      );
-      const contactsUsed = parseInt(contactsResult.rows[0]?.count ?? '0', 10);
+      const contactsUsed = sum(contactsByOrg);
       const contactsLimit = limits.contacts;
-
-      // Knowledge files count
-      const filesResult = await query<{ count: string }>(
-        `SELECT COUNT(*) as count FROM knowledge_files kf
-         JOIN agents a ON kf.agent_id = a.id
-         WHERE a.organization_id = $1`,
-        [orgId]
-      );
       const filesUsed = parseInt(filesResult.rows[0]?.count ?? '0', 10);
       const filesLimit = limits.knowledgeFiles;
+
+      // Names only when there is a family to show
+      const isSub = family.billingOrgId !== orgId;
+      const hasFamily = family.orgIds.length > 1;
+      const names = hasFamily
+        ? new Map(
+            (
+              await query<{ id: string; name: string }>('SELECT id, name FROM organizations WHERE id = ANY($1::uuid[])', [
+                family.orgIds,
+              ])
+            ).rows.map((r) => [r.id, r.name])
+          )
+        : new Map<string, string>();
+      const messagesByOrg = new Map(usage.perOrg.map((p) => [p.orgId, p.messages]));
 
       res.json({
         messages: {
@@ -293,6 +334,30 @@ router.get(
           limit: filesLimit === Infinity ? null : filesLimit,
           percent: filesLimit === Infinity ? 0 : Math.round((filesUsed / filesLimit) * 100),
         },
+        // web-60, aditivo: en una subcuenta, de quién es el plan y lo que gastó ella
+        ...(isSub
+          ? {
+              plan,
+              parentName: names.get(family.billingOrgId) ?? '',
+              ownUsage: {
+                messages: messagesByOrg.get(orgId) ?? 0,
+                agents: agentsByOrg.get(orgId) ?? 0,
+                contacts: contactsByOrg.get(orgId) ?? 0,
+              },
+            }
+          : {}),
+        // web-60, aditivo: en una madre con subcuentas, el desglose (la madre primero)
+        ...(!isSub && hasFamily
+          ? {
+              breakdown: family.orgIds.map((id) => ({
+                orgId: id,
+                name: names.get(id) ?? '',
+                messages: messagesByOrg.get(id) ?? 0,
+                agents: agentsByOrg.get(id) ?? 0,
+                contacts: contactsByOrg.get(id) ?? 0,
+              })),
+            }
+          : {}),
       });
     } catch (err) {
       next(err);
@@ -305,6 +370,7 @@ router.get(
 router.post(
   '/addon',
   requireRole('owner', 'admin'),
+  rejectSubAccount,
   validate(addonSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {

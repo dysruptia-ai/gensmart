@@ -7,6 +7,7 @@ import { orgContext } from '../middleware/orgContext';
 import { requireRole } from '../middleware/requireRole';
 import { validate } from '../middleware/validate';
 import { query } from '../config/database';
+import { syncSubAccountsFromParent } from '../services/billing-family.service';
 import { exportQueue } from '../config/queues';
 import { AppError } from '../middleware/errorHandler';
 import { guardPasswordCheck } from '../services/attempt-limiter';
@@ -270,6 +271,7 @@ router.post(
             `UPDATE organizations SET subscription_status = 'canceled', updated_at = NOW() WHERE id = $1`,
             [orgId]
           );
+          await syncSubAccountsFromParent(orgId); // web-60 (hoy no hay: una madre con subcuentas no llega aquí)
         }
       } catch (stripeErr) {
         console.error('[account] Failed to cancel Stripe subscription:', (stripeErr as Error).message);

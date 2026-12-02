@@ -14,7 +14,9 @@ import UsageCard from './UsageCard';
 import AddonsCard from './AddonsCard';
 import InvoicesCard from './InvoicesCard';
 import ChangePlanDialog from './ChangePlanDialog';
-import { formatOrgDate, isPlanName, type AddonKey, type Interval, type PlanName, type UsageData } from './billingFormat';
+import ParentPlanCard from './ParentPlanCard';
+import FamilyBreakdownCard from './FamilyBreakdownCard';
+import { breakdownRows, formatOrgDate, isPlanName, parentPlanView, type AddonKey, type Interval, type PlanName, type UsageData } from './billingFormat';
 import type { Invoice, SubscriptionData } from './types';
 import styles from './BillingScreen.module.css';
 
@@ -214,6 +216,33 @@ export default function BillingScreen() {
 
   const currentPlan: PlanName = isPlanName(subscription?.plan) ? subscription.plan : 'solo';
   const hasSubscription = !!subscription?.subscriptionId;
+  // web-60: una subcuenta usa el plan de su madre (sin pagos, paquetes ni facturas)
+  const parentView = parentPlanView(usage, org?.parent ?? null, org?.plan);
+  const breakdown = breakdownRows(usage);
+
+  if (parentView) {
+    return (
+      <>
+        <PageHeader title={t(nav.labelKey)} subtitle={t(nav.subtitleKey)} />
+        <div className={styles.body}>
+          <div className={styles.grid}>
+            <div className={styles.col}>
+              <ParentPlanCard
+                view={parentView}
+                orgName={org?.name ?? ''}
+                canSwitch={org?.parent?.canSwitch === true}
+                loadingUsage={loadingUsage}
+              />
+            </div>
+            <div className={styles.col}>
+              <UsageCard usage={usage} loading={loadingUsage} />
+            </div>
+          </div>
+        </div>
+        <InboxToast toast={toast} onDismiss={() => setToast(null)} />
+      </>
+    );
+  }
 
   return (
     <>
@@ -225,7 +254,7 @@ export default function BillingScreen() {
               subscription={subscription}
               loading={loadingSub}
               timeZone={timeZone}
-              canManage={canManage}
+              canManage={canManage && !!org}
               isManaging={isManaging}
               onManage={() => void handleManage()}
               onChangePlan={() => openPlanModal(null)}
@@ -233,9 +262,10 @@ export default function BillingScreen() {
               changePlanRef={changePlanRef}
             />
             <UsageCard usage={usage} loading={loadingUsage} />
+            {breakdown && <FamilyBreakdownCard rows={breakdown} />}
           </div>
           <div className={styles.col}>
-            <AddonsCard canBuy={canManage} loading={addonLoading} onBuy={(a) => void handleBuyAddon(a)} />
+            <AddonsCard canBuy={canManage && !!org} loading={addonLoading} onBuy={(a) => void handleBuyAddon(a)} />
             <InvoicesCard invoices={invoices} loading={loadingInvoices} canSee={canManage} timeZone={timeZone} />
           </div>
         </div>

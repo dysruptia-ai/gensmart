@@ -122,8 +122,12 @@ describe("'canceled' spelling and trial-cron log", () => {
   });
 
   test('the billing card accepts the legacy spelling as canceled', () => {
-    const card = read('../../../web/components/billing/CurrentPlan.tsx');
-    assert.match(card, /case 'canceled':\s*\n\s*case 'cancelled':[^\n]*\n\s*return t\('billing\.currentPlan\.subscriptionCancelled'\);/);
+    // web-57: la tarjeta vive en components/app/Billing/PlanCard.tsx (antes components/billing/CurrentPlan.tsx)
+    const card = read('../../../web/components/app/Billing/PlanCard.tsx');
+    assert.match(
+      card,
+      /subscription\.status === 'canceled' \|\| subscription\.status === 'cancelled'\)\s*\n?\s*badge = \{ text: t\('billing\.currentPlan\.subscriptionCancelled'\)/
+    );
   });
 
   test('expireTrials logs ids, never names', () => {

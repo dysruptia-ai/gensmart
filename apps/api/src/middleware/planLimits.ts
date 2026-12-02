@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { query } from '../config/database';
+import { billingFamily } from '../services/billing-family.service';
 import { PLAN_LIMITS, getMinimumPlanForChannel, isChannelAllowedOnPlan } from '@gensmart/shared';
 
 type PlanKey = keyof typeof PLAN_LIMITS;
@@ -17,9 +18,11 @@ export function checkAgentLimit() {
         return;
       }
 
+      // web-60: los agentes de toda la familia (madre + subcuentas) contra el plan de la madre
+      const { orgIds } = await billingFamily(req.user!.orgId);
       const result = await query<{ count: string }>(
-        "SELECT COUNT(*) as count FROM agents WHERE organization_id = $1 AND status != 'deleted'",
-        [req.user!.orgId]
+        "SELECT COUNT(*) as count FROM agents WHERE organization_id = ANY($1::uuid[]) AND status != 'deleted'",
+        [orgIds]
       );
       const current = parseInt(result.rows[0]?.count ?? '0', 10);
 
@@ -55,11 +58,13 @@ export function checkKnowledgeLimit() {
         return;
       }
 
+      // web-60: los archivos de toda la familia contra el plan de la madre
+      const { orgIds } = await billingFamily(req.user!.orgId);
       const orgResult = await query<{ count: string }>(
         `SELECT COUNT(*) as count FROM knowledge_files kf
          JOIN agents a ON kf.agent_id = a.id
-         WHERE a.organization_id = $1 AND kf.status != 'deleted'`,
-        [req.user!.orgId]
+         WHERE a.organization_id = ANY($1::uuid[]) AND kf.status != 'deleted'`,
+        [orgIds]
       );
       const orgTotal = parseInt(orgResult.rows[0]?.count ?? '0', 10);
 

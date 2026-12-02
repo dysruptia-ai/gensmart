@@ -5,6 +5,7 @@ import { query } from '../config/database';
 import { redis } from '../config/redis';
 import { getIO } from '../config/websocket';
 import { createNotification } from './notification.service';
+import { emitToFamily, isSubAccount, syncSubAccountsFromParent } from './billing-family.service';
 import {
   checkoutSessionParams,
   subscriptionPlanUpdateParams,
@@ -276,8 +277,10 @@ export async function updateOrgSubscription(params: {
       clearsSuspension,
     ]
   );
+  // web-60: las subcuentas reflejan el plan y el estado de la madre
+  const childIds = await syncSubAccountsFromParent(params.orgId);
   if (clearsSuspension) {
-    try { getIO().to(`org:${params.orgId}`).emit('org:reactivated', {}); } catch { /* ignore */ }
+    await emitToFamily(params.orgId, 'org:reactivated', {}, childIds);
   }
 }
 
@@ -298,6 +301,18 @@ export async function suspendOrgOnCancellation(orgId: string): Promise<void> {
      WHERE id = $1`,
     [orgId]
   );
+  // web-60: la suspensión de la madre llega a sus subcuentas
+  await syncSubAccountsFromParent(orgId);
+}
+
+/**
+ * web-60: una subcuenta no paga (no tiene `stripe_customer_id` ni metadata propia). Si un evento la
+ * nombra igual, se registra en el log y se ignora.
+ */
+async function ignoredForSubAccount(orgId: string, event: Stripe.Event): Promise<boolean> {
+  if (!(await isSubAccount(orgId))) return false;
+  console.warn(`[webhook] Event ${event.id} (${event.type}) names sub-account ${orgId} — ignored (the parent pays)`);
+  return true;
 }
 
 // ── Webhook event processing ──────────────────────────────────────────────────
@@ -319,6 +334,7 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
       const orgId = session.metadata?.['orgId'];
       const type = session.metadata?.['type'];
       if (!orgId) return;
+      if (await ignoredForSubAccount(orgId, event)) return;
 
       if (type === 'addon') {
         const addonStr = session.metadata?.['addon'];
@@ -330,7 +346,8 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
           await redis.incrby(addonKey, messageCount);
           await redis.expire(addonKey, 45 * 24 * 60 * 60);
           console.log(`[webhook] Added ${messageCount} addon messages for org ${orgId}`);
-          try { getIO().to(`org:${orgId}`).emit('billing:addon_applied', { addon: addonStr, messageCount }); } catch { /* ignore */ }
+          // web-60: los extra de la madre sirven para toda la familia
+          await emitToFamily(orgId, 'billing:addon_applied', { addon: addonStr, messageCount });
         }
         await saveBillingEvent(orgId, event.id, event.type, session.amount_total,
           { addon: addonStr, sessionId: session.id });
@@ -357,7 +374,7 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
               periodEnd: periodEndTs ? new Date(periodEndTs * 1000) : null,
             });
             console.log(`[webhook] Subscription created: org=${orgId} plan=${plan}`);
-            try { getIO().to(`org:${orgId}`).emit('billing:subscription_updated', { plan, status: sub.status }); } catch { /* ignore */ }
+            await emitToFamily(orgId, 'billing:subscription_updated', { plan, status: sub.status });
           } catch (err) {
             console.error('[webhook] Error fetching subscription:', err);
           }
@@ -372,6 +389,7 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
       const sub = event.data.object as Stripe.Subscription;
       const orgId = sub.metadata?.['orgId'];
       if (!orgId) return;
+      if (await ignoredForSubAccount(orgId, event)) return;
       const plan = sub.metadata?.['plan'] ?? 'starter';
       const item = sub.items.data[0];
       const periodStartTs = item?.current_period_start ?? sub.billing_cycle_anchor;
@@ -382,7 +400,7 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
         periodEnd: periodEndTs ? new Date(periodEndTs * 1000) : null,
       });
       await saveBillingEvent(orgId, event.id, event.type, null, { plan, status: sub.status });
-      try { getIO().to(`org:${orgId}`).emit('billing:subscription_updated', { plan, status: sub.status }); } catch { /* ignore */ }
+      await emitToFamily(orgId, 'billing:subscription_updated', { plan, status: sub.status });
       break;
     }
 
@@ -390,11 +408,12 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
       const sub = event.data.object as Stripe.Subscription;
       const orgId = sub.metadata?.['orgId'];
       if (!orgId) return;
+      if (await ignoredForSubAccount(orgId, event)) return;
       await suspendOrgOnCancellation(orgId);
       await saveBillingEvent(orgId, event.id, event.type, null, { reason: 'subscription_deleted' });
       console.log(`[webhook] Subscription deleted — org ${orgId} suspended`);
-      try { getIO().to(`org:${orgId}`).emit('billing:subscription_updated', { status: 'canceled' }); } catch { /* ignore */ }
-      try { getIO().to(`org:${orgId}`).emit('org:suspended', { reason: 'subscription_cancelled' }); } catch { /* ignore */ }
+      await emitToFamily(orgId, 'billing:subscription_updated', { status: 'canceled' });
+      await emitToFamily(orgId, 'org:suspended', { reason: 'subscription_cancelled' });
       try {
         await createNotification({
           organizationId: orgId,
@@ -437,6 +456,7 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
         'UPDATE organizations SET subscription_status = $1, updated_at = NOW() WHERE id = $2',
         ['past_due', orgId]
       );
+      await syncSubAccountsFromParent(orgId);
       await saveBillingEvent(orgId, event.id, event.type, invoice.amount_due, { invoiceId: invoice.id });
       try { getIO().to(`org:${orgId}`).emit('billing:payment_failed', { message: 'Your payment failed. Please update your payment method.' }); } catch { /* ignore */ }
       break;

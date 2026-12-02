@@ -19,7 +19,7 @@ import { env } from './config/env';
 import router from './routes/index';
 import { handleWebhookEvent } from './services/stripe.service';
 import { errorHandler } from './middleware/errorHandler';
-import { initWebSocket, getIO } from './config/websocket';
+import { initWebSocket } from './config/websocket';
 import { createNotification } from './services/notification.service';
 import { startMessageWorker } from './workers/message.worker';
 import { warnIfFakeSendInProduction } from './services/whatsapp.service';
@@ -312,6 +312,7 @@ startMcpWebhookWorker();
 // downgrading its plan: there is no free tier to fall back to, and `plan`/`subscription_status` are
 // left untouched so reactivation restores exactly what the org was paying for.
 import { query as dbQuery } from './config/database';
+import { emitToFamily, syncSubAccountsFromParent } from './services/billing-family.service';
 import { releaseDueSnoozes } from './services/conversation-events.service';
 import { assignPendingAll } from './services/inbox-assignment.service';
 import { sendDueWaitAlerts } from './services/inbox-wait-alert.service';
@@ -322,6 +323,8 @@ async function expireTrials(): Promise<void> {
        SET is_suspended = true, trial_ends_at = NULL, updated_at = NOW()
        WHERE trial_ends_at IS NOT NULL AND trial_ends_at < NOW() AND is_suspended = false
          AND NOT (stripe_subscription_id IS NOT NULL AND subscription_status IN ('active', 'trialing'))
+         -- web-60: una subcuenta no tiene prueba propia; sigue a la madre
+         AND NOT EXISTS (SELECT 1 FROM sub_accounts sa WHERE sa.child_organization_id = organizations.id)
        RETURNING id, name`
     );
     if (result.rows.length > 0) {
@@ -329,10 +332,12 @@ async function expireTrials(): Promise<void> {
       console.log(`[trial-cron] Suspended ${result.rows.length} orgs with expired trials:`,
         result.rows.map(r => r.id).join(', '));
       for (const org of result.rows) {
+        // web-60: sus subcuentas quedan suspendidas con ella y su web lo nota
         try {
-          getIO().to(`org:${org.id}`).emit('org:suspended', { reason: 'trial_expired' });
-        } catch {
-          // WebSocket might not be initialized in tests
+          const childIds = await syncSubAccountsFromParent(org.id);
+          await emitToFamily(org.id, 'org:suspended', { reason: 'trial_expired' }, childIds);
+        } catch (err) {
+          console.error(`[trial-cron] Failed to sync sub-accounts of org ${org.id}:`, err);
         }
         try {
           await createNotification({

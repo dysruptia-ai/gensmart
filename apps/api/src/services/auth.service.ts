@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import speakeasy from 'speakeasy';
 import qrcode from 'qrcode';
 import { query, getClient } from '../config/database';
+import { syncSubAccountsFromParent } from './billing-family.service';
 import { redis } from '../config/redis';
 import { encrypt, decrypt } from '../config/encryption';
 import {
@@ -806,6 +807,8 @@ async function applyVerifiedPromoTrial(client: DbClient, organizationId: string,
      WHERE id = $4`,
     [promo.plan, trialEndsAt.toISOString(), promo.id, organizationId]
   );
+  // web-60: si tuviera subcuentas, reflejan el plan (una cuenta recién verificada no las tiene)
+  await syncSubAccountsFromParent(organizationId, client);
   return true;
 }
 

@@ -80,17 +80,20 @@ export default function ShellNotices({ org, usage }: Props) {
   }
 
   const messages = usage?.messages;
+  // web-60: una subcuenta usa el plan de su madre: los números son de la familia y nada se compra aquí
+  const parent = org?.parent ?? null;
+  const canGoToParent = parent?.canSwitch === true;
 
   // web-58: en una subcuenta, volver a la principal (sesión nueva con su cookie de refresh)
   const [goingBack, setGoingBack] = useState(false);
   const [backError, setBackError] = useState(false);
-  async function backToParent() {
+  async function backToParent(to = '/dashboard') {
     setGoingBack(true);
     setBackError(false);
     try {
       const r = await api.post<{ accessToken: string }>('/api/organization/switch-to-parent');
       setAccessToken(r.accessToken);
-      window.location.replace('/dashboard');
+      window.location.replace(to);
     } catch {
       setBackError(true);
       setGoingBack(false);
@@ -116,7 +119,24 @@ export default function ShellNotices({ org, usage }: Props) {
       )}
       {org?.trialEndsAt && <TrialNotice trialEndsAt={org.trialEndsAt} canPay={canPay} />}
 
-      {isSuspended && (
+      {isSuspended && parent && (
+        <div className={`${styles.notice} ${styles.bad}`} role={suspendedAtLoad ? 'status' : 'alert'}>
+          <AlertTriangle size={16} aria-hidden="true" className={styles.icon} />
+          <p className={styles.text}>
+            {t('shell.notices.suspendedParent', { parent: parent.name })}
+            {!canGoToParent && <> {t('shell.notices.askParent', { parent: parent.name })}</>}
+          </p>
+          {canGoToParent && (
+            <div className={styles.actions}>
+              <button type="button" className={`${styles.btn} ${styles.btnStrong}`} onClick={() => void backToParent(BILLING)} disabled={goingBack}>
+                {t('shell.notices.goToParent', { parent: parent.name })}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {isSuspended && !parent && (
         <div className={`${styles.notice} ${styles.bad}`} role={suspendedAtLoad ? 'status' : 'alert'}>
           <AlertTriangle size={16} aria-hidden="true" className={styles.icon} />
           <p className={styles.text}>
@@ -137,22 +157,38 @@ export default function ShellNotices({ org, usage }: Props) {
         <div className={`${styles.notice} ${notice === 'usage100' ? styles.bad : styles.warn}`} role="status">
           <AlertTriangle size={16} aria-hidden="true" className={styles.icon} />
           <p className={styles.text}>
-            {notice === 'usage100'
-              ? t('shell.notices.usage100', { limit: formatCount(messages.limit, language), date: reset })
-              : t('shell.notices.usage80', {
-                  p: messages.percent,
-                  used: formatCount(messages.used, language),
-                  limit: formatCount(messages.limit, language),
-                  date: reset,
-                })}
+            {parent
+              ? notice === 'usage100'
+                ? t('shell.notices.usage100Parent', { limit: formatCount(messages.limit, language), parent: parent.name, date: reset })
+                : t('shell.notices.usage80Parent', {
+                    p: messages.percent,
+                    used: formatCount(messages.used, language),
+                    limit: formatCount(messages.limit, language),
+                    parent: parent.name,
+                    date: reset,
+                  })
+              : notice === 'usage100'
+                ? t('shell.notices.usage100', { limit: formatCount(messages.limit, language), date: reset })
+                : t('shell.notices.usage80', {
+                    p: messages.percent,
+                    used: formatCount(messages.used, language),
+                    limit: formatCount(messages.limit, language),
+                    date: reset,
+                  })}
+            {parent && !canGoToParent && <> {t('shell.notices.askParentMessages', { parent: parent.name })}</>}
           </p>
           <div className={styles.actions}>
-            {canPay && (
+            {parent && canGoToParent && (
+              <button type="button" className={`${styles.btn} ${styles.btnStrong}`} onClick={() => void backToParent(BILLING)} disabled={goingBack}>
+                {t('shell.notices.goToParent', { parent: parent.name })}
+              </button>
+            )}
+            {!parent && canPay && (
               <button type="button" className={`${styles.btn} ${styles.btnStrong}`} onClick={() => router.push(BILLING)}>
                 {t('shell.notices.buyMessages')}
               </button>
             )}
-            {canPay && notice === 'usage80' && (
+            {!parent && canPay && notice === 'usage80' && (
               <button type="button" className={styles.btn} onClick={() => router.push(BILLING)}>
                 {t('shell.notices.changePlan')}
               </button>

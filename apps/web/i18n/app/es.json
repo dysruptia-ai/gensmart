@@ -124,7 +124,13 @@
       "usage80": "Llevas el {p} % de los mensajes del mes: {used} de {limit}. Se reinician el {date}.",
       "usage100": "Usaste los {limit} mensajes del mes. Tus agentes no responden hasta que compres mensajes extra o hasta el {date}.",
       "buyMessages": "Comprar mensajes",
-      "changePlan": "Cambiar de plan"
+      "changePlan": "Cambiar de plan",
+      "suspendedParent": "La cuenta de {parent} no está activa: los agentes de esta subcuenta no responden y no puedes crear ni cambiar nada. Tus datos siguen aquí.",
+      "askParent": "Pídele a quien administra {parent} que la reactive.",
+      "usage80Parent": "Llevan el {p} % de los mensajes de {parent} este mes: {used} de {limit}. Se reinician el {date}.",
+      "usage100Parent": "Se usaron los {limit} mensajes de {parent} este mes. Los agentes no responden hasta que {parent} compre mensajes extra o hasta el {date}.",
+      "askParentMessages": "Los mensajes extra los compra quien administra {parent}.",
+      "goToParent": "Ir a {parent}"
     }
   },
   "access": {
@@ -714,6 +720,19 @@
       "addonPurchased": "Mensajes adicionales comprados.",
       "portalFailed": "No se pudo abrir el portal de facturación.",
       "checkoutFailed": "No se pudo iniciar el pago."
+    },
+    "parentPlan": {
+      "title": "Usa el plan de {parent}",
+      "lead": "Esta subcuenta no paga aparte: sus mensajes, agentes y contactos se suman a los de {parent} y de sus otras subcuentas.",
+      "own_one": "{name} gastó {n} de esos mensajes este mes (de {total} entre todas).",
+      "own_other": "{name} gastó {n} de esos mensajes este mes (de {total} entre todas).",
+      "seeInParent": "Ver el plan en {parent}"
+    },
+    "breakdown": {
+      "title": "Por cuenta",
+      "lead": "Lo que lleva cada cuenta este mes. Todo se suma contra tu plan.",
+      "account": "Cuenta",
+      "main": "Principal"
     }
   },
   "settings": {
@@ -818,7 +837,7 @@
     },
     "subAccounts": {
       "title": "Subcuentas",
-      "hint": "Negocios aparte con sus propios agentes, contactos y plan. Tú entras a cada una sin otra contraseña.",
+      "hint": "Negocios aparte con sus propios agentes y contactos. Usan el plan de tu cuenta: los mensajes, agentes y contactos se suman entre todas. Tú entras a cada una sin otra contraseña.",
       "create": "Crear subcuenta",
       "count": "{n} de {max} en tu plan {plan}",
       "countUnlimited": "{n} en tu plan {plan} · ilimitadas",
@@ -827,14 +846,15 @@
       "limitReached": "Llegaste al límite de subcuentas de tu plan.",
       "onlyManagers": "Solo la dueña o un administrador pueden crear, entrar o eliminar subcuentas.",
       "empty": "Todavía no tienes subcuentas.",
-      "meta": "{label} · Plan {plan} · Creada en {date}",
+      "meta_one": "{label} · {n} mensaje este mes · Creada en {date}",
+      "meta_other": "{label} · {n} mensajes este mes · Creada en {date}",
       "enter": "Entrar",
       "entering": "Entrando…",
       "delete": "Eliminar {name}",
       "enterFailed": "No se pudo entrar a la subcuenta",
       "aboutTitle": "Al entrar a una subcuenta",
       "aboutSwitch": "Arriba aparece su nombre y un botón para volver a la principal.",
-      "aboutPlan": "Cada una tiene su propio plan y sus propios límites.",
+      "aboutPlan": "Comparten el plan y los límites de tu cuenta.",
       "aboutDelete": "Mientras tengas subcuentas no puedes eliminar la cuenta principal.",
       "createTitle": "Crear subcuenta",
       "name": "Nombre",
@@ -844,7 +864,7 @@
       "created": "Subcuenta creada",
       "createFailed": "No se pudo crear la subcuenta",
       "deleteTitle": "Eliminar «{name}»",
-      "deleteText": "Se borra {name} con sus agentes, conversaciones, contactos y citas, y se cancela su suscripción si tiene. No se puede deshacer.",
+      "deleteText": "Se borra {name} con sus agentes, conversaciones, contactos y citas. No se puede deshacer.",
       "deleteType": "Escribe {name} para confirmar",
       "deleteSubmit": "Eliminar subcuenta",
       "deleted": "Subcuenta eliminada",

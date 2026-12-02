@@ -98,3 +98,28 @@ test('mes y año en la zona de la organización', async () => {
   assert.equal(formatMonthYear('2026-03-01T03:00:00Z', 'America/Bogota', 'es'), 'febrero de 2026');
   assert.equal(formatMonthYear('2026-03-01T03:00:00Z', 'UTC', 'en'), 'March 2026');
 });
+
+test('web-60: los textos de Subcuentas dicen que comparten el plan', async () => {
+  const { translate } = await import('../../../lib/translate');
+  const es = (await import('../../../i18n/app/es.json')).default as Record<string, unknown>;
+  const en = (await import('../../../i18n/app/en.json')).default as Record<string, unknown>;
+  const tEs = (k: string, v?: Record<string, string | number>) => translate({ current: es, fallback: en }, 'es', k, v);
+  const tEn = (k: string, v?: Record<string, string | number>) => translate({ current: en, fallback: en }, 'en', k, v);
+  assert.match(
+    tEs('settings.subAccounts.hint'),
+    /^Negocios aparte con sus propios agentes y contactos\. Usan el plan de tu cuenta: los mensajes, agentes y contactos se suman entre todas\./
+  );
+  assert.equal(tEs('settings.subAccounts.aboutPlan'), 'Comparten el plan y los límites de tu cuenta.');
+  assert.doesNotMatch(tEs('settings.subAccounts.hint'), /propio plan|y plan\./);
+  // cada fila: los mensajes del mes, no "Plan Solo"
+  const meta = (count: number) => tEs('settings.subAccounts.meta', { label: 'sede', count, n: String(count), date: 'diciembre de 2026' });
+  assert.equal(meta(1), 'sede · 1 mensaje este mes · Creada en diciembre de 2026');
+  assert.equal(meta(0), 'sede · 0 mensajes este mes · Creada en diciembre de 2026');
+  assert.doesNotMatch(meta(5), /Plan/);
+  assert.equal(
+    tEn('settings.subAccounts.meta', { label: 'hq', count: 2, n: '2', date: 'December 2026' }),
+    'hq · 2 messages this month · Created in December 2026'
+  );
+  assert.equal(tEn('settings.subAccounts.aboutPlan'), "They share your account's plan and limits.");
+  assert.doesNotMatch(tEs('settings.subAccounts.deleteText', { name: 'X' }), /suscripción/);
+});

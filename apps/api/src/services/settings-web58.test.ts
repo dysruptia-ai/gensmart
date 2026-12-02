@@ -161,7 +161,8 @@ test('Ajustes web-58 con la base', { skip: !dbEnabled }, async (t) => {
 
       const childToken = generateAccessToken({ userId: owner.id, orgId: child, role: 'owner', email: owner.email });
       const info = await call(childToken, 'GET', '/');
-      assert.deepEqual(info.json['parent'], { id: org, name: `w58-Principal-${suffix}` });
+      // web-60: `canSwitch` (aditivo) dice si puede pasar a la madre
+      assert.deepEqual(info.json['parent'], { id: org, name: `w58-Principal-${suffix}`, canSwitch: true });
       const mainInfo = await call(owner.token, 'GET', '/');
       assert.equal(mainInfo.json['parent'], null);
 

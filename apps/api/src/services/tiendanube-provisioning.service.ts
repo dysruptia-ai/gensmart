@@ -15,6 +15,7 @@
  */
 import { randomUUID } from 'crypto';
 import { query } from '../config/database';
+import { syncSubAccountsFromParent } from './billing-family.service';
 import { encrypt, decrypt } from '../config/encryption';
 import { AppError } from '../middleware/errorHandler';
 import * as authService from '../services/auth.service';
@@ -105,6 +106,7 @@ async function refreshStoreIdAndEnsureDiscovery(
 ): Promise<void> {
   if (options.upgradePlan) {
     await query(`UPDATE organizations SET plan = 'pro' WHERE id = $1`, [organizationId]);
+    await syncSubAccountsFromParent(organizationId); // web-60
   }
 
   await ensureWebChannel(agentId);
@@ -423,6 +425,7 @@ export async function toggleTiendanubeTool(
   await agentService.updateTool(org.id, tool.agent_id, tool.id, { isEnabled: enabled });
 
   await query(`UPDATE organizations SET plan = $1 WHERE id = $2`, [enabled ? 'pro' : 'solo', org.id]);
+  await syncSubAccountsFromParent(org.id); // web-60
 
   return { organizationId: org.id, agentId: tool.agent_id, toolId: tool.id, isEnabled: enabled };
 }

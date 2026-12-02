@@ -120,3 +120,77 @@ test('facturas: monto en el idioma y lo debido cuando no está pagada', () => {
   assert.equal(invoiceShownAmount({ status: 'open', amount: 0, amountDue: 21330 }), 21330);
   assert.equal(invoiceShownAmount({ status: 'open', amount: 0 }), 0, 'sin amountDue (API vieja) queda lo pagado');
 });
+
+// ── web-60: subcuentas con el plan de la madre ───────────────────────────────
+
+test('web-60: "Usa el plan de…" solo en una subcuenta, con el uso de la familia', async () => {
+  const { parentPlanView } = await import('./billingFormat');
+  const base: UsageData = {
+    messages: { used: 1200, limit: 5000, percent: 24, addonMessages: 0 },
+    agents: { used: 3, limit: 10, percent: 30 },
+    contacts: { used: 40, limit: 5000, percent: 1 },
+    knowledgeFiles: { used: 0, limit: 50, percent: 0 },
+  };
+  assert.equal(parentPlanView(base, null, 'pro'), null, 'sin madre no hay tarjeta');
+  const sub = { ...base, plan: 'pro', parentName: 'Pro Test Org', ownUsage: { messages: 300, agents: 1, contacts: 5 } };
+  assert.deepEqual(parentPlanView(sub, { name: 'Viejo nombre' }, 'solo'), {
+    parentName: 'Pro Test Org',
+    plan: 'pro',
+    ownMessages: 300,
+    familyMessages: 1200,
+  });
+  // antes de que llegue el uso: el nombre de /api/organization y el plan propio (que refleja el de la madre)
+  assert.deepEqual(parentPlanView(null, { name: 'Pro Test Org' }, 'pro'), {
+    parentName: 'Pro Test Org',
+    plan: 'pro',
+    ownMessages: 0,
+    familyMessages: 0,
+  });
+});
+
+test('web-60: la tabla "Por cuenta" solo con subcuentas', async () => {
+  const { breakdownRows } = await import('./billingFormat');
+  const base: UsageData = {
+    messages: { used: 0, limit: 5000, percent: 0 },
+    agents: { used: 0, limit: 10, percent: 0 },
+    contacts: { used: 0, limit: 5000, percent: 0 },
+    knowledgeFiles: { used: 0, limit: 50, percent: 0 },
+  };
+  assert.equal(breakdownRows(null), null);
+  assert.equal(breakdownRows(base), null, 'sin breakdown (organización sin subcuentas)');
+  assert.equal(breakdownRows({ ...base, breakdown: [{ orgId: 'm', name: 'Madre', messages: 1, agents: 1, contacts: 1 }] }), null);
+  const rows = [
+    { orgId: 'm', name: 'Madre', messages: 10, agents: 8, contacts: 3 },
+    { orgId: 's', name: 'Prueba 60', messages: 2, agents: 1, contacts: 0 },
+  ];
+  assert.deepEqual(breakdownRows({ ...base, breakdown: rows }), rows, 'la madre primero, tal cual llega');
+});
+
+test('web-60: textos de la tarjeta y la tabla en ES y EN', async () => {
+  const { translate } = await import('../../../lib/translate');
+  const es = (await import('../../../i18n/app/es.json')).default as Record<string, unknown>;
+  const en = (await import('../../../i18n/app/en.json')).default as Record<string, unknown>;
+  const tEs = (k: string, v?: Record<string, string | number>) => translate({ current: es, fallback: en }, 'es', k, v);
+  const tEn = (k: string, v?: Record<string, string | number>) => translate({ current: en, fallback: en }, 'en', k, v);
+  assert.equal(tEs('billing.parentPlan.title', { parent: 'Pro Test Org' }), 'Usa el plan de Pro Test Org');
+  assert.equal(
+    tEs('billing.parentPlan.own', { count: 1, name: 'Prueba 60', n: '1', total: '1.201' }),
+    'Prueba 60 gastó 1 de esos mensajes este mes (de 1.201 entre todas).'
+  );
+  assert.equal(tEs('billing.parentPlan.seeInParent', { parent: 'Pro Test Org' }), 'Ver el plan en Pro Test Org');
+  assert.equal(tEs('billing.breakdown.title'), 'Por cuenta');
+  assert.equal(tEn('billing.breakdown.title'), 'By account');
+  assert.equal(tEn('billing.parentPlan.title', { parent: 'Acme' }), 'Uses the Acme plan');
+  assert.match(tEs('shell.notices.usage80Parent', { p: 80, used: '4.000', limit: '5.000', parent: 'Pro Test Org', date: '1 de enero' }), /de los mensajes de Pro Test Org/);
+  assert.match(tEs('shell.notices.suspendedParent', { parent: 'Pro Test Org' }), /^La cuenta de Pro Test Org no está activa/);
+});
+
+test('web-60: la tarjeta de una subcuenta no lista subcuentas en lo incluido', async () => {
+  const { includesList } = await import('./billingFormat');
+  const t = (k: string, v?: Record<string, string | number>) => `${k}${v?.['n'] !== undefined ? `:${v['n']}` : ''}`;
+  const full = includesList('pro', t, 'en');
+  const sub = includesList('pro', t, 'en', { subAccounts: false });
+  assert.ok(full.some((l) => l.startsWith('billing.includes.subAccounts')));
+  assert.ok(!sub.some((l) => l.startsWith('billing.includes.subAccounts')), 'sin la línea de subcuentas');
+  assert.equal(sub.length, full.length - 1);
+});

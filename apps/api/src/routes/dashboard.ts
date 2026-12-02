@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireAuth } from '../middleware/auth';
 import { orgContext } from '../middleware/orgContext';
 import { query } from '../config/database';
-import { redis } from '../config/redis';
+import { getFamilyMessageUsage } from '../services/usage.service';
 import { PLAN_LIMITS } from '@gensmart/shared';
 import { getOrgTimezone } from '../services/conversation-events.service';
 
@@ -52,12 +52,6 @@ export async function getForToday(orgId: string, timeZone: string) {
 function pctChange(current: number, previous: number): number {
   if (previous === 0) return current > 0 ? 100 : 0;
   return Math.round(((current - previous) / previous) * 100);
-}
-
-function getMonthKey(orgId: string): string {
-  const now = new Date();
-  const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  return `usage:${orgId}:${ym}:messages`;
 }
 
 // GET /api/dashboard/stats
@@ -139,23 +133,17 @@ router.get(
 
       // Messages usage
       const now = new Date();
-      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      const addonKey = `usage:${orgId}:${ym}:addon_messages`;
-      const [usedStr, addonStr] = await Promise.all([
-        redis.get(getMonthKey(orgId)),
-        redis.get(addonKey),
-      ]);
-      const messagesUsed = parseInt(usedStr ?? '0', 10);
-      const addonMessages = parseInt(addonStr ?? '0', 10);
-      const planLimit = PLAN_LIMITS[plan]?.messagesPerMonth ?? 50;
-      const effectiveLimit = planLimit + addonMessages;
+      // web-60: en una subcuenta, los mensajes de la familia contra el plan de la madre (como Plan)
+      const familyUsage = await getFamilyMessageUsage(orgId, plan);
+      const messagesUsed = familyUsage.used;
+      const effectiveLimit = familyUsage.limit;
       const messagesPercent = effectiveLimit > 0
         ? Math.min(100, Math.round((messagesUsed / effectiveLimit) * 100))
         : 0;
 
       const forToday = await getForToday(orgId, (await getOrgTimezone(orgId)) ?? 'UTC');
 
-      // web-55b: el contador usa la clave AAAA-MM con la hora del servidor (getMonthKey), así que se
+      // web-55b: el contador usa la clave AAAA-MM con la hora del servidor (usage.service), así que se
       // reinicia el día 1 del mes siguiente a medianoche del servidor.
       const resetsOn = `${now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear()}-${String(((now.getMonth() + 1) % 12) + 1).padStart(2, '0')}-01`;
 

@@ -121,11 +121,60 @@ export interface UsageItem {
   addonMessages?: number;
 }
 
+/** web-60: lo de una organización de la familia en el mes. */
+export interface OrgUsage {
+  messages: number;
+  agents: number;
+  contacts: number;
+}
+
+export interface BreakdownRow extends OrgUsage {
+  orgId: string;
+  name: string;
+}
+
 export interface UsageData {
   messages: UsageItem;
   agents: UsageItem;
   contacts: UsageItem;
   knowledgeFiles: UsageItem;
+  /** web-60, solo en una subcuenta: el plan de la madre, su nombre y lo que gastó la subcuenta. */
+  plan?: string;
+  parentName?: string;
+  ownUsage?: OrgUsage;
+  /** web-60, solo en una madre con subcuentas: la madre primero. */
+  breakdown?: BreakdownRow[];
+}
+
+/** web-60: la tabla "Por cuenta" (null = no va: sin subcuentas o en una subcuenta). */
+export function breakdownRows(usage: UsageData | null): BreakdownRow[] | null {
+  const rows = usage?.breakdown;
+  return rows && rows.length > 1 ? rows : null;
+}
+
+/**
+ * web-60: lo que muestra la tarjeta "Usa el plan de {madre}" en una subcuenta (null = no es subcuenta
+ * o el uso no llegó). `plan` sale del uso (el de la madre) y, si falta, de la propia organización.
+ */
+export interface ParentPlanView {
+  parentName: string;
+  plan: string;
+  ownMessages: number;
+  familyMessages: number;
+}
+
+export function parentPlanView(
+  usage: UsageData | null,
+  parent: { name: string } | null,
+  orgPlan: string | null | undefined
+): ParentPlanView | null {
+  if (!parent) return null;
+  return {
+    parentName: usage?.parentName || parent.name,
+    plan: usage?.plan ?? orgPlan ?? 'solo',
+    ownMessages: usage?.ownUsage?.messages ?? 0,
+    familyMessages: usage?.messages.used ?? 0,
+  };
 }
 
 /** Tono de la barra: los mismos cortes de antes (60 % y 80 %). */
@@ -266,3 +315,31 @@ export function usageNotice(messages: { percent: number; limit: number | null } 
   if (messages.percent >= warnAt) return 'usage80';
   return null;
 }
+
+type T = (key: string, values?: Record<string, string | number>) => string;
+
+/** Lo incluido en el plan, desde PLAN_LIMITS (todos los planes tienen los 6 canales). */
+/** web-60: `subAccounts: false` en una subcuenta, que no puede crear subcuentas (SUB_ACCOUNT_NESTING). */
+export function includesList(plan: PlanName, t: T, language: string, opts: { subAccounts?: boolean } = {}): string[] {
+  const inc = planIncludes(plan);
+  const n = (v: number) => formatCount(v, language);
+  // `count` elige el plural; `n` es el número con separador de miles del idioma
+  const counted = (key: string, v: number) => t(key, { count: v, n: n(v) });
+  return [
+    inc.agents === null ? t('billing.includes.agentsUnlimited') : counted('billing.includes.agents', inc.agents),
+    t('billing.includes.messages', { n: n(inc.messages) }),
+    inc.contacts === null ? t('billing.includes.contactsUnlimited') : counted('billing.includes.contacts', inc.contacts),
+    inc.knowledgeFiles === null ? t('billing.includes.filesUnlimited') : counted('billing.includes.files', inc.knowledgeFiles),
+    ...(opts.subAccounts === false
+      ? []
+      : [
+          inc.subAccounts === null
+            ? t('billing.includes.subAccountsUnlimited')
+            : inc.subAccounts === 0
+              ? t('billing.includes.subAccountsNone')
+              : counted('billing.includes.subAccounts', inc.subAccounts),
+        ]),
+    t('billing.includes.channels', { n: inc.channels }),
+  ];
+}
+

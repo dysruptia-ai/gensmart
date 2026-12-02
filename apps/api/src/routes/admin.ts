@@ -3,13 +3,13 @@ import { z } from 'zod';
 import { requireAuth } from '../middleware/auth';
 import { requireSuperAdmin } from '../middleware/superAdmin';
 import { validate } from '../middleware/validate';
-import { query } from '../config/database';
+import { query, getClient } from '../config/database';
+import { emitToFamily, isSubAccount, syncSubAccountsFromParent } from '../services/billing-family.service';
 import * as platformSettings from '../services/platform-settings.service';
 import * as mcpProviders from '../services/mcp-providers.service';
 import { assertNoSubAccounts, performAccountDeletion } from '../services/account-deletion.service';
 import { AppError } from '../middleware/errorHandler';
 import { requireUuidParam } from '../middleware/uuidParam';
-import { getIO } from '../config/websocket';
 import {
   ADMIN_PLANS,
   SQL_ASSIGN_DEFINITIVE_PLAN,
@@ -314,12 +314,24 @@ const changePlanSchema = z.object({
 });
 
 const adminPlanDeps: AdminPlanDeps = {
+  // web-60: el plan y la reactivación llegan a sus subcuentas en la misma transacción
   assign: async (plan, orgId, adminUserId) => {
-    const r = await query<AssignPlanRow>(SQL_ASSIGN_DEFINITIVE_PLAN, [plan, orgId, adminUserId]);
-    return r.rows[0] ?? null;
+    const client = await getClient();
+    try {
+      await client.query('BEGIN');
+      const r = await client.query<AssignPlanRow>(SQL_ASSIGN_DEFINITIVE_PLAN, [plan, orgId, adminUserId]);
+      if (r.rows[0]) await syncSubAccountsFromParent(orgId, client);
+      await client.query('COMMIT');
+      return r.rows[0] ?? null;
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
   },
   emitReactivated: (orgId) => {
-    try { getIO().to(`org:${orgId}`).emit('org:reactivated', {}); } catch { /* ignore */ }
+    void emitToFamily(orgId, 'org:reactivated', {});
   },
   log: { info: (msg) => console.info(msg) },
 };
@@ -330,6 +342,11 @@ router.put(
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { plan } = req.body as z.infer<typeof changePlanSchema>;
+      // web-60: una subcuenta usa el plan de su madre; se cambia en la madre
+      const targetId = String(req.params['id']);
+      if (/^[0-9a-f-]{36}$/i.test(targetId) && (await isSubAccount(targetId))) {
+        throw new AppError(409, 'This sub-account uses the plan of its parent account', 'SUB_ACCOUNT_USES_PARENT_PLAN');
+      }
       const outcome = await assignDefinitivePlan(
         { orgId: String(req.params['id']), plan, adminUserId: req.user!.userId },
         adminPlanDeps

@@ -4,6 +4,7 @@ import { requireAuth } from '../middleware/auth';
 import { orgContext } from '../middleware/orgContext';
 import { requireActiveSubscription } from '../middleware/suspension';
 import { requireRole } from '../middleware/requireRole';
+import { resolveEffectiveRole } from '../middleware/effective-role';
 import { validate } from '../middleware/validate';
 import { query } from '../config/database';
 import { encrypt, decrypt } from '../config/encryption';
@@ -69,7 +70,16 @@ router.get('/', async (req: Request, res: Response, next: NextFunction): Promise
       orgService.getOrganization(req.user!.orgId),
       subAccountService.getParent(req.user!.orgId),
     ]);
-    res.json({ ...org, parent });
+    // web-60: si puede pasar a la madre (owner/admin allí, la misma regla de switch-to-parent)
+    let canSwitch = false;
+    if (parent) {
+      const r = await query<{ role: string }>(
+        'SELECT role FROM user_organizations WHERE user_id = $1 AND organization_id = $2',
+        [req.user!.userId, parent.id]
+      );
+      canSwitch = resolveEffectiveRole(null, r.rows[0]?.role ?? null) !== null;
+    }
+    res.json({ ...org, parent: parent ? { ...parent, canSwitch } : null });
   } catch (err) {
     next(err);
   }

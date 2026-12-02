@@ -4,7 +4,7 @@ import React from 'react';
 import { ArrowRight, Calendar, ExternalLink } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from '../Inbox/InboxButton';
-import { formatCount, formatOrgDate, formatUsd, isPlanName, planIncludes, planLabel, planPrice, toInterval, type PlanName } from './billingFormat';
+import { formatOrgDate, formatUsd, includesList, isPlanName, planLabel, planPrice, toInterval, type PlanName } from './billingFormat';
 import type { SubscriptionData } from './types';
 import styles from './PlanCard.module.css';
 
@@ -20,28 +20,6 @@ interface Props {
   onPayPlan: () => void;
   /** web-57b: el botón "Cambiar de plan", para devolverle el foco al cerrar el diálogo. */
   changePlanRef?: React.Ref<HTMLButtonElement>;
-}
-
-type T = (key: string, values?: Record<string, string | number>) => string;
-
-/** Lo incluido en el plan, desde PLAN_LIMITS (todos los planes tienen los 6 canales). */
-export function includesList(plan: PlanName, t: T, language: string): string[] {
-  const inc = planIncludes(plan);
-  const n = (v: number) => formatCount(v, language);
-  // `count` elige el plural; `n` es el número con separador de miles del idioma
-  const counted = (key: string, v: number) => t(key, { count: v, n: n(v) });
-  return [
-    inc.agents === null ? t('billing.includes.agentsUnlimited') : counted('billing.includes.agents', inc.agents),
-    t('billing.includes.messages', { n: n(inc.messages) }),
-    inc.contacts === null ? t('billing.includes.contactsUnlimited') : counted('billing.includes.contacts', inc.contacts),
-    inc.knowledgeFiles === null ? t('billing.includes.filesUnlimited') : counted('billing.includes.files', inc.knowledgeFiles),
-    inc.subAccounts === null
-      ? t('billing.includes.subAccountsUnlimited')
-      : inc.subAccounts === 0
-        ? t('billing.includes.subAccountsNone')
-        : counted('billing.includes.subAccounts', inc.subAccounts),
-    t('billing.includes.channels', { n: inc.channels }),
-  ];
 }
 
 /**

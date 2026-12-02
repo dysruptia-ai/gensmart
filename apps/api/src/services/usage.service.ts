@@ -2,6 +2,7 @@ import { redis } from '../config/redis';
 import { query } from '../config/database';
 import { PLAN_LIMITS, USAGE_WARNING_PERCENT } from '@gensmart/shared';
 import { createNotification } from './notification.service';
+import { billingFamily } from './billing-family.service';
 
 type PlanKey = keyof typeof PLAN_LIMITS;
 
@@ -89,27 +90,25 @@ async function checkWhatsAppMetaThreshold(orgId: string, newCount: number): Prom
   });
 }
 
-async function checkUsageThresholds(orgId: string, newCount: number): Promise<void> {
-  const plan = await getOrgPlan(orgId);
-  const planKey = plan as PlanKey;
-  const planLimit = PLAN_LIMITS[planKey]?.messagesPerMonth ?? 50;
+async function checkUsageThresholds(orgId: string, _newCount: number): Promise<void> {
+  // web-60: el umbral es de la familia (madre + subcuentas) y avisa a la madre. Sin subcuentas,
+  // la suma es el propio contador que se acaba de incrementar.
+  const usage = await getFamilyMessageUsage(orgId);
+  const notifyOrgId = usage.billingOrgId;
+  const newCount = usage.used;
+  const limit = usage.limit;
   const monthSuffix = getMonthSuffix();
-
-  // Add add-on messages to effective limit
-  const addonKey = `usage:${orgId}:${monthSuffix}:addon_messages`;
-  const addonMessages = parseInt((await redis.get(addonKey)) ?? '0', 10);
-  const limit = planLimit + addonMessages;
 
   const percent = Math.round((newCount / limit) * 100);
 
   // Notify at USAGE_WARNING_PERCENT (80%, in-app only, once per billing period)
   if (percent >= USAGE_WARNING_PERCENT && percent < 100) {
-    const notifKey = `notif:usage80:${orgId}:${monthSuffix}`;
-    const already = await redis.get(notifKey);
-    if (!already) {
-      await redis.set(notifKey, '1', 'EX', 35 * 86400);
+    const notifKey = `notif:usage80:${notifyOrgId}:${monthSuffix}`;
+    // SET NX: una sola vez aunque dos subcuentas crucen el umbral a la vez
+    const first = await redis.set(notifKey, '1', 'EX', 35 * 86400, 'NX');
+    if (first) {
       await createNotification({
-        organizationId: orgId,
+        organizationId: notifyOrgId,
         type: 'plan_usage_80',
         title: 'Usage Alert: 80% of messages used',
         message: `You've used ${newCount} of ${limit} messages this month.`,
@@ -121,12 +120,11 @@ async function checkUsageThresholds(orgId: string, newCount: number): Promise<vo
 
   // Notify at 100% (in-app + email, once per billing period)
   if (percent >= 100) {
-    const notifKey = `notif:usage100:${orgId}:${monthSuffix}`;
-    const already = await redis.get(notifKey);
-    if (!already) {
-      await redis.set(notifKey, '1', 'EX', 35 * 86400);
+    const notifKey = `notif:usage100:${notifyOrgId}:${monthSuffix}`;
+    const first = await redis.set(notifKey, '1', 'EX', 35 * 86400, 'NX');
+    if (first) {
       await createNotification({
-        organizationId: orgId,
+        organizationId: notifyOrgId,
         type: 'plan_usage_100',
         title: 'Message limit reached',
         message: `You've used all ${limit} messages. Upgrade your plan or purchase add-on messages.`,
@@ -143,22 +141,63 @@ export async function getMessageCount(orgId: string): Promise<number> {
   return count ? parseInt(count, 10) : 0;
 }
 
+export interface FamilyMessageUsage {
+  /** La organización que paga (la madre, o la propia). */
+  billingOrgId: string;
+  /** Plan de la madre. */
+  plan: string;
+  /** Suma de la familia este mes. */
+  used: number;
+  /** Lo que gastó la organización pedida. */
+  ownUsed: number;
+  /** Mensajes por organización, en el orden de la familia (la madre primero). */
+  perOrg: Array<{ orgId: string; messages: number }>;
+  /** Extra comprados por la madre este mes. */
+  addonMessages: number;
+  /** Plan + extra de la madre (Infinity si el plan no tiene tope). */
+  limit: number;
+}
+
+/**
+ * web-60: los mensajes del mes de la familia contra el plan de la madre. Un solo MGET con los
+ * contadores de cada organización (la clave de siempre, `usage:<org>:<AAAA-MM>:messages`) y los
+ * extra de la madre.
+ */
+export async function getFamilyMessageUsage(orgId: string, plan?: string): Promise<FamilyMessageUsage> {
+  const family = await billingFamily(orgId);
+  const billingPlan = family.billingOrgId === orgId && plan !== undefined ? plan : await getOrgPlan(family.billingOrgId);
+  const planLimit = PLAN_LIMITS[billingPlan as PlanKey]?.messagesPerMonth ?? 50;
+  const monthSuffix = getMonthSuffix();
+  const keys = [
+    ...family.orgIds.map((id) => `usage:${id}:${monthSuffix}:messages`),
+    `usage:${family.billingOrgId}:${monthSuffix}:addon_messages`,
+  ];
+  const values = await redis.mget(...keys);
+  const num = (v: string | null | undefined): number => (v ? parseInt(v, 10) || 0 : 0);
+  const perOrg = family.orgIds.map((id, i) => ({ orgId: id, messages: num(values[i]) }));
+  const addonMessages = num(values[values.length - 1]);
+  const used = perOrg.reduce((a, b) => a + b.messages, 0);
+  return {
+    billingOrgId: family.billingOrgId,
+    plan: billingPlan,
+    used,
+    ownUsed: perOrg.find((p) => p.orgId === orgId)?.messages ?? 0,
+    perOrg,
+    addonMessages,
+    limit: planLimit + addonMessages,
+  };
+}
+
+/**
+ * ¿Puede la organización gastar otro mensaje? web-60: cuenta toda la familia contra el plan de la
+ * madre más sus extra. `current` es la suma de la familia. Sin subcuentas, el mismo resultado que antes.
+ */
 export async function checkLimit(
   orgId: string,
   plan: string
 ): Promise<{ allowed: boolean; current: number; limit: number }> {
-  const planKey = plan as PlanKey;
-  const planLimit = PLAN_LIMITS[planKey]?.messagesPerMonth ?? 50;
-
-  // Add add-on messages to the effective limit
-  const now = new Date();
-  const yearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const addonKey = `usage:${orgId}:${yearMonth}:addon_messages`;
-  const addonMessages = parseInt((await redis.get(addonKey)) ?? '0', 10);
-  const limit = planLimit + addonMessages;
-
-  const current = await getMessageCount(orgId);
-  return { allowed: current < limit, current, limit };
+  const usage = await getFamilyMessageUsage(orgId, plan);
+  return { allowed: usage.used < usage.limit, current: usage.used, limit: usage.limit };
 }
 
 async function flushToDb(orgId: string, count: number): Promise<void> {
@@ -176,13 +215,14 @@ async function flushToDb(orgId: string, count: number): Promise<void> {
   });
 }
 
+/** web-60: el aviso va a la madre (la que paga), una vez cada 30 días. */
 export async function notifyContactLimitReached(orgId: string, current: number, limit: number): Promise<void> {
-  const notifKey = `notif:contacts_over_limit:${orgId}`;
-  const already = await redis.get(notifKey);
-  if (already) return;
-  await redis.set(notifKey, '1', 'EX', 30 * 86400);
+  const { billingOrgId } = await billingFamily(orgId);
+  const notifKey = `notif:contacts_over_limit:${billingOrgId}`;
+  const first = await redis.set(notifKey, '1', 'EX', 30 * 86400, 'NX');
+  if (!first) return;
   await createNotification({
-    organizationId: orgId,
+    organizationId: billingOrgId,
     type: 'contact_limit_reached',
     title: 'Límite de contactos alcanzado',
     message: `Tu organización superó el límite de ${limit} contactos de tu plan actual (tenés ${current}). Los contactos nuevos se siguen creando con normalidad — considerá subir de plan si esto es permanente.`,

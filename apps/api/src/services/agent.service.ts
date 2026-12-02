@@ -15,6 +15,7 @@ import {
 import { safeFetch, UnsafeUrlError } from './safe-url';
 import { revokeToolOAuthBeforeDelete } from './mcp-oauth-revoke.service';
 import { loadAgentConfigForDeepInject } from './agent-config.service';
+import { billingFamily } from './billing-family.service';
 import {
   protectCustomFunctionConfig,
   revealCustomFunctionConfig,
@@ -301,9 +302,11 @@ export async function createAgent(
 ) {
   const planLimits = PLAN_LIMITS[plan as PlanKey];
   if (planLimits) {
+    // web-60: los agentes de toda la familia (madre + subcuentas) contra el plan de la madre
+    const { orgIds } = await billingFamily(orgId);
     const countResult = await query<{ count: string }>(
-      'SELECT COUNT(*) as count FROM agents WHERE organization_id = $1',
-      [orgId]
+      'SELECT COUNT(*) as count FROM agents WHERE organization_id = ANY($1::uuid[])',
+      [orgIds]
     );
     const currentCount = parseInt(countResult.rows[0]?.count ?? '0', 10);
     const agentLimit = planLimits.agents;

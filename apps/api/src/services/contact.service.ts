@@ -1,4 +1,5 @@
 import { query, getClient } from '../config/database';
+import { billingFamily } from './billing-family.service';
 import { PLAN_LIMITS } from '@gensmart/shared';
 import { csvCell } from '../utils/csv';
 
@@ -66,11 +67,15 @@ export function parseStages(raw: unknown): string[] {
   return FUNNEL_STAGES.filter((s) => parts.includes(s));
 }
 
-/** Contactos de la organización contra el límite del plan (null = ilimitado), para el aviso de Contactos. */
+/**
+ * Contactos contra el límite del plan (null = ilimitado), para el aviso de Contactos. web-60: cuenta
+ * toda la familia (madre + subcuentas) contra el plan de la madre (que la subcuenta refleja).
+ */
 export async function getContactUsage(orgId: string, plan: string): Promise<{ used: number; limit: number | null }> {
   const limits = PLAN_LIMITS[plan as PlanKey] ?? PLAN_LIMITS.solo;
   const limit = limits.contacts as number;
-  const r = await query<{ count: string }>('SELECT COUNT(*) AS count FROM contacts WHERE organization_id = $1', [orgId]);
+  const { orgIds } = await billingFamily(orgId);
+  const r = await query<{ count: string }>('SELECT COUNT(*) AS count FROM contacts WHERE organization_id = ANY($1::uuid[])', [orgIds]);
   return { used: parseInt(r.rows[0]?.count ?? '0', 10), limit: Number.isFinite(limit) ? limit : null };
 }
 
@@ -489,17 +494,19 @@ export async function exportContactsCSV(
 export async function checkContactLimit(
   orgId: string
 ): Promise<{ allowed: boolean; current: number; limit: number }> {
+  // web-60: el plan de la madre contra los contactos de toda la familia
+  const { billingOrgId, orgIds } = await billingFamily(orgId);
   const planResult = await query<{ plan: string }>(
     'SELECT plan FROM organizations WHERE id = $1',
-    [orgId]
+    [billingOrgId]
   );
   const planKey = (planResult.rows[0]?.plan ?? 'solo') as PlanKey;
   const limits = PLAN_LIMITS[planKey] ?? PLAN_LIMITS.solo;
   const contactLimit = limits.contacts as number;
 
   const result = await query<{ count: string }>(
-    'SELECT COUNT(*) as count FROM contacts WHERE organization_id = $1',
-    [orgId]
+    'SELECT COUNT(*) as count FROM contacts WHERE organization_id = ANY($1::uuid[])',
+    [orgIds]
   );
   const current = parseInt(result.rows[0]?.count ?? '0', 10);
 
