@@ -4,7 +4,7 @@
  * `site.partnerDirectory.*`. Sin `'use client'`: las páginas arman con esto los
  * metadatos y el JSON-LD en el servidor, y los componentes pintan lo mismo.
  */
-import { PARTNER_PROGRAM } from '@gensmart/shared';
+import { PARTNER_HOLD_DAYS, PARTNER_PROGRAM } from '@gensmart/shared';
 import { formatPercent } from '@/lib/formatters';
 import type { SiteT } from '@/lib/site-t';
 import { absoluteUrl, publicPath, type SiteLanguage } from '@/lib/site-routes';
@@ -44,6 +44,7 @@ export function programValues(t: SiteT, lang: SiteLanguage) {
     bonusLabel: `$${PARTNER_PROGRAM.bonusUsd}`,
     ordinal: t(`${P}.ordinals.${PARTNER_PROGRAM.bonusOnInvoice}`),
     days: SITE_TRIAL_DAYS,
+    hold: PARTNER_HOLD_DAYS,
     channels: CHANNEL_COUNT,
   };
 }

@@ -1,0 +1,134 @@
+.card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--app-font-display);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--app-soft);
+}
+
+.rows {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.row {
+  display: grid;
+  gap: 4px;
+}
+
+.row dt {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--app-soft);
+}
+
+.row dd {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+}
+
+.value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding: 7px 10px;
+  border: 1px solid var(--app-line-soft);
+  border-radius: var(--app-r-sm);
+  background: var(--app-card-2);
+  font-family: var(--app-font-sans);
+  font-size: 13px;
+  color: var(--app-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.copy {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-pill);
+  background: var(--app-card);
+  color: var(--app-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--app-t-fast) var(--app-ease);
+}
+
+.copy:hover {
+  background: var(--app-active);
+}
+
+.copy:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.copy:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.qr {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.qrImage {
+  flex: none;
+  width: 132px;
+  height: 132px;
+  overflow: hidden;
+  border: 1px solid var(--app-line-soft);
+  border-radius: var(--app-r-md);
+  /* Fondo blanco también en el tema oscuro: un QR invertido no lo leen todas las cámaras */
+  background: #ffffff;
+}
+
+.qrImage img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.qrActions {
+  display: grid;
+  gap: 8px;
+}
+
+.qrLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.qrButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

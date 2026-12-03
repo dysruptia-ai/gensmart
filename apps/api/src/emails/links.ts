@@ -98,6 +98,7 @@ export function isSiteHref(href: string): boolean {
 export const APP_PATHS = {
   newAgent: '/dashboard/agents/new',
   billing: '/dashboard/billing',
+  partners: '/dashboard/partners',
   calendar: '/dashboard/calendar',
   contacts: '/dashboard/contacts',
   conversation: (id: string) => `/dashboard/conversations/${encodeURIComponent(id)}`,

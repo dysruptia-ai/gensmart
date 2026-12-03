@@ -16,8 +16,18 @@ export function formatLegalDate(iso: string, lang: SiteLanguage): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
 }
 
-/** Inicio › Legal › {documento}. "Legal" no tiene página propia (`/legal` redirige a Términos). */
+/**
+ * Inicio › Legal › {documento}. "Legal" no tiene página propia (`/legal` redirige a Términos).
+ * Los Términos de socios: Inicio › Partners › {documento}.
+ */
 export function legalCrumbs(doc: LegalDoc): Crumb[] {
+  if (doc.id === 'partnerTerms') {
+    return [
+      { id: 'home', labelKey: 'site.crumbs.home' },
+      { id: 'partners', labelKey: 'site.crumbs.partners' },
+      { id: 'partnerTerms', labelKey: '', label: doc.title },
+    ];
+  }
   return [
     { id: 'home', labelKey: 'site.crumbs.home' },
     { id: null, labelKey: 'site.crumbs.legal' },

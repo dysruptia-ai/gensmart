@@ -124,6 +124,14 @@ export const en: EmailStrings = {
     note: (minutes) =>
       `We let you know when a conversation waits more than ${minutes} minutes during business hours. Change it in Inbox settings → Hours & goal.`,
   },
+  partnerApplied: {
+    subject: 'We received your partner program application',
+    preheader: 'We will review it and get back to you.',
+    heading: 'We received your application',
+    body: (name: string) => `Hi ${name}, we received your application to join the GenSmart partner program.`,
+    next: 'We will review it and get back to you. Once it is approved, the Partners section of the platform will show your link, your code and your commissions.',
+    cta: 'Go to Partners',
+  },
   planLimit: {
     subject: 'You reached your plan’s message limit',
     preheader: 'Your agents won’t answer new messages until you raise the limit.',

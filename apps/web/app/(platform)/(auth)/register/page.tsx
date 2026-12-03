@@ -1,10 +1,10 @@
 'use client';
 
-import React, { Suspense, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Mail, Tag, X } from 'lucide-react';
-import { signupRefSchema } from '@gensmart/shared';
+import { normalizePartnerCode, signupRefSchema } from '@gensmart/shared';
 import { useAuth } from '@/contexts/AuthContext';
 import { api, ApiError } from '@/lib/api';
 import { appSiteHref } from '@/lib/app-links';
@@ -23,6 +23,7 @@ import {
 import { AuthDivider, AuthHeading, AuthIcon, OAuthButton, useAuthScreen } from '@/components/auth';
 import { useOAuthReturn } from '@/components/auth/useOAuthReturn';
 import { oauthStartHref } from '@/lib/oauth-links';
+import { partnerRefCookie, readPartnerRef } from '@/lib/partner-ref';
 import { EMAIL_RE, isNetworkError, isRateLimited } from '@/components/auth/authForm';
 import s from '@/components/auth/auth-screens.module.css';
 
@@ -33,6 +34,11 @@ function isPlan(value: string | null): value is SelfServicePlan {
   return value !== null && value in SELF_SERVICE_PLANS;
 }
 
+// La cookie `gs_ref` no cambia mientras la pantalla está abierta: no hace falta suscribirse
+const subscribeNever = () => () => undefined;
+const readRefCookie = () => readPartnerRef(document.cookie) ?? undefined;
+const noRefOnServer = () => undefined;
+
 type FieldKey = 'name' | 'email' | 'org' | 'password' | 'captcha' | 'terms';
 type FieldErrors = Partial<Record<FieldKey, string>>;
 
@@ -40,7 +46,16 @@ function RegisterScreen() {
   const searchParams = useSearchParams();
   // `?ref=` (socios): se manda sin mostrarlo, solo para atribución (si no cumple el formato, no se manda)
   const refParsed = signupRefSchema.safeParse(searchParams.get('ref') ?? '');
-  const ref = refParsed.success ? refParsed.data : undefined;
+  const urlRef = refParsed.success ? refParsed.data : undefined;
+  // web-64: sin `?ref=`, el del último enlace de socio abierto en el sitio (cookie `gs_ref`). En el
+  // servidor no hay cookie: se lee al hidratar (el enlace de Google la incluye).
+  const cookieRef = useSyncExternalStore(subscribeNever, readRefCookie, noRefOnServer);
+  useEffect(() => {
+    // `/register?ref=` también es un enlace de socio: pasa a ser el último
+    const fromUrl = normalizePartnerCode(urlRef);
+    if (fromUrl) document.cookie = partnerRefCookie(fromUrl, window.location.protocol === 'https:');
+  }, [urlRef]);
+  const ref = urlRef ?? cookieRef;
   const codeFromUrl = (searchParams.get('code') ?? '').trim();
   const planParam = searchParams.get('plan');
   const plan = isPlan(planParam) ? planParam : undefined;

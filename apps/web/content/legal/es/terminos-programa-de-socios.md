@@ -1,0 +1,89 @@
+---
+id: partnerTerms
+slug: terminos-programa-de-socios
+title: Términos del programa de socios
+description: "Cómo funciona el programa de socios de GenSmart: atribución de clientes, qué facturas generan comisión, el bono, la retención, los reembolsos y el pago mensual."
+lastUpdated: "2026-12-03"
+---
+
+# Términos del programa de socios
+
+**Fecha de entrada en vigor:** 3 de diciembre de 2026
+
+**Última actualización:** 3 de diciembre de 2026
+
+Estos Términos regulan el programa de socios de GenSmart, operado por Dysruptia LLC ("nosotros"). Se suman a los [Términos del servicio](/legal/terms-of-service) y a la [Política de privacidad](/legal/privacy-policy), que siguen aplicando a su cuenta de GenSmart.
+
+## 1. Quién puede participar
+
+Para ser socio necesita una cuenta de GenSmart. Pide unirse desde la sección **Socios** de la plataforma, completando la solicitud y aceptando estos Términos. Revisamos cada solicitud y podemos aprobarla o rechazarla.
+
+El programa es personal: pertenece a su usuario, no a una organización. Si cambia de organización dentro de GenSmart, sus clientes referidos y sus comisiones lo siguen.
+
+## 2. Su enlace y su código
+
+Al aprobar su solicitud le asignamos un código único y un enlace del tipo `https://www.gensmart.co/?ref=SU-CODIGO`. El enlace sirve en cualquier página del sitio, en español o en inglés.
+
+Cuando alguien abre su enlace, el navegador guarda su código en la cookie `{{refCookie}}` durante {{refCookieDays}} días (o lo máximo que permita el navegador). Si esa persona crea su cuenta de GenSmart mientras la cookie existe, con correo y contraseña o con Google, su organización queda atribuida a usted.
+
+- **Gana el último enlace:** si la persona abre enlaces de dos socios antes de registrarse, la organización se atribuye al último que abrió.
+- **La atribución es permanente:** una vez creada la organización, queda atada a su socio y no se puede cambiar después.
+- **Solo nuevas organizaciones:** las invitaciones a una organización existente y las subcuentas no se atribuyen a ningún socio.
+- **Solo socios aprobados:** un código de una solicitud en revisión, rechazada o suspendida no atribuye organizaciones.
+
+## 3. Qué facturas generan comisión
+
+Solo cuentan las **facturas del plan** de la organización atribuida, pagadas y con monto mayor a cero:
+
+- Un pago mensual, trimestral o anual es **una** factura.
+- Los paquetes de mensajes adicionales **no** generan comisión.
+- Las facturas de 0 USD (por ejemplo, durante la prueba gratis) no cuentan como factura pagada.
+- Los cargos por prorrateo al cambiar de plan no cuentan como una factura nueva.
+- Una subcuenta nunca genera comisión por sí misma: la factura la paga su cuenta principal.
+
+## 4. La comisión
+
+Usted gana el **{{percent}}** del **precio de lista** del plan y del período facturado, en las primeras **{{invoices}}** facturas del plan de cada organización atribuida, empezando por la primera. El precio de lista es el que publicamos en la página de precios para ese plan y período; los cupones o descuentos que use el cliente no reducen su comisión.
+
+Según su nivel (Referido, Expert o Elite), podemos acordar con usted por escrito un porcentaje o un número de facturas distinto. Sus condiciones vigentes aparecen siempre en la sección Socios de la plataforma.
+
+## 5. El bono
+
+Además de la comisión, gana un bono único de **{{bonus}}** por cada organización atribuida que pague su factura número **{{bonusOn}}** del plan **a precio completo**, sin cupón ni descuento. Hay un solo bono por cliente. El bono se anula si esa factura se reembolsa antes de que le paguemos.
+
+## 6. Retención y estados
+
+Cada comisión o bono nace **pendiente**. Pasa a **aprobado** {{holdDays}} días después del pago de la factura, si en ese tiempo no hubo reembolso. Pasa a **pagado** cuando lo incluimos en un pago mensual. Puede ver el estado de cada uno, con su fecha de aprobación, en la sección Socios.
+
+## 7. Reembolsos
+
+- Si la factura se reembolsa **antes** de pagarle, la comisión o el bono de esa factura se **anula**.
+- Si la factura se reembolsa **después** de pagarle, no le pedimos que devuelva lo pagado: registramos un **ajuste negativo** por el mismo monto, que se descuenta de su siguiente pago.
+
+## 8. Pago
+
+Pagamos una vez al mes, por transferencia, las comisiones y bonos aprobados, menos los ajustes pendientes. Coordinamos con usted los datos para la transferencia por correo electrónico; no los guardamos en la plataforma. Usted es responsable de los impuestos que le correspondan por lo que recibe.
+
+## 9. Lo que no está permitido
+
+- **Autorreferirse:** registrar una organización propia con su código, con su mismo correo o con otro correo suyo. Esas organizaciones no se atribuyen y pueden anular las comisiones relacionadas.
+- Enviar mensajes no solicitados (spam), hacer promesas falsas sobre GenSmart o presentarse como GenSmart o como parte de nuestro equipo.
+- Ofrecer a los clientes devolverles parte de su comisión para que se registren.
+
+Si detectamos alguna de estas prácticas, podemos suspender su participación, anular las comisiones pendientes o aprobadas relacionadas y cerrar su cuenta de socio.
+
+## 10. Cambios y terminación
+
+Podemos cambiar estos Términos o el programa. Le avisaremos de los cambios importantes con anticipación razonable; las comisiones ya generadas se calculan con las condiciones vigentes cuando se pagó la factura. Usted puede dejar el programa cuando quiera escribiéndonos; nosotros podemos terminarlo o suspender su participación según la sección 9. Al terminar, le pagamos lo aprobado que esté pendiente, salvo lo anulado por incumplir estos Términos.
+
+## 11. Idioma
+
+Esta es una traducción de los Términos en inglés. Si hay diferencias entre las dos versiones, prevalece la versión en inglés.
+
+## 12. Contacto
+
+Si tiene preguntas sobre el programa de socios:
+
+- **Correo electrónico:** legal@gensmart.co
+- **Empresa:** Dysruptia LLC
+- **Sitio web:** [www.gensmart.co](https://www.gensmart.co)

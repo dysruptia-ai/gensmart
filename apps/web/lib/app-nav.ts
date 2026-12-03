@@ -5,6 +5,7 @@ import {
   CreditCard,
   Filter,
   GraduationCap,
+  Handshake,
   Home,
   Inbox,
   LineChart,
@@ -30,6 +31,7 @@ export type AppNavItemId =
   | 'knowledge'
   | 'reports'
   | 'billing'
+  | 'partners'
   | 'settings';
 
 export interface AppNavItem {
@@ -109,6 +111,8 @@ export const APP_NAV: readonly AppNavGroup[] = [
     items: [
       item('reports', '/dashboard/reports', LineChart, 'ready'),
       item('billing', '/dashboard/billing', CreditCard, 'ready'),
+      // web-64: el programa de socios es del usuario; visible para cualquier rol y con la cuenta suspendida
+      item('partners', '/dashboard/partners', Handshake, 'ready'),
       item('settings', '/dashboard/settings', Settings, 'ready'),
     ],
   },

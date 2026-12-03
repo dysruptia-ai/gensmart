@@ -9,12 +9,14 @@
  * - Expire old data exports (after 7 days)
  * - Execute scheduled account deletions (after 30-day grace period)
  * - Delete newsletter subscribers that never confirmed (after 30 days)
+ * - Approve partner commissions whose 15-day hold ended (web-64)
  */
 import path from 'path';
 import fs from 'fs';
 import { query } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { purgeStalePending } from '../services/newsletter.service';
+import { approveDueCommissions } from '../services/partner-commissions.service';
 
 interface AppointmentReminder {
   id: string;
@@ -120,6 +122,14 @@ async function runDailyCleanup(): Promise<void> {
     if (purged > 0) console.log(`[cleanup] Deleted ${purged} unconfirmed newsletter subscriber(s)`);
   } catch (err) {
     console.error('[cleanup] Failed to purge newsletter pending:', (err as Error).message);
+  }
+
+  // Socios (web-64): comisiones con la retención cumplida pasan a `approved`
+  try {
+    const approved = await approveDueCommissions();
+    if (approved > 0) console.log(`[cleanup] Approved ${approved} partner commission(s)`);
+  } catch (err) {
+    console.error('[cleanup] Failed to approve partner commissions:', (err as Error).message);
   }
 
   // 1. Mark expired data exports and delete their files

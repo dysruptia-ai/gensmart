@@ -603,8 +603,8 @@
         "ogAlt": "Casos de uso de los agentes de IA de GenSmart"
       },
       "partners": {
-        "title": "Programa de socios: gana el {percent} durante {months} meses | GenSmart",
-        "description": "Recomienda GenSmart y gana el {percent} de cada pago de tu cliente durante {months} meses, más un bono de {bonus} USD por cliente. Entrar es gratis y toma dos minutos.",
+        "title": "Programa de socios: gana el {percent} en {months} facturas | GenSmart",
+        "description": "Recomienda GenSmart y gana el {percent} de las primeras {months} facturas del plan de cada cliente, más un bono de {bonus} USD por cliente. Entrar es gratis.",
         "ogAlt": "Programa de socios de GenSmart"
       },
       "partnersDirectory": {
@@ -4436,7 +4436,7 @@
       },
       "hero": {
         "titleBefore": "Recomienda GenSmart y gana el",
-        "titleAfter": "de cada pago de tu cliente durante {months} meses",
+        "titleAfter": "de las primeras {months} facturas del plan de cada cliente",
         "lead": "Un link con tu nombre, un panel donde ves cada cliente y cada comisión, y una prueba de {days} días gratis para quien recomiendas. Entrar es gratis y toma dos minutos.",
         "primary": "Quiero ser socio",
         "secondary": "Ver por qué es fácil de recomendar"
@@ -4444,7 +4444,7 @@
       "benefit": {
         "label": "Lo que incluye ser socio",
         "kicker": "Ser socio incluye",
-        "commission": "de cada pago, durante {months} meses",
+        "commission": "de cada factura del plan, en las primeras {months}",
         "bonus": "de bono por cliente, en su {ordinal} factura",
         "trial": "días gratis para quien recomiendas",
         "panelValue": "Panel",
@@ -4456,11 +4456,11 @@
         "items": [
           {
             "title": "Regístrate",
-            "text": "Nombre, correo, país y cómo piensas recomendar GenSmart. Tu ID sale al instante."
+            "text": "Desde tu cuenta de GenSmart: tu nombre, tu país y cómo piensas recomendarlo. Revisamos tu solicitud y te damos tu código."
           },
           {
             "title": "Comparte tu link",
-            "text": "Es un link corto con tu ID. Quien entra por ahí queda atribuido a ti. También funciona el ID escrito a mano."
+            "text": "Es un link con tu código y sirve en cualquier página del sitio. Quien se registra después de abrirlo queda atribuido a ti."
           },
           {
             "title": "Cobra",
@@ -4482,17 +4482,18 @@
           },
           {
             "title": "Con respaldo para arrancar",
-            "text": "Base de conocimiento y Academy para que tu recomendado cree su primer agente sin depender de ti, y un panel donde ves cada clic, cada registro y cada comisión."
+            "text": "Base de conocimiento y Academy para que tu recomendado cree su primer agente sin depender de ti, y un panel con tus clics, tus registros y cada comisión."
           }
         ]
       },
       "earn": {
         "title": "Dos formas de ganar con cada cliente",
-        "lead": "Lo esencial. Las condiciones completas las ves en tu panel al registrarte.",
-        "commissionTitle": "de cada factura que paga tu cliente",
-        "commissionText": "Calculado sobre el precio de lista del plan que elija tu cliente, en cada una de sus primeras {months} facturas, empezando por la primera.",
+        "lead": "Lo esencial. Las condiciones completas están en los Términos del programa de socios.",
+        "commissionTitle": "de cada factura del plan que paga tu cliente",
+        "commissionText": "Calculado sobre el precio de lista del plan que elija tu cliente, en cada una de sus primeras {months} facturas, empezando por la primera. Un pago trimestral o anual es una factura; los paquetes de mensajes no cuentan.",
         "bonusTitle": "de bono por cada cliente",
-        "bonusText": "Lo ganas cuando tu cliente paga su {ordinal} factura a precio completo, sin descuento. Es un solo bono por cliente y se paga con tus comisiones en el siguiente corte mensual."
+        "bonusText": "Lo ganas cuando tu cliente paga su {ordinal} factura a precio completo, sin descuento. Es un solo bono por cliente y se paga con tus comisiones en el siguiente corte mensual.",
+        "termsLink": "Leer los Términos del programa de socios"
       },
       "kit": {
         "title": "Lo que tienes desde el primer día",
@@ -4504,11 +4505,11 @@
           },
           {
             "title": "Tu link y tu QR",
-            "text": "El link corto con tu ID, el QR descargable y el botón de compartir por WhatsApp."
+            "text": "El link con tu código y el QR descargable en PNG y SVG, listos para copiar."
           },
           {
             "title": "El panel de comisiones",
-            "text": "Cada clic, cada registro, cada cliente pagando y en qué estado está cada comisión, con la fecha en que se libera."
+            "text": "Tus clics, tus registros, tus clientes que pagan y el estado de cada comisión, con la fecha en que se aprueba."
           },
           {
             "title": "Soporte que revisa a mano",
@@ -4534,7 +4535,7 @@
         "items": {
           "q1": {
             "question": "¿Cómo se calcula mi comisión?",
-            "answer": "Es el {percent} del precio de lista de cada factura que paga tu cliente, durante sus primeras {months} facturas y empezando por la primera. El precio de cada plan está en la página de Precios, así que la cuenta la haces tú con el plan que recomiendes."
+            "answer": "Es el {percent} del precio de lista de cada factura del plan que paga tu cliente, durante sus primeras {months} facturas y empezando por la primera. Un pago trimestral o anual es una factura y los paquetes de mensajes no cuentan. El precio de cada plan está en la página de Precios."
           },
           "q2": {
             "question": "¿Cuándo gano el bono de {bonus} dólares y cuándo se paga?",
@@ -4542,7 +4543,7 @@
           },
           "q3": {
             "question": "¿Dónde veo las condiciones completas?",
-            "answer": "En tu panel de socio, desde el primer día: cómo y cuándo se pagan las comisiones, las reglas de atribución y los formularios que corresponden según tu país."
+            "answer": "En los Términos del programa de socios: qué facturas cuentan, la retención de {hold} días, los reembolsos, el pago mensual y las reglas de atribución. Tus condiciones (nivel, porcentaje y facturas) aparecen también en tu panel."
           },
           "q4": {
             "question": "¿Puedo ser socio si ya soy cliente?",
@@ -4553,7 +4554,7 @@
       "cta": {
         "titleBefore": "Entra en",
         "titleAccent": "dos minutos",
-        "lead": "Es gratis, tu cuenta se activa al instante y tu link sale con tu ID.",
+        "lead": "Es gratis: lo pides desde tu cuenta de GenSmart y te avisamos cuando aprobemos tu solicitud.",
         "primary": "Crear mi cuenta de socio"
       }
     },

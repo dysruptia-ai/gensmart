@@ -62,6 +62,10 @@
         "name": "Plan y facturación",
         "subtitle": "Tu plan, tu consumo y tus facturas"
       },
+      "partners": {
+        "name": "Socios",
+        "subtitle": "Recomienda GenSmart y gana comisiones"
+      },
       "settings": {
         "name": "Ajustes",
         "subtitle": "Tu organización, tu equipo y tu seguridad"
@@ -4560,6 +4564,121 @@
       "deleteAgents": "Si un agente agenda en este calendario, dejará de encontrar horarios libres: quítalo de su herramienta Agenda o marca otro.",
       "deleteConfirm": "Borrar calendario",
       "onlyManagersDelete": "Solo la dueña o un administrador pueden borrar calendarios."
+    }
+  },
+  "partners": {
+    "loadError": "No pudimos cargar Socios.",
+    "retry": "Reintentar",
+    "contact": "Escríbenos",
+    "join": {
+      "title": "Recomienda GenSmart y gana {percent} por cada cliente",
+      "lead": "Comparte tu enlace. Cuando alguien se registra con él y paga su plan, ganas una comisión.",
+      "commission": "{percent} de las primeras {invoices} facturas del plan de cada cliente, sobre el precio de lista.",
+      "bonus": "{bonus} extra cuando el cliente paga su factura número {bonusOn} a precio completo.",
+      "hold": "Cada comisión se aprueba {days} días después del pago si no hubo reembolso. Pagamos una vez al mes.",
+      "formTitle": "Pide unirte",
+      "displayName": "Tu nombre o el de tu empresa",
+      "country": "País",
+      "website": "Sitio web o red social (opcional)",
+      "promotion": "¿Cómo piensas recomendar GenSmart?",
+      "promotionHint": "Por ejemplo: a los clientes de mi agencia, en mis cursos o en mis redes.",
+      "termsBefore": "Acepto los ",
+      "termsLink": "Términos del programa de socios",
+      "termsAfter": ".",
+      "submit": "Enviar solicitud",
+      "sending": "Enviando…",
+      "errors": {
+        "required": "Completa este campo.",
+        "website": "Escribe un enlace completo, con https://",
+        "promotion": "Cuéntanos un poco más (al menos 10 caracteres).",
+        "terms": "Acepta los términos del programa para enviar la solicitud.",
+        "already": "Ya enviaste tu solicitud.",
+        "generic": "No pudimos enviar la solicitud. Inténtalo de nuevo."
+      }
+    },
+    "applied": {
+      "title": "Revisaremos tu solicitud",
+      "text": "La enviaste el {date}. Te escribimos al correo de tu cuenta con la respuesta."
+    },
+    "rejected": {
+      "title": "Tu solicitud no fue aprobada",
+      "text": "Si quieres saber por qué o volver a intentarlo, escríbenos."
+    },
+    "suspended": {
+      "title": "Tu cuenta de socio está suspendida",
+      "text": "No se generan aprobaciones mientras lo revisamos. Escríbenos para resolverlo."
+    },
+    "link": {
+      "title": "Tu enlace",
+      "hint": "Sirve en cualquier página del sitio, en español o en inglés. Si la persona se registra después, igual cuenta.",
+      "linkLabel": "Enlace",
+      "codeLabel": "Código",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "copyLink": "Copiar enlace",
+      "copyCode": "Copiar código",
+      "qr": "Código QR",
+      "qrAlt": "Código QR de tu enlace de socio",
+      "downloadPng": "PNG",
+      "downloadSvg": "SVG",
+      "download": "Descargar"
+    },
+    "stats": {
+      "title": "Resultados",
+      "month": "Este mes",
+      "total": "Desde el inicio",
+      "clicks": "Clics",
+      "signups": "Registros",
+      "paying": "Clientes que pagan"
+    },
+    "commissions": {
+      "title": "Comisiones",
+      "empty": "Todavía no tienes comisiones. Aparecen aquí cuando un cliente que referiste paga su plan.",
+      "customer": "Cliente",
+      "concept": "Concepto",
+      "amount": "Monto",
+      "status": "Estado",
+      "totals": {
+        "pending": "Pendiente",
+        "approved": "Aprobado",
+        "paid": "Pagado",
+        "voided": "Anulado"
+      },
+      "kinds": {
+        "commission": "Comisión · factura {n}",
+        "bonus": "Bono · factura {n}",
+        "adjustment": "Ajuste por reembolso · factura {n}"
+      },
+      "states": {
+        "pending": "Pendiente · se aprueba el {date}",
+        "adjustmentPending": "Se descuenta del próximo pago",
+        "approved": "Aprobada",
+        "paid": "Pagada",
+        "voided": "Anulada",
+        "voidedRefunded": "Anulada · reembolso"
+      }
+    },
+    "terms": {
+      "title": "Tus condiciones",
+      "tier": "Nivel",
+      "tiers": {
+        "referral": "Referido",
+        "expert": "Expert",
+        "elite": "Elite"
+      },
+      "percent": "Comisión",
+      "percentValue": "{percent} de cada factura del plan",
+      "invoices": "Facturas con comisión",
+      "invoicesValue": "Las primeras {invoices} de cada cliente",
+      "bonus": "Bono",
+      "bonusValue": "{bonus} en la factura {bonusOn} a precio completo",
+      "payout": "Pago",
+      "payoutValue": "Una vez al mes, por transferencia",
+      "read": "Leer los términos del programa"
+    },
+    "help": {
+      "text": "¿Algo no cuadra?",
+      "link": "Escríbenos"
     }
   }
 }

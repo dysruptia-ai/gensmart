@@ -12,6 +12,7 @@ import {
   type PlanName,
   type Interval,
 } from './billing-checkout';
+import { planInvoiceFacts, recordInvoiceRefund, recordPlanInvoiceCommission } from './partner-commissions.service';
 
 export { checkoutTrialEnd } from './billing-checkout';
 
@@ -315,6 +316,17 @@ async function ignoredForSubAccount(orgId: string, event: Stripe.Event): Promise
   return true;
 }
 
+/**
+ * web-64: la factura de un cobro. Desde la API 2025-03-31 el Charge ya no trae `invoice`; se busca por
+ * el PaymentIntent en InvoicePayments. Null si el cobro no es de una factura (p. ej. un paquete).
+ */
+async function invoiceIdForPaymentIntent(paymentIntentId: string): Promise<string | null> {
+  const list = await stripe.invoicePayments.list({ payment: { type: 'payment_intent', payment_intent: paymentIntentId }, limit: 1 });
+  const inv = list.data[0]?.invoice;
+  if (!inv) return null;
+  return typeof inv === 'string' ? inv : inv.id ?? null;
+}
+
 // ── Webhook event processing ──────────────────────────────────────────────────
 
 export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
@@ -438,8 +450,39 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
       );
       const orgId = orgResult.rows[0]?.id;
       if (!orgId) return;
+      // web-64: comisión del socio (si la organización tiene uno). Va antes del billing_event (el número
+      // de factura se calcula con las anteriores). Un error aquí no cambia lo que ya hacía el evento.
+      const facts = planInvoiceFacts(invoice);
+      try {
+        await recordPlanInvoiceCommission(orgId, facts);
+      } catch (err) {
+        console.error(`[webhook] Partner commission failed for invoice ${invoice.id}:`, err);
+      }
       await saveBillingEvent(orgId, event.id, event.type, invoice.amount_paid,
-        { invoiceId: invoice.id, invoiceNumber: invoice.number });
+        { invoiceId: invoice.id, invoiceNumber: invoice.number, billingReason: facts.billingReason, planInvoice: facts.countsAsPlanInvoice });
+      break;
+    }
+
+    case 'charge.refunded': {
+      // web-64: solo el reembolso TOTAL anula la comisión de la factura (un parcial queda en el log para Admin)
+      const charge = event.data.object as Stripe.Charge;
+      const customerId = typeof charge.customer === 'string' ? charge.customer : charge.customer?.id;
+      if (!customerId) return;
+      const orgResult = await query<{ id: string }>(
+        'SELECT id FROM organizations WHERE stripe_customer_id = $1', [customerId]
+      );
+      const orgId = orgResult.rows[0]?.id;
+      if (!orgId) return;
+      const paymentIntentId = typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id;
+      const invoiceId = paymentIntentId ? await invoiceIdForPaymentIntent(paymentIntentId) : null;
+      if (invoiceId && charge.refunded) {
+        const outcome = await recordInvoiceRefund(invoiceId);
+        console.log(`[webhook] Refund of invoice ${invoiceId}: ${outcome.voided} voided, ${outcome.adjustments} adjustment(s)`);
+      } else if (invoiceId) {
+        console.warn(`[webhook] Partial refund on invoice ${invoiceId} (charge ${charge.id}): partner commissions unchanged`);
+      }
+      await saveBillingEvent(orgId, event.id, event.type, charge.amount_refunded,
+        { chargeId: charge.id, invoiceId, fullRefund: charge.refunded });
       break;
     }
 

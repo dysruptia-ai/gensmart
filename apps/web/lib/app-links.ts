@@ -10,6 +10,10 @@ export const APP_SITE_LINKS = {
   terms: { es: '/legal/terminos-del-servicio', en: '/en/legal/terms-of-service' },
   privacy: { es: '/legal/politica-de-privacidad', en: '/en/legal/privacy-policy' },
   help: { es: '/docs', en: '/en/docs' },
+  // web-64: programa de socios
+  partnerTerms: { es: '/partners/terminos', en: '/en/partners/terms' },
+  partnersProgram: { es: '/partners', en: '/en/partners' },
+  partnerContact: { es: '/contacto?tipo=partner', en: '/en/contact?tipo=partner' },
 } as const satisfies Record<string, Record<SupportedLanguage, string>>;
 
 export type AppSiteLink = keyof typeof APP_SITE_LINKS;
@@ -19,3 +23,6 @@ export function appSiteHref(link: AppSiteLink, language: SupportedLanguage): str
 }
 
 export const SUPPORT_EMAIL = 'hello@gensmart.co';
+
+/** Origen del sitio público, para los enlaces que se comparten fuera (el de socio). */
+export const SITE_PUBLIC_ORIGIN = 'https://www.gensmart.co';

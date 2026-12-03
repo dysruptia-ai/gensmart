@@ -20,7 +20,8 @@
     "test:admin-ui": "tsx --test components/app/Admin/adminFormat.test.ts lib/session-refresh.test.ts",
     "test:settings-ui": "tsx --test components/app/Settings/settingsFormat.test.ts lib/app-nav.test.ts",
     "test:widget-ui": "tsx --test lib/widget-text.test.ts",
-    "test:newsletter-ui": "tsx --test components/site/blog/newsletterBandState.test.ts components/app/Admin/newsletterFormat.test.ts"
+    "test:newsletter-ui": "tsx --test components/site/blog/newsletterBandState.test.ts components/app/Admin/newsletterFormat.test.ts",
+    "test:partners-ui": "tsx --test components/app/Partners/partnersFormat.test.ts lib/partner-ref.test.ts lib/app-nav.test.ts"
   },
   "dependencies": {
     "@gensmart/shared": "*",
@@ -28,6 +29,7 @@
     "lucide-react": "^0.575.0",
     "marked": "^17.0.3",
     "next": "16.1.6",
+    "qrcode": "^1.5.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-icons": "^5.7.0",
@@ -35,6 +37,7 @@
   },
   "devDependencies": {
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

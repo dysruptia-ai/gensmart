@@ -603,8 +603,8 @@
         "ogAlt": "GenSmart AI agent use cases"
       },
       "partners": {
-        "title": "Partner program: earn {percent} for {months} months | GenSmart",
-        "description": "Recommend GenSmart and earn {percent} of every payment your client makes for {months} months, plus a {bonus} USD bonus per client. Joining is free and takes two minutes.",
+        "title": "Partner program: earn {percent} on {months} invoices | GenSmart",
+        "description": "Recommend GenSmart and earn {percent} of the first {months} plan invoices of every client, plus a {bonus} USD bonus per client. Joining is free.",
         "ogAlt": "GenSmart partner program"
       },
       "partnersDirectory": {
@@ -4436,7 +4436,7 @@
       },
       "hero": {
         "titleBefore": "Recommend GenSmart and earn",
-        "titleAfter": "of every payment your customer makes for {months} months",
+        "titleAfter": "of the first {months} plan invoices of every customer",
         "lead": "A link with your name, a dashboard where you see every customer and every commission, and a {days} day free trial for the people you refer. Joining is free and takes two minutes.",
         "primary": "I want to be a partner",
         "secondary": "See why it is easy to recommend"
@@ -4444,7 +4444,7 @@
       "benefit": {
         "label": "What being a partner includes",
         "kicker": "Being a partner includes",
-        "commission": "of every payment, for {months} months",
+        "commission": "of every plan invoice, on the first {months}",
         "bonus": "bonus per customer, on their {ordinal} invoice",
         "trial": "free days for the people you refer",
         "panelValue": "Dashboard",
@@ -4456,11 +4456,11 @@
         "items": [
           {
             "title": "Sign up",
-            "text": "Name, email, country and how you plan to recommend GenSmart. Your ID is issued instantly."
+            "text": "From your GenSmart account: your name, your country and how you plan to recommend it. We review your application and give you your code."
           },
           {
             "title": "Share your link",
-            "text": "It is a short link with your ID. Whoever comes through it is attributed to you. The ID typed by hand works too."
+            "text": "It is a link with your code and it works on any page of the site. Whoever signs up after opening it is attributed to you."
           },
           {
             "title": "Get paid",
@@ -4482,17 +4482,18 @@
           },
           {
             "title": "Backed up to get started",
-            "text": "Knowledge base and an Academy so your referral can build a first agent without depending on you, and a dashboard where you see every click, signup and commission."
+            "text": "Knowledge base and an Academy so your referral can build a first agent without depending on you, and a dashboard with your clicks, your signups and every commission."
           }
         ]
       },
       "earn": {
         "title": "Two ways to earn on every customer",
-        "lead": "The essentials. You see the full terms in your dashboard when you sign up.",
-        "commissionTitle": "of every invoice your customer pays",
-        "commissionText": "Calculated on the list price of the plan your customer chooses, on each of their first {months} invoices, starting with the first.",
+        "lead": "The essentials. The full terms are in the Partner Program Terms.",
+        "commissionTitle": "of every plan invoice your customer pays",
+        "commissionText": "Calculated on the list price of the plan your customer chooses, on each of their first {months} invoices, starting with the first. A quarterly or yearly payment is one invoice; message packs do not count.",
         "bonusTitle": "bonus for each customer",
-        "bonusText": "You earn it when your customer pays their {ordinal} invoice at full price, with no discount. It is one bonus per customer and it is paid with your commissions on the next monthly payout."
+        "bonusText": "You earn it when your customer pays their {ordinal} invoice at full price, with no discount. It is one bonus per customer and it is paid with your commissions on the next monthly payout.",
+        "termsLink": "Read the Partner Program Terms"
       },
       "kit": {
         "title": "What you have from day one",
@@ -4504,11 +4505,11 @@
           },
           {
             "title": "Your link and your QR",
-            "text": "The short link with your ID, a downloadable QR and the WhatsApp share button."
+            "text": "The link with your code and a downloadable QR in PNG and SVG, ready to copy."
           },
           {
             "title": "The commission dashboard",
-            "text": "Every click, every signup, every paying customer and the state of each commission, with the date it is released."
+            "text": "Your clicks, your signups, your paying customers and the state of each commission, with the date it is approved."
           },
           {
             "title": "Support that checks by hand",
@@ -4534,15 +4535,15 @@
         "items": {
           "q1": {
             "question": "How is my commission calculated?",
-            "answer": "It is {percent} of the list price of every invoice your customer pays, over their first {months} invoices, starting with the first. The price of each plan is on the Pricing page, so you can do the math with the plan you recommend."
+            "answer": "It is {percent} of the list price of every plan invoice your customer pays, for their first {months} invoices, starting with the first. A quarterly or yearly payment is one invoice and message packs do not count. Each plan's price is on the Pricing page."
           },
           "q2": {
             "question": "When do I earn the {bonus} dollar bonus and when is it paid?",
             "answer": "You earn it when your customer pays their {ordinal} invoice at full price, with no discount. It is one bonus per customer. It is approved and paid the same way as your commissions, on the next monthly payout. If that invoice is refunded before we pay you, the bonus is voided. In your dashboard you see each bonus with its status and date."
           },
           "q3": {
-            "question": "Where do I see the full terms?",
-            "answer": "In your partner dashboard, from day one: how and when commissions are paid, the attribution rules and the forms that apply in your country."
+            "question": "Where can I see the full terms?",
+            "answer": "In the Partner Program Terms: which invoices count, the {hold} day holding period, refunds, the monthly payment and the attribution rules. Your own terms (tier, percentage and invoices) also show up in your dashboard."
           },
           "q4": {
             "question": "Can I be a partner if I am already a customer?",
@@ -4553,7 +4554,7 @@
       "cta": {
         "titleBefore": "Join in",
         "titleAccent": "two minutes",
-        "lead": "It is free, your account is active right away and your link comes with your ID.",
+        "lead": "It is free: you apply from your GenSmart account and we let you know when your application is approved.",
         "primary": "Create my partner account"
       }
     },

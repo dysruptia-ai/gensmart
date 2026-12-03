@@ -62,6 +62,7 @@ export type SiteRouteId =
   | 'industryB2b'
   | 'partners'
   | 'partnersDirectory'
+  | 'partnerTerms'
   | 'resources'
   | 'community'
   | 'docs'
@@ -297,6 +298,12 @@ export const SITE_ROUTES: Record<SiteRouteId, SiteRoute> = {
     id: 'partnersDirectory',
     internal: '/partners/directory',
     paths: { es: '/partners/directorio', en: '/en/partners/directory' },
+  },
+  // web-64: Términos del programa de socios (Markdown en content/legal, como las legales)
+  partnerTerms: {
+    id: 'partnerTerms',
+    internal: '/partners/terms',
+    paths: { es: '/partners/terminos', en: '/en/partners/terms' },
   },
   // Recursos: el centro y Comunidad, anidada como en las migas (Inicio / Recursos / Comunidad)
   resources: { id: 'resources', internal: '/resources', paths: { es: '/recursos', en: '/en/resources' } },

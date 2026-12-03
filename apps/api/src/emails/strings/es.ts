@@ -126,6 +126,14 @@ export const es = {
     note: (minutes: string) =>
       `Te avisamos cuando una conversación espera más de ${minutes} minutos en horario de atención. Lo cambias en Ajustes de la Bandeja → Horarios y meta.`,
   },
+  partnerApplied: {
+    subject: 'Recibimos tu solicitud al programa de socios',
+    preheader: 'La revisamos y te escribimos con la respuesta.',
+    heading: 'Recibimos tu solicitud',
+    body: (name: string) => `Hola, ${name}: recibimos tu solicitud para unirte al programa de socios de GenSmart.`,
+    next: 'La revisamos y te escribimos con la respuesta. Cuando la aprobemos, en la sección Socios de la plataforma vas a ver tu enlace, tu código y tus comisiones.',
+    cta: 'Ver Socios',
+  },
   planLimit: {
     subject: 'Llegaste al límite de mensajes de tu plan',
     preheader: 'Tus agentes no responden mensajes nuevos hasta que amplíes el límite.',

@@ -5,6 +5,7 @@ import '@/app/fonts/fallbacks.css';
 import '../site-base.css';
 import { FixedLanguageProvider } from '@/contexts/LanguageContext';
 import SiteDict from '@/components/site/SiteDict';
+import PartnerRefCapture from '@/components/site/PartnerRefCapture';
 import { SITE_LANGUAGES, SITE_ORIGIN, isSiteLanguage } from '@/lib/site-routes';
 
 export const metadata: Metadata = {
@@ -32,6 +33,7 @@ export default async function SiteLayout({
       <body>
         <FixedLanguageProvider language={lang}>
           <SiteDict lang={lang}>{children}</SiteDict>
+          <PartnerRefCapture />
         </FixedLanguageProvider>
       </body>
     </html>

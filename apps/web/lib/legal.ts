@@ -7,7 +7,9 @@ import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
 import { marked } from 'marked';
-import { LEGAL_ROUTES, type LegalId, type LegalRoute } from './legal-routes';
+import { PARTNER_HOLD_DAYS, PARTNER_PROGRAM, PARTNER_REF_COOKIE, PARTNER_REF_COOKIE_DAYS, PARTNER_TERMS_VERSION } from '@gensmart/shared';
+import { formatPercent } from './formatters';
+import { LEGAL_DOCS, LEGAL_ROUTES, type LegalId, type LegalRoute } from './legal-routes';
 import { publicPath, type SiteLanguage } from './site-routes';
 
 const LEGAL_DIR = path.join(process.cwd(), 'content', 'legal');
@@ -40,6 +42,32 @@ function localizeLegalLinks(html: string, lang: SiteLanguage): string {
   });
 }
 
+/**
+ * Números del programa de socios para los `{{nombre}}` del Markdown (web-64): ninguno se escribe a
+ * mano en `content/legal`. Un `{{…}}` desconocido rompe el build.
+ */
+function legalValues(lang: SiteLanguage): Record<string, string> {
+  return {
+    percent: formatPercent(PARTNER_PROGRAM.commissionPercent, lang),
+    invoices: String(PARTNER_PROGRAM.commissionInvoices),
+    bonus: `${PARTNER_PROGRAM.bonusUsd} USD`,
+    bonusOn: String(PARTNER_PROGRAM.bonusOnInvoice),
+    holdDays: String(PARTNER_HOLD_DAYS),
+    refCookie: PARTNER_REF_COOKIE,
+    refCookieDays: String(PARTNER_REF_COOKIE_DAYS),
+    partnerTermsVersion: PARTNER_TERMS_VERSION,
+  };
+}
+
+function interpolate(text: string, lang: SiteLanguage, file: string): string {
+  const values = legalValues(lang);
+  return text.replace(/\{\{(\w+)\}\}/g, (_, name: string) => {
+    const value = values[name];
+    if (value === undefined) throw new Error(`legal: valor desconocido {{${name}}} en ${file}`);
+    return value;
+  });
+}
+
 /** Solo en producción: en desarrollo cada carga relee el Markdown y los cambios se ven sin reiniciar. */
 const cache = process.env.NODE_ENV === 'production' ? new Map<string, LegalDoc>() : null;
 
@@ -47,7 +75,7 @@ export function getLegalDoc(id: LegalId, lang: SiteLanguage): LegalDoc {
   const key = `${lang}:${id}`;
   const cached = cache?.get(key);
   if (cached) return cached;
-  const route = LEGAL_ROUTES.find((l) => l.id === id);
+  const route = LEGAL_DOCS.find((l) => l.id === id);
   if (!route) throw new Error(`legal: id desconocido ${id}`);
   const file = path.join(LEGAL_DIR, lang, `${route.slug[lang]}.md`);
   const { data, content } = matter(fs.readFileSync(file, 'utf-8'));
@@ -55,7 +83,7 @@ export function getLegalDoc(id: LegalId, lang: SiteLanguage): LegalDoc {
   if (meta['id'] !== id || meta['slug'] !== route.slug[lang]) {
     throw new Error(`legal: el frontmatter de ${file} no coincide con lib/legal-routes.ts`);
   }
-  const body = content.replace(/^\s*# .+\n/, '');
+  const body = interpolate(content.replace(/^\s*# .+\n/, ''), lang, file);
   const lastUpdated = meta['lastUpdated'];
   const doc: LegalDoc = {
     id,

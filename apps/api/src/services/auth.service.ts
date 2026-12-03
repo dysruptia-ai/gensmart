@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { resolveReferralPartner } from './partner.service';
 import bcrypt from 'bcryptjs';
 import speakeasy from 'speakeasy';
 import qrcode from 'qrcode';
@@ -313,12 +314,17 @@ export async function createAccount(input: CreateAccountInput): Promise<CreatedA
       : new Date(Date.now() + (await getTrialDurationDays()) * 24 * 60 * 60 * 1000);
     const plan = resolveRegistrationPlan(input.plan);
 
+    // web-64: `ref` (enlace o cookie `gs_ref`) de un socio APROBADO y que no sea autorreferido → la
+    // organización queda atada a ese socio para siempre. `signup_ref_code` sigue guardando el código tal cual.
+    const referredBy = await resolveReferralPartner(client, input.ref, email);
+
     const orgSlug = slugify(input.organizationName);
     const orgResult = await client.query<OrgRow>(
-      `INSERT INTO organizations (id, name, slug, plan, subscription_status, trial_ends_at, onboarding_survey_eligible, signup_ref_code, created_at, updated_at)
-       VALUES (gen_random_uuid(), $1, $2, $3, 'active', $4, TRUE, $5, NOW(), NOW())
+      `INSERT INTO organizations (id, name, slug, plan, subscription_status, trial_ends_at, onboarding_survey_eligible, signup_ref_code,
+                                  referred_by_partner_id, referred_at, created_at, updated_at)
+       VALUES (gen_random_uuid(), $1, $2, $3, 'active', $4, TRUE, $5, $6, CASE WHEN $6::uuid IS NULL THEN NULL ELSE NOW() END, NOW(), NOW())
        RETURNING id, name, is_suspended, trial_ends_at`,
-      [input.organizationName, orgSlug, plan, trialEndsAt?.toISOString() ?? null, input.ref ?? null]
+      [input.organizationName, orgSlug, plan, trialEndsAt?.toISOString() ?? null, input.ref ?? null, referredBy]
     );
     const org = orgResult.rows[0];
 

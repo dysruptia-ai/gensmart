@@ -62,6 +62,10 @@
         "name": "Plan & billing",
         "subtitle": "Your plan, usage and invoices"
       },
+      "partners": {
+        "name": "Partners",
+        "subtitle": "Recommend GenSmart and earn commissions"
+      },
       "settings": {
         "name": "Settings",
         "subtitle": "Your organization, team and security"
@@ -4560,6 +4564,121 @@
       "deleteAgents": "If an agent books in this calendar, it will stop finding available times: remove it from its Scheduling tool or check another one.",
       "deleteConfirm": "Delete calendar",
       "onlyManagersDelete": "Only the owner or an admin can delete calendars."
+    }
+  },
+  "partners": {
+    "loadError": "We couldn't load Partners.",
+    "retry": "Try again",
+    "contact": "Contact us",
+    "join": {
+      "title": "Recommend GenSmart and earn {percent} for every customer",
+      "lead": "Share your link. When someone signs up with it and pays for their plan, you earn a commission.",
+      "commission": "{percent} of the first {invoices} plan invoices of every customer, on the list price.",
+      "bonus": "{bonus} extra when the customer pays invoice number {bonusOn} at full price.",
+      "hold": "Each commission is approved {days} days after the payment if there was no refund. We pay once a month.",
+      "formTitle": "Apply to join",
+      "displayName": "Your name or your company's",
+      "country": "Country",
+      "website": "Website or social profile (optional)",
+      "promotion": "How do you plan to recommend GenSmart?",
+      "promotionHint": "For example: to my agency's clients, in my courses or on social media.",
+      "termsBefore": "I accept the ",
+      "termsLink": "Partner Program Terms",
+      "termsAfter": ".",
+      "submit": "Send application",
+      "sending": "Sending…",
+      "errors": {
+        "required": "Fill in this field.",
+        "website": "Enter a full link, with https://",
+        "promotion": "Tell us a bit more (at least 10 characters).",
+        "terms": "Accept the program terms to send the application.",
+        "already": "You already sent your application.",
+        "generic": "We couldn't send the application. Please try again."
+      }
+    },
+    "applied": {
+      "title": "We'll review your application",
+      "text": "You sent it on {date}. We'll reply to your account email."
+    },
+    "rejected": {
+      "title": "Your application wasn't approved",
+      "text": "If you want to know why or try again, contact us."
+    },
+    "suspended": {
+      "title": "Your partner account is suspended",
+      "text": "No approvals happen while we review it. Contact us to sort it out."
+    },
+    "link": {
+      "title": "Your link",
+      "hint": "It works on any page of the site, in Spanish or English. If the person signs up later, it still counts.",
+      "linkLabel": "Link",
+      "codeLabel": "Code",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyLink": "Copy link",
+      "copyCode": "Copy code",
+      "qr": "QR code",
+      "qrAlt": "QR code of your partner link",
+      "downloadPng": "PNG",
+      "downloadSvg": "SVG",
+      "download": "Download"
+    },
+    "stats": {
+      "title": "Results",
+      "month": "This month",
+      "total": "All time",
+      "clicks": "Clicks",
+      "signups": "Sign-ups",
+      "paying": "Paying customers"
+    },
+    "commissions": {
+      "title": "Commissions",
+      "empty": "You don't have commissions yet. They show up here when a customer you referred pays for their plan.",
+      "customer": "Customer",
+      "concept": "Item",
+      "amount": "Amount",
+      "status": "Status",
+      "totals": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "paid": "Paid",
+        "voided": "Voided"
+      },
+      "kinds": {
+        "commission": "Commission · invoice {n}",
+        "bonus": "Bonus · invoice {n}",
+        "adjustment": "Refund adjustment · invoice {n}"
+      },
+      "states": {
+        "pending": "Pending · approved on {date}",
+        "adjustmentPending": "Deducted from the next payment",
+        "approved": "Approved",
+        "paid": "Paid",
+        "voided": "Voided",
+        "voidedRefunded": "Voided · refund"
+      }
+    },
+    "terms": {
+      "title": "Your terms",
+      "tier": "Tier",
+      "tiers": {
+        "referral": "Referral",
+        "expert": "Expert",
+        "elite": "Elite"
+      },
+      "percent": "Commission",
+      "percentValue": "{percent} of every plan invoice",
+      "invoices": "Invoices with commission",
+      "invoicesValue": "The first {invoices} of every customer",
+      "bonus": "Bonus",
+      "bonusValue": "{bonus} on invoice {bonusOn} at full price",
+      "payout": "Payment",
+      "payoutValue": "Once a month, by bank transfer",
+      "read": "Read the program terms"
+    },
+    "help": {
+      "text": "Something doesn't add up?",
+      "link": "Contact us"
     }
   }
 }

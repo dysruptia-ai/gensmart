@@ -4,7 +4,7 @@ import PageHero from '@/components/site/PageHero';
 import Section from '@/components/site/Section';
 import SiteLink from '@/components/site/SiteLink';
 import { getLegalDoc, type LegalDoc } from '@/lib/legal';
-import { LEGAL_ROUTES } from '@/lib/legal-routes';
+import { LEGAL_ROUTES, PARTNER_TERMS_DOC } from '@/lib/legal-routes';
 import { siteT } from '@/lib/site-i18n';
 import { legalHref } from '@/lib/site-links';
 import type { SiteLanguage } from '@/lib/site-routes';
@@ -16,7 +16,7 @@ interface LegalPageProps {
   lang: SiteLanguage;
 }
 
-/** Política de privacidad, Términos o Cookies: el Markdown de `content/legal` con el shell del sitio. */
+/** Política de privacidad, Términos, Cookies o Términos de socios: el Markdown de `content/legal` con el shell del sitio. */
 export default function LegalPage({ doc, lang }: LegalPageProps) {
   const t = siteT(lang);
   const [updatedBefore, updatedAfter = ''] = t('site.legal.lastUpdated').split('{date}');
@@ -36,6 +36,9 @@ export default function LegalPage({ doc, lang }: LegalPageProps) {
             )
           );
 
+  // Los Términos de socios listan también las legales generales (y se marcan a sí mismos)
+  const listed = doc.id === PARTNER_TERMS_DOC.id ? [...LEGAL_ROUTES, PARTNER_TERMS_DOC] : LEGAL_ROUTES;
+
   return (
     <>
       <PageHero
@@ -53,7 +56,7 @@ export default function LegalPage({ doc, lang }: LegalPageProps) {
         <Container className={styles.inner}>
           <nav className={styles.others} aria-label={t('site.legal.othersLabel')}>
             <ul>
-              {LEGAL_ROUTES.map((l) => (
+              {listed.map((l) => (
                 <li key={l.id}>
                   <SiteLink
                     to={l.routeId}

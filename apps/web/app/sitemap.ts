@@ -4,10 +4,10 @@ import { blogPostRouteId } from '@/lib/blog-routes';
 import { DOCS } from '@/components/site/docs/docsData';
 import { docRouteId } from '@/lib/docs-routes';
 import { getLegalDoc } from '@/lib/legal';
-import { LEGAL_ROUTES } from '@/lib/legal-routes';
+import { LEGAL_DOCS } from '@/lib/legal-routes';
 import { SITE_LANGUAGES, SITE_ROUTES, absoluteUrl, alternates, type SiteLanguage, type SiteRouteId } from '@/lib/site-routes';
 
-const LEGAL_ROUTE_IDS = new Set<SiteRouteId>(LEGAL_ROUTES.map((l) => l.routeId));
+const LEGAL_ROUTE_IDS = new Set<SiteRouteId>(LEGAL_DOCS.map((l) => l.routeId));
 
 export default function sitemap(): MetadataRoute.Sitemap {
   // Artículos del blog: `lastModified` = `updated` del Markdown (fecha real del contenido)
@@ -17,7 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   /** Fecha real del contenido, si la página la tiene (legales: `lastUpdated` del Markdown de ese idioma). */
   function lastModified(id: SiteRouteId, lang: SiteLanguage): string | undefined {
-    const legal = LEGAL_ROUTES.find((l) => l.routeId === id);
+    const legal = LEGAL_DOCS.find((l) => l.routeId === id);
     if (legal) return getLegalDoc(legal.id, lang).lastUpdated;
     return postUpdated.get(id) ?? docUpdated.get(id);
   }

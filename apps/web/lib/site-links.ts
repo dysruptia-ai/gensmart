@@ -60,6 +60,7 @@ export type SiteLinkKey =
   | 'partnersTiers'
   | 'partnersDirectory'
   | 'partnerSignup'
+  | 'partnerTerms'
   | DocRouteId
   | AcademyRouteId
   | BlogCategoryRouteId
@@ -76,7 +77,7 @@ import {
   type BlogPostRouteId,
 } from './blog-routes';
 import { DOC_ROUTES, docRouteId, type DocRouteId } from './docs-routes';
-import type { LegalRouteId } from './legal-routes';
+import type { LegalDocRouteId } from './legal-routes';
 import { publicPath, type SiteLanguage, type SiteRouteId } from './site-routes';
 
 /** Una clave por guía de la base de conocimiento (`doc-<id>`), con la ruta en inglés de respaldo. */
@@ -177,8 +178,10 @@ export const SITE_LINKS: Record<SiteLinkKey, SiteLinkTarget> = {
   // Con rutas por idioma: se resuelven en LOCALIZED_LINKS
   partnersTiers: { href: '/en/partners#tiers' },
   partnersDirectory: { href: '/en/partners/directory' },
-  // Registro de socios: módulo pendiente (se desarrolla al final del refactor)
-  partnerSignup: { href: null },
+  // web-64: unirse al programa es desde la plataforma (Socios); sin sesión, el login lleva ahí después
+  partnerSignup: { href: '/dashboard/partners' },
+  // Con rutas por idioma: se resuelve en LOCALIZED_LINKS
+  partnerTerms: { href: '/en/partners/terms' },
   ...DOC_LINKS,
   ...ACADEMY_LINKS,
   ...BLOG_LINKS,
@@ -283,6 +286,7 @@ const LOCALIZED_LINKS: Partial<Record<SiteLinkKey, LocalizedLink>> = {
   partners: 'partners',
   partnersTiers: { route: 'partners', hash: { es: '#niveles', en: '#tiers' } },
   partnersDirectory: 'partnersDirectory',
+  partnerTerms: 'partnerTerms',
   resources: 'resources',
   community: 'community',
   docs: 'docs',
@@ -314,6 +318,6 @@ export function resolveSiteHref(key: SiteLinkKey, lang: SiteLanguage): string | 
 }
 
 /** Una legal en un idioma dado (la nota de traducción enlaza a la versión en inglés). */
-export function legalHref(routeId: LegalRouteId, lang: SiteLanguage): SiteHref {
+export function legalHref(routeId: LegalDocRouteId, lang: SiteLanguage): SiteHref {
   return publicPath(routeId, lang) as SiteHref;
 }

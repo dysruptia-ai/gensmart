@@ -10,6 +10,7 @@ import PageHero from '../PageHero';
 import Section from '../Section';
 import SectionHead from '../SectionHead';
 import SiteButton from '../SiteButton';
+import SiteLink from '../SiteLink';
 import BenefitCard from './BenefitCard';
 import IconList from './IconList';
 import NumberedCards from './NumberedCards';
@@ -85,6 +86,11 @@ export default function PartnersPage() {
               </dd>
             </div>
           </dl>
+          <p className={styles.termsNote}>
+            <SiteLink to="partnerTerms" className={styles.termsLink}>
+              {t(`${P}.earn.termsLink`)}
+            </SiteLink>
+          </p>
         </Container>
       </Section>
 
