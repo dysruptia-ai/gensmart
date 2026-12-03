@@ -5,7 +5,7 @@
  * `/api/dashboard/stats` y el backfill de `ai_scored_at` de la 088. Cada test crea sus propias
  * organizaciones y borra solo esas filas. Sin llamadas al modelo.
  */
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -186,3 +186,17 @@ test('contactos, actividad y Para hoy (base de datos)', { skip: !dbEnabled }, as
   }
 });
 
+
+// El import del servicio arrastra `config/redis` y `config/queues`, que abren sus conexiones a Redis al
+// cargarse; sin cerrarlas, el proceso de la prueba no termina aunque todo pase.
+after(async () => {
+  const { redis } = await import('../config/redis');
+  const { Queue } = await import('bullmq');
+  const queues = Object.values(await import('../config/queues')).filter((q): q is InstanceType<typeof Queue> => q instanceof Queue);
+  // `close()` no cierra una conexión pasada desde fuera (BullMQ la trata como compartida): se cierra aparte
+  await Promise.all(queues.map(async (q) => {
+    await q.close();
+    (await q.client).disconnect();
+  }));
+  redis.disconnect();
+});

@@ -11,6 +11,7 @@ import { assertNoSubAccounts, performAccountDeletion } from '../services/account
 import { AppError } from '../middleware/errorHandler';
 import { requireUuidParam } from '../middleware/uuidParam';
 import { env } from '../config/env';
+import adminNewsletterRouter from './admin-newsletter';
 import {
   countByStatus,
   getOrganizationSummary,
@@ -39,6 +40,9 @@ router.use(requireSuperAdmin);
 // Organization ids are UUIDs: anything else is a 404 before it reaches the database (GET, PUT plan,
 // DELETE, reset-2fa). Scoped to /organizations/:id because /mcp-providers/:id uses slugs.
 router.use('/organizations/:id', requireUuidParam('id', 'Organization not found'));
+
+// Newsletter del blog (web-63): suscriptores y campañas
+router.use('/newsletter', adminNewsletterRouter);
 
 // ─── Platform Settings ───────────────────────────────────────
 

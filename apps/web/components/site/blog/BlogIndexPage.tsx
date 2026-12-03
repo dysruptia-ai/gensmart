@@ -131,7 +131,7 @@ export default function BlogIndexPage({ lang }: BlogIndexPageProps) {
         </BlogLayout>
       </BlogFilterProvider>
 
-      <NewsletterBand />
+      <NewsletterBand source="blog-index" />
     </>
   );
 }

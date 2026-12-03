@@ -4,7 +4,7 @@
  * modelo falso (nunca el real), las rutas, los permisos y publicar sin pisar el prompt. Cada test crea sus
  * propias organizaciones y borra solo esas filas.
  */
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   applyTrainingBlock,
@@ -442,4 +442,18 @@ test('entrenamiento con la base', { skip: !dbEnabled }, async () => {
     training.trainingDeps.chat = realChat;
     await fx.cleanup();
   }
+});
+
+// El import del servicio arrastra `config/redis` y `config/queues`, que abren sus conexiones a Redis al
+// cargarse; sin cerrarlas, el proceso de la prueba no termina aunque todo pase.
+after(async () => {
+  const { redis } = await import('../config/redis');
+  const { Queue } = await import('bullmq');
+  const queues = Object.values(await import('../config/queues')).filter((q): q is InstanceType<typeof Queue> => q instanceof Queue);
+  // `close()` no cierra una conexión pasada desde fuera (BullMQ la trata como compartida): se cierra aparte
+  await Promise.all(queues.map(async (q) => {
+    await q.close();
+    (await q.client).disconnect();
+  }));
+  redis.disconnect();
 });

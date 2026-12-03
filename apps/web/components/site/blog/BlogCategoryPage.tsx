@@ -76,7 +76,7 @@ export default function BlogCategoryPage({ category, lang }: BlogCategoryPagePro
         </section>
       </BlogLayout>
 
-      <NewsletterBand />
+      <NewsletterBand source={`blog-category:${category}`} />
     </>
   );
 }

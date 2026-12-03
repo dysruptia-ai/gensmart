@@ -21,3 +21,12 @@ export { wrapInternalHtml, htmlToText } from './layout';
 export { getWebUrl, webUrl, APP_PATHS, WELCOME_VIDEO } from './links';
 export { buildFromAddress, parseFromAddress } from './from-address';
 export { toEmailLang, type EmailLang, type EmailRecipient, type RenderedEmail } from './types';
+export {
+  newsletterConfirmEmail,
+  newsletterCampaignEmail,
+  newsletterConfirmUrl,
+  newsletterUnsubscribeUrl,
+  type NewsletterConfirmEmailData,
+  type NewsletterCampaignEmailData,
+  type NewsletterPostCard,
+} from './templates/newsletter';

@@ -89,6 +89,12 @@ export const env = {
   SMTP_USER: process.env['SMTP_USER'] ?? '',
   SMTP_PASS: process.env['SMTP_PASS'] ?? '',
   SMTP_FROM: optionalEnv('SMTP_FROM', 'noreply@gensmart.co'),
+  // Newsletter del blog (web-63). Remitente propio (si falta, SMTP_FROM), respuesta opcional,
+  // buzón opcional para el mailto de List-Unsubscribe y ritmo de envío (Resend: 2/s por defecto).
+  NEWSLETTER_FROM: process.env['NEWSLETTER_FROM'] ?? '',
+  NEWSLETTER_REPLY_TO: process.env['NEWSLETTER_REPLY_TO'] ?? '',
+  NEWSLETTER_UNSUBSCRIBE_MAILTO: process.env['NEWSLETTER_UNSUBSCRIBE_MAILTO'] ?? '',
+  NEWSLETTER_RATE_PER_SECOND: Math.max(1, parseInt(optionalEnv('NEWSLETTER_RATE_PER_SECOND', '2'), 10) || 2),
   // Email channel (Resend Inbound + API). The API key falls back to SMTP_PASS when SMTP is Resend's relay,
   // since that password IS the Resend key. It needs full access (receiving.get is not a sending-only scope).
   RESEND_API_KEY: process.env['RESEND_API_KEY'] ?? (process.env['SMTP_HOST'] === 'smtp.resend.com' ? process.env['SMTP_PASS'] ?? '' : ''),

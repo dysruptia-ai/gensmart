@@ -104,23 +104,31 @@ Aplicamos medidas técnicas y organizativas adecuadas para proteger sus datos, e
 
 Usamos una sola cookie esencial, para la autenticación, y el almacenamiento local de su navegador para las preferencias en nuestro sitio. No usamos cookies de analítica, publicidad ni seguimiento. Para más detalles, consulte nuestra [Política de cookies](/legal/cookie-policy).
 
-## 9. Privacidad de los menores
+## 9. Newsletter del blog
+
+Si se suscribe al newsletter desde el blog, guardamos su correo, el idioma, la página desde la que se suscribió, la fecha en que aceptó y confirmó, la versión del texto que aceptó y un código cifrado derivado de su red (no guardamos su dirección IP). Los usamos solo para enviarle el newsletter y demostrar que usted lo autorizó.
+
+- **Base:** su autorización, que da al suscribirse y confirma desde el enlace que le enviamos por correo. Sin esa confirmación no le enviamos el newsletter, y si no confirma en 30 días borramos el registro.
+- **Cómo darse de baja:** con el enlace "Darte de baja" que trae cada correo, en un clic y sin iniciar sesión, o con el botón de baja de su proveedor de correo. Después de la baja no le volvemos a escribir; conservamos el registro de la baja para respetarla.
+- **Envío:** los correos salen por nuestro proveedor de correo (ver la sección 4).
+
+## 10. Privacidad de los menores
 
 GenSmart no está dirigido a personas menores de 16 años. No recopilamos a sabiendas información personal de menores.
 
-## 10. Transferencias internacionales de datos
+## 11. Transferencias internacionales de datos
 
 Nuestros servidores están en los Estados Unidos. Si usted accede a GenSmart desde fuera de los Estados Unidos, sus datos se transferirán y procesarán en los Estados Unidos.
 
-## 11. Cambios en esta política
+## 12. Cambios en esta política
 
 Podemos actualizar esta Política de privacidad periódicamente. Le notificaremos los cambios importantes por correo electrónico o mediante un aviso en la plataforma al menos 30 días antes de que entren en vigor.
 
-## 12. Idioma
+## 13. Idioma
 
 Esta Política de privacidad está redactada en inglés. Podemos ofrecer traducciones para su comodidad. Si hay algún conflicto o inconsistencia entre la versión en inglés y una traducción, prevalece la versión en inglés.
 
-## 13. Contacto
+## 14. Contacto
 
 Si tiene preguntas sobre esta Política de privacidad o desea ejercer sus derechos:
 

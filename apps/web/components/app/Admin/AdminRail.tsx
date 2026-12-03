@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Building2, LayoutDashboard, LogOut, Plug, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, Building2, LayoutDashboard, LogOut, Mail, Plug, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import ShellThemeButton from '@/components/app/AppShell/ShellThemeButton';
 import styles from './AdminShell.module.css';
@@ -10,6 +10,7 @@ import styles from './AdminShell.module.css';
 export const ADMIN_NAV = [
   { id: 'dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
   { id: 'organizations', href: '/admin/organizations', icon: Building2 },
+  { id: 'newsletter', href: '/admin/newsletter', icon: Mail },
   { id: 'settings', href: '/admin/settings', icon: SlidersHorizontal },
   { id: 'mcp', href: '/admin/mcp-providers', icon: Plug },
 ] as const;

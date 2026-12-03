@@ -206,4 +206,21 @@ export const en: EmailStrings = {
     testRecipient: 'Recipient',
     testParams: 'Sample parameters',
   },
+  newsletterConfirm: {
+    subject: 'Confirm your GenSmart subscription',
+    preheader: 'One click and you start getting what’s new on the blog.',
+    heading: 'Confirm your subscription',
+    body: 'You asked to receive the GenSmart blog newsletter at this address. To start receiving it, confirm with this button.',
+    cta: 'Confirm subscription',
+    expiry: 'The link expires in 48 hours. If this wasn’t you, ignore this email: we won’t write to you.',
+    footer: 'You’re getting this email because someone entered this address in the GenSmart blog form.',
+  },
+  newsletterCampaign: {
+    articleLabel: 'From the blog',
+    articleCta: 'Read the article',
+    unsubscribeIntro: 'Don’t want these emails anymore? ',
+    unsubscribe: 'Unsubscribe',
+    unsubscribeEnd: '.',
+    footer: 'You’re getting this email because you subscribed to the GenSmart blog newsletter and confirmed from your inbox.',
+  },
 };

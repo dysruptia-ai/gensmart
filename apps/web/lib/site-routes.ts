@@ -72,6 +72,8 @@ export type SiteRouteId =
   | BlogCategoryRouteId
   | BlogPostRouteId
   | 'about'
+  | 'newsletterConfirm'
+  | 'newsletterUnsubscribe'
   | LegalRouteId;
 
 export interface SiteRoute {
@@ -315,6 +317,19 @@ export const SITE_ROUTES: Record<SiteRouteId, SiteRoute> = {
   ...BLOG_POST_PAGES,
   // Acerca de: marcador sin contenido todavía (noindex). /about redirige a /en/about
   about: { id: 'about', internal: '/about', paths: { es: '/acerca-de', en: '/en/about' }, noindex: true },
+  // Newsletter del blog (web-63): resultado de confirmar y de darse de baja. Llevan un token: noindex
+  newsletterConfirm: {
+    id: 'newsletterConfirm',
+    internal: '/newsletter/confirm',
+    paths: { es: '/newsletter/confirmar', en: '/en/newsletter/confirm' },
+    noindex: true,
+  },
+  newsletterUnsubscribe: {
+    id: 'newsletterUnsubscribe',
+    internal: '/newsletter/unsubscribe',
+    paths: { es: '/newsletter/baja', en: '/en/newsletter/unsubscribe' },
+    noindex: true,
+  },
   // Legales en los dos idiomas (web-34). Las URL viejas en inglés (/legal/privacy-policy…) dan 301
   ...LEGAL_PAGES,
 };

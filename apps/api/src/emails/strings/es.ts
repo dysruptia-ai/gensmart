@@ -211,4 +211,21 @@ export const es = {
     testRecipient: 'Destinatario',
     testParams: 'Parámetros de ejemplo',
   },
+  newsletterConfirm: {
+    subject: 'Confirma tu suscripción a GenSmart',
+    preheader: 'Un clic y empiezas a recibir lo nuevo del blog.',
+    heading: 'Confirma tu suscripción',
+    body: 'Pediste recibir el newsletter del blog de GenSmart con este correo. Para empezar a recibirlo, confirma desde este botón.',
+    cta: 'Confirmar suscripción',
+    expiry: 'El enlace vence en 48 horas. Si no fuiste tú, ignora este correo: no te vamos a escribir.',
+    footer: 'Recibes este correo porque alguien escribió esta dirección en el formulario del blog de GenSmart.',
+  },
+  newsletterCampaign: {
+    articleLabel: 'Del blog',
+    articleCta: 'Leer el artículo',
+    unsubscribeIntro: '¿Ya no quieres recibir estos correos? ',
+    unsubscribe: 'Darte de baja',
+    unsubscribeEnd: '.',
+    footer: 'Recibes este correo porque te suscribiste al newsletter del blog de GenSmart y confirmaste desde tu correo.',
+  },
 };

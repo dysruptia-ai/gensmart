@@ -203,6 +203,9 @@ void test('las rutas del sitio coinciden con el registro de la web', () => {
   const routes = fs.readFileSync(path.join(WEB_LIB, 'site-routes.ts'), 'utf8');
   assert.ok(routes.includes("paths: { es: '/contacto', en: '/en/contact' }"));
   assert.ok(routes.includes("paths: { es: '/docs', en: '/en/docs' }"));
+  for (const id of ['newsletterConfirm', 'newsletterUnsubscribe'] as const) {
+    assert.ok(routes.includes(`paths: { es: '${SITE_PATHS[id].es}', en: '${SITE_PATHS[id].en}' }`), id);
+  }
 });
 
 void test('helper del remitente: con y sin nombre en SMTP_FROM, y nombres con comillas', () => {

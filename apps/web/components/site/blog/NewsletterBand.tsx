@@ -4,64 +4,66 @@ import { useId, useState, type FormEvent } from 'react';
 import { useSiteTranslation } from '@/hooks/useSiteTranslation';
 import Container from '../Container';
 import Section from '../Section';
+import SiteLink from '../SiteLink';
+import TurnstileField, { TURNSTILE_SITE_KEY } from '../TurnstileField';
 import styles from './NewsletterBand.module.css';
+import { bandIsError, bandMessageKey, bandPrecheck, bandStatusFromResponse, type BandStatus } from './newsletterBandState';
+
+const API_BASE = process.env['NEXT_PUBLIC_API_URL'] ?? '';
+
+export interface NewsletterBandProps {
+  /** De dónde se suscribe: `blog-index`, `blog-category:<id>` o `blog-post:<slug>`. */
+  source: string;
+}
 
 /**
- * MÓDULO PENDIENTE: la suscripción a la newsletter todavía no tiene backend.
- * El diseño la "confirmaba" sin enviar nada (`data-endpoint=""`); aquí, mientras el
- * endpoint sea `null`, el envío muestra el error genérico y nunca dice "quedaste suscrito".
- * Cuando exista el servicio, solo hay que poner su URL (POST JSON `{ email, language }`).
+ * Banda de suscripción del blog (design/web: `newsletter`), web-63. Doble opt-in: tras enviar dice
+ * "revisa tu correo", nunca "quedaste suscrito". La API responde igual exista o no el correo.
  */
-const NEWSLETTER_ENDPOINT: string | null = null;
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-type Status = 'idle' | 'invalid' | 'sending' | 'error' | 'ok';
-
-/** Banda de suscripción del blog (design/web: `newsletter`). */
-export default function NewsletterBand() {
+export default function NewsletterBand({ source }: NewsletterBandProps) {
   const { t, language } = useSiteTranslation();
+  const lang = language === 'en' ? 'en' : 'es';
   const [email, setEmail] = useState('');
-  const [status, setStatus] = useState<Status>('idle');
+  const [status, setStatus] = useState<BandStatus>('idle');
+  const [token, setToken] = useState('');
+  const [captchaReset, setCaptchaReset] = useState(0);
   const inputId = useId();
   const msgId = useId();
+  const consentId = useId();
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!EMAIL_RE.test(email.trim())) {
-      setStatus('invalid');
+    if (status === 'sending') return;
+    const blocked = bandPrecheck(email, Boolean(TURNSTILE_SITE_KEY), token);
+    if (blocked) {
+      setStatus(blocked);
       return;
     }
     setStatus('sending');
-    if (!NEWSLETTER_ENDPOINT) {
-      // Sin servicio todavía: no se finge la suscripción
-      setStatus('error');
-      return;
-    }
     try {
-      const res = await fetch(NEWSLETTER_ENDPOINT, {
+      const res = await fetch(`${API_BASE}/api/newsletter/subscribe`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), language }),
+        body: JSON.stringify({ email: email.trim(), language: lang, source, turnstileToken: token || undefined }),
       });
-      setStatus(res.ok ? 'ok' : 'error');
+      // Los tokens de Turnstile son de un solo uso
+      setCaptchaReset((n) => n + 1);
+      const data = res.ok ? null : ((await res.json().catch(() => null)) as { error?: { code?: string } } | null);
+      const next = bandStatusFromResponse(res.status, data?.error?.code);
+      setStatus(next);
+      if (next === 'ok') setEmail('');
     } catch {
+      setCaptchaReset((n) => n + 1);
       setStatus('error');
     }
   };
 
-  const message =
-    status === 'invalid'
-      ? t('site.blog.newsletter.invalid')
-      : status === 'error'
-        ? t('site.blog.newsletter.error')
-        : status === 'ok'
-          ? t('site.blog.newsletter.ok')
-          : '';
-  const isError = status === 'invalid' || status === 'error';
+  const messageKey = bandMessageKey(status);
+  const message = messageKey ? t(messageKey) : '';
+  const isError = bandIsError(status);
 
   return (
-    <Section surface="alt" rhythm="m">
+    <Section surface="alt" rhythm="m" id="newsletter">
       <Container className={styles.band}>
         <div className={styles.copy}>
           <h2 id={`${inputId}-h`} className={styles.title}>
@@ -69,7 +71,7 @@ export default function NewsletterBand() {
           </h2>
           <p className={styles.lead}>{t('site.blog.newsletter.lead')}</p>
         </div>
-        <form className={styles.form} onSubmit={onSubmit} noValidate>
+        <form className={styles.form} onSubmit={onSubmit} noValidate aria-labelledby={`${inputId}-h`}>
           <label className={styles.srOnly} htmlFor={inputId}>
             {t('site.blog.newsletter.label')}
           </label>
@@ -87,11 +89,27 @@ export default function NewsletterBand() {
               if (status !== 'idle' && status !== 'sending') setStatus('idle');
             }}
             aria-invalid={status === 'invalid' ? true : undefined}
-            aria-describedby={message ? msgId : undefined}
+            aria-describedby={message ? `${msgId} ${consentId}` : consentId}
           />
           <button className={styles.button} type="submit" disabled={status === 'sending'}>
             {status === 'sending' ? t('site.blog.newsletter.sending') : t('site.blog.newsletter.submit')}
           </button>
+          <TurnstileField
+            className={styles.captcha}
+            language={lang}
+            resetKey={captchaReset}
+            onToken={(tk) => {
+              setToken(tk);
+              if (tk && status === 'captcha') setStatus('idle');
+            }}
+          />
+          <p id={consentId} className={styles.consent}>
+            {t('site.blog.newsletter.consentBefore')}
+            <SiteLink to="legalPrivacy" className={styles.consentLink}>
+              {t('site.blog.newsletter.consentLink')}
+            </SiteLink>
+            {t('site.blog.newsletter.consentAfter')}
+          </p>
           <p id={msgId} className={`${styles.msg} ${isError ? styles.err : styles.ok}`} role="status" aria-live="polite">
             {message}
           </p>

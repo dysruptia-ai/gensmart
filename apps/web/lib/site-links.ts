@@ -9,6 +9,8 @@ export type SiteLinkKey =
   | 'blog'
   | 'contact'
   | 'about'
+  | 'newsletterConfirm'
+  | 'newsletterUnsubscribe'
   | 'login'
   | 'register'
   | 'legalTerms'
@@ -108,6 +110,9 @@ export const SITE_LINKS: Record<SiteLinkKey, SiteLinkTarget> = {
   contact: { href: '/en/contact' },
   // Acerca de: solo un marcador (noindex). Pendiente hasta que llegue el contenido
   about: { href: null },
+  // Resultado del newsletter (web-63, noindex). Con rutas por idioma: se resuelven en LOCALIZED_LINKS
+  newsletterConfirm: { href: '/en/newsletter/confirm' },
+  newsletterUnsubscribe: { href: '/en/newsletter/unsubscribe' },
   login: { href: '/login' },
   register: { href: '/register' },
   // Con rutas por idioma: se resuelven en LOCALIZED_LINKS
@@ -222,6 +227,11 @@ export function blogCategoryHref(id: BlogCategoryId, lang: SiteLanguage): SiteHr
   return publicPath(blogCategoryRouteId(id), lang) as SiteHref;
 }
 
+/** Índice del blog en la banda del newsletter (`/blog#newsletter`): para volver a suscribirse. */
+export function blogNewsletterHref(lang: SiteLanguage): SiteHref {
+  return `${publicPath('blog', lang)}#newsletter` as SiteHref;
+}
+
 /** Índice del blog con una búsqueda (`/blog?q=…`). El canonical sigue sin query. */
 export function blogSearchHref(lang: SiteLanguage, q: string): SiteHref {
   return `${publicPath('blog', lang)}?${new URLSearchParams({ q }).toString()}` as SiteHref;
@@ -244,6 +254,8 @@ const LOCALIZED_LINKS: Partial<Record<SiteLinkKey, LocalizedLink>> = {
   productBooking: 'productBooking',
   integrations: 'integrations',
   contact: 'contact',
+  newsletterConfirm: 'newsletterConfirm',
+  newsletterUnsubscribe: 'newsletterUnsubscribe',
   teamSales: 'teamSales',
   teamCustomerSupport: 'teamCustomerSupport',
   teamMarketing: 'teamMarketing',

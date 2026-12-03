@@ -113,3 +113,31 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* web-63: Turnstile y la línea de consentimiento */
+.captcha {
+  flex-basis: 100%;
+}
+
+.captcha:empty {
+  display: none;
+}
+
+.consent {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--gs-ink-300);
+}
+
+.consentLink {
+  color: var(--gs-ink-100);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.consentLink:focus-visible {
+  outline: 2px solid var(--gs-brand-bright);
+  outline-offset: 2px;
+}

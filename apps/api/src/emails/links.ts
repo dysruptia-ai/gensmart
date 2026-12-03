@@ -46,6 +46,8 @@ export const SITE_PATHS = {
     en: '/en/blog/how-to-write-your-agents-knowledge-base',
   },
   blogConnectWhatsApp: { es: '/blog/conectar-whatsapp-en-dos-clics', en: '/en/blog/connect-whatsapp-one-click' },
+  newsletterConfirm: { es: '/newsletter/confirmar', en: '/en/newsletter/confirm' },
+  newsletterUnsubscribe: { es: '/newsletter/baja', en: '/en/newsletter/unsubscribe' },
   blogChecklist: {
     es: '/blog/checklist-antes-de-poner-tu-agente-en-vivo',
     en: '/en/blog/checklist-before-putting-your-agent-live',
@@ -73,6 +75,23 @@ export function withUtm(url: string, { campaign, content }: UtmParams): string {
   const params = new URLSearchParams({ utm_source: 'gensmart', utm_medium: 'email', utm_campaign: campaign });
   if (content) params.set('utm_content', content);
   return `${url}${url.includes('?') ? '&' : '?'}${params.toString()}`;
+}
+
+/** Ruta de un artículo del blog del sitio (`/blog/<slug>` o `/en/blog/<slug>`), nada más. */
+export function isBlogPostPath(path: string, lang: EmailLang): boolean {
+  return (lang === 'es' ? /^\/blog\/[a-z0-9]+(?:-[a-z0-9]+)*$/ : /^\/en\/blog\/[a-z0-9]+(?:-[a-z0-9]+)*$/).test(path);
+}
+
+/** UTM del newsletter (`utm_source=newsletter`, `utm_medium=email`, `utm_campaign=<id corto>`). */
+export function withNewsletterUtm(url: string, campaign: string): string {
+  const params = new URLSearchParams({ utm_source: 'newsletter', utm_medium: 'email', utm_campaign: campaign });
+  const [base, hash] = url.split('#', 2) as [string, string | undefined];
+  return `${base}${base.includes('?') ? '&' : '?'}${params.toString()}${hash !== undefined ? `#${hash}` : ''}`;
+}
+
+/** ¿El enlace va al sitio (FRONTEND_URL o www.gensmart.co)? Solo esos llevan UTM. */
+export function isSiteHref(href: string): boolean {
+  return href.startsWith(`${getWebUrl()}/`) || href === getWebUrl() || /^https:\/\/(www\.)?gensmart\.co(\/|$)/i.test(href);
 }
 
 /** Rutas de la plataforma (dashboard y acceso). */

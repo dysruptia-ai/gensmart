@@ -11,6 +11,9 @@ import {
   highScoreLeadEmail,
   inboxWaitAlertEmail,
   invitationEmail,
+  newsletterCampaignEmail,
+  newsletterConfirmEmail,
+  newsletterUnsubscribeUrl,
   orgAccessEmail,
   orgSuspendedEmail,
   passwordResetEmail,
@@ -19,7 +22,7 @@ import {
   welcomeEmail,
 } from './index';
 import { wrapInternalHtml, htmlToText } from './layout';
-import { webUrl, APP_PATHS } from './links';
+import { webUrl, APP_PATHS, SITE_PATHS } from './links';
 import { buildContactEmail, contactSalesSchema } from '../services/contact-sales.service';
 import { buildDocsFeedbackEmail, docsFeedbackSchema } from '../services/docs-feedback.service';
 import type { EmailLang, RenderedEmail } from './types';
@@ -86,6 +89,23 @@ export const EMAIL_REGISTRY: readonly RegistryEntry[] = [
   {
     id: 'agent-notification-test', label: 'Prueba de la herramienta de correo', recipient: 'lo que configura la organización', languages: BOTH,
     build: (l) => agentNotificationTestEmail({ subject: l === 'es' ? 'Nuevo pedido de cotización' : 'New quote request', toolName: 'notify_sales', recipient: 'ventas@example.com', sampleParams: { name: '[Test value for name]' } }, l),
+  },
+  { id: 'newsletter-confirm', label: 'Newsletter: confirmar la suscripción', recipient: 'quien se suscribió en el blog', languages: BOTH, build: (l) => newsletterConfirmEmail({ token: 'token-de-ejemplo' }, l) },
+  {
+    id: 'newsletter-campaign', label: 'Newsletter: campaña', recipient: 'los suscriptores confirmados', languages: BOTH,
+    build: (l) => newsletterCampaignEmail({
+      subject: l === 'es' ? 'Lo nuevo del blog: antes de poner tu agente en vivo' : 'New on the blog: before your agent goes live',
+      body: l === 'es'
+        ? `## Esta semana\n\nRevisamos **qué probar** antes de abrir el agente a tus clientes.\n\n- Las preguntas que más te hacen\n- Los horarios de tu agenda\n- Cuándo pasa a una persona\n\n¿Te quedan dudas? Escríbenos desde [contacto](${webUrl(SITE_PATHS.contact.es)}).`
+        : `## This week\n\nWe go over **what to test** before opening your agent to customers.\n\n- The questions you get the most\n- Your calendar hours\n- When it hands off to a person\n\nQuestions? Write to us from [contact](${webUrl(SITE_PATHS.contact.en)}).`,
+      card: {
+        title: l === 'es' ? 'Checklist antes de poner tu agente en vivo' : 'Checklist before putting your agent live',
+        summary: l === 'es' ? 'Lo que conviene revisar antes de que tu agente atienda a clientes reales.' : 'What to check before your agent talks to real customers.',
+        path: SITE_PATHS.blogChecklist[l],
+      },
+      campaignRef: 'ejemplo1',
+      unsubscribeUrl: newsletterUnsubscribeUrl('token-de-ejemplo', l),
+    }, l),
   },
   {
     id: 'contact-sales', label: 'Contacto con ventas (interno)', recipient: 'el equipo', languages: ['en'],

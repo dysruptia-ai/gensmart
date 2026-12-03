@@ -37,6 +37,12 @@ export type Block =
       allLabel: string;
       allHref: string;
     }
+  /** Título de sección (h2) dentro del cuerpo: el Markdown del newsletter. */
+  | { type: 'subheading'; text: string }
+  /** Lista con viñetas o numerada (Markdown del newsletter). */
+  | { type: 'list'; ordered: boolean; items: Inline[][] }
+  /** Tarjeta de un artículo del blog (newsletter). */
+  | { type: 'article'; label: string; title: string; summary: string; href: string; cta: string }
   /** HTML ya armado (y ya escapado) por quien llama: solo el contenedor del agente. */
   | { type: 'rawHtml'; html: string; text: string };
 
@@ -250,6 +256,31 @@ ${b.lines.map((l) => `<p class="gs-muted" style="margin:0 0 2px;font-size:14px;l
         '12px 40px 24px'
       );
     }
+    case 'subheading':
+      return row(
+        `<h2 class="gs-text" style="margin:0;font-family:${FONT_HEADING};font-weight:600;font-size:20px;line-height:1.3;color:${LIGHT.text};">${e(b.text)}</h2>`,
+        '8px 40px 12px'
+      );
+    case 'list': {
+      const items = b.items
+        .map(
+          (parts, i) =>
+            `<tr><td class="gs-muted" valign="top" width="24" style="width:24px;font-family:${FONT_BODY};font-size:16px;line-height:1.6;color:${LIGHT.muted};">${b.ordered ? `${i + 1}.` : '&bull;'}</td><td class="gs-muted" valign="top" style="padding-bottom:6px;font-family:${FONT_BODY};font-size:16px;line-height:1.6;color:${LIGHT.muted};">${inlineHtml(parts)}</td></tr>`
+        )
+        .join('');
+      return row(`<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">${items}</table>`, '0 40px 16px');
+    }
+    case 'article':
+      return row(
+        `<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse:separate;">
+<tr><td class="gs-line" style="border:1px solid ${LIGHT.line};border-radius:12px;padding:18px 20px;font-family:${FONT_BODY};">
+<p class="gs-muted" style="margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;line-height:1.4;color:${LIGHT.muted};">${e(b.label)}</p>
+<a class="gs-text" href="${e(b.href)}" target="_blank" style="display:block;font-family:${FONT_HEADING};font-size:18px;font-weight:600;line-height:1.35;color:${LIGHT.text};text-decoration:none;">${e(b.title)}</a>
+<p class="gs-muted" style="margin:6px 0 10px;font-size:15px;line-height:1.55;color:${LIGHT.muted};">${e(b.summary)}</p>
+<a class="gs-link" href="${e(b.href)}" target="_blank" style="font-size:15px;font-weight:600;color:${LIGHT.link};text-decoration:underline;">${e(b.cta)}</a>
+</td></tr></table>`,
+        '4px 40px 20px'
+      );
     case 'rawHtml':
       return row(b.html, '0 40px 20px');
   }
@@ -263,6 +294,12 @@ function blockText(b: Block): string {
       return b.text;
     case 'paragraph':
       return inlineText(b.parts);
+    case 'subheading':
+      return b.text.toUpperCase();
+    case 'list':
+      return b.items.map((parts, i) => `${b.ordered ? `${i + 1}.` : '-'} ${inlineText(parts)}`).join('\n');
+    case 'article':
+      return `${b.label}\n${b.title}\n${b.summary}\n${b.cta}: ${b.href}`;
     case 'button':
       return `${b.label}: ${b.href}`;
     case 'linkFallback':

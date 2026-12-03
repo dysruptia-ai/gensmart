@@ -104,23 +104,31 @@ We implement appropriate technical and organizational measures to protect your d
 
 We use only one essential cookie, for authentication, and your browser's local storage for preferences on our website. We do not use analytics, advertising, or tracking cookies. For details, see our [Cookie Policy](/legal/cookie-policy).
 
-## 9. Children's Privacy
+## 9. Blog Newsletter
+
+If you subscribe to the newsletter from the blog, we store your email, language, the page you subscribed from, the dates you agreed and confirmed, the version of the text you agreed to and an encrypted code derived from your network (we do not store your IP address). We use them only to send you the newsletter and to show that you authorized it.
+
+- **Basis:** your authorization, which you give when subscribing and confirm from the link we email you. Without that confirmation we do not send you the newsletter, and if you do not confirm within 30 days we delete the record.
+- **How to unsubscribe:** with the "Unsubscribe" link in every email, in one click and without logging in, or with your email provider's unsubscribe button. After you unsubscribe we do not write to you again; we keep the unsubscribe record so we can honor it.
+- **Sending:** emails go out through our email provider (see Section 4).
+
+## 10. Children's Privacy
 
 GenSmart is not intended for individuals under the age of 16. We do not knowingly collect personal information from children.
 
-## 10. International Data Transfers
+## 11. International Data Transfers
 
 Our servers are located in the United States. If you are accessing GenSmart from outside the United States, your data will be transferred to and processed in the United States.
 
-## 11. Changes to This Policy
+## 12. Changes to This Policy
 
 We may update this Privacy Policy from time to time. We will notify you of material changes by email or through a notice on the platform at least 30 days before the changes take effect.
 
-## 12. Language
+## 13. Language
 
 This Privacy Policy is written in English. We may provide translations for your convenience. If there is any conflict or inconsistency between the English version and a translation, the English version prevails.
 
-## 13. Contact Us
+## 14. Contact Us
 
 If you have questions about this Privacy Policy or wish to exercise your rights:
 

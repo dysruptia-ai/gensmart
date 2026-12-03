@@ -645,6 +645,16 @@
         "title": "About GenSmart",
         "description": "Who we are and what we are building at GenSmart. Coming soon.",
         "ogAlt": "GenSmart"
+      },
+      "newsletterConfirm": {
+        "title": "Confirm your newsletter subscription | GenSmart",
+        "description": "Confirm your subscription to the GenSmart blog newsletter.",
+        "ogAlt": "GenSmart"
+      },
+      "newsletterUnsubscribe": {
+        "title": "Unsubscribe from the newsletter | GenSmart",
+        "description": "Unsubscribe from the GenSmart blog newsletter.",
+        "ogAlt": "GenSmart"
       }
     },
     "pricing": {
@@ -868,7 +878,9 @@
       "academy": "Academy",
       "blog": "Blog",
       "legal": "Legal",
-      "about": "About"
+      "about": "About",
+      "newsletterConfirm": "Confirm subscription",
+      "newsletterUnsubscribe": "Unsubscribe"
     },
     "channels": {
       "email": "Email",
@@ -5110,7 +5122,12 @@
         "sending": "Sending…",
         "invalid": "Enter a valid email, for example name@company.com.",
         "error": "We could not complete the subscription. Please try again later.",
-        "ok": "Done, you're subscribed."
+        "ok": "Check your email to confirm your subscription.",
+        "consentBefore": "By subscribing you agree to receive this newsletter. You can unsubscribe anytime. Read the ",
+        "consentLink": "privacy policy",
+        "consentAfter": ".",
+        "captcha": "Complete the security check and try again.",
+        "tooMany": "Too many attempts. Wait a few minutes and try again."
       },
       "categories": {
         "agentes": {
@@ -5182,6 +5199,32 @@
       "soon": "Coming soon.",
       "text": "We're putting the finishing touches on this page. In the meantime, {contact} or email {email}.",
       "contact": "contact us"
+    },
+    "newsletterPages": {
+      "loading": "One moment…",
+      "missing": "This link is missing its code. Open it from the email as it is.",
+      "network": "We couldn’t connect. Check your connection and open the link from the email again.",
+      "toBlog": "Go to the blog",
+      "subscribeAgain": "Subscribe again",
+      "confirm": {
+        "loadingTitle": "Confirming your subscription",
+        "confirmedTitle": "Subscription confirmed",
+        "confirmedLead": "Done. We’ll write when we publish something useful, no filler. Every email has a link to unsubscribe with one click.",
+        "expiredTitle": "This link has expired",
+        "expiredLead": "Confirmation links last 48 hours. Go back to the blog and subscribe again: we’ll send you a new one.",
+        "invalidTitle": "This link doesn’t work",
+        "invalidLead": "We couldn’t find this subscription. The link may be incomplete or no longer exist. You can subscribe again from the blog.",
+        "errorTitle": "We couldn’t confirm"
+      },
+      "unsubscribe": {
+        "loadingTitle": "Unsubscribing you",
+        "doneTitle": "You’re unsubscribed",
+        "doneLead": "We won’t write to you anymore. If you didn’t mean to, no problem.",
+        "mistake": "Was it a mistake? Subscribe again from the blog.",
+        "invalidTitle": "This link doesn’t work",
+        "invalidLead": "We couldn’t find this subscription. The link may be incomplete. If you still get the newsletter, use the unsubscribe link in the latest email.",
+        "errorTitle": "We couldn’t unsubscribe you"
+      }
     }
   }
 }

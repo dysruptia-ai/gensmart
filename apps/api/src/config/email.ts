@@ -35,6 +35,7 @@ export async function sendEmail({
   cc,
   from,
   replyTo,
+  headers,
 }: {
   to: string;
   subject: string;
@@ -44,6 +45,8 @@ export async function sendEmail({
   cc?: string | string[];
   from?: string;
   replyTo?: string;
+  /** Cabeceras extra (p. ej. List-Unsubscribe del newsletter). Opcional: los demás no cambian. */
+  headers?: Record<string, string>;
 }): Promise<{ messageId: string | null }> {
   if (!env.SMTP_HOST) {
     console.log(`[Email] To: ${to} | Subject: ${subject} (SMTP not configured, skipping send)`);
@@ -57,6 +60,7 @@ export async function sendEmail({
     subject,
     html,
     text: text ?? htmlToText(html),
+    ...(headers ? { headers } : {}),
   });
   return { messageId: (info.messageId as string | undefined) ?? null };
 }

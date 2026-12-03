@@ -645,6 +645,16 @@
         "title": "Acerca de GenSmart",
         "description": "Quiénes somos y qué construimos en GenSmart. Muy pronto.",
         "ogAlt": "GenSmart"
+      },
+      "newsletterConfirm": {
+        "title": "Confirmar la suscripción al newsletter | GenSmart",
+        "description": "Confirma tu suscripción al newsletter del blog de GenSmart.",
+        "ogAlt": "GenSmart"
+      },
+      "newsletterUnsubscribe": {
+        "title": "Darte de baja del newsletter | GenSmart",
+        "description": "Date de baja del newsletter del blog de GenSmart.",
+        "ogAlt": "GenSmart"
       }
     },
     "pricing": {
@@ -868,7 +878,9 @@
       "academy": "Academy",
       "blog": "Blog",
       "legal": "Legal",
-      "about": "Acerca de"
+      "about": "Acerca de",
+      "newsletterConfirm": "Confirmar suscripción",
+      "newsletterUnsubscribe": "Darte de baja"
     },
     "channels": {
       "email": "Correo",
@@ -5110,7 +5122,12 @@
         "sending": "Enviando…",
         "invalid": "Escribe un correo válido, por ejemplo nombre@empresa.com.",
         "error": "No pudimos completar la suscripción. Intenta de nuevo más tarde.",
-        "ok": "Listo, quedaste suscrito."
+        "ok": "Revisa tu correo para confirmar la suscripción.",
+        "consentBefore": "Al suscribirte aceptas recibir este newsletter. Puedes darte de baja cuando quieras. Lee la ",
+        "consentLink": "política de privacidad",
+        "consentAfter": ".",
+        "captcha": "Completa la verificación de seguridad y vuelve a intentarlo.",
+        "tooMany": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo."
       },
       "categories": {
         "agentes": {
@@ -5182,6 +5199,32 @@
       "soon": "Muy pronto.",
       "text": "Estamos terminando esta página. Mientras tanto, {contact} o escribe a {email}.",
       "contact": "escríbenos"
+    },
+    "newsletterPages": {
+      "loading": "Un momento…",
+      "missing": "Este enlace no trae el código. Ábrelo desde el correo, tal cual.",
+      "network": "No pudimos conectar. Revisa tu conexión y vuelve a abrir el enlace del correo.",
+      "toBlog": "Ir al blog",
+      "subscribeAgain": "Volver a suscribirme",
+      "confirm": {
+        "loadingTitle": "Confirmando tu suscripción",
+        "confirmedTitle": "Suscripción confirmada",
+        "confirmedLead": "Listo. Te escribimos cuando publiquemos algo que sirva, sin relleno. Cada correo trae un enlace para darte de baja con un clic.",
+        "expiredTitle": "Este enlace venció",
+        "expiredLead": "Los enlaces de confirmación duran 48 horas. Vuelve al blog y suscríbete de nuevo: te mandamos uno nuevo.",
+        "invalidTitle": "Este enlace no sirve",
+        "invalidLead": "No encontramos esta suscripción. Puede que el enlace esté incompleto o que ya no exista. Puedes suscribirte de nuevo desde el blog.",
+        "errorTitle": "No pudimos confirmar"
+      },
+      "unsubscribe": {
+        "loadingTitle": "Dándote de baja",
+        "doneTitle": "Te diste de baja",
+        "doneLead": "No te vamos a escribir más. Si no lo querías, no pasa nada.",
+        "mistake": "¿Fue un error? Vuelve a suscribirte desde el blog.",
+        "invalidTitle": "Este enlace no sirve",
+        "invalidLead": "No encontramos esta suscripción. Puede que el enlace esté incompleto. Si te sigue llegando el newsletter, usa el enlace de baja del último correo.",
+        "errorTitle": "No pudimos darte de baja"
+      }
     }
   }
 }

@@ -28,6 +28,7 @@ import { startScrapingWorker } from './workers/scraping.worker';
 import { startScoringWorker } from './workers/scoring.worker';
 import { startReminderWorker } from './workers/reminder.worker';
 import { startExportWorker } from './workers/export.worker';
+import { startNewsletterWorker } from './workers/newsletter.worker';
 import { startMcpWebhookWorker } from './workers/mcp-webhook.worker';
 import { mcpWebhookQueue } from './config/queues';
 import {
@@ -307,6 +308,7 @@ startScoringWorker();
 startReminderWorker();
 startExportWorker();
 startMcpWebhookWorker();
+startNewsletterWorker();
 
 // Trial expiration check — runs every hour. Suspends the org (is_suspended = true) instead of
 // downgrading its plan: there is no free tier to fall back to, and `plan`/`subscription_status` are

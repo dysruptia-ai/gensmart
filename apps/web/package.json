@@ -19,7 +19,8 @@
     "test:agents-ui": "tsx --test components/app/Agents/agentsFormat.test.ts components/app/Knowledge/knowledgeFormat.test.ts components/app/AgentEditor/editorFormat.test.ts components/app/AgentEditor/tools/toolFormat.test.ts components/app/AgentWizard/wizardPrompt.test.ts",
     "test:admin-ui": "tsx --test components/app/Admin/adminFormat.test.ts lib/session-refresh.test.ts",
     "test:settings-ui": "tsx --test components/app/Settings/settingsFormat.test.ts lib/app-nav.test.ts",
-    "test:widget-ui": "tsx --test lib/widget-text.test.ts"
+    "test:widget-ui": "tsx --test lib/widget-text.test.ts",
+    "test:newsletter-ui": "tsx --test components/site/blog/newsletterBandState.test.ts components/app/Admin/newsletterFormat.test.ts"
   },
   "dependencies": {
     "@gensmart/shared": "*",

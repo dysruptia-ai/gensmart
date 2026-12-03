@@ -69,4 +69,16 @@ export const mcpWebhookQueue = new Queue('mcp-webhook-processing', {
   },
 });
 
+// Newsletter del blog (web-63): un trabajo por campaña. El ritmo y los reintentos por correo los
+// lleva el worker; los intentos de BullMQ cubren caídas (base o Redis) y nunca reenvían (deliveries).
+export const newsletterQueue = new Queue('newsletter-sending', {
+  connection: createBullConnection(),
+  defaultJobOptions: {
+    removeOnComplete: 50,
+    removeOnFail: 50,
+    attempts: 3,
+    backoff: { type: 'exponential', delay: 10000 },
+  },
+});
+
 export { createBullConnection };
