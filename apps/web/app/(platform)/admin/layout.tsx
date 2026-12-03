@@ -1,11 +1,18 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import AdminShell from './AdminShell';
+import AdminShell from '@/components/app/Admin/AdminShell';
 
 // Forces this segment onto the Node runtime (not edge) so it can call the backend
 // and gate the panel before any HTML or JS is sent to the browser.
 export const runtime = 'nodejs';
+
+// Admin no se indexa (el título real de cada pestaña lo pone AdminShell en el idioma activo)
+export const metadata: Metadata = {
+  title: { absolute: 'Admin | GenSmart' },
+  robots: { index: false, follow: true },
+};
 
 interface SessionCheckResponse {
   user?: { isSuperAdmin?: boolean };

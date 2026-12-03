@@ -38,10 +38,6 @@ export async function incrementMessages(orgId: string): Promise<number> {
   if (count === 1) {
     await redis.expire(key, 35 * 24 * 60 * 60);
   }
-  // Async flush to DB (fire and forget)
-  flushToDb(orgId, count).catch((err) =>
-    console.error('[usage] Failed to flush to DB:', err)
-  );
   // Check usage thresholds and notify (fire and forget)
   checkUsageThresholds(orgId, count).catch((err) =>
     console.error('[usage] Failed to check usage thresholds:', err)
@@ -200,20 +196,9 @@ export async function checkLimit(
   return { allowed: usage.used < usage.limit, current: usage.used, limit: usage.limit };
 }
 
-async function flushToDb(orgId: string, count: number): Promise<void> {
-  const now = new Date();
-  const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-  await query(
-    `INSERT INTO usage_logs (organization_id, metric, value, period_start, period_end, created_at)
-     VALUES ($1, 'messages', $2, $3, $4, NOW())
-     ON CONFLICT (organization_id, metric, period_start)
-     DO UPDATE SET value = $2, updated_at = NOW()`,
-    [orgId, count, periodStart.toISOString(), periodEnd.toISOString()]
-  ).catch(() => {
-    // usage_logs table might not have the exact schema yet — ignore safely
-  });
-}
+// web-61: aquí había un flushToDb que escribía en usage_logs columnas que la tabla no tiene
+// (period_start/period_end) y descartaba el error: nunca guardó una fila. Nadie más lee usage_logs
+// (Admin lee Redis), así que se quitó. La tabla sigue en la base (migración 020).
 
 /** web-60: el aviso va a la madre (la que paga), una vez cada 30 días. */
 export async function notifyContactLimitReached(orgId: string, current: number, limit: number): Promise<void> {
