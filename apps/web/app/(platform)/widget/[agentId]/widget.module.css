@@ -2,6 +2,8 @@
 
 :root {
   --widget-primary: #25D366;
+  /* web-62: text and icons on the brand color (white or #0c1014, from config.on_primary) */
+  --widget-on-primary: #fff;
 }
 
 .widget * {
@@ -20,6 +22,9 @@
   font-size: 14px;
   color: #1a1a1a;
   overflow: hidden;
+  /* web-62: phones with a notch / home bar (widget.js goes full screen below 768 px) */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 /* ── Turnstile (session check) ───────────────────────────────────────────── */
@@ -50,14 +55,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
+  padding: 8px 6px 8px 16px;
+  padding-top: max(8px, env(safe-area-inset-top));
   flex-shrink: 0;
+  background: var(--widget-primary);
+  color: var(--widget-on-primary);
 }
 
 .headerLeft {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .headerAvatar {
@@ -66,6 +75,7 @@
   border-radius: 50%;
   object-fit: cover;
   border: 2px solid rgba(255, 255, 255, 0.4);
+  flex-shrink: 0;
 }
 
 .avatarInitials {
@@ -84,38 +94,35 @@
 .headerMeta {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .headerName {
   font-size: 15px;
   font-weight: 600;
-  color: #fff;
+  color: inherit;
   line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .headerStatus {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.8);
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  color: inherit;
+  opacity: 0.9;
 }
 
-.statusDot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #a7f3c8;
-  display: inline-block;
-}
-
+/* 44 px touch target */
 .closeBtn {
   background: none;
   border: none;
-  color: rgba(255, 255, 255, 0.85);
+  color: inherit;
   cursor: pointer;
-  padding: 4px;
-  border-radius: 6px;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -124,7 +131,23 @@
 
 .closeBtn:hover {
   background: rgba(0, 0, 0, 0.1);
-  color: #fff;
+}
+
+.closeBtn:focus-visible,
+.attachBtn:focus-visible,
+.sendBtn:focus-visible,
+.retryBtn:focus-visible,
+.stripBtn:focus-visible,
+.footerLink:focus-visible {
+  outline: 2px solid #0c1014;
+  outline-offset: 2px;
+}
+
+.closeBtnFloating {
+  position: absolute;
+  top: max(6px, env(safe-area-inset-top));
+  right: 6px;
+  color: #55625c;
 }
 
 /* ── Messages ────────────────────────────────────────────────────────────── */
@@ -196,8 +219,70 @@
 }
 
 .bubbleUser {
-  color: #fff;
+  background: var(--widget-primary);
+  color: var(--widget-on-primary);
   border-bottom-right-radius: 4px;
+}
+
+/* the visitor's bubble + its send error, right-aligned */
+.userColumn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: 72%;
+}
+
+.userColumn .bubble,
+.assistantColumn .bubble {
+  max-width: 100%;
+}
+
+.assistantColumn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 72%;
+  min-width: 0;
+}
+
+.voiceIcon {
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+
+.sendError {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #b42318;
+  text-align: right;
+}
+
+.retryBtn {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  font: inherit;
+  font-weight: 600;
+  color: #b42318;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* "We got your message…" */
+.notice {
+  align-self: center;
+  max-width: 90%;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: #fff;
+  color: #3d4843;
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
 .bubbleAssistant {
@@ -261,6 +346,20 @@
   border-top: 1px solid #e5e7eb;
   background: #fff;
   flex-shrink: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.hiddenFile {
+  display: none;
+}
+
+/* file type/size, microphone: one line next to the input instead of alert() */
+.inlineError {
+  margin: 0;
+  padding: 6px 14px 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #b42318;
 }
 
 .inputRow {
@@ -274,8 +373,10 @@
   flex: 1;
   border: 1px solid #d1d5db;
   border-radius: 24px;
+  min-width: 0;
   padding: 9px 16px;
-  font-size: 14px;
+  /* 16 px: iOS does not zoom into the field */
+  font-size: 16px;
   font-family: inherit;
   outline: none;
   background: #f9fafb;
@@ -302,7 +403,8 @@
   height: 38px;
   border-radius: 50%;
   border: none;
-  color: #fff;
+  background: var(--widget-primary);
+  color: var(--widget-on-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -322,26 +424,37 @@
   transform: scale(1.05);
 }
 
-/* ── Footer ──────────────────────────────────────────────────────────────── */
-
-.footer {
-  text-align: center;
-  padding: 6px 12px 8px;
-  font-size: 11px;
-  color: #9ca3af;
-  background: #fff;
-  border-top: 1px solid #f3f4f6;
-  flex-shrink: 0;
-}
+/* ── "Powered by GenSmart" (web-62) ───────────────────────────────────────── */
 
 .footerLink {
-  color: #6b7280;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: -2px 0 6px;
+  padding: 2px 6px;
+  font-size: 11.5px;
+  color: #55625c; /* 6.4:1 on white */
   text-decoration: none;
-  font-weight: 500;
 }
 
 .footerLink:hover {
-  color: var(--widget-primary);
+  text-decoration: underline;
+}
+
+.brand {
+  font-family: var(--font-logo), 'Handjet', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.brandGen {
+  color: #16201b;
+}
+
+.brandSmart {
+  color: #0f7a3d;
 }
 
 /* ── Loading screen ──────────────────────────────────────────────────────── */
@@ -351,6 +464,7 @@
   align-items: center;
   justify-content: center;
   height: 100vh;
+  height: 100dvh;
   background: #fff;
 }
 
@@ -373,11 +487,14 @@
 /* ── Error screen ────────────────────────────────────────────────────────── */
 
 .errorScreen {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   height: 100vh;
+  height: 100dvh;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   gap: 12px;
   padding: 24px;
   background: #fff;
@@ -385,8 +502,19 @@
 
 .errorScreen p {
   font-size: 14px;
-  color: #6b7280;
+  color: #3d4843;
   text-align: center;
+}
+
+.errorIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #f1f3f2;
+  color: #55625c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* ── Image support ──────────────────────────────────────────────────────────── */
@@ -442,8 +570,10 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: #6B7280;
-  padding: 4px;
+  color: #55625c;
+  width: 36px;
+  height: 36px;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -498,8 +628,51 @@
 }
 
 .recordingLabel {
+  flex: 1;
   font-size: 0.75rem;
-  color: #6B7280;
+  color: #4b5563;
+}
+
+.voiceReadyIcon {
+  color: #b42318;
+}
+
+.stripBtn {
+  background: none;
+  border: none;
+  padding: 6px 8px;
+  min-height: 32px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4b5563;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.stripBtnPrimary {
+  color: #b42318;
+}
+
+/* ── Reduced motion (web-62) ────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .typingDots span,
+  .loadingDots span,
+  .recordingBtn,
+  .recordingDot {
+    animation: none;
+  }
+
+  .messages {
+    scroll-behavior: auto;
+  }
+
+  .sendBtn,
+  .sendBtn:not(:disabled):hover {
+    transition: none;
+    transform: none;
+  }
 }
 
 .handoffButton {

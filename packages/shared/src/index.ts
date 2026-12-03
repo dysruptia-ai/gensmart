@@ -7,3 +7,4 @@ export * from './docs';
 export * from './welcome-survey';
 export * from './businessHours';
 export * from './whatsapp';
+export * from './widget-contrast';

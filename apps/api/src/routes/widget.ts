@@ -25,7 +25,18 @@ import {
   type WidgetVerifyDeps,
 } from '../services/widget-verify.service';
 import { env } from '../config/env';
-import { widgetConfigCacheKey, widgetPublicConfig } from '../services/widget-config';
+import {
+  WIDGET_DEDUP_PENDING,
+  WIDGET_DEDUP_TTL_SECONDS,
+  WIDGET_IMAGE_UNREADABLE,
+  WIDGET_IMAGE_UNREADABLE_ALSO,
+  WIDGET_UNAVAILABLE_BODY,
+  WIDGET_VOICE_UNREADABLE,
+  widgetClientMessageKey,
+  widgetConfigCacheKey,
+  widgetPublicConfig,
+} from '../services/widget-config';
+import { replyGate, SQL_REPLY_GATE_ORG, type ReplyGateOrg } from '../services/reply-gate';
 
 const router = Router();
 
@@ -181,26 +192,29 @@ router.get(
         channels: string[];
         web_config: Record<string, unknown>;
         plan: string;
+        slug: string | null;
+        is_suspended: boolean;
       }>(
         `SELECT a.id, a.name, a.avatar_url, a.avatar_initials, a.status, a.channels, a.web_config,
-                o.plan
+                o.plan, o.slug, o.is_suspended
          FROM agents a
          JOIN organizations o ON o.id = a.organization_id
          WHERE a.id = $1`,
         [agentId]
       );
 
+      // web-62: when the chat cannot answer, the body only says `available: false` (never why). The HTTP
+      // codes stay as before (widget.js shows the bubble only on 200): 404 for a missing, unpublished or
+      // suspended agent, 403 when the web channel is off. Not cached, so it recovers right away.
       const agent = result.rows[0];
-      if (!agent) {
-        throw new AppError(404, 'Agent not found', 'NOT_FOUND');
-      }
-
-      if (agent.status !== 'active') {
-        throw new AppError(404, 'Agent is not published', 'AGENT_NOT_PUBLISHED');
+      if (!agent || agent.status !== 'active' || agent.is_suspended) {
+        res.status(404).json(WIDGET_UNAVAILABLE_BODY);
+        return;
       }
 
       if (!(agent.channels ?? []).includes('web')) {
-        throw new AppError(403, 'Web widget is not enabled for this agent', 'CHANNEL_DISABLED');
+        res.status(403).json(WIDGET_UNAVAILABLE_BODY);
+        return;
       }
 
       const webCfg = agent.web_config ?? {};
@@ -208,7 +222,7 @@ router.get(
       const { schema, values } = await loadAgentConfigForDeepInject(agentId as string);
       const resolvedWelcomeMessage = injectConfigVariables(rawWelcomeMessage, schema, values);
 
-      const config = widgetPublicConfig(agent, webCfg, resolvedWelcomeMessage);
+      const config = widgetPublicConfig(agent, webCfg, resolvedWelcomeMessage, { plan: agent.plan, slug: agent.slug });
 
       // Cache for 5 minutes
       await redis.set(cacheKey, JSON.stringify(config), 'EX', 300);
@@ -322,8 +336,9 @@ router.post(
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const agentId = String(req.params['agentId'] ?? '');
-      const { sessionId, message, image, imageMimeType, audio, audioMimeType } = req.body as {
+      const { sessionId, message, image, imageMimeType, audio, audioMimeType, clientMessageId } = req.body as {
         sessionId: string;
+        clientMessageId?: string; // web-62: UUID from the browser, so a retry is not queued twice
         message?: string;
         image?: string;        // base64-encoded image data (NO data: prefix)
         imageMimeType?: string; // 'image/jpeg', 'image/png', etc.
@@ -344,6 +359,9 @@ router.post(
       }
       if (!isAbsent(audio) && (typeof audio !== 'string' || !isBase64(audio))) {
         throw new AppError(400, 'Invalid audio', 'VALIDATION_ERROR');
+      }
+      if (!isAbsent(clientMessageId) && !isUuid(clientMessageId)) {
+        throw new AppError(400, 'Invalid request', 'VALIDATION_ERROR');
       }
 
       let resolvedSessionId = sessionId;
@@ -471,63 +489,111 @@ router.post(
         throw new AppError(400, 'This conversation has ended', 'SESSION_CLOSED');
       }
 
-      // Get agent's message buffer setting + org plan for multimodal gating
-      const agentResult = await query<{ message_buffer_seconds: number; organization_id: string }>(
-        'SELECT message_buffer_seconds, organization_id FROM agents WHERE id = $1',
-        [agentId]
-      );
-      const bufferSeconds = agentResult.rows[0]?.message_buffer_seconds ?? 5;
-
-      const orgPlanResult = await query<{ plan: string }>(
-        'SELECT plan FROM organizations WHERE id = $1',
-        [agentResult.rows[0]?.organization_id ?? conv.organization_id]
-      );
-      const widgetPlan = (orgPlanResult.rows[0]?.plan ?? 'solo') as keyof typeof PLAN_LIMITS;
-      const widgetPlanLimits = PLAN_LIMITS[widgetPlan] ?? PLAN_LIMITS.solo;
-
-      // Push to message buffer — image, voice transcription, or text (with plan gating)
-      if (hasImage && !widgetPlanLimits.imageVision) {
-        // Image vision not available on this plan — send text fallback
-        const fallbackText = sanitizedMessage
-          ? `${sanitizedMessage}\n\n[The user also sent an image, but image analysis is not available on your current plan.]`
-          : '[The user sent an image, but image analysis is not available on your current plan. Please let them know they can upgrade to Pro for image analysis.]';
-        await pushToBuffer(resolvedSessionId, agentId, conv.organization_id, fallbackText, bufferSeconds);
-      } else if (hasAudio && !widgetPlanLimits.voiceMessages) {
-        // Voice messages not available on this plan — send text fallback
-        await pushToBuffer(resolvedSessionId, agentId, conv.organization_id, '[The user sent a voice message, but voice messages are not available on your current plan. Please let them know they can type their message instead.]', bufferSeconds);
-      } else if (hasImage) {
-        const imageItem: BufferItem = {
-          type: 'image',
-          content: sanitizedMessage,
-          mimeType: imageMimeType!,
-          data: image!,
-        };
-        await pushToBuffer(resolvedSessionId, agentId, conv.organization_id, imageItem, bufferSeconds);
-      } else if (hasAudio) {
-        // Transcribe audio with Whisper, then push as text
-        try {
-          const audioBuffer = Buffer.from(audio!, 'base64');
-          const transcription = await transcribeAudio(audioBuffer, audioMimeType ?? 'audio/webm');
-
-          if (transcription.trim()) {
-            const voiceItem: BufferItem = {
-              type: 'text',
-              content: transcription.trim(),
-              mimeType: 'audio/voice-transcription',
-            };
-            await pushToBuffer(resolvedSessionId, agentId, conv.organization_id, voiceItem, bufferSeconds);
-          } else {
-            await pushToBuffer(resolvedSessionId, agentId, conv.organization_id, '[Voice message — could not transcribe]', bufferSeconds);
-          }
-        } catch (err) {
-          console.error('[widget] Audio transcription failed:', (err as Error).message);
-          await pushToBuffer(resolvedSessionId, agentId, conv.organization_id, '[Voice message — transcription failed]', bufferSeconds);
+      // web-62: the same clientMessageId within 10 minutes (per session) answers the same thing again
+      // without queueing it twice. Old widgets do not send it and work as before.
+      const dedupKey = clientMessageId ? widgetClientMessageKey(resolvedSessionId, clientMessageId) : null;
+      if (dedupKey) {
+        const claimed = await redis.set(dedupKey, WIDGET_DEDUP_PENDING, 'EX', WIDGET_DEDUP_TTL_SECONDS, 'NX');
+        if (claimed !== 'OK') {
+          const previous = await redis.get(dedupKey);
+          // Still pending: the first request is being processed, so it was received
+          res.json(
+            previous && previous !== WIDGET_DEDUP_PENDING
+              ? JSON.parse(previous)
+              : { messageId: null, status: 'queued', conversationStatus: conv.status, sessionId: resolvedSessionId }
+          );
+          return;
         }
-      } else {
-        await pushToBuffer(resolvedSessionId, agentId, conv.organization_id, sanitizedMessage, bufferSeconds);
       }
 
-      res.json({ messageId: null, status: 'queued', conversationStatus: conv.status, sessionId: resolvedSessionId });
+      try {
+        await queueWidgetMessage();
+      } catch (err) {
+        // Not queued: a retry with the same clientMessageId tries again
+        if (dedupKey) await redis.del(dedupKey).catch(() => undefined);
+        throw err;
+      }
+
+      async function queueWidgetMessage(): Promise<void> {
+        // Get agent's message buffer setting + org plan for multimodal gating
+        const agentResult = await query<{
+          message_buffer_seconds: number;
+          organization_id: string;
+          llm_provider: string | null;
+          inbox_paused_at: string | null;
+        }>(
+          'SELECT message_buffer_seconds, organization_id, llm_provider, inbox_paused_at FROM agents WHERE id = $1',
+          [agentId]
+        );
+        const bufferSeconds = agentResult.rows[0]?.message_buffer_seconds ?? 5;
+
+        const orgId = agentResult.rows[0]?.organization_id ?? conv!.organization_id;
+        const orgResult = await query<ReplyGateOrg>(SQL_REPLY_GATE_ORG, [orgId]);
+        const widgetPlan = (orgResult.rows[0]?.plan ?? 'solo') as keyof typeof PLAN_LIMITS;
+        const widgetPlanLimits = PLAN_LIMITS[widgetPlan] ?? PLAN_LIMITS.solo;
+
+        // Push to message buffer — image, voice transcription, or text (with plan gating)
+        if (hasImage && !widgetPlanLimits.imageVision) {
+          // Image vision not available on this plan — send text fallback
+          const fallbackText = sanitizedMessage
+            ? `${sanitizedMessage}\n\n${WIDGET_IMAGE_UNREADABLE_ALSO}`
+            : WIDGET_IMAGE_UNREADABLE;
+          await pushToBuffer(resolvedSessionId, agentId, conv.organization_id, fallbackText, bufferSeconds);
+        } else if (hasAudio && !widgetPlanLimits.voiceMessages) {
+          // Voice messages not available on this plan — send text fallback
+          await pushToBuffer(resolvedSessionId, agentId, conv.organization_id, WIDGET_VOICE_UNREADABLE, bufferSeconds);
+        } else if (hasImage) {
+          const imageItem: BufferItem = {
+            type: 'image',
+            content: sanitizedMessage,
+            mimeType: imageMimeType!,
+            data: image!,
+          };
+          await pushToBuffer(resolvedSessionId, agentId, conv.organization_id, imageItem, bufferSeconds);
+        } else if (hasAudio) {
+          // Transcribe audio with Whisper, then push as text
+          try {
+            const audioBuffer = Buffer.from(audio!, 'base64');
+            const transcription = await transcribeAudio(audioBuffer, audioMimeType ?? 'audio/webm');
+
+            if (transcription.trim()) {
+              const voiceItem: BufferItem = {
+                type: 'text',
+                content: transcription.trim(),
+                mimeType: 'audio/voice-transcription',
+              };
+              await pushToBuffer(resolvedSessionId, agentId, conv.organization_id, voiceItem, bufferSeconds);
+            } else {
+              await pushToBuffer(resolvedSessionId, agentId, conv.organization_id, '[Voice message — could not transcribe]', bufferSeconds);
+            }
+          } catch (err) {
+            console.error('[widget] Audio transcription failed:', (err as Error).message);
+            await pushToBuffer(resolvedSessionId, agentId, conv.organization_id, '[Voice message — transcription failed]', bufferSeconds);
+          }
+        } else {
+          await pushToBuffer(resolvedSessionId, agentId, conv.organization_id, sanitizedMessage, bufferSeconds);
+        }
+
+        // web-62: what the visitor should see while waiting. `handoff`: a person of the team answers (taken
+        // over or agent paused in the Bandeja), so no typing dots and no notice. `deferred`: the AI will
+        // not answer now (suspended or message limit: replyGate, the same rule as the worker, which saves
+        // the message in the Bandeja), so "We got your message". Neither says why.
+        const handoff = conv!.status === 'human_takeover' || !!agentResult.rows[0]?.inbox_paused_at;
+        const deferred = handoff
+          ? false
+          : (await replyGate(orgId, orgResult.rows[0], agentResult.rows[0]?.llm_provider)).kind !== 'ok';
+
+        const response = {
+          messageId: null,
+          status: 'queued',
+          conversationStatus: conv!.status,
+          sessionId: resolvedSessionId,
+          ...(handoff ? { handoff: true } : {}),
+          ...(deferred ? { deferred: true } : {}),
+        };
+        if (dedupKey) await redis.set(dedupKey, JSON.stringify(response), 'EX', WIDGET_DEDUP_TTL_SECONDS);
+        res.json(response);
+      }
     } catch (err) {
       next(err);
     }

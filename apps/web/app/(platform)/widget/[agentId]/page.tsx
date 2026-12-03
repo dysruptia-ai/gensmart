@@ -3,8 +3,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Script from 'next/script';
-import { Send, X, Bot, Paperclip, Mic, Square } from 'lucide-react';
+import { Send, X, MessageCircle, Paperclip, Mic, Square, FileText, AlertTriangle } from 'lucide-react';
 import styles from './widget.module.css';
+import { poweredByUrl, WIDGET_TEXT, widgetLanguage, type WidgetLang, type WidgetTextKey } from '@/lib/widget-text';
 
 const API_BASE = process.env['NEXT_PUBLIC_API_URL'] ?? '';
 
@@ -17,14 +18,50 @@ interface WidgetConfig {
   welcome_message: string;
   bubble_text: string;
   position: string;
+  // web-62 (absent on an old cached config: the page behaves as before)
+  on_primary?: string;
+  bubble_text_color?: string;
+  show_powered_by?: boolean;
+  org_slug?: string;
+  accepts?: { images: boolean; voice: boolean };
+}
+
+/** web-62: what to resend when a message did not go through (kept in memory, never in localStorage). */
+interface OutgoingPayload {
+  message?: string;
+  image?: string;
+  imageMimeType?: string;
+  audio?: string;
+  audioMimeType?: string;
+}
+
+type SendState = 'sending' | 'failed' | 'rate_limited';
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
+const MAX_RECORDING_SECONDS = 120;
+const DARK_TEXT = '#0c1014';
+
+function newClientMessageId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  // RFC 4122 v4 from getRandomValues (crypto.randomUUID needs a secure context)
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6]! & 0x0f) | 0x40;
+  b[8] = (b[8]! & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
 interface ChatMessage {
   id: string;
-  role: 'user' | 'assistant' | 'human';
+  // 'notice': local line in the log (web-62: "We got your message"), never sent to the server
+  role: 'user' | 'assistant' | 'human' | 'notice';
   content: string;
   created_at?: string;
   imagePreview?: string;  // data URI for local image preview
+  voice?: boolean;        // web-62: the visitor's voice message (shown with a microphone icon)
+  clientMessageId?: string;
+  sendState?: SendState;
   metadata?: {
     media?: {
       type: 'image' | 'video' | 'document';
@@ -107,7 +144,13 @@ export default function WidgetPage() {
   const [input, setInput] = useState('');
   const [pendingCount, setPendingCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // web-62: config said the chat cannot answer (or could not be loaded): calm state, no input
+  const [unavailable, setUnavailable] = useState(false);
+  const [lang, setLang] = useState<WidgetLang>('en');
+  const t = useCallback((key: WidgetTextKey): string => WIDGET_TEXT[lang][key], [lang]);
+  // One line next to the input (file type/size, microphone), instead of alert()
+  const [inlineError, setInlineError] = useState<WidgetTextKey | null>(null);
+  const payloadsRef = useRef(new Map<string, OutgoingPayload>());
   const [lastMessageTime, setLastMessageTime] = useState<string>(new Date(0).toISOString());
 
   const [pendingImage, setPendingImage] = useState<{
@@ -120,6 +163,9 @@ export default function WidgetPage() {
 
   const [isRecording, setIsRecording] = useState(false);
   const [recordingDuration, setRecordingDuration] = useState(0);
+  // web-62: a stopped recording waits for "Send" or "Discard"
+  const [pendingVoice, setPendingVoice] = useState<{ data: string; mimeType: string; duration: number } | null>(null);
+  const recordingDurationRef = useRef(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -141,6 +187,26 @@ export default function WidgetPage() {
     scrollToBottom();
   }, [messages, pendingCount, scrollToBottom]);
 
+  // web-62: the visitor's browser language (es* → Spanish, anything else → English), also on <html lang>.
+  // Runs after LanguageProvider's layout effects, so the widget's language wins inside the iframe.
+  useEffect(() => {
+    setLang(widgetLanguage(navigator.language));
+  }, []);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  // web-62: focus the input when the chat opens (widget.js posts gensmart:open) and once it is ready
+  useEffect(() => {
+    function onMessage(event: MessageEvent) {
+      if (event.source !== window.parent) return;
+      const data = event.data as { type?: string } | null;
+      if (data && typeof data === 'object' && data.type === 'gensmart:open') inputRef.current?.focus();
+    }
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+
   // Load config and init session
   useEffect(() => {
     if (!agentId) return;
@@ -150,12 +216,18 @@ export default function WidgetPage() {
       try {
         // Fetch config
         const cfgRes = await fetch(`${API_BASE}/api/widget/${agentId}/config`);
+        // web-62: 404/403 come with { available: false } and never say why
         if (!cfgRes.ok) {
-          setError('This chat is currently unavailable.');
+          setUnavailable(true);
           setIsLoading(false);
           return;
         }
-        const cfg = await cfgRes.json() as WidgetConfig;
+        const cfg = await cfgRes.json() as WidgetConfig & { available?: boolean };
+        if (cfg.available === false) {
+          setUnavailable(true);
+          setIsLoading(false);
+          return;
+        }
         setConfig(cfg);
 
         // Apply primary color as CSS variable
@@ -224,7 +296,7 @@ export default function WidgetPage() {
           setMessages([welcomeMsg]);
         }
       } catch {
-        setError('Failed to connect to the chat service.');
+        setUnavailable(true);
       } finally {
         setIsLoading(false);
       }
@@ -233,10 +305,18 @@ export default function WidgetPage() {
     init();
   }, [agentId]);
 
-  // Persist messages to localStorage
+  // Persist messages to localStorage (web-62: without local notices or send states)
   useEffect(() => {
     if (messages.length > 1 && agentId) {
-      localStorage.setItem(MESSAGES_KEY_PREFIX + agentId, JSON.stringify(messages.slice(-50)));
+      const stored = messages
+        .filter((m) => m.role !== 'notice')
+        .slice(-50)
+        .map((m) => {
+          const copy = { ...m };
+          delete copy.sendState;
+          return copy;
+        });
+      localStorage.setItem(MESSAGES_KEY_PREFIX + agentId, JSON.stringify(stored));
     }
   }, [messages, agentId]);
 
@@ -325,7 +405,7 @@ export default function WidgetPage() {
     setSessionId(null);
     setHumanVerified(false);
     setPendingCount(0);
-    const welcome = cfg?.welcome_message ?? config?.welcome_message ?? 'Hello! How can I help you?';
+    const welcome = cfg?.welcome_message ?? config?.welcome_message ?? WIDGET_TEXT[lang].defaultWelcome;
     setMessages([{
       id: 'welcome',
       role: 'assistant',
@@ -333,7 +413,7 @@ export default function WidgetPage() {
       created_at: new Date(0).toISOString(),
     }]);
     setLastMessageTime(new Date(0).toISOString());
-  }, [agentId, config]);
+  }, [agentId, config, lang]);
 
   // Poll for new assistant messages
   const pollMessages = useCallback(async (sid: string, after: string) => {
@@ -419,16 +499,18 @@ export default function WidgetPage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    e.target.value = '';
     const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
     if (!validTypes.includes(file.type)) {
-      alert('Only JPEG, PNG, WebP, and GIF images are supported.');
+      setInlineError('imageTypeError');
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      alert('Image is too large. Maximum size is 5MB.');
+    if (file.size > MAX_IMAGE_BYTES) {
+      setInlineError('imageSizeError');
       return;
     }
+    setInlineError(null);
 
     const reader = new FileReader();
     reader.onload = () => {
@@ -442,7 +524,6 @@ export default function WidgetPage() {
       });
     };
     reader.readAsDataURL(file);
-    e.target.value = '';
   }
 
   function handleRemoveImage() {
@@ -450,6 +531,7 @@ export default function WidgetPage() {
   }
 
   async function handleStartRecording() {
+    setInlineError(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
 
@@ -480,24 +562,23 @@ export default function WidgetPage() {
         }
 
         const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
+        const duration = recordingDurationRef.current;
+        setRecordingDuration(0);
 
         // Validate size (10MB max)
-        if (audioBlob.size > 10 * 1024 * 1024) {
-          alert('Recording is too long. Maximum audio size is 10MB.');
-          setRecordingDuration(0);
+        if (audioBlob.size > MAX_AUDIO_BYTES) {
+          setInlineError('voiceSizeError');
           return;
         }
 
-        // Convert to base64 and send
+        // web-62: keep it until the visitor taps "Send" (or "Discard")
         const reader = new FileReader();
         reader.onload = () => {
           const dataUri = reader.result as string;
           const base64Data = dataUri.split(',')[1] ?? '';
-          sendAudioMessage(base64Data, mimeType);
+          setPendingVoice({ data: base64Data, mimeType, duration });
         };
         reader.readAsDataURL(audioBlob);
-
-        setRecordingDuration(0);
       };
 
       mediaRecorderRef.current = recorder;
@@ -506,19 +587,18 @@ export default function WidgetPage() {
 
       // Duration timer
       setRecordingDuration(0);
+      recordingDurationRef.current = 0;
       recordingTimerRef.current = setInterval(() => {
-        setRecordingDuration((d) => {
-          // Auto-stop after 2 minutes
-          if (d >= 120) {
-            handleStopRecording();
-            return d;
-          }
-          return d + 1;
-        });
+        // Auto-stop after 2 minutes; the recording then waits for "Send"
+        if (recordingDurationRef.current >= MAX_RECORDING_SECONDS) {
+          handleStopRecording();
+          return;
+        }
+        recordingDurationRef.current += 1;
+        setRecordingDuration(recordingDurationRef.current);
       }, 1000);
-    } catch (err) {
-      console.error('[widget] Mic access denied:', err);
-      alert('Microphone access is required to send voice messages.');
+    } catch {
+      setInlineError('micDenied');
     }
   }
 
@@ -529,42 +609,18 @@ export default function WidgetPage() {
     }
   }
 
-  function sendAudioMessage(base64Audio: string, mimeType: string) {
-    // Show user message immediately
-    setMessages((prev) => [...prev, {
-      id: `user-${Date.now()}`,
-      role: 'user',
-      content: '\uD83C\uDFA4 Voice message',
-      created_at: new Date().toISOString(),
-    }]);
+  function handleSendVoice() {
+    if (!pendingVoice) return;
+    const voice = pendingVoice;
+    setPendingVoice(null);
+    addOutgoing(
+      { content: t('voiceMessage'), voice: true },
+      { audio: voice.data, audioMimeType: voice.mimeType }
+    );
+  }
 
-    setLastMessageTime(new Date().toISOString());
-
-    void (async () => {
-      const sid = await ensureSession();
-      if (!sid) return;
-
-      try {
-        const r = await fetch(`${API_BASE}/api/widget/${agentId}/message`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            sessionId: sid,
-            audio: base64Audio,
-            audioMimeType: mimeType,
-          }),
-        });
-        if (r.ok) {
-          const data = await r.json() as { conversationStatus?: string };
-          if (data.conversationStatus !== 'human_takeover') {
-            setPendingCount((n) => n + 1);
-            setTimeout(() => setPendingCount((n) => Math.max(0, n - 1)), 30000);
-          }
-        }
-      } catch {
-        // Send failed
-      }
-    })();
+  function handleDiscardVoice() {
+    setPendingVoice(null);
   }
 
   function formatRecordingTime(seconds: number): string {
@@ -573,8 +629,8 @@ export default function WidgetPage() {
     return `${m}:${s.toString().padStart(2, '0')}`;
   }
 
-  async function ensureSession(): Promise<string | null> {
-    if (sessionId) return sessionId;
+  async function ensureSession(): Promise<{ kind: 'ok'; sid: string } | { kind: 'failed' } | { kind: 'rate_limited' } | { kind: 'rejected' }> {
+    if (sessionId) return { kind: 'ok', sid: sessionId };
     try {
       const sessRes = await fetch(`${API_BASE}/api/widget/${agentId}/session`, {
         method: 'POST',
@@ -584,14 +640,126 @@ export default function WidgetPage() {
           userAgent: navigator.userAgent.slice(0, 200),
         }),
       });
-      if (!sessRes.ok) return null;
+      if (sessRes.status === 429) return { kind: 'rate_limited' };
+      if (sessRes.status >= 500) return { kind: 'failed' };
+      if (!sessRes.ok) return { kind: 'rejected' };
       const sess = await sessRes.json() as { sessionId: string };
       setSessionId(sess.sessionId);
       localStorage.setItem(SESSION_KEY_PREFIX + agentId, sess.sessionId);
-      return sess.sessionId;
+      return { kind: 'ok', sid: sess.sessionId };
     } catch {
-      return null;
+      return { kind: 'failed' };
     }
+  }
+
+  const markMessage = useCallback((id: string, sendState: SendState | undefined) => {
+    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, sendState } : m)));
+  }, []);
+
+  // web-62: "We got your message…" once after the visitor's latest messages (not repeated)
+  const addDeferredNotice = useCallback(() => {
+    setMessages((prev) => {
+      for (let i = prev.length - 1; i >= 0; i--) {
+        const role = prev[i]!.role;
+        if (role === 'notice') return prev;
+        if (role === 'assistant' || role === 'human') break;
+      }
+      return [...prev, { id: `notice-${Date.now()}`, role: 'notice', content: '', created_at: new Date().toISOString() }];
+    });
+  }, []);
+
+  /**
+   * web-62: sends (or resends) one message. Network errors and 5xx mark the bubble "Didn't send ·
+   * Retry"; 429 "Wait a moment…". The same clientMessageId on a retry lets the API answer without
+   * queueing it twice.
+   */
+  async function deliver(id: string, clientMessageId: string, payload: OutgoingPayload) {
+    const sess = await ensureSession();
+    if (sess.kind === 'failed' || sess.kind === 'rate_limited') {
+      markMessage(id, sess.kind === 'failed' ? 'failed' : 'rate_limited');
+      return;
+    }
+    if (sess.kind === 'rejected') {
+      markMessage(id, undefined); // as before: nothing else to do
+      return;
+    }
+
+    let r: Response;
+    try {
+      r = await fetch(`${API_BASE}/api/widget/${agentId}/message`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, sessionId: sess.sid, clientMessageId }),
+      });
+    } catch {
+      markMessage(id, 'failed');
+      return;
+    }
+    if (r.status === 429) {
+      markMessage(id, 'rate_limited');
+      return;
+    }
+    if (r.status >= 500) {
+      markMessage(id, 'failed');
+      return;
+    }
+    markMessage(id, undefined);
+    payloadsRef.current.delete(id);
+    if (!r.ok) return;
+
+    let data: {
+      conversationStatus?: string;
+      sessionId?: string;
+      deferred?: boolean;
+      handoff?: boolean;
+    };
+    try {
+      data = await r.json() as typeof data;
+    } catch {
+      return;
+    }
+    // Store sessionId if returned from backend (first message fallback)
+    if (data.sessionId && !sessionId) {
+      setSessionId(data.sessionId);
+      localStorage.setItem(SESSION_KEY_PREFIX + agentId, data.sessionId);
+    }
+    // The AI will not answer now: no typing dots, a calm line instead
+    if (data.deferred) {
+      setPendingCount(0); // nor will it answer earlier messages still waiting
+      addDeferredNotice();
+      return;
+    }
+    // A person of the team answers: no dots and no notice
+    if (data.handoff || data.conversationStatus === 'human_takeover') return;
+    setPendingCount((n) => n + 1);
+    setTimeout(() => {
+      setPendingCount((n) => Math.max(0, n - 1));
+    }, 30000);
+  }
+
+  function addOutgoing(display: Partial<ChatMessage>, payload: OutgoingPayload) {
+    const clientMessageId = newClientMessageId();
+    const id = `user-${clientMessageId}`;
+    payloadsRef.current.set(id, payload);
+    const now = new Date().toISOString();
+    setMessages((prev) => [...prev, {
+      content: '',
+      ...display,
+      id,
+      role: 'user',
+      created_at: now,
+      clientMessageId,
+      sendState: 'sending',
+    }]);
+    setLastMessageTime(now);
+    void deliver(id, clientMessageId, payload);
+  }
+
+  function handleRetry(msg: ChatMessage) {
+    const payload = payloadsRef.current.get(msg.id);
+    if (!payload || !msg.clientMessageId) return;
+    markMessage(msg.id, 'sending');
+    void deliver(msg.id, msg.clientMessageId, payload);
   }
 
   function handleSend() {
@@ -603,60 +771,21 @@ export default function WidgetPage() {
       ? (text ? `[Image: ${pendingImage.fileName}]\n${text}` : `[Image: ${pendingImage.fileName}]`)
       : text;
 
-    const userMsg: ChatMessage = {
-      id: `user-${Date.now()}`,
-      role: 'user',
-      content: displayContent,
-      created_at: new Date().toISOString(),
-      imagePreview: pendingImage?.preview,
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
-
     // 2. Clear input and image
     setInput('');
     const imageToSend = pendingImage;
     setPendingImage(null);
+    setInlineError(null);
     inputRef.current?.focus();
 
     // 3. Send message (create session first if needed)
-    setLastMessageTime(new Date().toISOString());
-
-    void (async () => {
-      const sid = await ensureSession();
-      if (!sid) return;
-
-      const body: Record<string, string> = { sessionId: sid };
-      if (text) body['message'] = text;
-      if (imageToSend) {
-        body['image'] = imageToSend.data;
-        body['imageMimeType'] = imageToSend.mimeType;
-      }
-
-      try {
-        const r = await fetch(`${API_BASE}/api/widget/${agentId}/message`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        });
-        if (r.ok) {
-          const data = await r.json() as { messageId: string | null; status: string; conversationStatus?: string; sessionId?: string };
-          // Store sessionId if returned from backend (first message fallback)
-          if (data.sessionId && !sessionId) {
-            setSessionId(data.sessionId);
-            localStorage.setItem(SESSION_KEY_PREFIX + agentId, data.sessionId);
-          }
-          if (data.conversationStatus !== 'human_takeover') {
-            setPendingCount((n) => n + 1);
-            setTimeout(() => {
-              setPendingCount((n) => Math.max(0, n - 1));
-            }, 30000);
-          }
-        }
-      } catch {
-        // POST failed
-      }
-    })();
+    const payload: OutgoingPayload = {};
+    if (text) payload.message = text;
+    if (imageToSend) {
+      payload.image = imageToSend.data;
+      payload.imageMimeType = imageToSend.mimeType;
+    }
+    addOutgoing({ content: displayContent, imagePreview: imageToSend?.preview }, payload);
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -670,11 +799,11 @@ export default function WidgetPage() {
     window.parent.postMessage({ type: 'gensmart:close' }, '*');
   }
 
-  function getInitialsAvatar(initials: string, color: string) {
+  function getInitialsAvatar(initials: string, color: string, textColor = '#fff') {
     return (
       <div
         className={styles.avatarInitials}
-        style={{ backgroundColor: color }}
+        style={{ backgroundColor: color, color: textColor }}
         aria-hidden="true"
       >
         {initials.slice(0, 2).toUpperCase()}
@@ -684,7 +813,7 @@ export default function WidgetPage() {
 
   if (isLoading) {
     return (
-      <div className={styles.loadingScreen}>
+      <div className={styles.loadingScreen} lang={lang}>
         <div className={styles.loadingDots}>
           <span /><span /><span />
         </div>
@@ -692,17 +821,34 @@ export default function WidgetPage() {
     );
   }
 
-  if (error || !config) {
+  // web-62: calm state, without the input or the typing dots, and without saying why
+  if (unavailable || !config) {
     return (
-      <div className={styles.errorScreen}>
-        <Bot size={32} color="#6B7280" aria-hidden="true" />
-        <p>{error ?? 'Chat unavailable'}</p>
+      <div className={styles.errorScreen} lang={lang}>
+        <button className={`${styles.closeBtn} ${styles.closeBtnFloating}`} onClick={handleClose} aria-label={t('closeChat')} type="button">
+          <X size={20} />
+        </button>
+        <span className={styles.errorIcon} aria-hidden="true">
+          <MessageCircle size={22} />
+        </span>
+        <p role="status">{t('unavailable')}</p>
       </div>
     );
   }
 
+  // web-62: text and icons on the brand color are white or dark, whichever reads better (API: on_primary)
+  const onPrimary = config.on_primary ?? '#fff';
+  const brandText = config.bubble_text_color ?? DARK_TEXT;
+  const acceptsImages = config.accepts?.images !== false;
+  const acceptsVoice = config.accepts?.voice !== false;
+  const showPoweredBy = config.show_powered_by !== false;
+
   return (
-    <div className={styles.widget} style={{ '--widget-primary': config.primary_color } as React.CSSProperties}>
+    <div
+      className={styles.widget}
+      lang={lang}
+      style={{ '--widget-primary': config.primary_color, '--widget-on-primary': onPrimary } as React.CSSProperties}
+    >
       {TURNSTILE_SITE_KEY && (
         <Script
           src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
@@ -711,38 +857,38 @@ export default function WidgetPage() {
         />
       )}
       {/* Header */}
-      <div className={styles.header} style={{ backgroundColor: config.primary_color }}>
+      <div className={styles.header}>
         <div className={styles.headerLeft}>
           {config.avatar_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={config.avatar_url}
-              alt={config.name}
+              alt=""
               className={styles.headerAvatar}
             />
           ) : (
-            getInitialsAvatar(config.avatar_initials, 'rgba(255,255,255,0.25)')
+            getInitialsAvatar(config.avatar_initials, 'rgba(255,255,255,0.25)', onPrimary)
           )}
           <div className={styles.headerMeta}>
             <span className={styles.headerName}>{config.name}</span>
-            <span className={styles.headerStatus}>
-              <span className={styles.statusDot} /> Online
-            </span>
+            <span className={styles.headerStatus}>{t('virtualAssistant')}</span>
           </div>
         </div>
         <button
           className={styles.closeBtn}
           onClick={handleClose}
-          aria-label="Close chat"
+          aria-label={t('closeChat')}
           type="button"
         >
-          <X size={18} />
+          <X size={20} />
         </button>
       </div>
 
       {/* Messages */}
-      <div className={styles.messages}>
-        {messages.map(stripHandoffUrl).map((msg) => (
+      <div className={styles.messages} role="log" aria-live="polite" aria-label={t('messages')}>
+        {messages.map(stripHandoffUrl).map((msg) => msg.role === 'notice' ? (
+          <p key={msg.id} className={styles.notice}>{t('deferred')}</p>
+        ) : (
           <div
             key={msg.id}
             className={[
@@ -756,22 +902,22 @@ export default function WidgetPage() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={config.avatar_url} alt="" className={styles.msgAvatarImg} />
                 ) : (
-                  getInitialsAvatar(config.avatar_initials, config.primary_color)
+                  getInitialsAvatar(config.avatar_initials, config.primary_color, onPrimary)
                 )}
               </div>
             )}
+            <div className={msg.role === 'user' ? styles.userColumn : styles.assistantColumn}>
             <div
               className={[
                 styles.bubble,
                 msg.role === 'user' ? styles.bubbleUser : styles.bubbleAssistant,
               ].join(' ')}
-              style={msg.role === 'user' ? { backgroundColor: config.primary_color } : undefined}
             >
               {msg.imagePreview && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={msg.imagePreview}
-                  alt="Uploaded image"
+                  alt={t('sentImage')}
                   className={styles.messageImage}
                   onClick={() => window.open(msg.imagePreview, '_blank')}
                 />
@@ -782,7 +928,7 @@ export default function WidgetPage() {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={msg.metadata.media.url}
-                      alt={msg.metadata.media.caption ?? 'Image'}
+                      alt={msg.metadata.media.caption || t('image')}
                       style={{ borderRadius: '10px', maxWidth: '100%', height: 'auto', display: 'block' }}
                       onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                     />
@@ -805,7 +951,8 @@ export default function WidgetPage() {
                         fontWeight: 600,
                       }}
                     >
-                      📄 View document
+                      <FileText size={14} aria-hidden="true" />
+                      {t('viewDocument')}
                     </a>
                   )}
                   {msg.metadata.media.type === 'video' && (
@@ -820,6 +967,7 @@ export default function WidgetPage() {
                   )}
                 </div>
               )}
+              {msg.voice && <Mic size={14} aria-hidden="true" className={styles.voiceIcon} />}
               {msg.content && !msg.content.startsWith('[Image:') ? (
                 msg.role === 'user' ? (
                   <span>{msg.content}</span>
@@ -845,23 +993,33 @@ export default function WidgetPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.handoffButton}
-                  style={{ color: config.primary_color, borderColor: config.primary_color }}
+                  style={{ color: brandText, borderColor: config.primary_color }}
                 >
                   {msg.metadata.handoff.buttonText}
                 </a>
               )}
             </div>
+            {(msg.sendState === 'failed' || msg.sendState === 'rate_limited') && (
+              <span className={styles.sendError}>
+                <AlertTriangle size={13} aria-hidden="true" />
+                {msg.sendState === 'failed' ? t('notSent') : t('waitRetry')}
+                <button type="button" className={styles.retryBtn} onClick={() => handleRetry(msg)}>
+                  {t('retry')}
+                </button>
+              </span>
+            )}
+            </div>
           </div>
         ))}
 
         {pendingCount > 0 && (
-          <div className={[styles.messageRow, styles.messageRowAssistant].join(' ')}>
+          <div className={[styles.messageRow, styles.messageRowAssistant].join(' ')} aria-hidden="true">
             <div className={styles.msgAvatar}>
               {config.avatar_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={config.avatar_url} alt="" className={styles.msgAvatarImg} />
               ) : (
-                getInitialsAvatar(config.avatar_initials, config.primary_color)
+                getInitialsAvatar(config.avatar_initials, config.primary_color, onPrimary)
               )}
             </div>
             <div className={[styles.bubble, styles.bubbleAssistant, styles.typingBubble].join(' ')}>
@@ -886,73 +1044,111 @@ export default function WidgetPage() {
           <div className={styles.recordingStrip}>
             <div className={styles.recordingDot} />
             <span className={styles.recordingTime}>{formatRecordingTime(recordingDuration)}</span>
-            <span className={styles.recordingLabel}>Recording...</span>
+            <span className={styles.recordingLabel}>{t('recording')}</span>
+          </div>
+        )}
+        {pendingVoice && !isRecording && (
+          <div className={styles.recordingStrip}>
+            <Mic size={14} aria-hidden="true" className={styles.voiceReadyIcon} />
+            <span className={styles.recordingTime}>{formatRecordingTime(pendingVoice.duration)}</span>
+            <span className={styles.recordingLabel}>{t('voiceReady')}</span>
+            <button type="button" className={styles.stripBtn} onClick={handleDiscardVoice}>
+              {t('discard')}
+            </button>
+            <button type="button" className={`${styles.stripBtn} ${styles.stripBtnPrimary}`} onClick={handleSendVoice}>
+              {t('send')}
+            </button>
           </div>
         )}
         {pendingImage && (
           <div className={styles.imagePreviewStrip}>
             <div className={styles.imagePreviewThumb}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={pendingImage.preview} alt="Preview" />
+              <img src={pendingImage.preview} alt="" />
               <button
                 className={styles.imagePreviewRemove}
                 onClick={handleRemoveImage}
                 type="button"
-                aria-label="Remove image"
+                aria-label={t('removeImage')}
               >
                 <X size={12} />
               </button>
             </div>
           </div>
         )}
+        {inlineError && (
+          <p className={styles.inlineError} role="alert">{t(inlineError)}</p>
+        )}
         <div className={styles.inputRow}>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
-            onChange={handleImageSelect}
-            style={{ display: 'none' }}
-          />
-          <button
-            className={styles.attachBtn}
-            onClick={() => fileInputRef.current?.click()}
-            disabled={!!pendingImage || isRecording}
-            aria-label="Attach image"
-            type="button"
-          >
-            <Paperclip size={18} />
-          </button>
-          <button
-            className={`${styles.attachBtn} ${isRecording ? styles.recordingBtn : ''}`}
-            onClick={isRecording ? handleStopRecording : handleStartRecording}
-            disabled={!!pendingImage}
-            aria-label={isRecording ? 'Stop recording' : 'Record voice message'}
-            type="button"
-          >
-            {isRecording ? <Square size={16} /> : <Mic size={18} />}
-          </button>
+          {acceptsImages && (
+            <>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={handleImageSelect}
+                className={styles.hiddenFile}
+                tabIndex={-1}
+                aria-hidden="true"
+              />
+              <button
+                className={styles.attachBtn}
+                onClick={() => fileInputRef.current?.click()}
+                disabled={!!pendingImage || isRecording || !!pendingVoice}
+                aria-label={t('attachImage')}
+                type="button"
+              >
+                <Paperclip size={18} />
+              </button>
+            </>
+          )}
+          {acceptsVoice && (
+            <button
+              className={`${styles.attachBtn} ${isRecording ? styles.recordingBtn : ''}`}
+              onClick={isRecording ? handleStopRecording : handleStartRecording}
+              disabled={!!pendingImage || !!pendingVoice}
+              aria-label={isRecording ? t('stopRecording') : t('recordVoice')}
+              type="button"
+            >
+              {isRecording ? <Square size={16} /> : <Mic size={18} />}
+            </button>
+          )}
           <input
             ref={inputRef}
             className={styles.input}
             type="text"
-            placeholder="Type a message..."
+            placeholder={t('placeholder')}
+            aria-label={t('messageLabel')}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             maxLength={4000}
             autoComplete="off"
+            autoFocus
           />
           <button
             className={styles.sendBtn}
             onClick={handleSend}
             disabled={(!input.trim() && !pendingImage) || isRecording}
-            aria-label="Send message"
+            aria-label={t('sendMessage')}
             type="button"
-            style={{ backgroundColor: config.primary_color }}
           >
             <Send size={16} />
           </button>
         </div>
+        {showPoweredBy && (
+          <a
+            className={styles.footerLink}
+            href={poweredByUrl(lang, config.org_slug)}
+            target="_blank"
+            rel="noopener"
+          >
+            {t('poweredBy')}{' '}
+            <b className={styles.brand}>
+              <span className={styles.brandGen}>Gen</span><span className={styles.brandSmart}>Smart</span>
+            </b>
+          </a>
+        )}
       </div>
 
     </div>

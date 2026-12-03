@@ -4,8 +4,8 @@ import { query } from '../config/database';
 import { PLAN_LIMITS, injectConfigVariablesDeep, getMinimumPlanForChannel, getMinimumPlanForTool, isChannelAllowedOnPlan } from '@gensmart/shared';
 import { chat, ChatMessage, ToolDefinition, ToolCall, type ContentPart, supportsVision } from '../services/llm.service';
 import { flushBuffer } from '../services/message-buffer.service';
-import { checkLimit, incrementMessages, incrementWhatsAppMessages } from '../services/usage.service';
-import { byoCoversProvider } from '../services/byo-coverage';
+import { incrementMessages, incrementWhatsAppMessages } from '../services/usage.service';
+import { replyGate, SQL_REPLY_GATE_ORG, SQL_REPLY_GATE_PROVIDER } from '../services/reply-gate';
 import {
   buildVariableCaptureInstructions,
   captureVariableToolDef,
@@ -233,20 +233,11 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     return;
   }
 
-  // Step 3: If human takeover — save user message + notify dashboard, skip LLM.
-  // Bandeja (web-45): an agent paused in the inbox takes the same path (no LLM, no tools, no usage, no
-  // scoring) and leaves a help request so the conversation shows up in "Needs someone".
-  const pausedResult = await query<{ inbox_paused_at: string | null }>('SELECT inbox_paused_at FROM agents WHERE id = $1', [
-    conv.agent_id,
-  ]);
-  const agentPaused = !!pausedResult.rows[0]?.inbox_paused_at && conv.status !== 'human_takeover';
-  if (conv.status === 'human_takeover' || agentPaused) {
-    console.log(
-      agentPaused
-        ? `[msg-worker] Agent paused in the inbox — saving user message, skipping LLM`
-        : `[msg-worker] Human takeover — saving user message, skipping LLM`
-    );
-
+  // web-62: save the buffered user message without answering (no LLM, no usage, nothing sent to the
+  // channel), with the same socket events so it shows up live in the Bandeja. Used by step 3 (human
+  // takeover / agent paused) and by step 4 (suspended org / message limit reached). The buffer was
+  // flushed atomically in step 1, so a retried job finds it empty and never saves it twice.
+  const saveUserMessageWithoutReply = async (): Promise<void> => {
     const takeoverUserMeta: Record<string, unknown> = {};
     if (imageItems.length > 0) {
       takeoverUserMeta['hasImages'] = true;
@@ -289,6 +280,23 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     } catch {
       // WebSocket might not be initialized
     }
+  };
+
+  // Step 3: If human takeover — save user message + notify dashboard, skip LLM.
+  // Bandeja (web-45): an agent paused in the inbox takes the same path (no LLM, no tools, no usage, no
+  // scoring) and leaves a help request so the conversation shows up in "Needs someone".
+  const pausedResult = await query<{ inbox_paused_at: string | null }>('SELECT inbox_paused_at FROM agents WHERE id = $1', [
+    conv.agent_id,
+  ]);
+  const agentPaused = !!pausedResult.rows[0]?.inbox_paused_at && conv.status !== 'human_takeover';
+  if (conv.status === 'human_takeover' || agentPaused) {
+    console.log(
+      agentPaused
+        ? `[msg-worker] Agent paused in the inbox — saving user message, skipping LLM`
+        : `[msg-worker] Human takeover — saving user message, skipping LLM`
+    );
+
+    await saveUserMessageWithoutReply();
 
     if (agentPaused) {
       try {
@@ -308,18 +316,23 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   }
 
   // Step 4: Fetch org plan and check usage limit
-  const orgResult = await query<OrgRow>(
-    'SELECT plan, is_suspended, byo_openai_key_encrypted, byo_anthropic_key_encrypted FROM organizations WHERE id = $1',
-    [organizationId]
-  );
+  const orgResult = await query<OrgRow>(SQL_REPLY_GATE_ORG, [organizationId]);
   const org = orgResult.rows[0];
   const plan = (org?.plan ?? 'solo') as PlanKey;
   const planLimits = PLAN_LIMITS[plan];
 
+  // web-59: the BYO key only covers its own provider — read the agent's provider (Step 5 still
+  // loads the full agent). web-62: suspension and the usage limit are decided by replyGate, the same
+  // rule POST /api/widget/:agentId/message uses to tell the visitor `deferred: true`.
+  const agentProviderResult = await query<{ llm_provider: string }>(SQL_REPLY_GATE_PROVIDER, [agentId, organizationId]);
+  const gate = await replyGate(organizationId, org, agentProviderResult.rows[0]?.llm_provider);
+
   // Suspension is a stronger gate than channel/usage limits — a suspended org is blocked outright,
-  // regardless of which channel or how much quota remains.
-  if (org?.is_suspended) {
-    console.log(`[msg-worker] Org ${organizationId} is suspended — skipping message`);
+  // regardless of which channel or how much quota remains. web-62: the message is saved first (before
+  // the refactor it was lost).
+  if (gate.kind === 'suspended') {
+    console.log(`[msg-worker] Org ${organizationId} is suspended — saving user message, skipping LLM`);
+    await saveUserMessageWithoutReply();
     try {
       getIO().to(`org:${organizationId}`).emit('org:suspended', { reason: 'active_check' });
     } catch {
@@ -358,25 +371,17 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     void byoApiKey; // resolved per provider below
   }
 
-  // web-59: the BYO key only covers its own provider — read the agent's provider (Step 5 still
-  // loads the full agent) and skip the limit check only when byoCoversProvider says so.
-  const agentProviderResult = await query<{ llm_provider: string }>(
-    'SELECT llm_provider FROM agents WHERE id = $1 AND organization_id = $2',
-    [agentId, organizationId]
-  );
-  const hasByoKey = byoCoversProvider(plan, agentProviderResult.rows[0]?.llm_provider, org);
-  const usageCheck = hasByoKey
-    ? { allowed: true, current: 0, limit: 0 }
-    : await checkLimit(organizationId, plan);
+  const hasByoKey = gate.kind === 'ok' && gate.byoCovered;
 
-  if (!usageCheck.allowed) {
-    console.log(`[msg-worker] Usage limit reached for org ${organizationId}`);
+  if (gate.kind === 'usage_limit') {
+    console.log(`[msg-worker] Usage limit reached for org ${organizationId} — saving user message, skipping LLM`);
+    await saveUserMessageWithoutReply();
     // Notify via WebSocket
     try {
       getIO().to(`org:${organizationId}`).emit('usage:limit_reached', {
         conversationId,
-        current: usageCheck.current,
-        limit: usageCheck.limit,
+        current: gate.current,
+        limit: gate.limit,
       });
     } catch {
       // WebSocket might not be initialized in test
