@@ -1123,7 +1123,10 @@
       "payingFirstCharge": "Paying · first charge {date}",
       "assigned": "Plan assigned",
       "sub_account": "Sub-account of {parent}",
-      "sub_accountShort": "Sub-account"
+      "sub_accountShort": "Sub-account",
+      "deletion_scheduled": "Deletion scheduled · {date}",
+      "deletion_scheduledShort": "Deletion scheduled",
+      "canceled": "Canceled"
     },
     "dashboard": {
       "title": "Dashboard",
@@ -1132,7 +1135,7 @@
       "orgsSub": "+{count} this week",
       "agents": "Published agents",
       "agentsSub": "{count} in total",
-      "messagesToday": "Messages today",
+      "messagesToday": "Messages exchanged today",
       "messagesSub": "{count} this month",
       "people": "People",
       "peopleSub": "with access to an account",
@@ -1140,9 +1143,9 @@
       "byPlanHelp": "An organization on trial also counts in its plan.",
       "inTrial": "On trial",
       "suspended": "Suspended",
-      "chart": "Messages in the last 30 days",
+      "chart": "Messages exchanged, last 30 days",
       "chartToday": "Today: {count}",
-      "chartAlt": "Messages per day, last 30 days",
+      "chartAlt": "Messages exchanged per day, last 30 days",
       "chartDay": "Day",
       "chartMessages": "Messages",
       "chartEmpty": "No messages in the last 30 days.",
@@ -1152,7 +1155,8 @@
       "colPlan": "Plan",
       "colStatus": "Status",
       "colSignedUp": "Signed up",
-      "recentEmpty": "No sign-ups yet."
+      "recentEmpty": "No sign-ups yet.",
+      "messagesCounted": "{count} count toward plans"
     },
     "orgs": {
       "title": "Organizations",
@@ -1164,7 +1168,7 @@
       "all": "All",
       "sortRecent": "Newest",
       "sortMessages": "Most messages",
-      "legend": "Status: Trial if it has an end date and doesn't pay; Paying with an active Stripe subscription; Plan assigned if the team set it by hand; Sub-account uses its parent's plan; Payment past due and Suspended.",
+      "legend": "Status: Suspended: the account is blocked. Deletion scheduled: someone asked to delete it and it will be erased on that date. Payment past due: Stripe isn't charging (past due, unpaid, incomplete or paused). Sub-account: uses its parent's plan. Canceled: the subscription ended without suspension or deletion. Trial: has an end date and doesn't pay yet. Paying: active Stripe subscription. Plan assigned: set by hand by the team or with a promo code.",
       "colOrg": "Organization",
       "colPlan": "Plan",
       "colStatus": "Status",
@@ -1178,7 +1182,8 @@
       "prev": "Previous",
       "next": "Next",
       "page": "Page {page} of {pages}",
-      "pagination": "Pages"
+      "pagination": "Pages",
+      "messagesLegend": "Messages this month counts what uses the plan: one per AI reply (several customer messages sent together get one reply) and one per AI help in the Inbox. Customer, team and system messages don't count, nor anything with the organization's own provider key. That's why it's lower than \"Messages exchanged\" on the Dashboard."
     },
     "org": {
       "back": "Organizations",
@@ -1248,7 +1253,12 @@
       "resetConfirm": "Remove 2-step",
       "resetDone": "2-step removed for {email}",
       "resetError": "Couldn't remove 2-step.",
-      "notFound": "Organization not found."
+      "notFound": "Organization not found.",
+      "paused": "Paused",
+      "subAccountsTitle": "Sub-accounts",
+      "colSubAccount": "Sub-account",
+      "colInheritedPlan": "Plan (from parent)",
+      "colMessages": "Messages this month"
     },
     "mcp": {
       "title": "MCP providers",

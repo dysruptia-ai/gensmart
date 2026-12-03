@@ -55,36 +55,115 @@ async function isSessionExpired(res: Response): Promise<boolean> {
   }
 }
 
-let isRefreshing = false;
-let pendingRequests: Array<() => void> = [];
+/** Body of POST /api/auth/refresh. `user` is typed by AuthContext (AuthUser), which owns that shape. */
+export interface RefreshPayload {
+  accessToken: string;
+  user: unknown;
+}
 
-async function tryRefresh(): Promise<boolean> {
-  if (isRefreshing) {
-    return new Promise((resolve) => {
-      pendingRequests.push(() => resolve(true));
-    });
-  }
-  isRefreshing = true;
-  try {
-    const res = await fetch(`${API_BASE}/api/auth/refresh`, {
-      method: 'POST',
-      credentials: 'include',
-    });
-    if (!res.ok) {
-      accessToken = null;
-      return false;
+/**
+ * web-61b: a refresh failure that says nothing about the session (429 rate limit, 5xx, network error).
+ * It never closes the session: the token and user stay, and the caller retries with REFRESH_RETRY_DELAYS_MS.
+ * Only the 401s close it (TOKEN_REUSE, TOKEN_EXPIRED, INVALID_REFRESH_TOKEN, TOKEN_ROTATED after its retry).
+ */
+export function isTransientRefreshError(err: unknown): boolean {
+  if (!(err instanceof ApiError)) return true;
+  return err.status === 429 || err.status >= 500;
+}
+
+/** Growing waits between retries of a transient refresh failure; the last one repeats. */
+export const REFRESH_RETRY_DELAYS_MS = [5_000, 15_000, 60_000] as const;
+
+export function refreshRetryDelay(attempt: number): number {
+  const i = Math.min(Math.max(attempt, 0), REFRESH_RETRY_DELAYS_MS.length - 1);
+  return REFRESH_RETRY_DELAYS_MS[i]!;
+}
+
+/** Wait before retrying a refresh that lost the race (TOKEN_ROTATED): the winner's Set-Cookie lands first. */
+export const ROTATED_RETRY_DELAY_MS = 300;
+
+type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+type SleepLike = (ms: number) => Promise<void>;
+
+const defaultSleep: SleepLike = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Builds the single-flight refresh used by every path that renews the session (mount, 14-min timer,
+ * refreshUser and the 401 retry). While one refresh is in flight, every caller gets the same promise:
+ * the API rotates the refresh token, so two parallel calls with the same cookie always make one lose.
+ *
+ * A 401 TOKEN_ROTATED means another tab or call already rotated this cookie less than 10 s ago (see
+ * rejectUsedRefreshToken in apps/api auth.service.ts). The browser then already holds the winner's new
+ * cookie, so it retries exactly once. Any other failure (TOKEN_REUSE, TOKEN_EXPIRED,
+ * INVALID_REFRESH_TOKEN) rejects and callers close the session as before; 429/5xx/network reject too,
+ * but keep the token (isTransientRefreshError) and callers retry instead of closing.
+ * Exported as a factory so the test can inject fetch and sleep.
+ */
+export function createRefresher(
+  fetchImpl: FetchLike,
+  baseUrl: string,
+  onToken: (token: string | null) => void,
+  sleep: SleepLike = defaultSleep
+): () => Promise<RefreshPayload> {
+  let inFlight: Promise<RefreshPayload> | null = null;
+
+  const once = async (): Promise<RefreshPayload> => {
+    const res = await fetchImpl(`${baseUrl}/api/auth/refresh`, { method: 'POST', credentials: 'include' });
+    if (!res.ok) throw await parseError(res);
+    return (await res.json()) as RefreshPayload;
+  };
+
+  const run = async (): Promise<RefreshPayload> => {
+    try {
+      let data: RefreshPayload;
+      try {
+        data = await once();
+      } catch (err) {
+        if (!(err instanceof ApiError) || err.status !== 401 || err.code !== 'TOKEN_ROTATED') throw err;
+        await sleep(ROTATED_RETRY_DELAY_MS);
+        data = await once();
+      }
+      onToken(data.accessToken);
+      return data;
+    } catch (err) {
+      // A transient failure keeps the current token (it may still be valid for a few minutes)
+      if (!isTransientRefreshError(err)) onToken(null);
+      throw err;
     }
-    const data = (await res.json()) as { accessToken: string };
-    accessToken = data.accessToken;
-    pendingRequests.forEach((fn) => fn());
-    return true;
-  } catch {
-    accessToken = null;
-    return false;
-  } finally {
-    isRefreshing = false;
-    pendingRequests = [];
+  };
+
+  return () => {
+    if (!inFlight) {
+      inFlight = run().finally(() => {
+        inFlight = null;
+      });
+    }
+    return inFlight;
+  };
+}
+
+/** The only way the web app renews its session. */
+export const refreshSession = createRefresher(
+  (input, init) => fetch(input, init),
+  API_BASE,
+  (token) => {
+    accessToken = token;
   }
+);
+
+/** 'ok' = renewed; 'transient' = 429/5xx/network, the session stays; 'expired' = the session is closed. */
+async function tryRefresh(): Promise<'ok' | 'transient' | 'expired'> {
+  try {
+    await refreshSession();
+    return 'ok';
+  } catch (err) {
+    return isTransientRefreshError(err) ? 'transient' : 'expired';
+  }
+}
+
+/** The request could not be retried because the refresh failed for a transient reason. */
+function transientSessionError(): ApiError {
+  return new ApiError(503, 'Session could not be renewed right now', 'SESSION_RENEW_FAILED');
 }
 
 async function request<T>(
@@ -112,9 +191,10 @@ async function request<T>(
     const isAuthEndpoint = path.startsWith('/api/auth/');
     if (!isAuthEndpoint) {
       const refreshed = await tryRefresh();
-      if (refreshed) {
+      if (refreshed === 'ok') {
         return request<T>(path, options, true);
       }
+      if (refreshed === 'transient') throw transientSessionError();
       if (typeof window !== 'undefined' && window.location.pathname.startsWith('/dashboard')) {
         window.location.href = '/login';
       }
@@ -157,7 +237,9 @@ async function download(path: string, retried = false): Promise<DownloadResult> 
   });
 
   if (res.status === 401 && !retried && (await isSessionExpired(res))) {
-    if (await tryRefresh()) return download(path, true);
+    const refreshed = await tryRefresh();
+    if (refreshed === 'ok') return download(path, true);
+    if (refreshed === 'transient') throw transientSessionError();
     throw new ApiError(401, 'Session expired');
   }
   if (!res.ok) throw await parseError(res);
@@ -190,7 +272,8 @@ export const api = {
     }).then(async (res) => {
       if (res.status === 401 && (await isSessionExpired(res))) {
         const refreshed = await tryRefresh();
-        if (refreshed) {
+        if (refreshed === 'transient') throw transientSessionError();
+        if (refreshed === 'ok') {
           const headers2: Record<string, string> = {};
           if (accessToken) headers2['Authorization'] = `Bearer ${accessToken}`;
           return fetch(`${API_BASE}${path}`, {

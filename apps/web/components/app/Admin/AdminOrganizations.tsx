@@ -13,6 +13,7 @@ import StatusPill from './StatusPill';
 import {
   ADMIN_PLANS,
   ORG_STATUSES,
+  statusShortKey,
   formatNumber,
   isAdminPlan,
   pageRange,
@@ -170,7 +171,7 @@ export default function AdminOrganizations() {
               <option value="">{t('admin.orgs.all')}</option>
               {ORG_STATUSES.map((s) => (
                 <option key={s} value={s}>
-                  {t(s === 'trial' ? 'admin.status.trialShort' : s === 'sub_account' ? 'admin.status.sub_accountShort' : `admin.status.${s}`)}
+                  {t(statusShortKey(s))}
                 </option>
               ))}
             </select>
@@ -184,6 +185,7 @@ export default function AdminOrganizations() {
           </label>
         </div>
         <p className={styles.legend}>{t('admin.orgs.legend')}</p>
+        <p className={styles.legend}>{t('admin.orgs.messagesLegend')}</p>
 
         <section className={`${styles.card} ${styles.cardFlush}`} aria-label={t('admin.orgs.title')} aria-busy={state === 'loading'}>
           {state === 'loading' && !data ? (

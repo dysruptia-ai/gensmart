@@ -1123,7 +1123,10 @@
       "payingFirstCharge": "Pagando · primer cobro el {date}",
       "assigned": "Plan asignado",
       "sub_account": "Subcuenta de {parent}",
-      "sub_accountShort": "Subcuenta"
+      "sub_accountShort": "Subcuenta",
+      "deletion_scheduled": "Eliminación programada · {date}",
+      "deletion_scheduledShort": "Eliminación programada",
+      "canceled": "Cancelada"
     },
     "dashboard": {
       "title": "Panel",
@@ -1132,7 +1135,7 @@
       "orgsSub": "+{count} esta semana",
       "agents": "Agentes publicados",
       "agentsSub": "{count} en total",
-      "messagesToday": "Mensajes hoy",
+      "messagesToday": "Mensajes intercambiados hoy",
       "messagesSub": "{count} este mes",
       "people": "Personas",
       "peopleSub": "con acceso a alguna cuenta",
@@ -1140,9 +1143,9 @@
       "byPlanHelp": "Una organización en prueba también cuenta en su plan.",
       "inTrial": "En prueba",
       "suspended": "Suspendidas",
-      "chart": "Mensajes de los últimos 30 días",
+      "chart": "Mensajes intercambiados, últimos 30 días",
       "chartToday": "Hoy: {count}",
-      "chartAlt": "Mensajes por día, últimos 30 días",
+      "chartAlt": "Mensajes intercambiados por día, últimos 30 días",
       "chartDay": "Día",
       "chartMessages": "Mensajes",
       "chartEmpty": "Sin mensajes en los últimos 30 días.",
@@ -1152,7 +1155,8 @@
       "colPlan": "Plan",
       "colStatus": "Estado",
       "colSignedUp": "Se registró",
-      "recentEmpty": "Aún no hay registros."
+      "recentEmpty": "Aún no hay registros.",
+      "messagesCounted": "{count} cuentan para el plan"
     },
     "orgs": {
       "title": "Organizaciones",
@@ -1164,7 +1168,7 @@
       "all": "Todos",
       "sortRecent": "Más recientes",
       "sortMessages": "Más mensajes",
-      "legend": "Estado: Prueba si tiene fecha de fin y no paga; Pagando con suscripción activa en Stripe; Plan asignado si lo puso el equipo a mano; Subcuenta usa el plan de su madre; Pago vencido y Suspendida.",
+      "legend": "Estado: Suspendida: la cuenta está bloqueada. Eliminación programada: pidieron borrarla y se borra en esa fecha. Pago vencido: Stripe no está cobrando (pago atrasado, impago, incompleto o en pausa). Subcuenta: usa el plan de su madre. Cancelada: la suscripción terminó sin suspensión ni borrado. Prueba: tiene fecha de fin y todavía no paga. Pagando: suscripción activa en Stripe. Plan asignado: lo puso el equipo a mano o un código promocional.",
       "colOrg": "Organización",
       "colPlan": "Plan",
       "colStatus": "Estado",
@@ -1178,7 +1182,8 @@
       "prev": "Anterior",
       "next": "Siguiente",
       "page": "Página {page} de {pages}",
-      "pagination": "Páginas"
+      "pagination": "Páginas",
+      "messagesLegend": "Mensajes del mes cuenta lo que gasta el plan: uno por cada respuesta de la IA (varios mensajes seguidos del cliente reciben una sola respuesta) y uno por cada ayuda de IA en la Bandeja. No cuentan los mensajes del cliente, del equipo ni del sistema, ni lo que usa la clave propia del proveedor. Por eso es menor que \"Mensajes intercambiados\" del Panel."
     },
     "org": {
       "back": "Organizaciones",
@@ -1248,7 +1253,12 @@
       "resetConfirm": "Quitar 2 pasos",
       "resetDone": "Se quitaron los 2 pasos de {email}",
       "resetError": "No se pudieron quitar los 2 pasos.",
-      "notFound": "No se encontró la organización."
+      "notFound": "No se encontró la organización.",
+      "paused": "Pausado",
+      "subAccountsTitle": "Subcuentas",
+      "colSubAccount": "Subcuenta",
+      "colInheritedPlan": "Plan (de la madre)",
+      "colMessages": "Mensajes del mes"
     },
     "mcp": {
       "title": "Proveedores MCP",

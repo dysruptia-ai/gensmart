@@ -1,11 +1,12 @@
 /* eslint-disable @typescript-eslint/no-floating-promises -- node:test registers tests at import */
 /**
  * web-61: Admin de organizaciones. Con ADMIN_ORGS_DB_TEST=1 (solo filas y claves propias, se borran al final):
- *   1. el estado: los 6 casos y su prioridad;
+ *   1. el estado: los 8 casos y su prioridad (web-61b: eliminación programada y cancelada);
  *   2. los filtros de la lista (plan, estado, búsqueda, orden) y su validación;
  *   3. "Mensajes del mes" sale de Redis (claves propias), con la familia aparte;
  *   4. "Personas" cuenta user_organizations, no users.organization_id;
  *   5. el detalle (personas, madre, mensajes) y Quitar 2 pasos a un miembro invitado.
+ *   6. web-61b: subcuentas del detalle, agente pausado y lo que cuenta para el plan en el Panel.
  * Nunca llama a Stripe.
  */
 import { test } from 'node:test';
@@ -19,7 +20,7 @@ test('web-61 admin con la base', { skip: !dbEnabled }, async (t) => {
   const fx = await startInboxFixture('iweb61');
   const { redis } = await import('../config/redis');
   const { generateAccessToken } = await import('../config/jwt');
-  const { messagesKey, ORG_STATUSES } = await import('./admin-orgs.service');
+  const { messagesKey, ORG_STATUSES, SQL_ORG_STATUS } = await import('./admin-orgs.service');
 
   const express = (await import('express')).default;
   const { errorHandler } = await import('../middleware/errorHandler');
@@ -32,6 +33,7 @@ test('web-61 admin con la base', { skip: !dbEnabled }, async (t) => {
 
   const redisKeys = new Set<string>();
   const subLinks: string[] = [];
+  const deletionOrgs: string[] = [];
   let token = '';
   async function get(p: string): Promise<{ status: number; json: Record<string, unknown> }> {
     const res = await fetch(`${base}${p}`, { headers: { Authorization: `Bearer ${token}` } });
@@ -90,14 +92,73 @@ test('web-61 admin con la base', { skip: !dbEnabled }, async (t) => {
     redisKeys.add(`billing-family:${assigned}`);
     redisKeys.add(`billing-family:${child}`);
 
-    const ids = { suspended, pastDue, trial, paying, payingTrial, assigned, child };
+    // web-61b: pedir el borrado (routes/account.ts) cancela Stripe y deja `canceled` sin suspender
+    const deleting = await fx.makeOrg('pro');
+    await set(deleting, `subscription_status = 'canceled', stripe_subscription_id = 'sub_t61_del'`);
+    const deletingSuspended = await fx.makeOrg('pro');
+    await set(deletingSuspended, `subscription_status = 'canceled', is_suspended = true`);
+    // canceled sin suspensión ni borrado pendiente (la solicitud se canceló antes del webhook)
+    const canceled = await fx.makeOrg('starter');
+    await set(canceled, `subscription_status = 'canceled', stripe_subscription_id = 'sub_t61_can'`);
+    const deletionAt = new Date(Date.now() + 30 * 86_400_000);
+    const requester = await fx.makeUser(deleting, 'Pide borrar', 'owner');
+    for (const [org, status] of [[deleting, 'pending'], [deletingSuspended, 'pending'], [canceled, 'cancelled']] as const) {
+      await fx.query(
+        `INSERT INTO account_deletion_requests (id, organization_id, user_id, status, scheduled_at, created_at)
+         VALUES (gen_random_uuid(), $1, $2, $3, $4, NOW())`,
+        [org, requester.id, status, deletionAt.toISOString()]
+      );
+    }
+    deletionOrgs.push(deleting, deletingSuspended, canceled);
+
+    // web-61b: los otros estados de Stripe sin cobro → Pago vencido (con y sin suspensión)
+    const stripeNoCharge: Record<string, string> = {};
+    for (const st of ['unpaid', 'incomplete', 'incomplete_expired', 'paused', 'some_future_status', null]) {
+      const id = await fx.makeOrg('pro');
+      await set(id, `subscription_status = $2, stripe_subscription_id = $3`, [st, `sub_t61_${st ?? 'null'}`]);
+      stripeNoCharge[String(st)] = id;
+    }
+    const unpaidSuspended = await fx.makeOrg('pro');
+    await set(unpaidSuspended, `subscription_status = 'unpaid', stripe_subscription_id = 'sub_t61_us', is_suspended = true`);
+    // Sin Stripe y en `paused` (una subcuenta copia el estado de la madre, no su suscripción)
+    const pausedNoSub = await fx.makeOrg('pro');
+    await set(pausedNoSub, `subscription_status = 'paused'`);
+
+    const ids = { ...stripeNoCharge, unpaidSuspended, pausedNoSub, suspended, pastDue, trial, paying, payingTrial, assigned, child, deleting, deletingSuspended, canceled };
     const byId = async (id: string): Promise<Item> => {
       const r = await get(`/organizations/${id}`);
       assert.equal(r.status, 200);
       return r.json['organization'] as Item;
     };
 
-    await t.test('1. el estado: 6 casos y su prioridad', async () => {
+    await t.test('1b. con Stripe, nada fuera de active/trialing es "Plan asignado"', async () => {
+      for (const [st, id] of Object.entries(stripeNoCharge)) {
+        assert.equal((await byId(id)).status, 'past_due', st);
+      }
+      assert.equal((await byId(unpaidSuspended)).status, 'suspended'); // gana suspendida
+      assert.equal((await byId(pausedNoSub)).status, 'past_due');
+      const r = await get(`/organizations?status=past_due&search=iweb61&limit=100`);
+      const got = (r.json['organizations'] as Item[]).map((o) => o.id);
+      for (const id of [...Object.values(stripeNoCharge), pausedNoSub, pastDue]) assert.ok(got.includes(id));
+      assert.ok(!got.includes(unpaidSuspended));
+      // Ninguna organización con suscripción de Stripe y estado distinto de active/trialing queda en "assigned"
+      const leak = await fx.query<{ n: string }>(
+        `SELECT COUNT(*)::text AS n FROM organizations o
+          WHERE o.stripe_subscription_id IS NOT NULL
+            AND COALESCE(o.subscription_status, '') NOT IN ('active', 'trialing')
+            AND ${SQL_ORG_STATUS} = 'assigned'`
+      );
+      assert.equal(leak.rows[0]!.n, '0');
+    });
+
+    await t.test('1. el estado: 8 casos y su prioridad', async () => {
+      const del = (await byId(deleting)) as Item & { deletionScheduledAt: string | null };
+      assert.equal(del.status, 'deletion_scheduled'); // antes: "Plan asignado"
+      assert.equal(new Date(del.deletionScheduledAt!).getTime(), deletionAt.getTime());
+      assert.equal((await byId(deletingSuspended)).status, 'suspended'); // gana suspendida
+      const can = (await byId(canceled)) as Item & { deletionScheduledAt: string | null };
+      assert.equal(can.status, 'canceled'); // solicitud cancelada: ni borrado ni "Plan asignado"
+      assert.equal(can.deletionScheduledAt, null);
       assert.equal((await byId(suspended)).status, 'suspended'); // también past_due y prueba: gana suspendida
       assert.equal((await byId(pastDue)).status, 'past_due'); // con Stripe: gana pago vencido
       assert.equal((await byId(trial)).status, 'trial');
@@ -135,7 +196,7 @@ test('web-61 admin con la base', { skip: !dbEnabled }, async (t) => {
       await setCount(paying, 50);
       const sorted = await get(`/organizations?sort=messages&search=${prefix}&limit=2`);
       assert.deepEqual((sorted.json['organizations'] as Item[]).map((o) => o.id), [trial, paying]);
-      assert.equal(sorted.json['total'], 8);
+      assert.equal(sorted.json['total'], 19);
       // validación
       assert.equal((await get('/organizations?plan=free')).status, 400);
       assert.equal((await get('/organizations?status=nope')).status, 400);
@@ -180,6 +241,31 @@ test('web-61 admin con la base', { skip: !dbEnabled }, async (t) => {
       await fx.query('DELETE FROM user_organizations WHERE user_id = $1', [guest.id]);
     });
 
+    await t.test('6. subcuentas en el detalle, agente pausado y mensajes que cuentan para el plan', async () => {
+      await setCount(assigned, 120);
+      await setCount(child, 30);
+      const d = await get(`/organizations/${assigned}`);
+      const org = d.json['organization'] as { subAccounts: Array<{ id: string; name: string; plan: string; messagesUsed: number }> };
+      assert.equal(org.subAccounts.length, 1);
+      assert.equal(org.subAccounts[0]!.id, child);
+      assert.equal(org.subAccounts[0]!.plan, 'enterprise');
+      assert.equal(org.subAccounts[0]!.messagesUsed, 30);
+      assert.ok(org.subAccounts[0]!.name);
+
+      const agentId = await fx.makeAgent(paying, 'Demo · pausado');
+      await fx.query('UPDATE agents SET status = $2, inbox_paused_at = NOW() WHERE id = $1', [agentId, 'active']);
+      const pd = await get(`/organizations/${paying}`);
+      const agents = pd.json['agents'] as Array<{ id: string; status: string; inboxPausedAt: string | null }>;
+      const a = agents.find((x) => x.id === agentId)!;
+      assert.equal(a.status, 'active');
+      assert.ok(a.inboxPausedAt); // el cliente lo ve "Pausado" (agentState)
+
+      const stats = await get('/dashboard/stats');
+      const counted = stats.json['messagesCountedThisMonth'] as number;
+      assert.equal(typeof counted, 'number');
+      assert.ok(counted >= 150, `messagesCountedThisMonth ${counted}`); // incluye las claves de esta prueba
+    });
+
     await t.test('Prueba gratis: solo días enteros de 1 a 90 (los inválidos no escriben)', async () => {
       const before = (await fx.query<{ value: string }>("SELECT value FROM platform_settings WHERE key = 'trial_duration_days'")).rows[0]?.value;
       for (const value of ['abc', '0', '91', '7.5', '']) {
@@ -205,6 +291,7 @@ test('web-61 admin con la base', { skip: !dbEnabled }, async (t) => {
     });
   } finally {
     for (const id of subLinks) await fx.query('DELETE FROM sub_accounts WHERE id = $1', [id]);
+    for (const id of deletionOrgs) await fx.query('DELETE FROM account_deletion_requests WHERE organization_id = $1', [id]);
     if (redisKeys.size) await redis.del(...redisKeys);
     await fx.cleanup();
     server.close();

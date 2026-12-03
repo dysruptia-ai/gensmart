@@ -8,7 +8,14 @@ import React, {
   useCallback,
   useRef,
 } from 'react';
-import { api, setAccessToken, ApiError } from '@/lib/api';
+import {
+  api,
+  setAccessToken,
+  ApiError,
+  refreshSession,
+  isTransientRefreshError,
+  refreshRetryDelay,
+} from '@/lib/api';
 import type { WelcomeSurveyStatus } from '@gensmart/shared';
 import { disconnectSharedSocket, useWebSocket, type WebSocketEvents } from '@/hooks/useWebSocket';
 
@@ -88,6 +95,11 @@ interface AuthResponse {
   tempToken?: string;
 }
 
+/** Single-flight refresh from lib/api.ts (it sets or keeps the access token itself); typed with this file's AuthUser. */
+async function renewSession(): Promise<AuthResponse> {
+  return (await refreshSession()) as AuthResponse;
+}
+
 // How many ms before expiry to refresh (1 min = 60_000ms; access token is 15min)
 const REFRESH_BEFORE_EXPIRY_MS = 60_000;
 const ACCESS_TOKEN_LIFETIME_MS = 14 * 60_000; // refresh at 14 min
@@ -120,48 +132,60 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [on, off]);
 
-  const scheduleRefresh = useCallback(() => {
-    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
-    refreshTimerRef.current = setTimeout(async () => {
-      try {
-        const data = await api.post<AuthResponse>('/api/auth/refresh');
-        setAccessToken(data.accessToken);
-        setUser(data.user);
-        scheduleRefresh();
-      } catch {
-        setUser(null);
-        setAccessToken(null);
-        disconnectSharedSocket();
-      }
-    }, ACCESS_TOKEN_LIFETIME_MS - REFRESH_BEFORE_EXPIRY_MS);
+  const closeSession = useCallback(() => {
+    setUser(null);
+    setAccessToken(null);
+    disconnectSharedSocket();
   }, []);
 
-  // Silent refresh on mount to restore session
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const data = await api.post<AuthResponse>('/api/auth/refresh');
-        if (!cancelled) {
-          setAccessToken(data.accessToken);
+  // Renews the session; on 429/5xx/network (web-61b) it keeps user and token and tries again with
+  // growing waits (5 s, 15 s, 60 s...). Only the 401s that close a session today close it here.
+  const scheduleRefresh = useCallback(
+    (delayMs: number = ACCESS_TOKEN_LIFETIME_MS - REFRESH_BEFORE_EXPIRY_MS, attempt = 0) => {
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = setTimeout(async () => {
+        try {
+          const data = await renewSession();
           setUser(data.user);
           scheduleRefresh();
+        } catch (err) {
+          if (isTransientRefreshError(err)) scheduleRefresh(refreshRetryDelay(attempt), attempt + 1);
+          else closeSession();
         }
-      } catch {
-        if (!cancelled) {
-          setUser(null);
-          setAccessToken(null);
-          disconnectSharedSocket();
+      }, delayMs);
+    },
+    [closeSession]
+  );
+
+  // Silent refresh on mount to restore session. A transient failure keeps the loading state and
+  // retries instead of sending the user to /login.
+  useEffect(() => {
+    let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    const attemptRestore = async (attempt: number): Promise<void> => {
+      try {
+        const data = await renewSession();
+        if (cancelled) return;
+        setUser(data.user);
+        scheduleRefresh();
+        setIsLoading(false);
+      } catch (err) {
+        if (cancelled) return;
+        if (isTransientRefreshError(err)) {
+          retryTimer = setTimeout(() => void attemptRestore(attempt + 1), refreshRetryDelay(attempt));
+          return;
         }
-      } finally {
-        if (!cancelled) setIsLoading(false);
+        closeSession();
+        setIsLoading(false);
       }
-    })();
+    };
+    void attemptRestore(0);
     return () => {
       cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
       if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     };
-  }, [scheduleRefresh]);
+  }, [scheduleRefresh, closeSession]);
 
   const login = useCallback(
     async (email: string, password: string): Promise<LoginResult> => {
@@ -242,8 +266,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshUser = useCallback(async (): Promise<void> => {
-    const data = await api.post<AuthResponse>('/api/auth/refresh');
-    setAccessToken(data.accessToken);
+    const data = await renewSession();
     setUser(data.user);
   }, []);
 

@@ -3,13 +3,14 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Bot, CreditCard, ExternalLink, ShieldOff, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, Bot, Building2, CreditCard, ExternalLink, ShieldOff, Trash2, Users } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
 import { useTranslation } from '@/hooks/useTranslation';
 import Spinner from '@/components/ui/Spinner';
 import AppButton from '@/components/app/AppButton/AppButton';
 import InboxDialog from '@/components/app/Inbox/InboxDialog';
+import { agentState } from '@/components/app/Agents/agentsFormat';
 import StatusPill from './StatusPill';
 import { ADMIN_PLANS, formatNumber, planLabel, roleKey, shortDate, shortStripeId, type AdminPlan, type OrgStatus } from './adminFormat';
 import styles from './Admin.module.css';
@@ -30,7 +31,8 @@ interface OrgDetail {
   status: OrgStatus;
   firstChargeAt: string | null;
   parent: { id: string; name: string } | null;
-  subAccounts: Array<{ id: string; name: string }>;
+  subAccounts: Array<{ id: string; name: string; plan: string; messagesUsed: number }>;
+  deletionScheduledAt: string | null;
   messagesUsed: number;
   familyMessagesUsed: number | null;
   stripeDashboardBase: string;
@@ -49,6 +51,7 @@ interface OrgAgent {
   id: string;
   name: string;
   status: string;
+  inboxPausedAt: string | null;
   llmModel: string;
 }
 
@@ -63,6 +66,15 @@ interface ChangePlanResponse {
   trialCleared: boolean;
   reactivated: boolean;
   warning?: 'STRIPE_SUBSCRIPTION_ACTIVE';
+}
+
+/** El estado del agente con la misma regla que Agentes del cliente (`agentState`): publicado, pausado o sin publicar. */
+function AgentStatePill({ agent }: { agent: Pick<OrgAgent, 'status' | 'inboxPausedAt'> }) {
+  const { t } = useTranslation();
+  const state = agentState(agent);
+  const tone = state === 'published' ? styles.tone_ok : state === 'paused' ? styles.tone_warn : styles.tone_neutral;
+  const key = state === 'published' ? 'admin.org.published' : state === 'paused' ? 'admin.org.paused' : 'admin.org.unpublished';
+  return <span className={`${styles.pill} ${tone}`}>{t(key)}</span>;
 }
 
 export default function AdminOrganization() {
@@ -295,6 +307,38 @@ export default function AdminOrganization() {
           </section>
 
           <div className={styles.stack}>
+            {org.subAccounts.length > 0 && (
+              <section className={styles.card} aria-labelledby="org-subaccounts">
+                <h2 id="org-subaccounts" className={styles.cardTitle}>
+                  <Building2 size={16} aria-hidden="true" /> {t('admin.org.subAccountsTitle')}
+                </h2>
+                <div className={styles.tableWrap}>
+                  <table className={styles.table}>
+                    <thead>
+                      <tr>
+                        <th scope="col">{t('admin.org.colSubAccount')}</th>
+                        <th scope="col">{t('admin.org.colInheritedPlan')}</th>
+                        <th scope="col" className={styles.num}>{t('admin.org.colMessages')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {org.subAccounts.map((c) => (
+                        <tr key={c.id}>
+                          <td>
+                            <Link href={`/admin/organizations/${c.id}`} className={styles.link}>
+                              {c.name}
+                            </Link>
+                          </td>
+                          <td>{planLabel(c.plan, t)}</td>
+                          <td className={styles.num}>{formatNumber(c.messagesUsed, language)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+
             <section className={styles.card} aria-labelledby="org-agents">
               <h2 id="org-agents" className={styles.cardTitle}>
                 <Bot size={16} aria-hidden="true" /> {t('admin.org.agents', { count: agents.length })}
@@ -316,9 +360,7 @@ export default function AdminOrganization() {
                         <tr key={a.id}>
                           <td>{a.name}</td>
                           <td>
-                            <span className={`${styles.pill} ${a.status === 'active' ? styles.tone_ok : styles.tone_neutral}`}>
-                              {a.status === 'active' ? t('admin.org.published') : t('admin.org.unpublished')}
-                            </span>
+                            <AgentStatePill agent={a} />
                           </td>
                           <td className={styles.mono}>{a.llmModel}</td>
                         </tr>

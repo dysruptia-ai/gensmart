@@ -8,7 +8,9 @@ import {
   roleKey,
   shortStripeId,
   signupDate,
+  statusShortKey,
   statusView,
+  ORG_STATUSES,
 } from './adminFormat';
 
 const t = (k: string) => `[${k}]`;
@@ -66,4 +68,24 @@ test('paginación, roles, Stripe, días de prueba y eventos', () => {
   assert.equal(parseTrialDays(' 90 '), 90);
   for (const bad of ['0', '91', '7.5', 'abc', '', '-3']) assert.equal(parseTrialDays(bad), null, bad);
   assert.deepEqual(parseEvents('order.created, order.shipped,, order.created '), ['order.created', 'order.shipped']);
+});
+
+test('web-61b: eliminación programada (con fecha) y cancelada', () => {
+  const fmtF = (iso: string) => `F(${iso})`;
+  assert.deepEqual(statusView({ status: 'deletion_scheduled', deletionScheduledAt: '2027-01-01T00:00:00Z' }, fmtF), {
+    key: 'admin.status.deletion_scheduled',
+    values: { date: 'F(2027-01-01T00:00:00Z)' },
+    tone: 'err',
+  });
+  assert.equal(statusView({ status: 'deletion_scheduled' }, fmtF).key, 'admin.status.deletion_scheduledShort');
+  assert.deepEqual(statusView({ status: 'canceled' }, fmtF), { key: 'admin.status.canceled', tone: 'warn' });
+  // el filtro usa nombres sin fecha
+  assert.equal(statusShortKey('deletion_scheduled'), 'admin.status.deletion_scheduledShort');
+  assert.equal(statusShortKey('canceled'), 'admin.status.canceled');
+  assert.equal(statusShortKey('trial'), 'admin.status.trialShort');
+  // mismo orden que SQL_ORG_STATUS
+  assert.deepEqual(
+    [...ORG_STATUSES],
+    ['suspended', 'deletion_scheduled', 'past_due', 'sub_account', 'canceled', 'trial', 'paying', 'assigned']
+  );
 });

@@ -14,6 +14,8 @@ import { env } from '../config/env';
 import {
   countByStatus,
   getOrganizationSummary,
+  listSubAccounts,
+  monthlyMessages,
   isMemberOf,
   listMembers,
   listOrganizations,
@@ -196,11 +198,7 @@ router.get(
       const [members, summary, children] = await Promise.all([
         listMembers(orgId),
         getOrganizationSummary(orgId),
-        query<{ id: string; name: string }>(
-          `SELECT o.id, o.name FROM sub_accounts sa JOIN organizations o ON o.id = sa.child_organization_id
-            WHERE sa.parent_organization_id = $1 ORDER BY sa.created_at`,
-          [orgId]
-        ),
+        listSubAccounts(orgId),
       ]);
 
       // Agents
@@ -211,9 +209,10 @@ router.get(
         llm_provider: string;
         llm_model: string;
         channels: unknown;
+        inbox_paused_at: string | null;
         created_at: string;
       }>(
-        `SELECT id, name, status, llm_provider, llm_model, channels, created_at
+        `SELECT id, name, status, llm_provider, llm_model, channels, inbox_paused_at, created_at
          FROM agents WHERE organization_id = $1 ORDER BY created_at DESC`,
         [orgId]
       );
@@ -231,7 +230,9 @@ router.get(
           status: summary?.status ?? 'assigned',
           firstChargeAt: summary?.firstChargeAt ?? null,
           parent: summary?.parent ?? null,
-          subAccounts: children.rows,
+          // web-61b: nombre, plan heredado y mensajes del mes de cada subcuenta
+          subAccounts: children.map((c) => ({ id: c.id, name: c.name, plan: c.plan, messagesUsed: c.messagesUsed })),
+          deletionScheduledAt: summary?.deletionScheduledAt ?? null,
           messagesUsed: summary?.messagesUsed ?? 0,
           familyMessagesUsed: summary?.familyMessagesUsed ?? null,
           stripeDashboardBase: env.STRIPE_SECRET_KEY.startsWith('sk_test_')
@@ -246,6 +247,8 @@ router.get(
           llmProvider: a.llm_provider,
           llmModel: a.llm_model,
           channels: a.channels,
+          // web-61b: pausado en la Bandeja (web-45), como lo ve el cliente en Agentes
+          inboxPausedAt: a.inbox_paused_at,
           createdAt: a.created_at,
         })),
       });
@@ -423,6 +426,13 @@ router.get(
         [today]
       );
 
+      // web-61b: lo que cuenta contra el plan (contadores de Redis de todas las organizaciones, un MGET).
+      // messagesToday/ThisMonth son todos los mensajes intercambiados (cliente, IA, equipo y sistema).
+      const allOrgIds = (await query<{ id: string }>('SELECT id FROM organizations')).rows.map((r) => r.id);
+      const planCounts = await monthlyMessages(allOrgIds);
+      let messagesCountedThisMonth = 0;
+      for (const n of planCounts.values()) messagesCountedThisMonth += n;
+
       // web-61: estados (la misma regla de la lista), personas con acceso y altas de la semana
       const [statusCounts, members, newThisWeek] = await Promise.all([
         countByStatus(),
@@ -442,6 +452,7 @@ router.get(
         totalUsers: parseInt(usersCount.rows[0]?.count || '0'),
         messagesToday: parseInt(msgsToday.rows[0]?.count || '0'),
         messagesThisMonth: parseInt(msgsMonth.rows[0]?.count || '0'),
+        messagesCountedThisMonth,
         conversationsToday: parseInt(convsToday.rows[0]?.count || '0'),
         planBreakdown: planBreakdown.rows.map((r) => ({
           plan: r.plan,

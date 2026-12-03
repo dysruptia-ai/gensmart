@@ -19,6 +19,8 @@ interface DashboardStats {
   totalUsers: number;
   messagesToday: number;
   messagesThisMonth: number;
+  /** web-61b: suma de los contadores del plan (Redis) de todas las organizaciones. */
+  messagesCountedThisMonth: number;
   conversationsToday: number;
   planBreakdown: Array<{ plan: string; count: number }>;
   statusCounts: Record<OrgStatus, number>;
@@ -138,6 +140,9 @@ export default function AdminDashboard() {
             </span>
             <b className={styles.kpiValue}>{n(stats.messagesToday)}</b>
             <span className={styles.kpiSub}>{t('admin.dashboard.messagesSub', { count: n(stats.messagesThisMonth) })}</span>
+            <span className={styles.kpiSub}>
+              {t('admin.dashboard.messagesCounted', { count: n(stats.messagesCountedThisMonth) })}
+            </span>
           </div>
           <div className={styles.kpi}>
             <span className={styles.kpiLabel}>

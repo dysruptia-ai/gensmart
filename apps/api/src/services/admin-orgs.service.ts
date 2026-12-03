@@ -11,19 +11,45 @@ import { z } from 'zod';
 import { query } from '../config/database';
 import { redis } from '../config/redis';
 
-export const ORG_STATUSES = ['suspended', 'past_due', 'sub_account', 'trial', 'paying', 'assigned'] as const;
+export const ORG_STATUSES = [
+  'suspended',
+  'deletion_scheduled',
+  'past_due',
+  'sub_account',
+  'canceled',
+  'trial',
+  'paying',
+  'assigned',
+] as const;
 export type OrgStatus = (typeof ORG_STATUSES)[number];
 
 export const ORG_PLANS = ['solo', 'starter', 'pro', 'enterprise'] as const;
 
+/** Estados de Stripe que Admin muestra como "Pago vencido" (web-61b). */
+export const PAST_DUE_STATUSES = ['past_due', 'unpaid', 'incomplete', 'incomplete_expired', 'paused'] as const;
+const PAST_DUE_SQL_LIST = PAST_DUE_STATUSES.map((v) => `'${v}'`).join(', ');
+
+/** La solicitud de borrado pendiente de la organización `o` (la más próxima), o NULL. */
+const SQL_DELETION_AT = `(SELECT MIN(adr.scheduled_at) FROM account_deletion_requests adr
+    WHERE adr.organization_id = o.id AND adr.status = 'pending')`;
+
 /**
  * El estado, en este orden de prioridad (`o` es la fila de `organizations`):
  * 1. `suspended`: `is_suspended`.
- * 2. `past_due`: `subscription_status = 'past_due'`.
- * 3. `sub_account`: es hija en `sub_accounts` (usa el plan de la madre; no tiene prueba ni Stripe propios).
- * 4. `trial`: `trial_ends_at` y sin `stripe_subscription_id`.
- * 5. `paying`: con `stripe_subscription_id` y estado `active` o `trialing`.
- * 6. `assigned`: lo demás (sin Stripe y sin prueba: Admin o un código promocional).
+ * 2. `deletion_scheduled` (web-61b): hay una solicitud `pending` en `account_deletion_requests`.
+ *    Pedir el borrado (routes/account.ts) cancela Stripe y pone `canceled` sin suspender.
+ * 3. `past_due`: Stripe no está cobrando. `subscription_status` en `PAST_DUE_STATUSES` (`past_due`, y
+ *    web-61b: `unpaid`, `incomplete`, `incomplete_expired`, `paused`, que solo escribe `updateOrgSubscription`
+ *    con `sub.status` y sin suspender), o cualquier otro valor que no sea `active`/`trialing`/`canceled`
+ *    con `stripe_subscription_id`: con Stripe nunca cae en "Plan asignado". `paused` no lo pide GenSmart
+ *    (no usa `pause_collection` ni `trial_settings`); si Stripe lo pone, no está cobrando.
+ * 4. `sub_account`: es hija en `sub_accounts` (usa el plan de la madre; no tiene prueba ni Stripe propios).
+ * 5. `canceled` (web-61b): `subscription_status = 'canceled'` sin suspender y sin borrado pendiente.
+ *    Pasa entre un `customer.subscription.updated` con estado `canceled` y el `deleted` que la
+ *    suspende, o si se canceló la solicitud de borrado antes de ese webhook (o el webhook falló).
+ * 6. `trial`: `trial_ends_at` y sin `stripe_subscription_id`.
+ * 7. `paying`: con `stripe_subscription_id` y estado `active` o `trialing`.
+ * 8. `assigned`: lo demás (sin Stripe y sin prueba: Admin o un código promocional).
  *
  * La subcuenta va antes de la prueba y del plan asignado porque `syncSubAccountsFromParent` le borra
  * la prueba: sin eso caería siempre en "Plan asignado". La suspensión y el pago vencido de la madre
@@ -31,8 +57,13 @@ export const ORG_PLANS = ['solo', 'starter', 'pro', 'enterprise'] as const;
  */
 export const SQL_ORG_STATUS = `(CASE
     WHEN o.is_suspended THEN 'suspended'
-    WHEN o.subscription_status = 'past_due' THEN 'past_due'
+    WHEN EXISTS (SELECT 1 FROM account_deletion_requests adr_s
+                  WHERE adr_s.organization_id = o.id AND adr_s.status = 'pending') THEN 'deletion_scheduled'
+    WHEN o.subscription_status IN (${PAST_DUE_SQL_LIST}) THEN 'past_due'
+    WHEN o.stripe_subscription_id IS NOT NULL
+         AND COALESCE(o.subscription_status, '') NOT IN ('active', 'trialing', 'canceled') THEN 'past_due'
     WHEN EXISTS (SELECT 1 FROM sub_accounts sa_s WHERE sa_s.child_organization_id = o.id) THEN 'sub_account'
+    WHEN o.subscription_status = 'canceled' THEN 'canceled'
     WHEN o.trial_ends_at IS NOT NULL AND o.stripe_subscription_id IS NULL THEN 'trial'
     WHEN o.stripe_subscription_id IS NOT NULL AND o.subscription_status IN ('active', 'trialing') THEN 'paying'
     ELSE 'assigned'
@@ -86,6 +117,7 @@ interface OrgRow {
   agents_count: string;
   users_count: string;
   sub_account_ids: string[] | null;
+  deletion_at: string | null;
 }
 
 export interface AdminOrgListItem {
@@ -101,6 +133,8 @@ export interface AdminOrgListItem {
   firstChargeAt: string | null;
   parent: { id: string; name: string } | null;
   subAccountsCount: number;
+  /** En `deletion_scheduled`: cuándo se elimina. */
+  deletionScheduledAt: string | null;
   agentsCount: number;
   usersCount: number;
   /** Mensajes del mes de esta organización (Redis). */
@@ -138,6 +172,7 @@ function buildWhere(q: Pick<ListQuery, 'search' | 'plan' | 'status'>): { where: 
 const SELECT_ROW = `SELECT
     o.id, o.name, o.slug, o.plan, o.subscription_status, o.trial_ends_at, o.current_period_end, o.created_at,
     ${SQL_ORG_STATUS} AS status,
+    ${SQL_DELETION_AT} AS deletion_at,
     par.id AS parent_id, par.name AS parent_name,
     (SELECT COUNT(*) FROM agents a WHERE a.organization_id = o.id)::text AS agents_count,
     ${SQL_MEMBERS_COUNT}::text AS users_count,
@@ -163,6 +198,7 @@ async function toItems(rows: OrgRow[], counts?: Map<string, number>): Promise<Ad
       firstChargeAt: r.status === 'paying' && r.subscription_status === 'trialing' ? r.current_period_end : null,
       parent: r.parent_id ? { id: r.parent_id, name: r.parent_name ?? '' } : null,
       subAccountsCount: children.length,
+      deletionScheduledAt: r.status === 'deletion_scheduled' ? r.deletion_at : null,
       agentsCount: parseInt(r.agents_count, 10),
       usersCount: parseInt(r.users_count, 10),
       messagesUsed: own,
@@ -219,6 +255,17 @@ export async function getOrganizationSummary(orgId: string): Promise<AdminOrgLis
   const rows = (await query<OrgRow>(`${SELECT_ROW} WHERE o.id = $1`, [orgId])).rows;
   if (rows.length === 0) return null;
   return (await toItems(rows))[0] ?? null;
+}
+
+/** web-61b: las subcuentas de una madre (nombre, plan heredado y mensajes del mes). */
+export async function listSubAccounts(parentId: string): Promise<AdminOrgListItem[]> {
+  const rows = (
+    await query<OrgRow>(
+      `${SELECT_ROW} WHERE sa_p.parent_organization_id = $1 ORDER BY o.name, o.id`,
+      [parentId]
+    )
+  ).rows;
+  return toItems(rows);
 }
 
 /** Cuántas hay en cada estado (para el Panel y la cabecera de Organizaciones). */

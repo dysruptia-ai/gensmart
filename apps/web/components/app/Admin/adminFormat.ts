@@ -7,7 +7,17 @@
 export const ADMIN_PLANS = ['solo', 'starter', 'pro', 'enterprise'] as const;
 export type AdminPlan = (typeof ADMIN_PLANS)[number];
 
-export const ORG_STATUSES = ['suspended', 'past_due', 'sub_account', 'trial', 'paying', 'assigned'] as const;
+/** El mismo orden de prioridad que `SQL_ORG_STATUS` en la API (web-61b: borrado programado y cancelada). */
+export const ORG_STATUSES = [
+  'suspended',
+  'deletion_scheduled',
+  'past_due',
+  'sub_account',
+  'canceled',
+  'trial',
+  'paying',
+  'assigned',
+] as const;
 export type OrgStatus = (typeof ORG_STATUSES)[number];
 
 export type Tone = 'ok' | 'warn' | 'err' | 'info' | 'neutral';
@@ -27,6 +37,7 @@ export interface StatusInput {
   trialEndsAt?: string | null;
   firstChargeAt?: string | null;
   parent?: { id: string; name: string } | null;
+  deletionScheduledAt?: string | null;
 }
 
 export interface StatusView {
@@ -40,8 +51,14 @@ export function statusView(o: StatusInput, formatDate: (iso: string) => string):
   switch (o.status) {
     case 'suspended':
       return { key: 'admin.status.suspended', tone: 'err' };
+    case 'deletion_scheduled':
+      return o.deletionScheduledAt
+        ? { key: 'admin.status.deletion_scheduled', values: { date: formatDate(o.deletionScheduledAt) }, tone: 'err' }
+        : { key: 'admin.status.deletion_scheduledShort', tone: 'err' };
     case 'past_due':
       return { key: 'admin.status.past_due', tone: 'err' };
+    case 'canceled':
+      return { key: 'admin.status.canceled', tone: 'warn' };
     case 'sub_account':
       return o.parent
         ? { key: 'admin.status.sub_account', values: { parent: o.parent.name }, tone: 'info' }
@@ -57,6 +74,14 @@ export function statusView(o: StatusInput, formatDate: (iso: string) => string):
     default:
       return { key: 'admin.status.assigned', tone: 'neutral' };
   }
+}
+
+/** Nombre corto del estado (filtro): sin fecha ni madre. */
+export function statusShortKey(status: OrgStatus): string {
+  if (status === 'trial') return 'admin.status.trialShort';
+  if (status === 'sub_account') return 'admin.status.sub_accountShort';
+  if (status === 'deletion_scheduled') return 'admin.status.deletion_scheduledShort';
+  return `admin.status.${status}`;
 }
 
 const locale = (lang: string): string => (lang === 'es' ? 'es-CO' : 'en-US');
