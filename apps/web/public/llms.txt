@@ -44,6 +44,8 @@ Solo, Starter and Pro include a 15-day free trial; Enterprise is arranged with s
 - [Blog](https://www.gensmart.co/en/blog): guides on AI agents, WhatsApp, sales, marketing and customer support (full list under "Blog" below).
 - [Contact](https://www.gensmart.co/en/contact): book a demo or talk to the team; a consultant reviews your case.
 - [Contact (Spanish)](https://www.gensmart.co/contacto): agenda una demo o habla con el equipo.
+- [Brand guidelines](https://www.gensmart.co/en/brand): GenSmart's logo, GS monogram, colors (GenSmart green #25D366, ink #0A0D0B, paper #F4F5F2), Geist typography, partner badges and the downloadable brand kit (SVG, PNG and zip).
+- [Guías de marca y logotipo (Spanish)](https://www.gensmart.co/marca): logotipo, isotipo, color y tipografía de GenSmart; descarga el kit de marca.
 - [Terms of service](https://www.gensmart.co/en/legal/terms-of-service)
 - [Términos del servicio (Spanish)](https://www.gensmart.co/legal/terminos-del-servicio)
 - [Privacy policy](https://www.gensmart.co/en/legal/privacy-policy)

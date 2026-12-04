@@ -60,6 +60,7 @@ const COLUMNS: FooterColumn[] = [
     id: 'company',
     links: [
       { to: 'contact', label: 'contact' },
+      { to: 'brand', label: 'brand' },
       { to: 'legalPrivacy', label: 'privacy' },
       { to: 'legalTerms', label: 'terms' },
       { to: 'legalCookies', label: 'cookies' },

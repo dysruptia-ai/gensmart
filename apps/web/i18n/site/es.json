@@ -156,6 +156,7 @@
         "partnersTiers": "Niveles de agencia",
         "partnersDirectory": "Directorio de partners",
         "contact": "Contacto y demo",
+        "brand": "Guías de marca y logotipo",
         "privacy": "Privacidad",
         "terms": "Términos",
         "cookies": "Cookies"
@@ -652,6 +653,11 @@
         "title": "Darte de baja del newsletter | GenSmart",
         "description": "Date de baja del newsletter del blog de GenSmart.",
         "ogAlt": "GenSmart"
+      },
+      "brand": {
+        "title": "Guías de marca y logotipo | GenSmart",
+        "description": "Logotipo, isotipo, color y tipografía de GenSmart. Descarga el kit de marca.",
+        "ogAlt": "Guías de marca y logotipo de GenSmart"
       }
     },
     "pricing": {
@@ -881,7 +887,8 @@
       "legal": "Legal",
       "about": "Acerca de",
       "newsletterConfirm": "Confirmar suscripción",
-      "newsletterUnsubscribe": "Darte de baja"
+      "newsletterUnsubscribe": "Darte de baja",
+      "brand": "Guías de marca"
     },
     "channels": {
       "email": "Correo",
@@ -5280,6 +5287,185 @@
         "invalidTitle": "Este enlace no sirve",
         "invalidLead": "No encontramos esta suscripción. Puede que el enlace esté incompleto. Si te sigue llegando el newsletter, usa el enlace de baja del último correo.",
         "errorTitle": "No pudimos darte de baja"
+      }
+    },
+    "brand": {
+      "hero": {
+        "title": "Guías de marca y logotipo",
+        "lead": "Logotipo, isotipo, color, tipografía e insignias de partner para usar GenSmart bien, a la primera.",
+        "download": "Descargar el kit",
+        "seeLogo": "Ver el logotipo",
+        "tocLabel": "En esta página",
+        "logoAlt": "GenSmart"
+      },
+      "toc": {
+        "logo": "Logotipo",
+        "color": "Color",
+        "type": "Tipografía",
+        "badges": "Insignias",
+        "usage": "Uso correcto"
+      },
+      "logo": {
+        "title": "Logotipo",
+        "lead": "El píxel es la firma de GenSmart y está pensado para despertar curiosidad. Por eso vive solo aquí, en el logotipo, y en ningún otro texto.",
+        "versions": {
+          "colorLight": {
+            "label": "A color, fondo claro",
+            "alt": "Logotipo a color sobre fondo claro"
+          },
+          "colorDark": {
+            "label": "A color, fondo oscuro",
+            "alt": "Logotipo a color sobre fondo oscuro"
+          },
+          "green": {
+            "label": "Sobre verde",
+            "alt": "Logotipo sobre fondo verde"
+          },
+          "black": {
+            "label": "Una tinta, negro",
+            "alt": "Logotipo en negro"
+          },
+          "white": {
+            "label": "Una tinta, blanco",
+            "alt": "Logotipo en blanco"
+          }
+        },
+        "clear": {
+          "title": "Espacio de respeto",
+          "text": "Deja alrededor del logo un espacio libre igual a la altura de la letra G. Nada entra en esa zona."
+        },
+        "min": {
+          "title": "Tamaño mínimo",
+          "text": "96 píxeles de ancho en pantalla y 24 milímetros en impreso. Por debajo de eso el píxel pierde forma."
+        }
+      },
+      "iso": {
+        "title": "Isotipo GS",
+        "lead": "Las iniciales en la misma fuente pixel del logo. Para avatar de redes, favicon e ícono de app, donde la palabra completa no cabe.",
+        "versions": {
+          "ink": {
+            "label": "Sobre tinta",
+            "alt": "Isotipo GS sobre tinta"
+          },
+          "green": {
+            "label": "Sobre verde",
+            "alt": "Isotipo GS sobre verde"
+          },
+          "white": {
+            "label": "Sobre blanco",
+            "alt": "Isotipo GS sobre blanco"
+          }
+        },
+        "apps": {
+          "label": "App, avatar y favicon",
+          "app": "App",
+          "avatar": "Avatar",
+          "appAlt": "Ícono de app",
+          "avatarAlt": "Avatar circular",
+          "faviconAlt": "Favicon"
+        }
+      },
+      "color": {
+        "title": "Color",
+        "lead": "Tinta y papel llevan casi todo. El verde marca la acción y el nombre. Toca un color para copiar su código.",
+        "swatches": {
+          "green": {
+            "name": "Verde GenSmart",
+            "detail": "RGB 37, 211, 102"
+          },
+          "ink": {
+            "name": "Tinta",
+            "detail": "RGB 10, 13, 11"
+          },
+          "paper": {
+            "name": "Papel",
+            "detail": "RGB 244, 245, 242"
+          },
+          "deep": {
+            "name": "Verde profundo",
+            "detail": "Texto verde sobre claro"
+          },
+          "white": {
+            "name": "Blanco",
+            "detail": ""
+          }
+        },
+        "copyLabel": "Copiar {name} ({value})",
+        "copied": "Copiado {value}",
+        "note": "Para texto pequeño verde sobre fondo claro usa siempre el verde profundo. El verde GenSmart va sobre tinta o como campo de color."
+      },
+      "type": {
+        "title": "Tipografía",
+        "lead": "Una sola familia para todo lo que no sea el logotipo: Geist.",
+        "headings": {
+          "title": "Titulares",
+          "sample": "Agentes que trabajan por ti.",
+          "spec": "Geist ExtraBold. Interletrado de menos 4,5 % y interlineado ajustado."
+        },
+        "body": {
+          "title": "Texto",
+          "spec": "Geist Medium, de 16 a 20 píxeles, con interlineado de 1,5. Párrafos de hasta 65 caracteres por línea."
+        },
+        "pixel": "La fuente pixel del logotipo no se usa para escribir nada más.",
+        "pixelAlt": "GenSmart"
+      },
+      "badges": {
+        "title": "Insignias para partners",
+        "lead": "Cinco niveles de partner en cuatro estilos. Elige el estilo y la versión para verla antes de descargarla. Úsalas solo si eres partner autorizado de GenSmart.",
+        "styleLabel": "Estilo de insignia",
+        "versionLabel": "Versión de la insignia",
+        "download": "Descargar PNG",
+        "alt": "Insignia GenSmart {tier} Partner",
+        "styles": {
+          "ondas-premium": "Ondas premium",
+          "banda-pixel": "Banda pixel",
+          "banda-metalica": "Banda metálica",
+          "clasica": "Clásica"
+        },
+        "versions": {
+          "transparente": "Transparente",
+          "fondo-claro": "Fondo claro",
+          "fondo-oscuro": "Fondo oscuro",
+          "escala-de-grises": "Escala de grises",
+          "escudo-negativo": "Escudo oscuro",
+          "escudo-positivo": "Escudo claro",
+          "escudo-monocromatico-negro": "Una tinta negra",
+          "escudo-monocromatico-blanco": "Una tinta blanca",
+          "horizontal-positivo": "Horizontal claro",
+          "horizontal-negativo": "Horizontal oscuro"
+        }
+      },
+      "usage": {
+        "title": "Uso correcto",
+        "lead": "El logotipo y el isotipo se usan tal como vienen. Esto es lo que sí y lo que no.",
+        "yes": "Sí",
+        "no": "No",
+        "do": [
+          "Versión a color sobre fondo claro.",
+          "Versión para fondo oscuro sobre tinta.",
+          "Versión para verde sobre campos de color.",
+          "Isotipo GS donde la palabra completa no cabe."
+        ],
+        "dont": [
+          "No lo estires ni lo deformes.",
+          "No cambies los colores.",
+          "No lo gires.",
+          "No lo pongas sobre un fondo que no contrasta.",
+          "No lo reescribas con otra tipografía.",
+          "No le pongas sombras ni efectos.",
+          "No lo uses por debajo del tamaño mínimo."
+        ]
+      },
+      "kit": {
+        "title": "Descarga todo el kit",
+        "items": [
+          "Logotipo, 6 versiones",
+          "Isotipo GS para avatar, app y favicon",
+          "Insignias de partner, 5 niveles en 4 estilos",
+          "SVG y PNG transparentes"
+        ],
+        "download": "Descargar el zip",
+        "site": "Ir a gensmart.co"
       }
     }
   }

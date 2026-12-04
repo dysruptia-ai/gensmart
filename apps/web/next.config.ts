@@ -116,6 +116,10 @@ const nextConfig: NextConfig = {
       // `/legal` y `/en/legal` no tienen página propia: a Términos de su idioma
       { source: '/legal', destination: '/legal/terminos-del-servicio', permanent: true },
       { source: '/en/legal', destination: '/en/legal/terms-of-service', permanent: true },
+      // web-68: el preview del diseñador publicó la guía de marca en español en /brand/ (sus enlaces
+      // y el canonical apuntan ahí). Va a /marca, no a /en/brand como /pricing: allí era la versión ES.
+      // Los archivos del kit siguen en /brand/… (public/brand); solo esta ruta exacta redirige.
+      { source: '/brand', destination: '/marca', statusCode: 301 },
     ];
   },
   async headers() {

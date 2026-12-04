@@ -24,7 +24,8 @@
     "test:partners-ui": "tsx --test components/app/Partners/partnersFormat.test.ts lib/partner-ref.test.ts lib/app-nav.test.ts",
     "test:web66-ui": "tsx --test lib/site-web66.test.ts",
     "test:web65-ui": "tsx --require ./scripts/test-css-stub.cjs --test components/app/Partners/web65Format.test.ts components/app/Admin/partnersAdminFormat.test.ts components/site/partners/directory.test.tsx",
-    "test:consent-ui": "tsx --test lib/consent.test.ts lib/analytics.test.ts lib/widget-text.test.ts"
+    "test:consent-ui": "tsx --test lib/consent.test.ts lib/analytics.test.ts lib/widget-text.test.ts",
+    "test:brand-ui": "tsx --require ./scripts/test-css-stub.cjs --test components/site/brand/brand.test.tsx"
   },
   "dependencies": {
     "@gensmart/shared": "*",

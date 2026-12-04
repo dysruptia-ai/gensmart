@@ -9,6 +9,7 @@ export type SiteLinkKey =
   | 'blog'
   | 'contact'
   | 'about'
+  | 'brand'
   | 'newsletterConfirm'
   | 'newsletterUnsubscribe'
   | 'login'
@@ -112,6 +113,8 @@ export const SITE_LINKS: Record<SiteLinkKey, SiteLinkTarget> = {
   contact: { href: '/en/contact' },
   // Acerca de: solo un marcador (noindex). Pendiente hasta que llegue el contenido
   about: { href: null },
+  // web-68: Guías de marca y logotipo. Con rutas por idioma: se resuelve en LOCALIZED_LINKS
+  brand: { href: '/en/brand' },
   // Resultado del newsletter (web-63, noindex). Con rutas por idioma: se resuelven en LOCALIZED_LINKS
   newsletterConfirm: { href: '/en/newsletter/confirm' },
   newsletterUnsubscribe: { href: '/en/newsletter/unsubscribe' },
@@ -274,6 +277,7 @@ const LOCALIZED_LINKS: Partial<Record<SiteLinkKey, LocalizedLink>> = {
   productBooking: 'productBooking',
   integrations: 'integrations',
   contact: 'contact',
+  brand: 'brand',
   newsletterConfirm: 'newsletterConfirm',
   newsletterUnsubscribe: 'newsletterUnsubscribe',
   teamSales: 'teamSales',

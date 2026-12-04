@@ -73,6 +73,7 @@ export type SiteRouteId =
   | BlogCategoryRouteId
   | BlogPostRouteId
   | 'about'
+  | 'brand'
   | 'newsletterConfirm'
   | 'newsletterUnsubscribe'
   | LegalRouteId;
@@ -324,6 +325,8 @@ export const SITE_ROUTES: Record<SiteRouteId, SiteRoute> = {
   ...BLOG_POST_PAGES,
   // Acerca de: marcador sin contenido todavía (noindex). /about redirige a /en/about
   about: { id: 'about', internal: '/about', paths: { es: '/acerca-de', en: '/en/about' }, noindex: true },
+  // web-68: Guías de marca y logotipo (la página del diseñador). Los archivos del kit están en public/brand
+  brand: { id: 'brand', internal: '/brand', paths: { es: '/marca', en: '/en/brand' } },
   // Newsletter del blog (web-63): resultado de confirmar y de darse de baja. Llevan un token: noindex
   newsletterConfirm: {
     id: 'newsletterConfirm',

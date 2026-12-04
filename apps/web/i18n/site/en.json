@@ -156,6 +156,7 @@
         "partnersTiers": "Agency tiers",
         "partnersDirectory": "Partner directory",
         "contact": "Contact and demo",
+        "brand": "Brand guidelines",
         "privacy": "Privacy",
         "terms": "Terms",
         "cookies": "Cookies"
@@ -652,6 +653,11 @@
         "title": "Unsubscribe from the newsletter | GenSmart",
         "description": "Unsubscribe from the GenSmart blog newsletter.",
         "ogAlt": "GenSmart"
+      },
+      "brand": {
+        "title": "Brand and logo guidelines | GenSmart",
+        "description": "GenSmart's logo, monogram, color and typography. Download the brand kit.",
+        "ogAlt": "GenSmart brand and logo guidelines"
       }
     },
     "pricing": {
@@ -881,7 +887,8 @@
       "legal": "Legal",
       "about": "About",
       "newsletterConfirm": "Confirm subscription",
-      "newsletterUnsubscribe": "Unsubscribe"
+      "newsletterUnsubscribe": "Unsubscribe",
+      "brand": "Brand guidelines"
     },
     "channels": {
       "email": "Email",
@@ -5280,6 +5287,185 @@
         "invalidTitle": "This link doesn’t work",
         "invalidLead": "We couldn’t find this subscription. The link may be incomplete. If you still get the newsletter, use the unsubscribe link in the latest email.",
         "errorTitle": "We couldn’t unsubscribe you"
+      }
+    },
+    "brand": {
+      "hero": {
+        "title": "Brand and logo guidelines",
+        "lead": "Logo, monogram, color, typography and partner badges to use GenSmart right, the first time.",
+        "download": "Download the kit",
+        "seeLogo": "See the logo",
+        "tocLabel": "On this page",
+        "logoAlt": "GenSmart"
+      },
+      "toc": {
+        "logo": "Logo",
+        "color": "Color",
+        "type": "Typography",
+        "badges": "Badges",
+        "usage": "Correct use"
+      },
+      "logo": {
+        "title": "Logo",
+        "lead": "The pixel is GenSmart's signature and is meant to spark curiosity. That's why it lives only here, in the logo, and in no other text.",
+        "versions": {
+          "colorLight": {
+            "label": "Color, light background",
+            "alt": "Color logo on a light background"
+          },
+          "colorDark": {
+            "label": "Color, dark background",
+            "alt": "Color logo on a dark background"
+          },
+          "green": {
+            "label": "On green",
+            "alt": "Logo on a green background"
+          },
+          "black": {
+            "label": "One color, black",
+            "alt": "Black logo"
+          },
+          "white": {
+            "label": "One color, white",
+            "alt": "White logo"
+          }
+        },
+        "clear": {
+          "title": "Clear space",
+          "text": "Leave free space around the logo equal to the height of the letter G. Nothing goes inside that area."
+        },
+        "min": {
+          "title": "Minimum size",
+          "text": "96 pixels wide on screen and 24 millimeters in print. Below that, the pixel loses its shape."
+        }
+      },
+      "iso": {
+        "title": "GS monogram",
+        "lead": "The initials in the same pixel font as the logo. For social avatars, favicons and app icons, where the full word doesn't fit.",
+        "versions": {
+          "ink": {
+            "label": "On ink",
+            "alt": "GS monogram on ink"
+          },
+          "green": {
+            "label": "On green",
+            "alt": "GS monogram on green"
+          },
+          "white": {
+            "label": "On white",
+            "alt": "GS monogram on white"
+          }
+        },
+        "apps": {
+          "label": "App, avatar and favicon",
+          "app": "App",
+          "avatar": "Avatar",
+          "appAlt": "App icon",
+          "avatarAlt": "Round avatar",
+          "faviconAlt": "Favicon"
+        }
+      },
+      "color": {
+        "title": "Color",
+        "lead": "Ink and paper carry almost everything. Green marks the action and the name. Tap a color to copy its code.",
+        "swatches": {
+          "green": {
+            "name": "GenSmart green",
+            "detail": "RGB 37, 211, 102"
+          },
+          "ink": {
+            "name": "Ink",
+            "detail": "RGB 10, 13, 11"
+          },
+          "paper": {
+            "name": "Paper",
+            "detail": "RGB 244, 245, 242"
+          },
+          "deep": {
+            "name": "Deep green",
+            "detail": "Green text on light"
+          },
+          "white": {
+            "name": "White",
+            "detail": ""
+          }
+        },
+        "copyLabel": "Copy {name} ({value})",
+        "copied": "Copied {value}",
+        "note": "For small green text on a light background, always use deep green. GenSmart green goes on ink or as a color field."
+      },
+      "type": {
+        "title": "Typography",
+        "lead": "A single family for everything that isn't the logo: Geist.",
+        "headings": {
+          "title": "Headlines",
+          "sample": "Agents that work for you.",
+          "spec": "Geist ExtraBold. Letter spacing of minus 4.5% and tight line height."
+        },
+        "body": {
+          "title": "Body text",
+          "spec": "Geist Medium, 16 to 20 pixels, with 1.5 line height. Paragraphs of up to 65 characters per line."
+        },
+        "pixel": "The logo's pixel font isn't used to write anything else.",
+        "pixelAlt": "GenSmart"
+      },
+      "badges": {
+        "title": "Partner badges",
+        "lead": "Five partner levels in four styles. Choose the style and version to preview it before you download it. Use them only if you are an authorized GenSmart partner.",
+        "styleLabel": "Badge style",
+        "versionLabel": "Badge version",
+        "download": "Download PNG",
+        "alt": "GenSmart {tier} Partner badge",
+        "styles": {
+          "ondas-premium": "Premium waves",
+          "banda-pixel": "Pixel band",
+          "banda-metalica": "Metallic band",
+          "clasica": "Classic"
+        },
+        "versions": {
+          "transparente": "Transparent",
+          "fondo-claro": "Light background",
+          "fondo-oscuro": "Dark background",
+          "escala-de-grises": "Grayscale",
+          "escudo-negativo": "Dark shield",
+          "escudo-positivo": "Light shield",
+          "escudo-monocromatico-negro": "One color, black",
+          "escudo-monocromatico-blanco": "One color, white",
+          "horizontal-positivo": "Horizontal light",
+          "horizontal-negativo": "Horizontal dark"
+        }
+      },
+      "usage": {
+        "title": "Correct use",
+        "lead": "The logo and the monogram are used exactly as they come. Here's what to do and what not to do.",
+        "yes": "Do",
+        "no": "Don't",
+        "do": [
+          "Color version on a light background.",
+          "Dark-background version on ink.",
+          "Green version on color fields.",
+          "GS monogram where the full word doesn't fit."
+        ],
+        "dont": [
+          "Don't stretch or distort it.",
+          "Don't change the colors.",
+          "Don't rotate it.",
+          "Don't place it on a background without contrast.",
+          "Don't retype it in another font.",
+          "Don't add shadows or effects.",
+          "Don't use it below the minimum size."
+        ]
+      },
+      "kit": {
+        "title": "Download the full kit",
+        "items": [
+          "Logo, 6 versions",
+          "GS monogram for avatar, app and favicon",
+          "Partner badges, 5 levels in 4 styles",
+          "Transparent SVG and PNG"
+        ],
+        "download": "Download the zip",
+        "site": "Go to gensmart.co"
       }
     }
   }
