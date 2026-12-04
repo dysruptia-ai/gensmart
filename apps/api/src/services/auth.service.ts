@@ -22,7 +22,8 @@ import {
   sendOrgAccessEmail,
 } from '../config/email';
 import { AppError } from '../middleware/errorHandler';
-import { TERMS_VERSION, type PartnerApplicationInput } from '@gensmart/shared';
+import { CHRISTMAS_PROMO, TERMS_VERSION, acceptPromoCode, type PartnerApplicationInput } from '@gensmart/shared';
+import { env } from '../config/env';
 import { pickSessionMembership } from './access-rules';
 import { resolveEffectiveRole } from '../middleware/effective-role';
 import { getSettingValue } from './platform-settings.service';
@@ -278,6 +279,8 @@ export interface CreateAccountInput {
   promoCode?: string;
   plan?: string;
   ref?: string;
+  /** web-66b: `?promo=` de la barra de anuncio (código de Stripe). Se guarda solo si es el configurado y está vigente. */
+  checkoutPromo?: string;
   language: 'es' | 'en';
   /** Vínculo con el proveedor externo, si la cuenta nace de él. */
   googleSub?: string;
@@ -347,6 +350,15 @@ export async function createAccount(input: CreateAccountInput): Promise<CreatedA
     );
     const org = orgResult.rows[0];
 
+    // web-66b: el código de la barra queda en la organización hasta el fin de la promoción (el checkout lo aplica)
+    const checkoutPromo = acceptPromoCode(input.checkoutPromo, env.CHRISTMAS_PROMO_CODE);
+    if (checkoutPromo) {
+      await client.query(
+        'UPDATE organizations SET checkout_promo_code = $2, checkout_promo_expires_at = $3 WHERE id = $1',
+        [org.id, checkoutPromo, CHRISTMAS_PROMO.endsAt]
+      );
+    }
+
     const userResult = await client.query<UserRow>(
       `INSERT INTO users (id, organization_id, email, name, password_hash, password_set, role, email_verified, google_sub, google_linked_at, terms_accepted_at, terms_version, language, created_at, updated_at)
        VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, 'owner', $6, $7, CASE WHEN $7::text IS NULL THEN NULL ELSE NOW() END, NOW(), $8, $9, NOW(), NOW())
@@ -409,6 +421,8 @@ export async function register(input: {
   acceptTerms: true;
   /** `?ref=` del enlace (ya validado por registerSchema): solo atribución. */
   ref?: string;
+  /** web-66b: `?promo=` de la barra de anuncio. */
+  checkoutPromo?: string;
   /** Idioma de la pantalla de registro (o de Accept-Language), en users.language. */
   language: 'es' | 'en';
 }): Promise<RegisterResult> {
@@ -422,6 +436,7 @@ export async function register(input: {
     promoCode: input.promoCode,
     plan: input.plan,
     ref: input.ref,
+    checkoutPromo: input.checkoutPromo,
     language: input.language,
   });
 

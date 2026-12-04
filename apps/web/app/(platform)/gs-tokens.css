@@ -87,8 +87,8 @@
   --app-ch-messenger: #0084ff;
 
   /* ---------- tipografía (next/font en el layout de la plataforma) ---------- */
-  --app-font-sans: var(--font-geist), 'Geist', ui-sans-serif, system-ui, sans-serif;
-  --app-font-display: var(--font-sora), 'Sora', var(--font-geist), ui-sans-serif, sans-serif;
+  --app-font-sans: var(--font-geist-ext), var(--font-geist), 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --app-font-display: var(--font-sora-ext), var(--font-sora), 'Sora', var(--font-geist-ext), var(--font-geist), ui-sans-serif, sans-serif;
   --app-font-logo: var(--font-logo), 'Handjet', ui-sans-serif, sans-serif;
 
   /* ---------- forma y movimiento ---------- */

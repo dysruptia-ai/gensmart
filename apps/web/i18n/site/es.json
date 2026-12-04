@@ -10,10 +10,7 @@
       "logoHome": "GenSmart inicio"
     },
     "announce": {
-      "region": "Oferta",
-      "tag": "Black Friday",
-      "text": "60% de descuento en cualquier plan.",
-      "cta": "Aprovechar el descuento"
+      "region": "Anuncio"
     },
     "nav": {
       "product": "Producto",
@@ -693,7 +690,9 @@
         "filesOne": "{n} archivo de conocimiento",
         "filesMany": "{n} archivos de conocimiento",
         "filesUnlimited": "Archivos ilimitados",
-        "byoKey": "Trae tu propia llave de API"
+        "byoKey": "Trae tu propia llave de API",
+        "subAccounts": "Hasta {n} subcuentas, que comparten el plan y los mensajes de tu cuenta",
+        "subAccountsUnlimited": "Subcuentas ilimitadas, que comparten el plan y los mensajes de tu cuenta"
       },
       "support": {
         "solo": "Soporte de la comunidad",
@@ -807,7 +806,9 @@
           "q7": "¿Qué medios de pago aceptan?",
           "a7": "Tarjetas de crédito Visa, Mastercard y American Express, a través de Stripe. El plan Enterprise también se puede pagar con factura.",
           "q8": "¿Puedo usar mi propia llave de API?",
-          "a8": "Sí, en el plan {byoPlan}."
+          "a8": "Sí, en el plan {byoPlan}.",
+          "q9": "¿Qué diferencia hay entre miembros y subcuentas?",
+          "a9": "Los miembros son personas de tu equipo que entran a la misma cuenta, cada una con su rol (dueña, administrador o miembro). Las subcuentas son cuentas separadas para cada cliente de tu agencia, con sus propios agentes, contactos y bandeja, y pueden tener sus propios miembros. Usan el plan de tu cuenta: los mensajes, los agentes y los contactos se suman entre todas. La dueña o un administrador de tu cuenta las crea, entra a cada una sin otra contraseña y vuelve a la suya con un botón. Están disponibles desde el plan {subPlan}."
         }
       },
       "agency": {
@@ -4449,6 +4450,8 @@
         "trial": "días gratis para quien recomiendas",
         "panelValue": "Panel",
         "panel": "con tu link, tu QR y cada comisión",
+        "demoValue": "Demo",
+        "demo": "agente con las funciones de {demoPlan}: {demoMessages} mensajes al mes, hasta {demoContacts} contactos y «Funciona con GenSmart» visible",
         "cta": "Crear mi cuenta de socio"
       },
       "steps": {
@@ -4562,7 +4565,7 @@
         "lead": "Un solo formulario: tu cuenta de GenSmart y tu solicitud al programa. Mientras la revisamos tienes {days} días de prueba en Pro.",
         "points": [
           "Al aprobarte recibes tu link, tu código, tu QR y textos listos para copiar.",
-          "Tienes un agente de demo con todas las funciones para mostrarlo a tus clientes.",
+          "Tienes un agente de demo con las funciones de {demoPlan} para mostrarlo a tus clientes.",
           "Ganas el {percent} de las primeras {months} facturas del plan de cada cliente."
         ],
         "note": "Todos los campos son obligatorios salvo el sitio o red.",

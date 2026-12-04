@@ -13,7 +13,45 @@ function VideoPlayer({ lang, resolved }: { lang: SupportedLanguage; resolved: bo
   const { t } = useSiteTranslation();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [soundOn, setSoundOn] = useState(false);
+  const [caption, setCaption] = useState('');
+  const [captionsOn, setCaptionsOn] = useState(true);
   const reduced = useReducedMotion();
+
+  /*
+   * web-66d: subtítulos pintados por la página, no por el navegador. El render nativo de WebVTT cambia la caja
+   * del subtítulo con cada frase (~2 s) y Chrome lo cuenta como desplazamiento (CLS 0,045 a 1440). El track
+   * sigue en el <video> (accesible y con el botón CC de los controles), pero en modo `hidden`; el texto va en
+   * `.captions`, de posición absoluta y alto fijo: cambiar de frase no mueve nada.
+   */
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !resolved) return;
+    const tracks = video.textTracks;
+    const track = tracks[0];
+    if (!track) return;
+    track.mode = 'hidden';
+    const onCue = () => {
+      const cues = track.activeCues;
+      const text = cues && cues.length ? Array.from(cues, (c) => (c as VTTCue).text).join(' ') : '';
+      setCaption(text);
+    };
+    // El botón CC de los controles nativos pasa el track a `showing` o `disabled`: se respeta su elección
+    // y se vuelve a `hidden` para que el navegador no pinte el suyo encima.
+    const onChange = () => {
+      if (track.mode === 'showing') {
+        setCaptionsOn(true);
+        track.mode = 'hidden';
+      } else if (track.mode === 'disabled') {
+        setCaptionsOn(false);
+      }
+    };
+    track.addEventListener('cuechange', onCue);
+    tracks.addEventListener('change', onChange);
+    return () => {
+      track.removeEventListener('cuechange', onCue);
+      tracks.removeEventListener('change', onChange);
+    };
+  }, [lang, resolved]);
 
   // Se asigna el src en el cliente (sin desajuste de hidratación): 1080p en pantallas anchas, 720p si no.
   useEffect(() => {
@@ -65,6 +103,9 @@ function VideoPlayer({ lang, resolved }: { lang: SupportedLanguage; resolved: bo
           />
         ) : null}
       </video>
+      <div className={[styles.captions, soundOn || reduced ? styles.captionsAboveControls : ''].filter(Boolean).join(' ')} aria-hidden="true">
+        {captionsOn && caption ? <span className={styles.cue}>{caption}</span> : null}
+      </div>
       <button type="button" className={styles.sound} aria-pressed={soundOn} onClick={enableSound}>
         {soundOn ? (
           <Volume2 size="1.35em" aria-hidden="true" />

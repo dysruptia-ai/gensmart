@@ -23,7 +23,8 @@
   --color-info: #3B82F6;
 
   /* Typography */
-  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* web-66: Geist (antes Inter, que ya no pintaba texto); la misma pila que --app-font-sans */
+  --font-family: var(--font-geist-ext), var(--font-geist), 'Geist', ui-sans-serif, system-ui, sans-serif;
   --font-xs: 0.75rem;
   --font-sm: 0.875rem;
   --font-base: 1rem;

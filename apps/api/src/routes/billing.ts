@@ -6,12 +6,12 @@ import { requireRole } from '../middleware/requireRole';
 import { validate } from '../middleware/validate';
 import { query } from '../config/database';
 import { env } from '../config/env';
-import { canBuyMessageAddons, planLimitsOf } from '@gensmart/shared';
+import { acceptPromoCode, canBuyMessageAddons, isPromoPlan, planLimitsOf } from '@gensmart/shared';
 import * as stripeService from '../services/stripe.service';
 import { getFamilyMessageUsage } from '../services/usage.service';
 import { billingFamily } from '../services/billing-family.service';
 import { stripe } from '../config/stripe';
-import { listInvoices, runCreateCheckout } from '../services/billing-checkout';
+import { checkoutPromoCandidate, listInvoices, runCreateCheckout } from '../services/billing-checkout';
 import { visibleTrialEndsAt } from '../services/trial-banner';
 
 
@@ -28,6 +28,8 @@ const createCheckoutSchema = z.object({
   interval: z.enum(['monthly', 'quarterly', 'yearly']),
   successUrl: z.string().url().optional(),
   cancelUrl: z.string().url().optional(),
+  /** web-66b: `?promo=` que trae Facturación; un valor inválido se ignora (checkout sin descuento). */
+  promo: z.string().max(100).optional().catch(undefined),
 });
 
 const addonSchema = z.object({
@@ -64,15 +66,17 @@ router.post(
   validate(createCheckoutSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const { plan, interval, successUrl, cancelUrl } = req.body as z.infer<typeof createCheckoutSchema>;
+      const { plan, interval, successUrl, cancelUrl, promo } = req.body as z.infer<typeof createCheckoutSchema>;
 
       const orgResult = await query<{
         name: string;
         stripe_customer_id: string | null;
         stripe_subscription_id: string | null;
         trial_ends_at: Date | null;
+        checkout_promo_code: string | null;
+        checkout_promo_expires_at: Date | null;
       }>(
-        'SELECT name, stripe_customer_id, stripe_subscription_id, trial_ends_at FROM organizations WHERE id = $1',
+        'SELECT name, stripe_customer_id, stripe_subscription_id, trial_ends_at, checkout_promo_code, checkout_promo_expires_at FROM organizations WHERE id = $1',
         [req.user!.orgId]
       );
       const org = orgResult.rows[0];
@@ -92,6 +96,20 @@ router.post(
         return;
       }
 
+      // web-66b: la promo es para el primer pago: no para quien ya tuvo una suscripción (cliente que vuelve).
+      // No se usa `first_time_transaction` de Stripe: también bloquearía a quien compró un paquete de mensajes en la prueba.
+      const hadSubscription = isPromoPlan(plan)
+        ? (await query<{ had: boolean }>(
+            `SELECT EXISTS (
+               SELECT 1 FROM billing_events
+                WHERE organization_id = $1
+                  AND (event_type LIKE 'customer.subscription.%'
+                       OR (event_type = 'checkout.session.completed' AND metadata ? 'plan'))
+             ) AS had`,
+            [req.user!.orgId]
+          )).rows[0]?.had === true
+        : true;
+
       const defaultSuccess = `${env.FRONTEND_URL}/dashboard/billing?success=1&plan=${plan}`;
       const defaultCancel = `${env.FRONTEND_URL}/dashboard/billing?cancelled=1`;
 
@@ -107,6 +125,14 @@ router.post(
         cancelUrl: cancelUrl ?? defaultCancel,
         getCustomerId: () => stripeService.getOrCreateCustomer(req.user!.orgId, req.user!.email, org.name),
         now: new Date(),
+        // web-66b: el de esta petición o el guardado al registrarse, si es el configurado y sigue vigente
+        // Solo planes de autoservicio (Enterprise se contrata con ventas) y sin suscripción previa
+        promoCode: hadSubscription ? null : checkoutPromoCandidate(
+          promo,
+          { code: org.checkout_promo_code, expiresAt: org.checkout_promo_expires_at },
+          (raw) => acceptPromoCode(raw, env.CHRISTMAS_PROMO_CODE),
+          new Date()
+        ),
       });
 
       if (result.kind === 'updated') {

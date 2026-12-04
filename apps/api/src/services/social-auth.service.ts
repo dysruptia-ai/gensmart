@@ -38,6 +38,8 @@ export interface OAuthStartState {
   plan?: string;
   code?: string;
   ref?: string;
+  /** web-66b: `?promo=` de la barra de anuncio (código de Stripe). */
+  checkoutPromo?: string;
   /** web-65: token del formulario de socio guardado antes de salir (partner-signup.service). */
   partnerDraft?: string;
 }
@@ -54,6 +56,8 @@ export interface PendingSignup {
   plan?: string;
   code?: string;
   ref?: string;
+  /** web-66b: `?promo=` de la barra de anuncio (código de Stripe). */
+  checkoutPromo?: string;
 }
 
 /** Lo mínimo de Redis que usa este servicio (permite un doble en los tests). */
@@ -332,6 +336,7 @@ export async function resolveOAuthIdentity(
     plan: state.plan,
     code: state.code,
     ref: state.ref,
+    checkoutPromo: state.checkoutPromo,
   };
   await store.set(signupKey(token), JSON.stringify(pending), 'EX', SIGNUP_TTL_SECONDS);
   return { kind: 'signup', token, noAccount: state.intent === 'login', lang: state.lang };
@@ -405,6 +410,7 @@ export async function completeOAuthSignup(
     promoCode: input.promoCode,
     plan: pending.plan,
     ref: pending.ref,
+    checkoutPromo: pending.checkoutPromo,
     language: input.language ?? pending.lang,
     googleSub: pending.provider === 'google' ? pending.sub : undefined,
   });

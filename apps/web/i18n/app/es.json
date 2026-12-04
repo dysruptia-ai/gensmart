@@ -256,7 +256,8 @@
       "eTaken": "Ese correo ya tiene una cuenta. Ingresa o recupera tu contraseña.",
       "eOrgTaken": "Ya hay una cuenta con ese nombre de negocio. Prueba con otro.",
       "eLimit": "Hiciste varios intentos seguidos. Espera un rato antes de volver a intentarlo.",
-      "termsLabel": "Acepto los Términos de uso y la Política de privacidad."
+      "termsLabel": "Acepto los Términos de uso y la Política de privacidad.",
+      "promoSelected": "Descuento de Navidad: {percent}% en tu primer pago"
     },
     "checkEmail": {
       "title": "Revisa tu correo",

@@ -18,6 +18,7 @@ import { absoluteUrl, publicPath, type SiteLanguage } from '@/lib/site-routes';
 import { breadcrumbJsonLd, type Crumb } from '../Breadcrumbs/crumbs';
 import { faqPageJsonLd, type FaqItem } from '../FaqList/faq';
 import { CHANNEL_COUNT } from '../product/productData';
+import { PLAN_NAMES, formatNumber } from '../pricing/pricingData';
 import { SITE_TRIAL_DAYS } from '../siteTrial';
 
 export const P = 'site.partners';
@@ -55,6 +56,10 @@ export function programValues(t: SiteT, lang: SiteLanguage) {
     days: SITE_TRIAL_DAYS,
     hold: PARTNER_HOLD_DAYS,
     channels: CHANNEL_COUNT,
+    // web-66: el agente de demo del socio (PARTNER_PROGRAM.demoAgent)
+    demoPlan: PLAN_NAMES[PARTNER_PROGRAM.demoAgent.featuresOf],
+    demoMessages: formatNumber(lang, PARTNER_PROGRAM.demoAgent.messagesPerMonth),
+    demoContacts: formatNumber(lang, PARTNER_PROGRAM.demoAgent.contacts),
   };
 }
 

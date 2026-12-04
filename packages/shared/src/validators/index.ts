@@ -21,6 +21,8 @@ export const registerSchema = z.object({
   turnstileToken: z.string().min(1, 'Captcha verification is required'),
   /** `?ref=` del enlace de registro, solo para atribución (organizations.signup_ref_code). */
   ref: signupRefSchema.optional(),
+  /** web-66b: `?promo=` (código de Stripe de la barra). Un formato inválido se ignora, no bloquea el registro. */
+  checkoutPromo: z.string().max(100).optional().catch(undefined),
   /** Idioma activo de la pantalla de registro; si no llega, la API usa Accept-Language. */
   language: userLanguageSchema.optional(),
   /** The Terms of Service and the Privacy Policy must be accepted to create an account. */

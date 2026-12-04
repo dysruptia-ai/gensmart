@@ -9,6 +9,8 @@ export interface LangHint {
   text: string;
   link: string;
   dismiss: string;
+  /** `title` del botón de cerrar (atajo de teclado). */
+  dismissKey: string;
 }
 
 export const LANG_HINTS: Record<SiteLanguage, LangHint> = {
@@ -17,11 +19,13 @@ export const LANG_HINTS: Record<SiteLanguage, LangHint> = {
     text: 'Esta página también está en español.',
     link: 'Ver en español',
     dismiss: 'Cerrar la sugerencia de idioma',
+    dismissKey: 'Cerrar (Esc)',
   },
   en: {
     region: 'Language suggestion',
     text: 'This page is also available in English.',
     link: 'View in English',
     dismiss: 'Dismiss language suggestion',
+    dismissKey: 'Dismiss (Esc)',
   },
 };

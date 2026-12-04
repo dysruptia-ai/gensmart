@@ -10,10 +10,7 @@
       "logoHome": "GenSmart home"
     },
     "announce": {
-      "region": "Offer",
-      "tag": "Black Friday",
-      "text": "60% off any plan.",
-      "cta": "Get the discount"
+      "region": "Announcement"
     },
     "nav": {
       "product": "Product",
@@ -693,7 +690,9 @@
         "filesOne": "{n} knowledge file",
         "filesMany": "{n} knowledge files",
         "filesUnlimited": "Unlimited files",
-        "byoKey": "Bring your own API key"
+        "byoKey": "Bring your own API key",
+        "subAccounts": "Up to {n} sub-accounts that share your account's plan and messages",
+        "subAccountsUnlimited": "Unlimited sub-accounts that share your account's plan and messages"
       },
       "support": {
         "solo": "Community support",
@@ -807,7 +806,9 @@
           "q7": "What payment methods do you accept?",
           "a7": "Credit cards (Visa, Mastercard and American Express) through Stripe. The Enterprise plan can also be paid by invoice.",
           "q8": "Can I use my own API key?",
-          "a8": "Yes, on the {byoPlan} plan."
+          "a8": "Yes, on the {byoPlan} plan.",
+          "q9": "What is the difference between members and sub-accounts?",
+          "a9": "Members are people on your team who sign in to the same account, each with their role (owner, admin or member). Sub-accounts are separate accounts for each client of your agency, with their own agents, contacts and inbox, and they can have their own members. They use your account's plan: messages, agents and contacts add up across all of them. The owner or an admin of your account creates them, enters each one without another password and goes back to their own with one button. They are available from the {subPlan} plan."
         }
       },
       "agency": {
@@ -4449,6 +4450,8 @@
         "trial": "free days for the people you refer",
         "panelValue": "Dashboard",
         "panel": "with your link, your QR and every commission",
+        "demoValue": "Demo",
+        "demo": "agent with {demoPlan} features: {demoMessages} messages per month, up to {demoContacts} contacts and “Powered by GenSmart” visible",
         "cta": "Create my partner account"
       },
       "steps": {
@@ -4562,7 +4565,7 @@
         "lead": "One form: your GenSmart account and your application to the program. While we review it you get a {days} day Pro trial.",
         "points": [
           "Once approved you get your link, your code, your QR and ready made copy.",
-          "You get a demo agent with every feature to show it to your clients.",
+          "You get a demo agent with {demoPlan} features to show it to your clients.",
           "You earn {percent} of the first {months} plan invoices of each client."
         ],
         "note": "Every field is required except the website or social profile.",

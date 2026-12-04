@@ -51,6 +51,8 @@ export const env = {
   STRIPE_SECRET_KEY: process.env['STRIPE_SECRET_KEY'] ?? '',
   STRIPE_PUBLISHABLE_KEY: process.env['STRIPE_PUBLISHABLE_KEY'] ?? '',
   STRIPE_WEBHOOK_SECRET: process.env['STRIPE_WEBHOOK_SECRET'] ?? '',
+  /** web-66b: código de promoción de Stripe de la barra de Navidad (vacío = no se acepta ninguno). */
+  CHRISTMAS_PROMO_CODE: process.env['CHRISTMAS_PROMO_CODE'] ?? '',
   STRIPE_PRICE_SOLO_MONTHLY: process.env['STRIPE_PRICE_SOLO_MONTHLY'] ?? '',
   STRIPE_PRICE_SOLO_QUARTERLY: process.env['STRIPE_PRICE_SOLO_QUARTERLY'] ?? '',
   STRIPE_PRICE_SOLO_YEARLY: process.env['STRIPE_PRICE_SOLO_YEARLY'] ?? '',

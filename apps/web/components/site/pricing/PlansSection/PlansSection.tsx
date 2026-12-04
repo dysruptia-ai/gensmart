@@ -23,6 +23,7 @@ import {
   trialPlanNames,
   type Billing,
 } from '../pricingData';
+import PromoNote from '../PromoNote';
 import styles from './PlansSection.module.css';
 
 const P = 'site.pricing';
@@ -137,6 +138,8 @@ export default function PlansSection() {
           {t(`${P}.noteChannels`, { n: PLAN_LIMITS.enterprise.channels.length, list: channelList(t) })}{' '}
           {t(`${P}.noteHelp`)} <SiteLink to="contact">{t(`${P}.noteHelpLink`)}</SiteLink>.
         </p>
+        {/* web-66b: condiciones de la promoción de Navidad, solo mientras está vigente */}
+        <PromoNote />
       </Container>
       <SalesDialog open={salesOpen} onClose={() => setSalesOpen(false)} />
     </section>

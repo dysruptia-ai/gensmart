@@ -4,7 +4,7 @@ import React, { Suspense, useEffect, useRef, useState, useSyncExternalStore } fr
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Mail, Tag, X } from 'lucide-react';
-import { normalizePartnerCode, signupRefSchema } from '@gensmart/shared';
+import { CHRISTMAS_PROMO, acceptPromoCode, normalizePartnerCode, signupRefSchema } from '@gensmart/shared';
 import { useAuth } from '@/contexts/AuthContext';
 import { api, ApiError } from '@/lib/api';
 import { appSiteHref } from '@/lib/app-links';
@@ -59,6 +59,9 @@ function RegisterScreen() {
   const codeFromUrl = (searchParams.get('code') ?? '').trim();
   const planParam = searchParams.get('plan');
   const plan = isPlan(planParam) ? planParam : undefined;
+  // web-66b: `?promo=` de la barra de Navidad. Viaja con el registro (correo o Google) y la API lo guarda
+  // en la organización; aquí solo se muestra si es el código configurado y sigue vigente.
+  const checkoutPromo = acceptPromoCode(searchParams.get('promo'), process.env.NEXT_PUBLIC_CHRISTMAS_PROMO_CODE) ?? undefined;
   const { register } = useAuth();
   const { t, language } = useTranslation();
   const oauthError = useOAuthReturn(searchParams);
@@ -138,6 +141,7 @@ function RegisterScreen() {
         acceptTerms: terms,
         language,
         ref,
+        checkoutPromo,
       });
       setDone({ email: result.email, promoApplied: Boolean(promoCode) && result.promoApplied });
       setLoading(false);
@@ -215,6 +219,7 @@ function RegisterScreen() {
     <>
       <AuthHeading key="form" title={t('access.register.title')} subtitle={t('access.register.subtitle')} />
       {plan && <p className={s.chip}>{t('access.register.planSelected', { plan: SELF_SERVICE_PLANS[plan] })}</p>}
+      {checkoutPromo && <p className={s.chip}>{t('access.register.promoSelected', { percent: CHRISTMAS_PROMO.percent })}</p>}
       {formError === 'limit' && <Notice kind="error">{t('access.register.eLimit')}</Notice>}
       {formError === 'generic' && <Notice kind="error">{t('access.errors.generic')}</Notice>}
       {formError === 'network' && <Notice kind="error">{t('access.errors.network')}</Notice>}
@@ -229,6 +234,7 @@ function RegisterScreen() {
           plan,
           code: promoOpen ? promo.trim() || undefined : undefined,
           ref,
+          checkoutPromo,
         })}
         label={t('access.oauth.google')}
         redirectingLabel={t('access.oauth.redirecting')}

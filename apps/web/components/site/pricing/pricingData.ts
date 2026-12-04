@@ -123,6 +123,12 @@ export function planFeatures(id: PlanId, t: SiteT, lang: SiteLanguage): string[]
   );
   items.push(t(`${P}.support.${id}`));
   if (l.byoApiKey) items.push(t(`${f}.byoKey`));
+  // web-66: las subcuentas usan el plan y el cupo de la cuenta principal (billing-family.service.ts)
+  if (l.subAccounts > 0) {
+    items.push(
+      l.subAccounts === Infinity ? t(`${f}.subAccountsUnlimited`) : t(`${f}.subAccounts`, { n: n(l.subAccounts) })
+    );
+  }
   return items;
 }
 
@@ -250,7 +256,7 @@ function firstPlanWith(predicate: (id: PlanId) => boolean): string {
   return ids.map((id) => PLAN_NAMES[id]).join(', ');
 }
 
-/** Las 8 preguntas: el mismo texto se muestra en la página y va al JSON-LD (FAQPage). */
+/** Las 9 preguntas: el mismo texto se muestra en la página y va al JSON-LD (FAQPage). */
 export function faqItems(t: SiteT, lang: SiteLanguage): FaqItem[] {
   const f = `${P}.faq`;
   const packList = joinList(
@@ -268,8 +274,9 @@ export function faqItems(t: SiteT, lang: SiteLanguage): FaqItem[] {
     2: { plans: trialPlanNames(t), days: SITE_TRIAL_DAYS },
     4: { warn: USAGE_WARNING_PERCENT, packs: packList },
     8: { byoPlan: firstPlanWith((id) => PLAN_LIMITS[id].byoApiKey) },
+    9: { subPlan: PLAN_NAMES[PLAN_IDS.find((id) => PLAN_LIMITS[id].subAccounts > 0) ?? 'pro'] },
   };
-  return [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({
+  return [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => ({
     question: t(`${f}.items.q${i}`),
     answer: t(`${f}.items.a${i}`, values[i]),
   }));

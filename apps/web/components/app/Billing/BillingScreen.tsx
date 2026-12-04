@@ -112,10 +112,14 @@ export default function BillingScreen() {
 
   // Vuelta de Stripe y enlaces con parámetros (una sola vez al montar).
   const handledParams = useRef(false);
+  // web-66b: `?promo=` (código de Stripe de la barra de Navidad) viaja al checkout; la API lo valida.
+  // Sin él, la API usa el que la organización guardó al registrarse.
+  const checkoutPromo = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (handledParams.current) return;
     handledParams.current = true;
     const params = new URLSearchParams(window.location.search);
+    checkoutPromo.current = params.get('promo')?.trim() || undefined;
     const clean = () => window.history.replaceState({}, '', '/dashboard/billing');
 
     if (params.get('success') === '1') {
@@ -186,7 +190,11 @@ export default function BillingScreen() {
   async function handleUpgrade(plan: PlanName, interval: Interval) {
     setUpgradeLoading(true);
     try {
-      const result = await api.post<{ url?: string; success?: boolean }>('/api/billing/create-checkout', { plan, interval });
+      const result = await api.post<{ url?: string; success?: boolean }>('/api/billing/create-checkout', {
+        plan,
+        interval,
+        ...(checkoutPromo.current ? { promo: checkoutPromo.current } : {}),
+      });
       if (result.success) {
         // Cambio directo de una suscripción existente (prorrateo en la próxima factura).
         notify(t('billing.toast.planUpdated'));

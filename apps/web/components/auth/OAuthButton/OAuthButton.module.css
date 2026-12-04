@@ -14,7 +14,8 @@
   padding: 0 20px;
   border-radius: var(--app-r-md);
   border: 1px solid;
-  font-family: var(--app-font-sans);
+  /* Pautas de Google: Roboto Medium (local, solo aquí; ver app/fonts/platform.ts) */
+  font-family: var(--font-roboto), Roboto, var(--app-font-sans);
   font-weight: 500;
   font-size: 16px;
   line-height: 1.2;

@@ -256,7 +256,8 @@
       "eTaken": "That email already has an account. Sign in or reset your password.",
       "eOrgTaken": "There's already an account with that business name. Try another one.",
       "eLimit": "You made several attempts in a row. Wait a while before trying again.",
-      "termsLabel": "I accept the Terms of use and the Privacy policy."
+      "termsLabel": "I accept the Terms of use and the Privacy policy.",
+      "promoSelected": "Christmas discount: {percent}% off your first payment"
     },
     "checkEmail": {
       "title": "Check your email",

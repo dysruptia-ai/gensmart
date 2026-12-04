@@ -6,7 +6,6 @@ import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { counterpart, isSiteLanguage, type SiteLanguage } from '@/lib/site-routes';
-import Container from '../Container';
 import styles from './LanguageSuggestion.module.css';
 import { LANG_HINTS } from './langHint';
 import { storageGet, storageSet } from '@/lib/safe-storage';
@@ -19,8 +18,13 @@ interface Suggestion {
 }
 
 /**
- * Barra descartable que sugiere la otra versión del sitio si el navegador está
- * en ese idioma. Nunca redirige y no se renderiza en el servidor.
+ * Aviso descartable que sugiere la otra versión del sitio si el navegador está en ese idioma.
+ * Nunca redirige y no se renderiza en el servidor.
+ *
+ * web-66c: flota abajo a la izquierda (`position: fixed`), sin ocupar espacio en el flujo: antes era una
+ * barra bajo el header que aparecía ~650 ms después y empujaba la página ~45 px (CLS). No tapa la barra de
+ * anuncio ni el header (van arriba) ni el botón del chat (abajo a la derecha). No toma el foco; se cierra
+ * con el botón o con Esc (si no hay un diálogo abierto).
  */
 export default function LanguageSuggestion() {
   const { language } = useLanguage();
@@ -42,6 +46,19 @@ export default function LanguageSuggestion() {
     return () => cancelAnimationFrame(frame);
   }, [language, pathname]);
 
+  // Esc cierra el aviso, salvo que lo tome otro elemento (menú, diálogo) o haya un diálogo modal abierto
+  useEffect(() => {
+    if (!suggestion) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
+      storageSet(DISMISS_KEY, '1');
+      setSuggestion(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [suggestion]);
+
   if (!suggestion) return null;
 
   // Los textos van en el idioma sugerido, no en el de la página
@@ -58,19 +75,15 @@ export default function LanguageSuggestion() {
       aria-label={hint.region}
       lang={suggestion.lang}
     >
-      <div className={styles.clip}>
-        <Container className={styles.inner}>
-          <p className={styles.text}>
-            {hint.text}{' '}
-            <Link className={styles.link} href={suggestion.path} hrefLang={suggestion.lang}>
-              {hint.link}
-            </Link>
-          </p>
-          <button type="button" className={styles.close} aria-label={hint.dismiss} onClick={dismiss}>
-            <X size={16} aria-hidden="true" />
-          </button>
-        </Container>
-      </div>
+      <p className={styles.text}>
+        {hint.text}{' '}
+        <Link className={styles.link} href={suggestion.path} hrefLang={suggestion.lang}>
+          {hint.link}
+        </Link>
+      </p>
+      <button type="button" className={styles.close} aria-label={hint.dismiss} title={hint.dismissKey} onClick={dismiss}>
+        <X size={16} aria-hidden="true" />
+      </button>
     </div>
   );
 }

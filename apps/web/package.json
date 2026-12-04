@@ -22,6 +22,7 @@
     "test:widget-ui": "tsx --test lib/widget-text.test.ts",
     "test:newsletter-ui": "tsx --test components/site/blog/newsletterBandState.test.ts components/app/Admin/newsletterFormat.test.ts",
     "test:partners-ui": "tsx --test components/app/Partners/partnersFormat.test.ts lib/partner-ref.test.ts lib/app-nav.test.ts",
+    "test:web66-ui": "tsx --test lib/site-web66.test.ts",
     "test:web65-ui": "tsx --require ./scripts/test-css-stub.cjs --test components/app/Partners/web65Format.test.ts components/app/Admin/partnersAdminFormat.test.ts components/site/partners/directory.test.tsx"
   },
   "dependencies": {

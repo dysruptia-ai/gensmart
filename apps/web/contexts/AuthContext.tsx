@@ -79,6 +79,8 @@ interface RegisterOptions {
   language?: 'es' | 'en';
   /** `?ref=` del enlace (atribución de socios), ya filtrado por `signupRefSchema`. */
   ref?: string;
+  /** web-66b: `?promo=` de la barra de Navidad (código de Stripe); la API lo valida y lo guarda en la organización. */
+  checkoutPromo?: string;
 }
 
 interface AuthContextValue {
@@ -242,7 +244,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const register = useCallback(
     async (options: RegisterOptions): Promise<RegisterResult> => {
-      const { email, password, name, organizationName, turnstileToken, promoCode, plan, acceptTerms, ref, language } = options;
+      const { email, password, name, organizationName, turnstileToken, promoCode, plan, acceptTerms, ref, language, checkoutPromo } = options;
       // No session is created: the account becomes usable once the emailed link is confirmed
       const data = await api.post<{ message: string; email: string; promoApplied: boolean }>('/api/auth/register', {
         email,
@@ -255,6 +257,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ...(promoCode ? { promoCode } : {}),
         ...(plan ? { plan } : {}),
         ...(ref ? { ref } : {}),
+        ...(checkoutPromo ? { checkoutPromo } : {}),
       });
       return { email: data.email, promoApplied: data.promoApplied };
     },

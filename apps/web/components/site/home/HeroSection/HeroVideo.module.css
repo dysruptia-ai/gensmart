@@ -26,8 +26,38 @@
   object-fit: cover;
 }
 
-.video::cue {
-  font-size: 0.9em;
+/*
+ * web-66d: subtítulos de la página (el track nativo va en `hidden`). Caja de posición absoluta y alto fijo
+ * para dos líneas a la letra del ancho del vídeo: la frase más larga (72 caracteres en EN) cabe en dos a
+ * 375 px y en una a 1440. Cambiar de frase no mueve nada (CLS 0). Sin animación.
+ */
+.captions {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: clamp(10px, 3.5cqw, 34px);
+  height: calc(2 * 1.35em + 0.5em);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  font: 500 clamp(11px, 2.1cqw, 22px) / 1.35 var(--gs-font-sans);
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Con los controles nativos a la vista (sonido activado o movimiento reducido), por encima de ellos */
+.captionsAboveControls {
+  bottom: clamp(44px, 8cqw, 72px);
+}
+
+.cue {
+  display: inline;
+  padding: 0.1em 0.4em;
+  background: rgba(5, 7, 10, 0.78);
+  color: #ffffff;
+  border-radius: 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 .sound {

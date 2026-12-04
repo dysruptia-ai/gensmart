@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { inter, handjet } from '@/app/fonts/platform';
+import { handjet, geistExt, soraExt, robotoMedium } from '@/app/fonts/platform';
 import { sora, geist } from '@/app/fonts/site';
 import '@/app/fonts/fallbacks.css';
 import './platform.css';
@@ -32,7 +32,7 @@ export default function RootLayout({
     // LanguageProvider): por eso <html> no se compara al hidratar.
     <html
       lang="en"
-      className={`${inter.variable} ${handjet.variable} ${sora.variable} ${geist.variable}`}
+      className={`${handjet.variable} ${sora.variable} ${geist.variable} ${geistExt.variable} ${soraExt.variable} ${robotoMedium.variable}`}
       suppressHydrationWarning
     >
       <head>

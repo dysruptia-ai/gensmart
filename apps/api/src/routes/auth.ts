@@ -491,6 +491,7 @@ const oauthStartQuerySchema = z.object({
   plan: z.enum(['solo', 'starter', 'pro']).optional().catch(undefined),
   code: z.string().trim().max(100).optional().catch(undefined),
   ref: z.string().optional(),
+  checkoutPromo: z.string().trim().max(100).optional().catch(undefined),
   partnerDraft: z.string().max(100).optional().catch(undefined),
 });
 
@@ -545,6 +546,7 @@ router.get('/:provider/start', oauthLimiter, async (req: Request, res: Response)
       plan: q.plan,
       code: q.code || undefined,
       ref: ref.success && ref.data ? ref.data : undefined,
+      checkoutPromo: q.checkoutPromo || undefined,
       partnerDraft: q.partnerDraft || undefined,
     });
     // Ata el `state` a este navegador: el retorno exige la misma cookie (contra el login CSRF)

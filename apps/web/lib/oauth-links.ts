@@ -11,6 +11,8 @@ export interface OAuthStartParams {
   plan?: string;
   code?: string;
   ref?: string;
+  /** web-66b: `?promo=` de la barra de Navidad. */
+  checkoutPromo?: string;
   /** web-65: token del formulario de socio guardado en la API (POST /api/auth/partner-draft). */
   partnerDraft?: string;
 }
@@ -25,6 +27,7 @@ export function oauthStartHref(provider: OAuthProviderId, params: OAuthStartPara
   if (params.plan) qs.set('plan', params.plan);
   if (params.code) qs.set('code', params.code);
   if (params.ref) qs.set('ref', params.ref);
+  if (params.checkoutPromo) qs.set('checkoutPromo', params.checkoutPromo);
   if (params.partnerDraft) qs.set('partnerDraft', params.partnerDraft);
   return `${API_BASE_URL}/api/auth/${provider}/start?${qs.toString()}`;
 }

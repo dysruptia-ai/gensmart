@@ -5,6 +5,12 @@
  * Paying during the GenSmart trial: the card is saved in Checkout and the subscription starts the
  * same day, but the first charge is deferred to the day the trial ends (subscription_data.trial_end).
  * Stripe requires trial_end ≥ 48 h in the future; with less time left, Checkout charges at once.
+ *
+ * web-66b: promotion codes. Checkout always let the customer type a code (`allow_promotion_codes`), also
+ * with trial_end. A code from the site (`?promo=`, saved on the organization at signup) is checked against
+ * Stripe (`promotionCodes.list`, active only) and pre-applied with `discounts`; Stripe does not accept both
+ * fields at once, so `allow_promotion_codes` is left out then. An unknown, inactive or rejected code never
+ * breaks the checkout: it goes on without the discount.
  */
 import type Stripe from 'stripe';
 import { TRIAL_DEFERRED_CHARGE_MIN_HOURS } from '@gensmart/shared';
@@ -29,6 +35,8 @@ export function checkoutSessionParams(params: {
   successUrl: string;
   cancelUrl: string;
   trialEnd?: number | null;
+  /** web-66b: Stripe promotion code id (promo_…) already checked; null = the customer may type one. */
+  promotionCodeId?: string | null;
 }): Stripe.Checkout.SessionCreateParams {
   return {
     customer: params.customerId,
@@ -36,7 +44,9 @@ export function checkoutSessionParams(params: {
     line_items: [{ price: params.priceId, quantity: 1 }],
     success_url: params.successUrl,
     cancel_url: params.cancelUrl,
-    allow_promotion_codes: true,
+    ...(params.promotionCodeId
+      ? { discounts: [{ promotion_code: params.promotionCodeId }] }
+      : { allow_promotion_codes: true }),
     billing_address_collection: 'auto',
     metadata: {
       orgId: params.orgId,
@@ -83,6 +93,41 @@ export interface CheckoutStripeClient {
       create(params: Stripe.Checkout.SessionCreateParams): Promise<Stripe.Checkout.Session>;
     };
   };
+  promotionCodes: {
+    list(params: Stripe.PromotionCodeListParams): Promise<{ data: Stripe.PromotionCode[] }>;
+  };
+}
+
+/** web-66b: the id of an ACTIVE Stripe promotion code with exactly this code, or null (also on any Stripe error). */
+export async function findActivePromotionCode(stripe: CheckoutStripeClient, code: string | null): Promise<string | null> {
+  if (!code) return null;
+  try {
+    const { data } = await stripe.promotionCodes.list({ code, active: true, limit: 1 });
+    const found = data[0];
+    return found && found.active ? found.id : null;
+  } catch (err) {
+    console.warn('[billing] promotion code lookup failed, checkout goes on without it:', err instanceof Error ? err.message : 'unknown');
+    return null;
+  }
+}
+
+/**
+ * web-66b: the code to try at checkout: the one sent with this checkout (`?promo=` on Billing) or, if none,
+ * the one saved on the organization while it has not expired. Both must be the configured code
+ * (`acceptPromoCode`).
+ */
+export function checkoutPromoCandidate(
+  fromRequest: string | null | undefined,
+  saved: { code: string | null; expiresAt: Date | string | null },
+  accept: (raw: string | null | undefined) => string | null,
+  now: Date
+): string | null {
+  const direct = accept(fromRequest);
+  if (direct) return direct;
+  if (!saved.code || saved.expiresAt === null) return null;
+  const exp = new Date(saved.expiresAt);
+  if (isNaN(exp.getTime()) || exp.getTime() <= now.getTime()) return null;
+  return accept(saved.code);
 }
 
 export type CreateCheckoutResult =
@@ -101,6 +146,8 @@ export async function runCreateCheckout(
     cancelUrl: string;
     getCustomerId: () => Promise<string>;
     now: Date;
+    /** web-66b: promotion code to pre-apply (already accepted by `checkoutPromoCandidate`), or null. */
+    promoCode?: string | null;
   }
 ): Promise<CreateCheckoutResult> {
   // Existing subscription → change its price and metadata (no new checkout). The same plan is allowed.
@@ -121,18 +168,27 @@ export async function runCreateCheckout(
   const trialEndsAt = input.org.trial_ends_at === null ? null : new Date(input.org.trial_ends_at);
   const trialEnd = input.org.stripe_subscription_id ? null : checkoutTrialEnd(trialEndsAt, input.now);
 
-  const session = await stripe.checkout.sessions.create(
-    checkoutSessionParams({
-      orgId: input.orgId,
-      customerId,
-      priceId: input.priceId,
-      plan: input.plan,
-      interval: input.interval,
-      successUrl: input.successUrl,
-      cancelUrl: input.cancelUrl,
-      trialEnd,
-    })
-  );
+  const base = {
+    orgId: input.orgId,
+    customerId,
+    priceId: input.priceId,
+    plan: input.plan,
+    interval: input.interval,
+    successUrl: input.successUrl,
+    cancelUrl: input.cancelUrl,
+    trialEnd,
+  };
+  const promotionCodeId = await findActivePromotionCode(stripe, input.promoCode ?? null);
+  if (promotionCodeId) {
+    try {
+      const session = await stripe.checkout.sessions.create(checkoutSessionParams({ ...base, promotionCodeId }));
+      return { kind: 'checkout', url: session.url };
+    } catch (err) {
+      // Stripe can still reject the code for this customer or price (restrictions): go on without it
+      console.warn('[billing] checkout with promotion code rejected, retrying without it:', err instanceof Error ? err.message : 'unknown');
+    }
+  }
+  const session = await stripe.checkout.sessions.create(checkoutSessionParams(base));
   return { kind: 'checkout', url: session.url };
 }
 

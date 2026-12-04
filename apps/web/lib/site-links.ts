@@ -206,6 +206,13 @@ export function registerHref(plan: RegisterPlan): SiteHref {
   return `${base}?${params.toString()}` as SiteHref;
 }
 
+/** web-66b: registro con el código de la barra de Navidad (`?promo=`); la API lo valida. */
+export function promoRegisterHref(promoCode: string): SiteHref {
+  const base = SITE_LINKS.register.href ?? '/register';
+  const params = new URLSearchParams({ promo: promoCode.trim() });
+  return `${base}?${params.toString()}` as SiteHref;
+}
+
 /** web-65: iniciar sesión y volver a Socios con el formulario prellenado (el correo ya tenía cuenta). */
 export function partnerLoginHref(): SiteHref {
   const base = SITE_LINKS.login.href ?? '/login';
