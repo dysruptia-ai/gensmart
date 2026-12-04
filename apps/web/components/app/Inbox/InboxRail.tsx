@@ -12,6 +12,8 @@ import styles from './InboxRail.module.css';
 export interface RailAgent {
   id: string;
   name: string;
+  /** web-65: agente de demo de un socio (etiqueta "Demo"). */
+  demo?: boolean;
 }
 
 export interface InboxRailProps {
@@ -157,6 +159,7 @@ export default function InboxRail({
                     >
                       <span className={`${styles.dot} ${paused ? styles.dotPaused : ''}`} aria-hidden="true" />
                       <span className={styles.name}>{agent.name}</span>
+                      {agent.demo && <span className={styles.pausedTag}>{t('agents.demoTag')}</span>}
                       {paused && <span className={styles.pausedTag}>{t('inbox.rail.paused')}</span>}
                       {counts && <span className={styles.count}>{agentCount.get(agent.id) ?? 0}</span>}
                     </button>

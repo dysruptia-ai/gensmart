@@ -52,8 +52,13 @@ export default function PartnerCommissions({ totals, commissions, formatDate }: 
                 const info = commissionStatusInfo(c);
                 return (
                   <tr key={c.id}>
-                    <td className={styles.customer}>{c.customer}</td>
-                    <td>{t(`partners.commissions.kinds.${c.kind}`, { n: c.invoiceNumber })}</td>
+                    <td className={styles.customer}>{c.customer || '—'}</td>
+                    <td>
+                      {c.invoiceNumber === null
+                        ? t('partners.commissions.kinds.manual')
+                        : t(`partners.commissions.kinds.${c.kind}`, { n: c.invoiceNumber })}
+                      {c.note && <span className={styles.note}>{c.note}</span>}
+                    </td>
                     <td className={`${styles.num} ${c.amountUsd < 0 ? styles.negative : ''}`}>{usd(c.amountUsd)}</td>
                     <td className={styles.status}>
                       <span className={`${styles.badge} ${TONE[c.status]}`}>

@@ -256,3 +256,8 @@
   height: 380px;
   max-width: 980px;
 }
+
+/* web-65: franja del agente de demo del socio */
+.demoNotice {
+  margin: 0 0 12px;
+}

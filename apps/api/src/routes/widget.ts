@@ -7,7 +7,7 @@ import { AppError } from '../middleware/errorHandler';
 import { pushToBuffer } from '../services/message-buffer.service';
 import type { BufferItem } from '../services/message-buffer.service';
 import { transcribeAudio } from '../services/whatsapp.service';
-import { PLAN_LIMITS, injectConfigVariables } from '@gensmart/shared';
+import { injectConfigVariables, limitsForAgent } from '@gensmart/shared';
 import { loadAgentConfigForDeepInject } from '../services/agent-config.service';
 import { recordCartResult } from '../services/add-to-cart-widget.service';
 import { recordCartState } from '../services/get-cart-widget.service';
@@ -194,8 +194,9 @@ router.get(
         plan: string;
         slug: string | null;
         is_suspended: boolean;
+        partner_demo_of: string | null;
       }>(
-        `SELECT a.id, a.name, a.avatar_url, a.avatar_initials, a.status, a.channels, a.web_config,
+        `SELECT a.id, a.name, a.avatar_url, a.avatar_initials, a.status, a.channels, a.web_config, a.partner_demo_of,
                 o.plan, o.slug, o.is_suspended
          FROM agents a
          JOIN organizations o ON o.id = a.organization_id
@@ -290,10 +291,10 @@ router.post(
         ]
       );
       const contactId = contactResult.rows[0]!.id;
-      checkContactLimit(agent.organization_id)
+      checkContactLimit(agent.organization_id, agent.id)
         .then((res) => {
           if (!res.allowed) {
-            notifyContactLimitReached(agent.organization_id, res.current, res.limit).catch((err) =>
+            notifyContactLimitReached(agent.organization_id, res.current, res.limit, res.demoAgentId).catch((err) =>
               console.error('[contacts] Failed to notify over-limit:', err)
             );
           }
@@ -440,10 +441,10 @@ router.post(
           [ag.organization_id, ag.id]
         );
         const newContactId = contactRes.rows[0]!.id;
-        checkContactLimit(ag.organization_id)
+        checkContactLimit(ag.organization_id, ag.id)
           .then((res) => {
             if (!res.allowed) {
-              notifyContactLimitReached(ag.organization_id, res.current, res.limit).catch((err) =>
+              notifyContactLimitReached(ag.organization_id, res.current, res.limit, res.demoAgentId).catch((err) =>
                 console.error('[contacts] Failed to notify over-limit:', err)
               );
             }
@@ -521,16 +522,17 @@ router.post(
           organization_id: string;
           llm_provider: string | null;
           inbox_paused_at: string | null;
+          partner_demo_of: string | null;
         }>(
-          'SELECT message_buffer_seconds, organization_id, llm_provider, inbox_paused_at FROM agents WHERE id = $1',
+          'SELECT message_buffer_seconds, organization_id, llm_provider, inbox_paused_at, partner_demo_of FROM agents WHERE id = $1',
           [agentId]
         );
         const bufferSeconds = agentResult.rows[0]?.message_buffer_seconds ?? 5;
 
         const orgId = agentResult.rows[0]?.organization_id ?? conv!.organization_id;
         const orgResult = await query<ReplyGateOrg>(SQL_REPLY_GATE_ORG, [orgId]);
-        const widgetPlan = (orgResult.rows[0]?.plan ?? 'solo') as keyof typeof PLAN_LIMITS;
-        const widgetPlanLimits = PLAN_LIMITS[widgetPlan] ?? PLAN_LIMITS.solo;
+        // web-65: los límites del agente (el de demo de un socio tiene los de Pro)
+        const widgetPlanLimits = limitsForAgent(orgResult.rows[0]?.plan, agentResult.rows[0]);
 
         // Push to message buffer — image, voice transcription, or text (with plan gating)
         if (hasImage && !widgetPlanLimits.imageVision) {
@@ -581,7 +583,9 @@ router.post(
         const handoff = conv!.status === 'human_takeover' || !!agentResult.rows[0]?.inbox_paused_at;
         const deferred = handoff
           ? false
-          : (await replyGate(orgId, orgResult.rows[0], agentResult.rows[0]?.llm_provider)).kind !== 'ok';
+          : (await replyGate(orgId, orgResult.rows[0], agentResult.rows[0]?.llm_provider, undefined, {
+              agentId: agentResult.rows[0]?.partner_demo_of ? agentId : null,
+            })).kind !== 'ok';
 
         const response = {
           messageId: null,

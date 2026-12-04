@@ -23,7 +23,8 @@ export const ORG_STATUSES = [
 ] as const;
 export type OrgStatus = (typeof ORG_STATUSES)[number];
 
-export const ORG_PLANS = ['solo', 'starter', 'pro', 'enterprise'] as const;
+// web-65: `partner` (plan interno del socio) se puede filtrar en Admin, pero no se asigna (ADMIN_PLANS)
+export const ORG_PLANS = ['solo', 'starter', 'pro', 'enterprise', 'partner'] as const;
 
 /** Estados de Stripe que Admin muestra como "Pago vencido" (web-61b). */
 export const PAST_DUE_STATUSES = ['past_due', 'unpaid', 'incomplete', 'incomplete_expired', 'paused'] as const;

@@ -28,7 +28,7 @@ import {
 import type { TelegramIncomingMessage } from '../services/telegram.service';
 import { pushToBuffer } from '../services/message-buffer.service';
 import type { BufferItem } from '../services/message-buffer.service';
-import { PLAN_LIMITS } from '@gensmart/shared';
+import { limitsForAgent } from '@gensmart/shared';
 import { checkContactLimit } from '../services/contact.service';
 import { notifyContactLimitReached } from '../services/usage.service';
 import { requireRole } from '../middleware/requireRole';
@@ -81,12 +81,13 @@ async function processTelegramMessage(agent: TelegramAgentRow, msg: TelegramInco
     messageText = msg.photoFileId ? '[Image]' : '[Voice message]';
   }
 
-  const orgResult = await query<{ plan: string }>(
-    'SELECT plan FROM organizations WHERE id = $1',
-    [agent.organization_id]
+  // web-65: límites del agente (el de demo de un socio tiene los de Pro sin importar el plan)
+  const orgResult = await query<{ plan: string; partner_demo_of: string | null }>(
+    'SELECT o.plan, (SELECT a.partner_demo_of FROM agents a WHERE a.id = $2) AS partner_demo_of FROM organizations o WHERE o.id = $1',
+    [agent.organization_id, agent.id]
   );
-  const plan = (orgResult.rows[0]?.plan ?? 'solo') as keyof typeof PLAN_LIMITS;
-  const planLimits = PLAN_LIMITS[plan] ?? PLAN_LIMITS.solo;
+  const plan = orgResult.rows[0]?.plan ?? 'solo';
+  const planLimits = limitsForAgent(orgResult.rows[0]?.plan, orgResult.rows[0]);
 
   let botToken: string | null = null;
   try {
@@ -153,10 +154,10 @@ async function processTelegramMessage(agent: TelegramAgentRow, msg: TelegramInco
   );
   const contactId = contactResult.rows[0]!.id;
   if (contactResult.rows[0]!.inserted === true) {
-    checkContactLimit(agent.organization_id)
+    checkContactLimit(agent.organization_id, agent.id)
       .then((res) => {
         if (!res.allowed) {
-          notifyContactLimitReached(agent.organization_id, res.current, res.limit).catch((err) =>
+          notifyContactLimitReached(agent.organization_id, res.current, res.limit, res.demoAgentId).catch((err) =>
             console.error('[contacts] Failed to notify over-limit:', err)
           );
         }

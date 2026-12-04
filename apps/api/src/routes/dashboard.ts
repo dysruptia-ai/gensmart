@@ -4,10 +4,9 @@ import { requireAuth } from '../middleware/auth';
 import { orgContext } from '../middleware/orgContext';
 import { query } from '../config/database';
 import { getFamilyMessageUsage } from '../services/usage.service';
-import { PLAN_LIMITS } from '@gensmart/shared';
+
 import { getOrgTimezone } from '../services/conversation-events.service';
 
-type PlanKey = keyof typeof PLAN_LIMITS;
 
 const router = Router();
 
@@ -62,7 +61,7 @@ router.get(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const orgId = req.user!.orgId;
-      const plan = req.org!.plan as PlanKey;
+      const plan = req.org!.plan;
 
       const [
         todayRes,

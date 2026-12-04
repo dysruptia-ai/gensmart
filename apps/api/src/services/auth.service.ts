@@ -1,5 +1,6 @@
 import crypto from 'crypto';
-import { resolveReferralPartner } from './partner.service';
+import { insertPartnerApplication, resolveReferralPartner } from './partner.service';
+import { partnerSessionInfo, type PartnerSessionInfo } from './partner-plan.service';
 import bcrypt from 'bcryptjs';
 import speakeasy from 'speakeasy';
 import qrcode from 'qrcode';
@@ -21,7 +22,7 @@ import {
   sendOrgAccessEmail,
 } from '../config/email';
 import { AppError } from '../middleware/errorHandler';
-import { TERMS_VERSION } from '@gensmart/shared';
+import { TERMS_VERSION, type PartnerApplicationInput } from '@gensmart/shared';
 import { pickSessionMembership } from './access-rules';
 import { resolveEffectiveRole } from '../middleware/effective-role';
 import { getSettingValue } from './platform-settings.service';
@@ -54,6 +55,8 @@ export interface AuthTokens {
     isSuperAdmin: boolean;
     /** Cuestionario de bienvenida (web-37): la web decide con esto si manda a /welcome al ingresar. */
     welcomeSurvey: WelcomeSurveyStatus;
+    /** web-65: socio (destino al entrar y aviso tranquilo). null si no pidió unirse. */
+    partner: PartnerSessionInfo | null;
   };
 }
 
@@ -209,6 +212,7 @@ async function buildAuthTokens(user: UserRow, org: OrgRow): Promise<AuthTokens> 
         user.role,
         user.is_super_admin || false
       ),
+      partner: await partnerSessionInfo(user.id, org.id).catch(() => null),
     },
   };
 }
@@ -277,11 +281,25 @@ export interface CreateAccountInput {
   language: 'es' | 'en';
   /** Vínculo con el proveedor externo, si la cuenta nace de él. */
   googleSub?: string;
+  /**
+   * web-65: registro de socio en un solo paso (/partners). La solicitud `applied` se crea en la misma
+   * transacción; la prueba empieza en `PARTNER_SIGNUP_TRIAL_PLAN` y sin el cuestionario de bienvenida.
+   */
+  partnerApplication?: PartnerApplicationInput;
 }
+
+/**
+ * web-65 (decisión de GenSmart, 3 dic.): la organización creada desde el formulario de socio empieza su
+ * prueba en Pro, con la duración de siempre (`trial_duration_days`). Solo este flujo: el registro normal
+ * sigue con `resolveRegistrationPlan`.
+ */
+export const PARTNER_SIGNUP_TRIAL_PLAN = 'pro';
 
 export interface CreatedAccount {
   user: UserRow;
   org: OrgRow;
+  /** web-65: la solicitud de socio creada con la cuenta. */
+  partnerCode?: string;
   /** El código promocional era válido al crear la cuenta. */
   promoValid: boolean;
   /** La prueba de la promoción ya quedó aplicada (solo si la cuenta nace verificada). */
@@ -312,7 +330,7 @@ export async function createAccount(input: CreateAccountInput): Promise<CreatedA
     const trialEndsAt = promoValid
       ? null
       : new Date(Date.now() + (await getTrialDurationDays()) * 24 * 60 * 60 * 1000);
-    const plan = resolveRegistrationPlan(input.plan);
+    const plan = input.partnerApplication ? PARTNER_SIGNUP_TRIAL_PLAN : resolveRegistrationPlan(input.plan);
 
     // web-64: `ref` (enlace o cookie `gs_ref`) de un socio APROBADO y que no sea autorreferido → la
     // organización queda atada a ese socio para siempre. `signup_ref_code` sigue guardando el código tal cual.
@@ -322,9 +340,10 @@ export async function createAccount(input: CreateAccountInput): Promise<CreatedA
     const orgResult = await client.query<OrgRow>(
       `INSERT INTO organizations (id, name, slug, plan, subscription_status, trial_ends_at, onboarding_survey_eligible, signup_ref_code,
                                   referred_by_partner_id, referred_at, created_at, updated_at)
-       VALUES (gen_random_uuid(), $1, $2, $3, 'active', $4, TRUE, $5, $6, CASE WHEN $6::uuid IS NULL THEN NULL ELSE NOW() END, NOW(), NOW())
+       VALUES (gen_random_uuid(), $1, $2, $3, 'active', $4, $7, $5, $6, CASE WHEN $6::uuid IS NULL THEN NULL ELSE NOW() END, NOW(), NOW())
        RETURNING id, name, is_suspended, trial_ends_at`,
-      [input.organizationName, orgSlug, plan, trialEndsAt?.toISOString() ?? null, input.ref ?? null, referredBy]
+      // web-65: quien se registra como socio va directo a Socios, sin el cuestionario de bienvenida
+      [input.organizationName, orgSlug, plan, trialEndsAt?.toISOString() ?? null, input.ref ?? null, referredBy, !input.partnerApplication]
     );
     const org = orgResult.rows[0];
 
@@ -343,6 +362,11 @@ export async function createAccount(input: CreateAccountInput): Promise<CreatedA
       [user.id, org.id]
     );
 
+    // web-65: la solicitud de socio, en la misma transacción (si falla, no queda la cuenta a medias)
+    const partner = input.partnerApplication
+      ? await insertPartnerApplication(client, user.id, input.partnerApplication, { signupFromPartners: true })
+      : null;
+
     // Lo que el registro con contraseña hace al verificar el correo, para la cuenta que ya nace verificada
     const promoTrialApplied =
       input.emailVerified && promoValid && input.promoCode
@@ -358,7 +382,7 @@ export async function createAccount(input: CreateAccountInput): Promise<CreatedA
       )
     ).catch(() => {/* ignore import error */});
 
-    return { user, org, promoValid, promoTrialApplied };
+    return { user, org, promoValid, promoTrialApplied, ...(partner ? { partnerCode: partner.code } : {}) };
   } catch (err) {
     await client.query('ROLLBACK').catch(() => undefined);
     // Handle unique constraint violation on org slug (or a concurrent signup with the same email/sub)

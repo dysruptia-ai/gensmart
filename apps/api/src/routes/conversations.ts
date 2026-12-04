@@ -5,7 +5,7 @@ import { validateUUID } from '../middleware/validateUUID';
 import { requireRole } from '../middleware/requireRole';
 import { query } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
-import { INBOX_LIMITS, PLAN_LIMITS, isWhatsAppWindowOpen } from '@gensmart/shared';
+import { INBOX_LIMITS, isWhatsAppWindowOpen, limitsForAgent } from '@gensmart/shared';
 import { getIO } from '../config/websocket';
 import { withoutReservedChannelKeys } from '../services/channel-metadata-keys';
 import {
@@ -76,7 +76,6 @@ import {
   setLabelsSchema,
 } from '../services/inbox-annotations.service';
 
-type PlanKey = keyof typeof PLAN_LIMITS;
 
 const router = Router();
 
@@ -840,8 +839,11 @@ router.post(
       }
 
       // Plan gating for multimedia
-      const orgPlan = req.org!.plan as PlanKey;
-      const orgPlanLimits = PLAN_LIMITS[orgPlan];
+      // web-65: los límites del agente de la conversación (el de demo de un socio tiene los de Pro)
+      const convAgent = conv.agent_id
+        ? (await query<{ partner_demo_of: string | null }>('SELECT partner_demo_of FROM agents WHERE id = $1', [conv.agent_id])).rows[0]
+        : undefined;
+      const orgPlanLimits = limitsForAgent(req.org!.plan, convAgent ?? null);
 
       if (audio?.data && !orgPlanLimits.voiceMessages) {
         throw new AppError(403, 'Voice messages require Starter plan or higher', 'PLAN_LIMIT');
@@ -1108,11 +1110,15 @@ router.post(
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const conversationId = String(req.params['id']);
-      const plan = req.org!.plan as PlanKey;
-      const planLimits = PLAN_LIMITS[plan];
+      // web-65: en una conversación del agente de demo de un socio cuentan los límites de ese agente
+      const convAgent = await query<{ partner_demo_of: string | null }>(
+        `SELECT a.partner_demo_of FROM conversations c JOIN agents a ON a.id = c.agent_id
+         WHERE c.id = $1 AND c.organization_id = $2`,
+        [conversationId, req.org!.id]
+      );
 
       // Check plan supports human takeover
-      if (!planLimits.humanTakeover) {
+      if (!planAllowsTakeover(req.org!.plan, convAgent.rows[0] ?? null)) {
         throw new AppError(
           403,
           'Human takeover is not available on your plan. Upgrade to enable this feature.',

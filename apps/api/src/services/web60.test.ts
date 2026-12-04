@@ -99,7 +99,7 @@ test('web-60 con la base', { skip: !dbEnabled }, async (t) => {
 
       const agent = await fx.makeAgent(lone, 'Uno');
       await fx.query('INSERT INTO contacts (organization_id, agent_id, name) VALUES ($1, $2, $3)', [lone, agent, 'C']);
-      assert.deepEqual(await checkContactLimit(lone), { allowed: true, current: 1, limit: 2000 });
+      assert.deepEqual(await checkContactLimit(lone), { allowed: true, current: 1, limit: 2000, demoAgentId: null });
 
       const u = await call(loneOwner.token, 'GET', '/billing/usage');
       assert.equal(u.status, 200);

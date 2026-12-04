@@ -64,3 +64,33 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* web-65: formulario de socio */
+.joinSplit {
+  display: grid;
+  gap: var(--gs-sp-6);
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .joinSplit {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: clamp(40px, 5vw, 80px);
+  }
+}
+
+.joinIntro {
+  display: grid;
+  gap: var(--gs-sp-4);
+  min-width: 0;
+}
+
+.joinPoints {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0 0 0 20px;
+  color: var(--gs-fg-soft);
+  font-size: var(--gs-fs-base, 16px);
+  line-height: 1.5;
+}

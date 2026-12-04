@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Building2, LayoutDashboard, LogOut, Mail, Plug, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, Building2, Handshake, LayoutDashboard, LogOut, Mail, Plug, SlidersHorizontal } from 'lucide-react';
+import { api } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import ShellThemeButton from '@/components/app/AppShell/ShellThemeButton';
 import styles from './AdminShell.module.css';
@@ -10,6 +11,7 @@ import styles from './AdminShell.module.css';
 export const ADMIN_NAV = [
   { id: 'dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
   { id: 'organizations', href: '/admin/organizations', icon: Building2 },
+  { id: 'partners', href: '/admin/partners', icon: Handshake },
   { id: 'newsletter', href: '/admin/newsletter', icon: Mail },
   { id: 'settings', href: '/admin/settings', icon: SlidersHorizontal },
   { id: 'mcp', href: '/admin/mcp-providers', icon: Plug },
@@ -24,6 +26,38 @@ function initials(name: string): string {
     .join('');
 }
 
+/** web-65: solicitudes de socio nuevas + alertas de reembolso sin revisar (una llamada por carga, compartida por los dos rieles). */
+let countsPending: Promise<number> | null = null;
+export const ADMIN_PARTNERS_COUNT_EVENT = 'gs:admin-partners-count';
+
+function loadPartnerCount(): Promise<number> {
+  countsPending ??= api
+    .get<{ applied: number; refundAlerts: number }>('/api/admin/partners/counts')
+    .then((c) => c.applied + c.refundAlerts)
+    .catch(() => 0);
+  return countsPending;
+}
+
+function usePartnerCount(): number {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const load = () => void loadPartnerCount().then((n) => alive && setCount(n));
+    load();
+    // Al aprobar, rechazar o revisar una alerta, la ficha pide recontar
+    const onChange = () => {
+      countsPending = null;
+      load();
+    };
+    window.addEventListener(ADMIN_PARTNERS_COUNT_EVENT, onChange);
+    return () => {
+      alive = false;
+      window.removeEventListener(ADMIN_PARTNERS_COUNT_EVENT, onChange);
+    };
+  }, []);
+  return count;
+}
+
 export interface AdminRailProps {
   active: string | null;
   userName: string;
@@ -35,6 +69,7 @@ export interface AdminRailProps {
 /** El riel de Admin (248 px desde 1080 px; también es el contenido del cajón en el teléfono). */
 export default function AdminRail({ active, userName, onLogout, onNavigate }: AdminRailProps) {
   const { t } = useTranslation();
+  const partnerCount = usePartnerCount();
   return (
     <div className={styles.rail}>
       <div className={styles.brand}>
@@ -61,6 +96,11 @@ export default function AdminRail({ active, userName, onLogout, onNavigate }: Ad
                 >
                   <Icon size={17} className={styles.icon} aria-hidden="true" />
                   <span>{t(`admin.shell.nav.${item.id}`)}</span>
+                  {item.id === 'partners' && partnerCount > 0 && (
+                    <span className={styles.count} aria-label={t('admin.partners.navCount', { count: partnerCount })}>
+                      {partnerCount}
+                    </span>
+                  )}
                 </Link>
               </li>
             );

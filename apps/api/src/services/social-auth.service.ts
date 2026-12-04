@@ -15,6 +15,8 @@ import {
   type UserRow,
 } from './auth.service';
 import type { OAuthIdentity, OAuthProvider, OAuthProviderId } from './oauth/types';
+import { applicationFromDraft, applicationMailer, consumePartnerDraft, type DraftStore } from './partner-signup.service';
+import { sendApplicationEmails } from './partner.service';
 
 /**
  * Ingreso y registro con proveedores externos (web-38), igual para todos los proveedores:
@@ -36,6 +38,8 @@ export interface OAuthStartState {
   plan?: string;
   code?: string;
   ref?: string;
+  /** web-65: token del formulario de socio guardado antes de salir (partner-signup.service). */
+  partnerDraft?: string;
 }
 
 /** Registro pendiente: la persona volvió del proveedor sin cuenta y tiene que completar sus datos. */
@@ -59,6 +63,10 @@ export interface KeyValueStore {
   getdel(key: string): Promise<string | null>;
   del(key: string): Promise<unknown>;
 }
+
+/** web-65: a dónde va el socio recién registrado, y quien ya tenía cuenta (con el formulario prellenado). */
+export const PARTNER_HOME_FROM = '/dashboard/partners';
+export const PARTNER_PREFILL_FROM = '/dashboard/partners?prefill=1';
 
 const STATE_TTL_SECONDS = 10 * 60;
 const HANDOFF_TTL_SECONDS = 5 * 60;
@@ -267,12 +275,15 @@ export async function resolveOAuthIdentity(
 ): Promise<OAuthCallbackOutcome> {
   if (!identity.emailVerified) throw new OAuthFlowError('unverified', 'Provider email is not verified');
   const cols = SUB_COLUMN[provider.id];
+  // web-65: desde el formulario de socio, quien ya tenía cuenta entra y va a Socios con el formulario
+  // prellenado (lo guarda la web); no se crea nada
+  const from = state.partnerDraft ? PARTNER_PREFILL_FROM : state.from;
 
   const bySub = await query<LinkableUserRow>(
     `SELECT ${USER_COLUMNS} FROM users u WHERE u.${cols.sub} = $1`,
     [identity.sub]
   );
-  if (bySub.rows[0]) return sessionOrTwoFactor(bySub.rows[0], state.from, state.lang, store);
+  if (bySub.rows[0]) return sessionOrTwoFactor(bySub.rows[0], from, state.lang, store);
 
   const byEmail = await query<LinkableUserRow>(`SELECT ${USER_COLUMNS} FROM users u WHERE u.email = $1`, [identity.email]);
   const existing = byEmail.rows[0];
@@ -280,7 +291,33 @@ export async function resolveOAuthIdentity(
     const decision = decideLink({ email_verified: existing.email_verified, linkedSub: existing.google_sub }, identity.sub);
     if (decision.action === 'reject') throw new OAuthFlowError('conflict', 'Email is linked to another provider account');
     const user = decision.action === 'link' ? await linkUser(provider, existing, identity, decision) : existing;
-    return sessionOrTwoFactor(user, state.from, state.lang, store);
+    return sessionOrTwoFactor(user, from, state.lang, store);
+  }
+
+  // web-65: socio nuevo con Google: la cuenta, la organización y la solicitud en una sola operación
+  if (state.partnerDraft) {
+    const draft = await consumePartnerDraft(state.partnerDraft, store as unknown as DraftStore);
+    if (!draft) throw new OAuthFlowError('expired', 'Partner signup draft expired');
+    const created = await createAccount({
+      email: identity.email,
+      name: draft.displayName,
+      organizationName: draft.displayName,
+      passwordHash: await randomPasswordHash(),
+      passwordSet: false,
+      emailVerified: true,
+      ref: draft.ref ?? state.ref,
+      language: draft.language,
+      googleSub: provider.id === 'google' ? identity.sub : undefined,
+      partnerApplication: applicationFromDraft(draft),
+    });
+    sendWelcomeEmail({
+      name: created.user.name,
+      email: created.user.email,
+      language: created.user.language,
+      organizationName: created.org.name,
+    }).catch((err) => console.error('[Email] Failed to send welcome email:', err instanceof Error ? err.message : 'unknown'));
+    await sendApplicationEmails(applicationFromDraft(draft), { email: created.user.email, name: created.user.name }, created.partnerCode ?? '', applicationMailer);
+    return sessionOrTwoFactor(created.user, PARTNER_HOME_FROM, state.lang, store);
   }
 
   const token = randomToken();

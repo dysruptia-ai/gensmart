@@ -10,9 +10,10 @@ import SiteButton from '../SiteButton';
 import {
   COUNTRIES,
   D,
-  DIRECTORY_PARTNERS,
   PARTNER_LANGUAGES,
   PARTNER_SERVICES,
+  partnerLanguages,
+  partnerWhere,
   servesCountry,
   type DirectoryPartner,
 } from './partnersData';
@@ -38,9 +39,10 @@ function matches(p: DirectoryPartner, f: Filters): boolean {
 
 /**
  * Buscador del directorio (design/web: `.dir-bar`, `.dir-lista`). Las fichas llegan
- * completas en el HTML del servidor; el filtro solo las oculta en el cliente.
+ * completas en el HTML del servidor (web-65: de la API, leídas en el servidor); el filtro solo las
+ * oculta en el cliente.
  */
-export default function DirectorySearch() {
+export default function DirectorySearch({ partners }: { partners: readonly DirectoryPartner[] }) {
   const { t, language } = useSiteTranslation();
   const lang = isSiteLanguage(language) ? language : 'en';
   const id = useId();
@@ -48,7 +50,7 @@ export default function DirectorySearch() {
   const S = `${D}.search`;
   const C = `${D}.card`;
 
-  const visible = DIRECTORY_PARTNERS.map((p) => matches(p, filters));
+  const visible = partners.map((p) => matches(p, filters));
   const count = visible.filter(Boolean).length;
   const set = (key: keyof Filters) => (value: string) => setFilters((prev) => ({ ...prev, [key]: value }));
   const fid = (name: keyof Filters) => `${id}-${name}`;
@@ -128,18 +130,24 @@ export default function DirectorySearch() {
       </p>
 
       <ol className={styles.list}>
-        {DIRECTORY_PARTNERS.map((p, i) => {
-          const K = `${D}.partners.${p.key}`;
-          const logo = p.logo[lang];
+        {partners.map((p, i) => {
+          const logo = p.logo;
           return (
-            <li key={p.key} className={styles.row} hidden={!visible[i]}>
+            <li key={p.id} className={styles.row} hidden={!visible[i]}>
               <span className={styles.logo}>
-                <Image src={logo.src} alt={p.name} width={logo.width} height={logo.height} sizes="156px" />
+                {logo && logo.src.startsWith('/') && (
+                  <Image src={logo.src} alt={p.name} width={logo.width} height={logo.height} sizes="156px" />
+                )}
+                {logo && !logo.src.startsWith('/') && (
+                  // eslint-disable-next-line @next/next/no-img-element -- logo subido en Admin (servido por la API)
+                  <img src={logo.src} alt={p.name} width={logo.width} height={logo.height} loading="lazy" decoding="async" />
+                )}
+                {!logo && <span className={styles.logoName}>{p.name}</span>}
               </span>
               <div className={styles.main}>
                 <h3 className={styles.name}>{p.name}</h3>
-                <p className={styles.meta}>{t(`${K}.tag`)}</p>
-                <p className={styles.desc}>{t(`${K}.description`)}</p>
+                <p className={styles.meta}>{p.tag}</p>
+                <p className={styles.desc}>{p.description}</p>
                 <dl className={styles.facts}>
                   <div>
                     <dt>{t(`${C}.services`)}</dt>
@@ -147,11 +155,11 @@ export default function DirectorySearch() {
                   </div>
                   <div>
                     <dt>{t(`${C}.where`)}</dt>
-                    <dd>{t(`${K}.where`)}</dd>
+                    <dd>{partnerWhere(p, t, lang)}</dd>
                   </div>
                   <div>
                     <dt>{t(`${C}.languages`)}</dt>
-                    <dd>{t(`${K}.languages`)}</dd>
+                    <dd>{partnerLanguages(p, t, lang)}</dd>
                   </div>
                 </dl>
               </div>

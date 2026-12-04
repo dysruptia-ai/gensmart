@@ -1,10 +1,10 @@
 import { Worker, Job } from 'bullmq';
 import { createBullConnection } from '../config/queues';
 import { query } from '../config/database';
-import { PLAN_LIMITS, injectConfigVariablesDeep, getMinimumPlanForChannel, getMinimumPlanForTool, isChannelAllowedOnPlan } from '@gensmart/shared';
+import { injectConfigVariablesDeep, getMinimumPlanForChannel, getMinimumPlanForTool, limitsForAgent } from '@gensmart/shared';
 import { chat, ChatMessage, ToolDefinition, ToolCall, type ContentPart, supportsVision } from '../services/llm.service';
 import { flushBuffer } from '../services/message-buffer.service';
-import { incrementMessages, incrementWhatsAppMessages } from '../services/usage.service';
+import { incrementDemoMessages, incrementMessages, incrementWhatsAppMessages } from '../services/usage.service';
 import { replyGate, SQL_REPLY_GATE_ORG, SQL_REPLY_GATE_PROVIDER } from '../services/reply-gate';
 import {
   buildVariableCaptureInstructions,
@@ -113,7 +113,6 @@ import { mentionsShippingCost, correctShippingHallucination, isEmptyShippingZone
 // MCP cache TTL: 1 hour
 const MCP_TOOLS_CACHE_TTL = 3600;
 
-type PlanKey = keyof typeof PLAN_LIMITS;
 
 interface MessageJobData {
   conversationId: string;
@@ -318,14 +317,20 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   // Step 4: Fetch org plan and check usage limit
   const orgResult = await query<OrgRow>(SQL_REPLY_GATE_ORG, [organizationId]);
   const org = orgResult.rows[0];
-  const plan = (org?.plan ?? 'solo') as PlanKey;
-  const planLimits = PLAN_LIMITS[plan];
+  const plan = org?.plan ?? 'solo';
 
   // web-59: the BYO key only covers its own provider — read the agent's provider (Step 5 still
   // loads the full agent). web-62: suspension and the usage limit are decided by replyGate, the same
   // rule POST /api/widget/:agentId/message uses to tell the visitor `deferred: true`.
-  const agentProviderResult = await query<{ llm_provider: string }>(SQL_REPLY_GATE_PROVIDER, [agentId, organizationId]);
-  const gate = await replyGate(organizationId, org, agentProviderResult.rows[0]?.llm_provider);
+  const agentProviderResult = await query<{ llm_provider: string; partner_demo_of: string | null }>(
+    SQL_REPLY_GATE_PROVIDER, [agentId, organizationId]
+  );
+  // web-65: el agente de demo de un socio tiene sus propios límites (funciones de Pro, tope de mensajes propio)
+  const isDemoAgent = !!agentProviderResult.rows[0]?.partner_demo_of;
+  const planLimits = limitsForAgent(plan, agentProviderResult.rows[0]);
+  const gate = await replyGate(organizationId, org, agentProviderResult.rows[0]?.llm_provider, undefined, {
+    agentId: isDemoAgent ? agentId : null,
+  });
 
   // Suspension is a stronger gate than channel/usage limits — a suspended org is blocked outright,
   // regardless of which channel or how much quota remains. web-62: the message is saved first (before
@@ -343,7 +348,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
 
   // Centralized channel gate for all 6 channels — defense in depth, runs before the usage check
   // so a disallowed channel is rejected even if the org still has message quota left.
-  const channelAllowed = conv.channel === 'web' || isChannelAllowedOnPlan(plan, conv.channel);
+  const channelAllowed = conv.channel === 'web' || planLimits.channels.includes(conv.channel);
   if (!channelAllowed) {
     console.log(`[msg-worker] Channel '${conv.channel}' not allowed on plan '${plan}' for org ${organizationId} — skipping`);
     try {
@@ -418,7 +423,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   const agentTools = toolsResult.rows.filter((tool) => {
     const limitField = TOOL_TYPE_LIMIT_FIELD[tool.type];
     if (!limitField) return true;
-    const limit = (planLimits as Record<string, number | boolean | readonly string[]>)[limitField] as number;
+    const limit = (planLimits as unknown as Record<string, number>)[limitField] ?? 0;
     if (limit === 0) {
       restrictedToolTypes.add(tool.type);
       return false;
@@ -1082,7 +1087,10 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   await updateConversation(conversationId, bufferedItems.length + 1 + deliveredIntermediates.length);
 
   // Step 12: Increment usage counter (skip when the Enterprise BYO key covers the agent's provider)
-  if (!hasByoKey) {
+  // web-65: los del agente de demo van a su propio contador, nunca al del plan
+  if (isDemoAgent) {
+    await incrementDemoMessages(agentId);
+  } else if (!hasByoKey) {
     await incrementMessages(organizationId);
   }
 

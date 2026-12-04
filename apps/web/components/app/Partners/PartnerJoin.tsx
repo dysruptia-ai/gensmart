@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { BadgePercent, Gift, Clock } from 'lucide-react';
-import { PARTNER_HOLD_DAYS, partnerApplicationSchema, type PartnerTerms } from '@gensmart/shared';
+import { PARTNER_COUNTRIES, PARTNER_COUNTRY_OTHER, PARTNER_HOLD_DAYS, partnerApplicationSchema, type PartnerTerms } from '@gensmart/shared';
+import { readPartnerDraft, clearPartnerDraft } from '@/lib/partner-draft';
 import { api, ApiError } from '@/lib/api';
 import { appSiteHref } from '@/lib/app-links';
 import { formatPercent } from '@/lib/formatters';
@@ -36,6 +37,23 @@ export default function PartnerJoin({ program, onApplied }: PartnerJoinProps) {
   const [promotionPlan, setPromotionPlan] = useState('');
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  // web-65: lo que escribió en el formulario de /partners antes de iniciar sesión (correo que ya existía)
+  const [prefilled, setPrefilled] = useState(false);
+  useEffect(() => {
+    const draft = readPartnerDraft();
+    if (!draft) return;
+    setDisplayName(draft.displayName ?? '');
+    setCountry(draft.country ?? '');
+    setWebsite(draft.website ?? '');
+    setPromotionPlan(draft.promotionPlan ?? '');
+    // La casilla de los Términos NO se prellena: la aceptación se guarda al enviar desde aquí
+    setPrefilled(true);
+  }, []);
+  // El selector: países en orden alfabético del idioma y "Otro" al final
+  const countries = useMemo(
+    () => [...PARTNER_COUNTRIES].sort((a, b) => a.name[lang].localeCompare(b.name[lang], lang)),
+    [lang]
+  );
   const [formError, setFormError] = useState('');
   const [sending, setSending] = useState(false);
 
@@ -61,6 +79,7 @@ export default function PartnerJoin({ program, onApplied }: PartnerJoinProps) {
     setSending(true);
     try {
       await api.post('/api/partners/apply', parsed.data);
+      clearPartnerDraft();
       onApplied();
     } catch (err) {
       setFormError(err instanceof ApiError && err.status === 409 ? t('partners.join.errors.already') : t('partners.join.errors.generic'));
@@ -85,8 +104,26 @@ export default function PartnerJoin({ program, onApplied }: PartnerJoinProps) {
       <form className={styles.card} onSubmit={submit} noValidate aria-labelledby="partners-form-title">
         <h2 id="partners-form-title" className={styles.title}>{t('partners.join.formTitle')}</h2>
         {formError && <Notice kind="error">{formError}</Notice>}
+        {prefilled && !formError && <Notice kind="info">{t('partners.join.prefilled')}</Notice>}
         <TextField label={t('partners.join.displayName')} value={displayName} onChange={(e) => setDisplayName(e.target.value)} error={errors.displayName} maxLength={120} autoComplete="organization" />
-        <TextField label={t('partners.join.country')} value={country} onChange={(e) => setCountry(e.target.value)} error={errors.country} maxLength={80} autoComplete="country-name" />
+        <div className={styles.field}>
+          <label htmlFor="partners-country" className={styles.label}>{t('partners.join.country')}</label>
+          <select
+            id="partners-country"
+            className={styles.select}
+            value={country}
+            onChange={(e) => setCountry(e.target.value)}
+            aria-invalid={errors.country ? true : undefined}
+            aria-describedby={errors.country ? 'partners-country-error' : undefined}
+          >
+            <option value="">{t('partners.join.countryPlaceholder')}</option>
+            {countries.map((c) => (
+              <option key={c.code} value={c.code}>{c.name[lang]}</option>
+            ))}
+            <option value={PARTNER_COUNTRY_OTHER}>{t('partners.join.countryOther')}</option>
+          </select>
+          {errors.country && <p id="partners-country-error" className={styles.error}>{errors.country}</p>}
+        </div>
         <TextField label={t('partners.join.website')} value={website} onChange={(e) => setWebsite(e.target.value)} error={errors.website} maxLength={300} type="url" inputMode="url" placeholder="https://" />
         <div className={styles.field}>
           <label htmlFor="partners-promotion" className={styles.label}>{t('partners.join.promotion')}</label>
@@ -104,7 +141,12 @@ export default function PartnerJoin({ program, onApplied }: PartnerJoinProps) {
             ? <p id="partners-promotion-error" className={styles.error}>{errors.promotionPlan}</p>
             : <p id="partners-promotion-help" className={styles.help}>{t('partners.join.promotionHint')}</p>}
         </div>
-        <Checkbox checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} error={errors.acceptTerms}>
+        <Checkbox
+          checked={acceptTerms}
+          onChange={(e) => setAcceptTerms(e.target.checked)}
+          error={errors.acceptTerms}
+          aria-label={t('partners.join.termsLabel')}
+        >
           {t('partners.join.termsBefore')}
           <a href={appSiteHref('partnerTerms', lang)} target="_blank" rel="noopener">{t('partners.join.termsLink')}</a>
           {t('partners.join.termsAfter')}

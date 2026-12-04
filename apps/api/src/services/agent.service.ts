@@ -22,7 +22,9 @@ import {
   maskCustomFunctionConfig,
 } from './secret-fields';
 import {
-  PLAN_LIMITS,
+  planLimitsOf,
+  limitsForAgent,
+  PARTNER_PROGRAM,
   injectConfigVariablesDeep,
   findMissingRequiredConfigVariables,
   initialConfigVariableValues,
@@ -35,7 +37,6 @@ import {
   type ConfigVariableValues,
 } from '@gensmart/shared';
 
-type PlanKey = keyof typeof PLAN_LIMITS;
 
 interface AgentRow {
   id: string;
@@ -45,6 +46,8 @@ interface AgentRow {
   avatar_url: string | null;
   inbox_paused_at?: string | null;
   inbox_paused_by_name?: string | null;
+  partner_demo_of?: string | null;
+  demo_reset_at?: string | null;
   avatar_initials: string | null;
   system_prompt: string;
   llm_provider: string;
@@ -208,6 +211,9 @@ function formatAgent(row: AgentRow) {
     // Bandeja (web-45): pausado en la Bandeja (sigue publicado)
     inboxPausedAt: row.inbox_paused_at ?? null,
     inboxPausedByName: row.inbox_paused_by_name ?? null,
+    // web-65: agente de demo de un socio (id del socio) y última vez que se limpiaron sus datos
+    partnerDemoOf: row.partner_demo_of ?? null,
+    demoResetAt: row.demo_reset_at ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -298,14 +304,18 @@ export async function createAgent(
     channels?: string[];
     messageBufferSeconds?: number;
     variables?: unknown[];
-  }
+  },
+  /** web-65: el agente de demo de este socio (no cuenta en el límite de agentes del plan). */
+  options: { partnerDemoOf?: string } = {}
 ) {
-  const planLimits = PLAN_LIMITS[plan as PlanKey];
-  if (planLimits) {
-    // web-60: los agentes de toda la familia (madre + subcuentas) contra el plan de la madre
+  const partnerDemoOf = options.partnerDemoOf ?? null;
+  if (!partnerDemoOf) {
+    const planLimits = planLimitsOf(plan);
+    // web-60: los agentes de toda la familia (madre + subcuentas) contra el plan de la madre.
+    // web-65: el agente de demo no cuenta (misma consulta que checkAgentLimit).
     const { orgIds } = await billingFamily(orgId);
     const countResult = await query<{ count: string }>(
-      'SELECT COUNT(*) as count FROM agents WHERE organization_id = ANY($1::uuid[])',
+      'SELECT COUNT(*) as count FROM agents WHERE organization_id = ANY($1::uuid[]) AND partner_demo_of IS NULL',
       [orgIds]
     );
     const currentCount = parseInt(countResult.rows[0]?.count ?? '0', 10);
@@ -324,8 +334,8 @@ export async function createAgent(
     `INSERT INTO agents (
       organization_id, name, description, avatar_initials, system_prompt,
       llm_provider, llm_model, temperature, max_tokens, context_window_messages,
-      status, channels, message_buffer_seconds, variables, created_at, updated_at
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'draft',$11,$12,$13,NOW(),NOW())
+      status, channels, message_buffer_seconds, variables, partner_demo_of, created_at, updated_at
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'draft',$11,$12,$13,$14,NOW(),NOW())
     RETURNING *`,
     [
       orgId,
@@ -341,8 +351,23 @@ export async function createAgent(
       JSON.stringify(data.channels ?? []),
       data.messageBufferSeconds ?? 5,
       JSON.stringify(data.variables ?? []),
+      partnerDemoOf,
     ]
-  );
+  ).catch((err: { code?: string; constraint?: string }) => {
+    // web-65: dos pedidos a la vez para el mismo socio: el índice único deja uno solo
+    if (err.code === '23505' && err.constraint === 'agents_partner_demo_of_key') {
+      throw new AppError(409, 'You already have a demo agent', 'DEMO_AGENT_EXISTS');
+    }
+    throw err;
+  });
+  if (partnerDemoOf) {
+    // "Funciona con GenSmart" siempre encendido en el agente de demo
+    await query(
+      `UPDATE agents SET web_config = COALESCE(web_config, '{}'::jsonb) || '{"show_powered_by": true}'::jsonb WHERE id = $1`,
+      [result.rows[0]!.id]
+    );
+    result.rows[0]!.web_config = { ...(result.rows[0]!.web_config ?? {}), show_powered_by: true };
+  }
   return formatAgent(result.rows[0]!);
 }
 
@@ -350,7 +375,12 @@ export async function createAgent(
  * Merges a partial handoffConfig update into the stored one and enforces the rules that
  * Zod cannot (plan, calendar ownership, at least one contact when enabled).
  */
-async function prepareHandoffConfig(orgId: string, storedRaw: unknown, partialRaw: unknown): Promise<HandoffConfig> {
+async function prepareHandoffConfig(
+  orgId: string,
+  storedRaw: unknown,
+  partialRaw: unknown,
+  agent: { partner_demo_of?: string | null }
+): Promise<HandoffConfig> {
   const partial = (partialRaw && typeof partialRaw === 'object' ? partialRaw : {}) as Partial<HandoffConfig> & {
     contacts?: Array<Partial<HandoffContact>>;
   };
@@ -375,7 +405,8 @@ async function prepareHandoffConfig(orgId: string, storedRaw: unknown, partialRa
 
   if (partial.enabled === true) {
     const org = await query<{ plan: string }>('SELECT plan FROM organizations WHERE id = $1', [orgId]);
-    if ((org.rows[0]?.plan ?? 'solo') === 'solo') {
+    // web-65: el traspaso sale de los límites del agente (el de demo tiene los de Pro)
+    if (!limitsForAgent(org.rows[0]?.plan, agent).humanTakeover) {
       throw new AppError(403, 'Human handoff requires Starter plan or higher', 'PLAN_LIMIT');
     }
   }
@@ -431,10 +462,16 @@ export async function updateAgent(
     status: 'status',
   };
 
+  // web-65: en el agente de demo "Funciona con GenSmart" va siempre encendido
+  if ('webConfig' in data && existing.rows[0]!.partner_demo_of && PARTNER_PROGRAM.demoAgent.poweredByLocked) {
+    const wc = data['webConfig'];
+    data = { ...data, webConfig: { ...(wc && typeof wc === 'object' ? (wc as Record<string, unknown>) : {}), show_powered_by: true } };
+  }
+
   if ('handoffConfig' in data) {
     data = {
       ...data,
-      handoffConfig: await prepareHandoffConfig(orgId, existing.rows[0]!.handoff_config, data['handoffConfig']),
+      handoffConfig: await prepareHandoffConfig(orgId, existing.rows[0]!.handoff_config, data['handoffConfig'], existing.rows[0]!),
     };
   }
 
@@ -584,6 +621,13 @@ export async function publishAgent(
     [agentId, orgId]
   );
   if (!agentResult.rows[0]) throw new AppError(404, 'Agent not found', 'AGENT_NOT_FOUND');
+  // web-65: el agente de demo solo se publica mientras el socio esté aprobado (suspendido: queda en pausa)
+  if (agentResult.rows[0].partner_demo_of) {
+    const p = await query<{ status: string }>('SELECT status FROM partners WHERE id = $1', [agentResult.rows[0].partner_demo_of]);
+    if (p.rows[0]?.status !== 'approved') {
+      throw new AppError(403, 'The demo agent is paused while your partner account is not active', 'DEMO_AGENT_PAUSED');
+    }
+  }
 
   let restored: VersionRow | null = null;
   if (opts.restoreVersionId) {
@@ -743,7 +787,7 @@ export async function getTemplates(orgId: string) {
   return result.rows.map(toPublicTemplate);
 }
 
-export async function createFromTemplate(orgId: string, plan: string, templateId: string) {
+export async function createFromTemplate(orgId: string, plan: string, templateId: string, options: { partnerDemoOf?: string } = {}) {
   // A template hidden by the beta gating answers exactly like a nonexistent one (same 404).
   const templateResult = await query<TemplateRow>(
     `SELECT * FROM agent_templates WHERE id = $2 AND is_active = true AND ${TEMPLATE_VISIBLE_TO_ORG_SQL}`,
@@ -762,7 +806,7 @@ export async function createFromTemplate(orgId: string, plan: string, templateId
     llmProvider: template.default_llm_provider ?? 'openai',
     llmModel: template.default_llm_model ?? 'gpt-4o-mini',
     variables: template.variables as unknown[],
-  });
+  }, options);
 
   const templateSchema: ConfigVariableSchema[] = Array.isArray(template.config_variables_schema)
     ? (template.config_variables_schema as ConfigVariableSchema[])

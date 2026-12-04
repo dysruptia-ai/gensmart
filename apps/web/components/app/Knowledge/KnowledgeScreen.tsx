@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { BookOpen, Globe, RotateCcw, Search } from 'lucide-react';
-import { PLAN_LIMITS } from '@gensmart/shared';
+import { planLimitsOf } from '@gensmart/shared';
 import { api } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { getNavItem } from '@/lib/app-nav';
@@ -34,7 +34,6 @@ import {
 } from './knowledgeFormat';
 import styles from './KnowledgeScreen.module.css';
 
-type PlanKey = keyof typeof PLAN_LIMITS;
 
 interface AgentOption {
   id: string;
@@ -106,8 +105,7 @@ export default function KnowledgeScreen() {
   const targetAgent =
     agents?.find((a) => a.id === pickedAgent) ?? agents?.find((a) => a.id === filters.agentId) ?? agents?.[0] ?? null;
 
-  const planKey: PlanKey = org && org.plan in PLAN_LIMITS ? (org.plan as PlanKey) : 'solo';
-  const quota = planQuota(data?.usage.files ?? 0, org ? PLAN_LIMITS[planKey].knowledgeFiles : null);
+  const quota = planQuota(data?.usage.files ?? 0, org ? planLimitsOf(org.plan).knowledgeFiles : null);
   const noAgents = agents !== null && agents.length === 0;
   const uploadDisabled = !canEdit || noAgents || quota.full || !targetAgent || uploading;
 

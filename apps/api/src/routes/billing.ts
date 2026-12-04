@@ -6,7 +6,7 @@ import { requireRole } from '../middleware/requireRole';
 import { validate } from '../middleware/validate';
 import { query } from '../config/database';
 import { env } from '../config/env';
-import { PLAN_LIMITS } from '@gensmart/shared';
+import { canBuyMessageAddons, planLimitsOf } from '@gensmart/shared';
 import * as stripeService from '../services/stripe.service';
 import { getFamilyMessageUsage } from '../services/usage.service';
 import { billingFamily } from '../services/billing-family.service';
@@ -14,7 +14,6 @@ import { stripe } from '../config/stripe';
 import { listInvoices, runCreateCheckout } from '../services/billing-checkout';
 import { visibleTrialEndsAt } from '../services/trial-banner';
 
-type PlanKey = keyof typeof PLAN_LIMITS;
 
 const router = Router();
 
@@ -256,8 +255,7 @@ router.get(
       // subcuentas reflejan ese plan; sin subcuentas, la familia es solo esta organización.
       const family = await billingFamily(orgId);
       const usage = await getFamilyMessageUsage(orgId, req.org!.plan);
-      const plan = usage.plan as PlanKey;
-      const limits = PLAN_LIMITS[plan] ?? PLAN_LIMITS.solo;
+      const limits = planLimitsOf(usage.plan);
 
       const messagesUsed = usage.used;
       const addonMessages = usage.addonMessages;
@@ -270,18 +268,20 @@ router.get(
       const [agentsResult, contactsResult, filesResult] = await Promise.all([
         query<{ organization_id: string; count: string }>(
           `SELECT organization_id, COUNT(*) as count FROM agents
-            WHERE organization_id = ANY($1::uuid[]) AND status != 'deleted' GROUP BY organization_id`,
+            WHERE organization_id = ANY($1::uuid[]) AND partner_demo_of IS NULL GROUP BY organization_id`,
           [family.orgIds]
         ),
         query<{ organization_id: string; count: string }>(
-          `SELECT organization_id, COUNT(*) as count FROM contacts
-            WHERE organization_id = ANY($1::uuid[]) GROUP BY organization_id`,
+          `SELECT c.organization_id, COUNT(*) as count FROM contacts c
+            WHERE c.organization_id = ANY($1::uuid[])
+              AND NOT EXISTS (SELECT 1 FROM agents a WHERE a.id = c.agent_id AND a.partner_demo_of IS NOT NULL)
+            GROUP BY c.organization_id`,
           [family.orgIds]
         ),
         query<{ count: string }>(
           `SELECT COUNT(*) as count FROM knowledge_files kf
            JOIN agents a ON kf.agent_id = a.id
-           WHERE a.organization_id = ANY($1::uuid[])`,
+           WHERE a.organization_id = ANY($1::uuid[]) AND a.partner_demo_of IS NULL`,
           [family.orgIds]
         ),
       ]);
@@ -337,7 +337,7 @@ router.get(
         // web-60, aditivo: en una subcuenta, de quién es el plan y lo que gastó ella
         ...(isSub
           ? {
-              plan,
+              plan: usage.plan,
               parentName: names.get(family.billingOrgId) ?? '',
               ownUsage: {
                 messages: messagesByOrg.get(orgId) ?? 0,
@@ -374,6 +374,13 @@ router.post(
   validate(addonSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      // web-65: con el plan interno `partner` no se venden paquetes (no tiene mensajes propios)
+      if (!canBuyMessageAddons(req.org?.plan)) {
+        res.status(403).json({
+          error: { message: 'Message packs are not available on the partner plan. Choose a plan first.', code: 'ADDONS_NOT_AVAILABLE' },
+        });
+        return;
+      }
       const { addon, successUrl, cancelUrl } = req.body as z.infer<typeof addonSchema>;
 
       const orgResult = await query<{ name: string; stripe_customer_id: string | null }>(

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { LogIn, Plus, Trash2 } from 'lucide-react';
-import { PLAN_LIMITS } from '@gensmart/shared';
+import { planLimitsOf } from '@gensmart/shared';
 import { api, ApiError, setAccessToken } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -88,8 +88,7 @@ export default function SubAccountsScreen() {
     );
   }
 
-  const plan = org.plan as keyof typeof PLAN_LIMITS;
-  const max = subAccountLimit(PLAN_LIMITS[plan]?.subAccounts ?? 0);
+  const max = subAccountLimit(planLimitsOf(org.plan).subAccounts);
   const allowed = max === null || max > 0;
   const atLimit = max !== null && items.length >= max;
   const canAct = perms.manageSubAccounts && !isSuspended;

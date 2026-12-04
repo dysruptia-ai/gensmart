@@ -4,6 +4,8 @@
  * - POST /click (público, límite por IP): siempre 204.
  * - GET  /me: solicitud y panel del usuario.
  * - POST /apply: pedir unirse (una vez).
+ * - web-65: GET /directory?lang= (público, con caché): el directorio de socios.
+ * - web-65: POST /demo/:agentId/reset: "Limpiar datos de la demo" (una vez al día).
  */
 import { Router, Request, Response, NextFunction } from 'express';
 import { env } from '../config/env';
@@ -13,6 +15,9 @@ import { requireAuth } from '../middleware/auth';
 import { rateLimiter } from '../middleware/rateLimiter';
 import { CONTACT_RECIPIENT } from '../services/contact-sales.service';
 import { applyToProgram, getPartnerMe, recordPartnerClick } from '../services/partner.service';
+import { getPublicDirectory } from '../services/partner-directory.service';
+import { resetDemoData } from '../services/partner-demo.service';
+import { validateUUID } from '../middleware/validateUUID';
 
 const router = Router();
 
@@ -59,6 +64,25 @@ router.post('/apply', requireAuth, applyLimiter, async (req: Request, res: Respo
       },
     });
     res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/directory', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const lang = req.query['lang'] === 'en' ? 'en' : 'es';
+    // El sitio lo lee en el servidor y revalida cada pocos minutos; un navegador también puede cachearlo
+    res.set('Cache-Control', 'public, max-age=60, s-maxage=300');
+    res.json({ partners: await getPublicDirectory(lang) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/demo/:agentId/reset', requireAuth, validateUUID('agentId'), async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    res.json(await resetDemoData(req.user!.userId, req.user!.orgId, String(req.params['agentId'])));
   } catch (err) {
     next(err);
   }

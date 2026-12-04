@@ -15,11 +15,14 @@ import PartnerLinkCard from './PartnerLinkCard';
 import PartnerStats from './PartnerStats';
 import PartnerCommissions from './PartnerCommissions';
 import PartnerTermsCard from './PartnerTermsCard';
+import PartnerDemoCard from './PartnerDemoCard';
+import PartnerKit from './PartnerKit';
+import PartnerPayouts from './PartnerPayouts';
 import { partnerView } from './partnersFormat';
 import styles from './PartnersScreen.module.css';
 
 /**
- * Socios (web-64). El programa es del usuario: lo ve cualquier rol y también con la cuenta
+ * Socios (web-64; web-65: agente de demo, pagos y kit de textos). El programa es del usuario: lo ve cualquier rol y también con la cuenta
  * suspendida (solo lectura). Sin solicitud → unirse; `applied` → en revisión; `rejected` /
  * `suspended` → aviso y contacto; `approved` → enlace, QR, resultados, comisiones y condiciones.
  */
@@ -31,6 +34,8 @@ export default function PartnersScreen() {
   const view = partnerView(data, error);
   const contactHref = appSiteHref('partnerContact', language);
   const fmtDate = (iso: string) => formatOrgDate(iso, org?.timeZone, language);
+  // Un día (AAAA-MM-DD) sin zona: la fecha de la transferencia tal cual la registró Admin
+  const fmtDay = (day: string) => formatOrgDate(`${day}T12:00:00Z`, 'UTC', language);
 
   return (
     <>
@@ -62,11 +67,14 @@ export default function PartnersScreen() {
           <div className={styles.grid}>
             <div className={styles.col}>
               <PartnerLinkCard code={data.partner.code} />
+              <PartnerDemoCard demo={data.dashboard.demoAgent} formatDate={fmtDate} onChanged={reload} />
               <PartnerStats month={data.dashboard.month} total={data.dashboard.total} />
               <PartnerTermsCard tier={data.partner.tier} terms={data.partner.terms} />
             </div>
             <div className={styles.col}>
               <PartnerCommissions totals={data.dashboard.totals} commissions={data.dashboard.commissions} formatDate={fmtDate} />
+              <PartnerPayouts payouts={data.dashboard.payouts} formatDay={fmtDay} />
+              <PartnerKit code={data.partner.code} />
               <p className={styles.help}>
                 {t('partners.help.text')} <a className={styles.link} href={contactHref}>{t('partners.help.link')}</a>
               </p>

@@ -13,7 +13,7 @@
  */
 import { z } from 'zod';
 import type { PoolClient } from 'pg';
-import { INBOX_AI, PLAN_LIMITS } from '@gensmart/shared';
+import { INBOX_AI, PLAN_LIMITS, planLimitsOf } from '@gensmart/shared';
 import { getClient, query } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { chat } from './llm.service';
@@ -45,7 +45,7 @@ export type TrainingLang = 'es' | 'en';
 
 /** Los planes con traspaso a personas (Starter o superior). */
 export function planAllowsTraining(plan: string): boolean {
-  return !!PLAN_LIMITS[plan as keyof typeof PLAN_LIMITS]?.humanTakeover;
+  return planLimitsOf(plan).humanTakeover;
 }
 
 function trainingPlans(): string[] {

@@ -197,3 +197,14 @@
     flex: 1;
   }
 }
+
+/* web-65: agente de demo de un socio */
+.demo {
+  padding: 2px 9px;
+  border-radius: var(--app-r-pill);
+  background: var(--app-info-bg);
+  color: var(--app-info);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}

@@ -2,7 +2,7 @@
  * Editor del agente (web-50): funciones puras (pestañas, estado con la versión, modelos del plan,
  * datos a capturar y el formulario que se compara para "Cambios sin guardar").
  */
-import { PLAN_LIMITS, type HandoffConfig } from '@gensmart/shared';
+import { PARTNER_PROGRAM, PLAN_LIMITS, type HandoffConfig } from '@gensmart/shared';
 import { agentState, type AgentState } from '../Agents/agentsFormat';
 
 export type PlanKey = keyof typeof PLAN_LIMITS;
@@ -10,6 +10,17 @@ export const PLAN_ORDER: readonly PlanKey[] = ['solo', 'starter', 'pro', 'enterp
 
 export function asPlan(plan: string | null | undefined): PlanKey {
   return (PLAN_ORDER as readonly string[]).includes(plan ?? '') ? (plan as PlanKey) : 'solo';
+}
+
+/**
+ * web-65: el plan cuyas funciones tiene ESTE agente (como `limitsForAgent` en la API): el agente de demo
+ * de un socio tiene las de `PARTNER_PROGRAM.demoAgent.featuresOf` (Pro) sin importar el plan de la
+ * organización; cualquier otro, las del plan (el interno `partner` cae en `solo`, sin agentes propios).
+ * El editor y sus pestañas reciben este plan.
+ */
+export function agentPlan(orgPlan: string | null | undefined, agent: { partnerDemoOf?: string | null } | null | undefined): PlanKey {
+  if (agent?.partnerDemoOf) return PARTNER_PROGRAM.demoAgent.featuresOf;
+  return asPlan(orgPlan);
 }
 
 // ── Pestañas ────────────────────────────────────────────────────────────────
@@ -346,6 +357,10 @@ export interface EditorAgent {
   templateId?: string | null;
   publishedAt?: string | null;
   inboxPausedAt?: string | null;
+  /** web-65: agente de demo de un socio (id del socio). */
+  partnerDemoOf?: string | null;
+  /** web-65: última vez que se limpiaron los datos del demo. */
+  demoResetAt?: string | null;
   updatedAt?: string;
 }
 

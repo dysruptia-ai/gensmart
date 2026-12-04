@@ -1,9 +1,8 @@
 import { query, getClient } from '../config/database';
 import { billingFamily } from './billing-family.service';
-import { PLAN_LIMITS } from '@gensmart/shared';
+import { PARTNER_PROGRAM, planLimitsOf } from '@gensmart/shared';
 import { csvCell } from '../utils/csv';
 
-type PlanKey = keyof typeof PLAN_LIMITS;
 
 export interface ContactFilters {
   search?: string;
@@ -72,10 +71,15 @@ export function parseStages(raw: unknown): string[] {
  * toda la familia (madre + subcuentas) contra el plan de la madre (que la subcuenta refleja).
  */
 export async function getContactUsage(orgId: string, plan: string): Promise<{ used: number; limit: number | null }> {
-  const limits = PLAN_LIMITS[plan as PlanKey] ?? PLAN_LIMITS.solo;
-  const limit = limits.contacts as number;
+  const limit = planLimitsOf(plan).contacts;
   const { orgIds } = await billingFamily(orgId);
-  const r = await query<{ count: string }>('SELECT COUNT(*) AS count FROM contacts WHERE organization_id = ANY($1::uuid[])', [orgIds]);
+  // web-65: los contactos del agente de demo de un socio no cuentan en el plan
+  const r = await query<{ count: string }>(
+    `SELECT COUNT(*) AS count FROM contacts c
+     WHERE c.organization_id = ANY($1::uuid[])
+       AND NOT EXISTS (SELECT 1 FROM agents a WHERE a.id = c.agent_id AND a.partner_demo_of IS NOT NULL)`,
+    [orgIds]
+  );
   return { used: parseInt(r.rows[0]?.count ?? '0', 10), limit: Number.isFinite(limit) ? limit : null };
 }
 
@@ -491,21 +495,37 @@ export async function exportContactsCSV(
   return [header, ...rows].join('\n');
 }
 
+/**
+ * ¿El contacto nuevo cabe en el límite? Es un límite suave: el contacto se crea igual y solo se avisa.
+ * web-65: si lo creó el agente de demo de un socio (`agentId`), cuenta contra el tope propio del demo
+ * (`PARTNER_PROGRAM.demoAgent.contacts`, solo sus contactos) y `demoAgentId` lo indica para el aviso.
+ */
 export async function checkContactLimit(
-  orgId: string
-): Promise<{ allowed: boolean; current: number; limit: number }> {
+  orgId: string,
+  agentId: string | null = null
+): Promise<{ allowed: boolean; current: number; limit: number; demoAgentId: string | null }> {
+  if (agentId) {
+    const demo = await query<{ partner_demo_of: string | null }>('SELECT partner_demo_of FROM agents WHERE id = $1', [agentId]);
+    if (demo.rows[0]?.partner_demo_of) {
+      const cap = PARTNER_PROGRAM.demoAgent.contacts;
+      const r = await query<{ count: string }>('SELECT COUNT(*) AS count FROM contacts WHERE agent_id = $1', [agentId]);
+      const current = parseInt(r.rows[0]?.count ?? '0', 10);
+      return { allowed: current < cap, current, limit: cap, demoAgentId: agentId };
+    }
+  }
   // web-60: el plan de la madre contra los contactos de toda la familia
   const { billingOrgId, orgIds } = await billingFamily(orgId);
   const planResult = await query<{ plan: string }>(
     'SELECT plan FROM organizations WHERE id = $1',
     [billingOrgId]
   );
-  const planKey = (planResult.rows[0]?.plan ?? 'solo') as PlanKey;
-  const limits = PLAN_LIMITS[planKey] ?? PLAN_LIMITS.solo;
-  const contactLimit = limits.contacts as number;
+  const contactLimit = planLimitsOf(planResult.rows[0]?.plan).contacts;
 
+  // web-65: sin los contactos del agente de demo
   const result = await query<{ count: string }>(
-    'SELECT COUNT(*) as count FROM contacts WHERE organization_id = ANY($1::uuid[])',
+    `SELECT COUNT(*) as count FROM contacts c
+     WHERE c.organization_id = ANY($1::uuid[])
+       AND NOT EXISTS (SELECT 1 FROM agents a WHERE a.id = c.agent_id AND a.partner_demo_of IS NOT NULL)`,
     [orgIds]
   );
   const current = parseInt(result.rows[0]?.count ?? '0', 10);
@@ -513,5 +533,5 @@ export async function checkContactLimit(
   const isAllowed = !isFinite(contactLimit) || current < contactLimit;
   const limitNum = isFinite(contactLimit) ? contactLimit : -1;
 
-  return { allowed: isAllowed, current, limit: limitNum };
+  return { allowed: isAllowed, current, limit: limitNum, demoAgentId: null };
 }

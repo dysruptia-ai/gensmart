@@ -1,4 +1,4 @@
-import { PLAN_LIMITS, widgetBrandColors } from '@gensmart/shared';
+import { PARTNER_PROGRAM, limitsForAgent, widgetBrandColors, type AgentLimitsInput } from '@gensmart/shared';
 
 /**
  * Clave de la caché (5 min) de GET /api/widget/:agentId/config. web-62: `v2` porque la respuesta
@@ -9,8 +9,12 @@ export function widgetConfigCacheKey(agentId: string): string {
 }
 
 /** web-62: lo que el plan de la organización acepta en el widget (se ocultan el clip y el micrófono). */
-export function widgetAccepts(plan: string | null | undefined): { images: boolean; voice: boolean } {
-  const limits = PLAN_LIMITS[(plan ?? 'solo') as keyof typeof PLAN_LIMITS] ?? PLAN_LIMITS.solo;
+export function widgetAccepts(
+  plan: string | null | undefined,
+  agent: AgentLimitsInput | null = null
+): { images: boolean; voice: boolean } {
+  // web-65: los límites del agente (el de demo de un socio acepta lo de Pro)
+  const limits = limitsForAgent(plan, agent);
   return { images: limits.imageVision === true, voice: limits.voiceMessages === true };
 }
 
@@ -26,13 +30,15 @@ export const WIDGET_UNAVAILABLE_BODY = {
  * calculados con `widgetBrandColors` y `org_slug` (solo si `show_powered_by` está encendido).
  */
 export function widgetPublicConfig(
-  agent: { id: string; name: string; avatar_url: string | null; avatar_initials: string | null },
+  agent: { id: string; name: string; avatar_url: string | null; avatar_initials: string | null; partner_demo_of?: string | null },
   webCfg: Record<string, unknown>,
   welcomeMessage: string,
   org: { plan?: string | null; slug?: string | null } = {}
 ) {
   const primaryColor = (webCfg['primary_color'] as string) ?? '#25D366';
-  const showPoweredBy = webCfg['show_powered_by'] !== false;
+  // web-65: en el agente de demo de un socio, "Funciona con GenSmart" va siempre encendido
+  const poweredByLocked = !!agent.partner_demo_of && PARTNER_PROGRAM.demoAgent.poweredByLocked;
+  const showPoweredBy = poweredByLocked || webCfg['show_powered_by'] !== false;
   const colors = widgetBrandColors(primaryColor);
   return {
     available: true as const,
@@ -48,7 +54,7 @@ export function widgetPublicConfig(
     position: (webCfg['position'] as string) ?? 'bottom-right',
     show_powered_by: showPoweredBy,
     ...(showPoweredBy && org.slug ? { org_slug: org.slug } : {}),
-    accepts: widgetAccepts(org.plan),
+    accepts: widgetAccepts(org.plan, agent),
   };
 }
 

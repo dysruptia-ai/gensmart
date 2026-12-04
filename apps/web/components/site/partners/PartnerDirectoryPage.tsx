@@ -14,12 +14,12 @@ import DirectorySearch from './DirectorySearch';
 import IconList from './IconList';
 import NumberedCards from './NumberedCards';
 import PhotoBand from './PhotoBand';
-import { D, DIRECTORY_CRUMBS, HOW_ID, SEARCH_ID } from './partnersData';
+import { D, DIRECTORY_CRUMBS, HOW_ID, SEARCH_ID, type DirectoryPartner } from './partnersData';
 
 const ASK_ICONS = [MessagesSquare, Database, SlidersHorizontal, Plug, FlaskConical, TrendingUp] as const;
 
 /** Directorio de partners (design/web: `directorio`). */
-export default function PartnerDirectoryPage() {
+export default function PartnerDirectoryPage({ partners }: { partners: readonly DirectoryPartner[] }) {
   const { t, language } = useSiteTranslation();
   const lang = isSiteLanguage(language) ? language : 'en';
   const recommend = contactVariantHref(lang, 'recomendacion');
@@ -59,7 +59,7 @@ export default function PartnerDirectoryPage() {
 
       <Section surface="dark" rhythm="l" id={SEARCH_ID}>
         <Container>
-          <DirectorySearch />
+          <DirectorySearch partners={partners} />
         </Container>
       </Section>
 

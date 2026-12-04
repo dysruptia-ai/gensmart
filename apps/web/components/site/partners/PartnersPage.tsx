@@ -15,7 +15,8 @@ import BenefitCard from './BenefitCard';
 import IconList from './IconList';
 import NumberedCards from './NumberedCards';
 import PhotoBand from './PhotoBand';
-import { P, PARTNERS_CRUMBS, TIERS_ID, WHY_ID, partnersFaqItems, programValues } from './partnersData';
+import PartnerSignupForm from './PartnerSignupForm';
+import { JOIN_ID, P, PARTNERS_CRUMBS, TIERS_ID, WHY_ID, partnersFaqItems, programValues } from './partnersData';
 import styles from './PartnersPage.module.css';
 
 const KIT_ICONS = [FileText, QrCode, LineChart, LifeBuoy] as const;
@@ -124,6 +125,21 @@ export default function PartnersPage() {
           </>
         }
       />
+
+      {/* web-65: registro de socio en un solo paso (cuenta de GenSmart + solicitud) */}
+      <Section surface="dark" id={JOIN_ID[lang]}>
+        <Container className={styles.joinSplit}>
+          <div className={styles.joinIntro}>
+            <SectionHead title={t(`${P}.signup.title`)} lead={t(`${P}.signup.lead`, v)} />
+            <ul className={styles.joinPoints}>
+              {[0, 1, 2].map((i) => (
+                <li key={i}>{t(`${P}.signup.points.${i}`, v)}</li>
+              ))}
+            </ul>
+          </div>
+          <PartnerSignupForm />
+        </Container>
+      </Section>
 
       <FaqSection
         headingId="faq-heading"

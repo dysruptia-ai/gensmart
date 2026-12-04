@@ -6,7 +6,17 @@ import { validate } from '../middleware/validate';
 import { requireAuth } from '../middleware/auth';
 import { setRefreshCookie } from '../utils/refresh-cookie';
 import * as authService from '../services/auth.service';
-import { registerSchema, loginSchema, userLanguageSchema } from '@gensmart/shared';
+import {
+  registerSchema,
+  loginSchema,
+  userLanguageSchema,
+  partnerDraftRequestSchema,
+  partnerSignupDraftSchema,
+  partnerSignupSchema,
+  type PartnerSignupInput,
+} from '@gensmart/shared';
+import { sendVerificationEmail } from '../config/email';
+import { applicationMailer, registerPartner, savePartnerDraft } from '../services/partner-signup.service';
 import { resolveUserLanguage } from '../utils/language';
 import { query } from '../config/database';
 import { env } from '../config/env';
@@ -117,6 +127,50 @@ router.post(
   }
 );
 
+// web-65: registro de socio en un solo paso desde /partners (mismo Turnstile y límite por IP que /register)
+router.post(
+  '/register-partner',
+  registerLimiter,
+  validate(partnerSignupSchema),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const captchaOk = await verifyTurnstileToken(req.body.turnstileToken, req.ip);
+      if (!captchaOk) {
+        res.status(400).json({ error: { message: 'Captcha verification failed. Please try again.', code: 'CAPTCHA_FAILED' } });
+        return;
+      }
+      const result = await registerPartner(req.body as PartnerSignupInput, resolveUserLanguage(req.body.language, req), {
+        ...applicationMailer,
+        sendVerification: (user, token) => sendVerificationEmail({ name: user.name, email: user.email, language: user.language }, token),
+      });
+      res.status(201).json({ email: result.email });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// web-65: antes de "Continuar con Google" desde /partners: el formulario queda en el servidor (15 min)
+router.post(
+  '/partner-draft',
+  registerLimiter,
+  validate(partnerDraftRequestSchema),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const captchaOk = await verifyTurnstileToken(req.body.turnstileToken, req.ip);
+      if (!captchaOk) {
+        res.status(400).json({ error: { message: 'Captcha verification failed. Please try again.', code: 'CAPTCHA_FAILED' } });
+        return;
+      }
+      const { turnstileToken: _t, ...draft } = req.body as Record<string, unknown>;
+      void _t;
+      res.status(201).json({ token: await savePartnerDraft(partnerSignupDraftSchema.parse(draft)) });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 router.post(
   '/login',
   authLimiter,
@@ -179,6 +233,28 @@ router.get(
       res.json({ user: { isSuperAdmin: user.isSuperAdmin } });
     } catch (err) {
       next(err);
+    }
+  }
+);
+
+// web-65: ¿hay sesión? Para el sitio público (formulario de socio): siempre 200, sin rotar el token, para
+// que una visita sin sesión no deje un 401 en la consola. Solo dice sí o no.
+router.get(
+  '/session-status',
+  sessionCookieLimiter,
+  trustedOrigin,
+  async (req: Request, res: Response): Promise<void> => {
+    res.set('Cache-Control', 'no-store');
+    const refreshToken = req.cookies?.['refresh_token'] as string | undefined;
+    if (!refreshToken) {
+      res.json({ signedIn: false });
+      return;
+    }
+    try {
+      await authService.verifySession(refreshToken);
+      res.json({ signedIn: true });
+    } catch {
+      res.json({ signedIn: false });
     }
   }
 );
@@ -415,6 +491,7 @@ const oauthStartQuerySchema = z.object({
   plan: z.enum(['solo', 'starter', 'pro']).optional().catch(undefined),
   code: z.string().trim().max(100).optional().catch(undefined),
   ref: z.string().optional(),
+  partnerDraft: z.string().max(100).optional().catch(undefined),
 });
 
 const oauthHandoffSchema = z.object({ handle: z.string().min(1).max(200) });
@@ -468,6 +545,7 @@ router.get('/:provider/start', oauthLimiter, async (req: Request, res: Response)
       plan: q.plan,
       code: q.code || undefined,
       ref: ref.success && ref.data ? ref.data : undefined,
+      partnerDraft: q.partnerDraft || undefined,
     });
     // Ata el `state` a este navegador: el retorno exige la misma cookie (contra el login CSRF)
     res.cookie(OAUTH_STATE_COOKIE, state, { ...oauthCookieOptions(), maxAge: 10 * 60 * 1000 });

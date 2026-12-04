@@ -4,7 +4,14 @@
  * `site.partnerDirectory.*`. Sin `'use client'`: las páginas arman con esto los
  * metadatos y el JSON-LD en el servidor, y los componentes pintan lo mismo.
  */
-import { PARTNER_HOLD_DAYS, PARTNER_PROGRAM } from '@gensmart/shared';
+import {
+  PARTNER_COUNTRIES,
+  PARTNER_COUNTRY_LATAM,
+  PARTNER_HOLD_DAYS,
+  PARTNER_PROGRAM,
+  type PartnerCountry,
+  type PublicDirectoryPartner,
+} from '@gensmart/shared';
 import { formatPercent } from '@/lib/formatters';
 import type { SiteT } from '@/lib/site-t';
 import { absoluteUrl, publicPath, type SiteLanguage } from '@/lib/site-routes';
@@ -28,6 +35,8 @@ export const DIRECTORY_CRUMBS: readonly Crumb[] = [
 
 /** Anclas por idioma de "¿Tienes una agencia?" (las mismas que `partnersTiers` en lib/site-links). */
 export const TIERS_ID: Record<SiteLanguage, string> = { es: 'niveles', en: 'tiers' };
+/** web-65: el formulario de socio (las mismas que `partnerSignup` en lib/site-links). */
+export const JOIN_ID: Record<SiteLanguage, string> = { es: 'unirme', en: 'join' };
 export const WHY_ID = 'por-que';
 export const HOW_ID = 'como';
 export const SEARCH_ID = 'buscar';
@@ -61,92 +70,51 @@ export function partnersFaqItems(t: SiteT, lang: SiteLanguage): FaqItem[] {
 
 /* ---------- Directorio ---------- */
 
-export type PartnerService = 'implementation' | 'training' | 'maintenance';
-export const PARTNER_SERVICES: readonly PartnerService[] = ['implementation', 'training', 'maintenance'];
+export { PARTNER_LANGUAGES, PARTNER_SERVICES, type PartnerLanguage, type PartnerService } from '@gensmart/shared';
 
-export type PartnerLanguage = 'es' | 'en';
-export const PARTNER_LANGUAGES: readonly PartnerLanguage[] = ['es', 'en'];
-
-/** País del filtro (design/web: `PAISES`). `latam`: lo cubre un partner que trabaja en "toda Latinoamérica". */
-export interface DirectoryCountry {
-  code: string;
-  name: Record<SiteLanguage, string>;
-  latam: boolean;
-}
-
-export const COUNTRIES: readonly DirectoryCountry[] = [
-  { code: 'ar', name: { es: 'Argentina', en: 'Argentina' }, latam: true },
-  { code: 'bo', name: { es: 'Bolivia', en: 'Bolivia' }, latam: true },
-  { code: 'br', name: { es: 'Brasil', en: 'Brazil' }, latam: true },
-  { code: 'cl', name: { es: 'Chile', en: 'Chile' }, latam: true },
-  { code: 'co', name: { es: 'Colombia', en: 'Colombia' }, latam: true },
-  { code: 'cr', name: { es: 'Costa Rica', en: 'Costa Rica' }, latam: true },
-  { code: 'ec', name: { es: 'Ecuador', en: 'Ecuador' }, latam: true },
-  { code: 'sv', name: { es: 'El Salvador', en: 'El Salvador' }, latam: true },
-  { code: 'es', name: { es: 'España', en: 'Spain' }, latam: false },
-  { code: 'us', name: { es: 'Estados Unidos', en: 'United States' }, latam: false },
-  { code: 'gt', name: { es: 'Guatemala', en: 'Guatemala' }, latam: true },
-  { code: 'hn', name: { es: 'Honduras', en: 'Honduras' }, latam: true },
-  { code: 'mx', name: { es: 'México', en: 'Mexico' }, latam: true },
-  { code: 'ni', name: { es: 'Nicaragua', en: 'Nicaragua' }, latam: true },
-  { code: 'pa', name: { es: 'Panamá', en: 'Panama' }, latam: true },
-  { code: 'py', name: { es: 'Paraguay', en: 'Paraguay' }, latam: true },
-  { code: 'pe', name: { es: 'Perú', en: 'Peru' }, latam: true },
-  { code: 'pr', name: { es: 'Puerto Rico', en: 'Puerto Rico' }, latam: true },
-  { code: 'do', name: { es: 'República Dominicana', en: 'Dominican Republic' }, latam: true },
-  { code: 'uy', name: { es: 'Uruguay', en: 'Uruguay' }, latam: true },
-  { code: 've', name: { es: 'Venezuela', en: 'Venezuela' }, latam: true },
-];
+/** País del filtro (design/web: `PAISES`). web-65: la lista vive en `@gensmart/shared` (la usan la solicitud, Admin y el directorio). */
+export type DirectoryCountry = PartnerCountry;
+export const COUNTRIES: readonly DirectoryCountry[] = PARTNER_COUNTRIES;
 
 /**
- * Ficha del directorio. Los textos van en `site.partnerDirectory.partners.<key>`.
- * Fuente temporal: el directorio pasará a salir del módulo de socios.
+ * Ficha del directorio. web-65: llega de la API (`PublicDirectoryPartner`, ya en el idioma de la página),
+ * leída en el servidor (lib/partner-directory.ts). Ya no hay lista estática.
  */
-export interface DirectoryPartner {
-  key: 'dysruptia' | 'dataSolutions';
-  /** Nombre propio: no se traduce. También es el valor de `?partner=` en Contacto. */
-  name: string;
-  url: string;
-  /** Logo por idioma (el de Dysruptia cambia de idioma), en `public/site/img/partners`. */
-  logo: Record<SiteLanguage, { src: string; width: number; height: number }>;
-  services: readonly PartnerService[];
-  /** Códigos de país de `COUNTRIES`, más `latam` para toda Latinoamérica. */
-  countries: readonly string[];
-  languages: readonly PartnerLanguage[];
-}
-
-const DYS_ES = { src: '/site/img/partners/partner-dys-es.webp', width: 520, height: 302 };
-const DYS_EN = { src: '/site/img/partners/partner-dys-en.webp', width: 520, height: 295 };
-const DSG = { src: '/site/img/partners/partner-datasolutions.webp', width: 182, height: 138 };
-
-// Fuente temporal: el directorio pasará a salir del módulo de socios
-export const DIRECTORY_PARTNERS: readonly DirectoryPartner[] = [
-  {
-    key: 'dysruptia',
-    name: 'Dysruptia',
-    url: 'https://www.dysruptia.co/',
-    logo: { es: DYS_ES, en: DYS_EN },
-    services: ['implementation', 'training', 'maintenance'],
-    countries: ['co', 'latam', 'us'],
-    languages: ['es', 'en'],
-  },
-  {
-    key: 'dataSolutions',
-    name: 'Data Solutions Group',
-    url: 'https://www.dsldatasolutions.com/',
-    logo: { es: DSG, en: DSG },
-    services: ['implementation', 'training'],
-    countries: ['co', 'latam'],
-    languages: ['es', 'en'],
-  },
-];
+export type DirectoryPartner = PublicDirectoryPartner;
 
 /** Partner del directorio por su nombre exacto (para `?partner=` en Contacto), o `null`. */
-export function findDirectoryPartner(name: string | null): DirectoryPartner | null {
+export function findDirectoryPartner(partners: readonly DirectoryPartner[], name: string | null): DirectoryPartner | null {
   if (!name) return null;
   // Sin distinguir mayúsculas ni espacios de más: `?partner=dysruptia` también sirve.
   const key = name.trim().toLocaleLowerCase();
-  return DIRECTORY_PARTNERS.find((p) => p.name.toLocaleLowerCase() === key) ?? null;
+  return partners.find((p) => p.name.toLocaleLowerCase() === key) ?? null;
+}
+
+/** "A, B y C" / "A, B and C" (sin coma antes de la conjunción, como los textos de antes). En español, "e" antes de "i". */
+export function joinList(items: readonly string[], lang: SiteLanguage): string {
+  if (items.length <= 1) return items[0] ?? '';
+  const last = items[items.length - 1]!;
+  const conj = lang === 'es' ? (/^h?i(?![aeiouáéíóú])/i.test(last) ? 'e' : 'y') : 'and';
+  return `${items.slice(0, -1).join(', ')} ${conj} ${last}`;
+}
+
+/** "Dónde trabaja": los países de la ficha (y Latinoamérica), en el idioma de la página. */
+export function partnerWhere(p: Pick<DirectoryPartner, 'countries'>, t: SiteT, lang: SiteLanguage): string {
+  return joinList(
+    p.countries.map((code) =>
+      code === PARTNER_COUNTRY_LATAM ? t(`${D}.card.latam`) : (COUNTRIES.find((c) => c.code === code)?.name[lang] ?? code)
+    ),
+    lang
+  );
+}
+
+/** "Idiomas": "Español e inglés" / "Spanish and English". */
+export function partnerLanguages(p: Pick<DirectoryPartner, 'languages'>, t: SiteT, lang: SiteLanguage): string {
+  const names = p.languages.map((l, i) => {
+    const name = t(`${D}.search.languages.${l}`);
+    return lang === 'es' && i > 0 ? name.toLocaleLowerCase('es') : name;
+  });
+  return joinList(names, lang);
 }
 
 /** ¿El partner trabaja en ese país? (`latam` cubre todos los de Latinoamérica). */
@@ -167,31 +135,31 @@ export function partnersJsonLd(t: SiteT, lang: SiteLanguage) {
   };
 }
 
-/** Directorio: `BreadcrumbList` e `ItemList`. */
-export function directoryJsonLd(t: SiteT, lang: SiteLanguage) {
+/** Directorio: `BreadcrumbList` e `ItemList` (con las fichas que llegaron de la API). */
+export function directoryJsonLd(t: SiteT, lang: SiteLanguage, partners: readonly DirectoryPartner[]) {
   return {
     '@context': 'https://schema.org',
-    '@graph': [breadcrumbJsonLd(DIRECTORY_CRUMBS, t, lang), directoryItemListJsonLd(t, lang)],
+    '@graph': [breadcrumbJsonLd(DIRECTORY_CRUMBS, t, lang), directoryItemListJsonLd(t, lang, partners)],
   };
 }
 
 /** `ItemList` con cada partner como `Organization`. */
-function directoryItemListJsonLd(t: SiteT, lang: SiteLanguage) {
+export function directoryItemListJsonLd(t: SiteT, lang: SiteLanguage, partners: readonly DirectoryPartner[]) {
   const url = absoluteUrl(publicPath('partnersDirectory', lang));
   return {
     '@type': 'ItemList',
     '@id': `${url}#partners`,
     name: t('site.meta.partnersDirectory.ogAlt'),
-    numberOfItems: DIRECTORY_PARTNERS.length,
-    itemListElement: DIRECTORY_PARTNERS.map((p, i) => ({
+    numberOfItems: partners.length,
+    itemListElement: partners.map((p, i) => ({
       '@type': 'ListItem',
       position: i + 1,
       item: {
         '@type': 'Organization',
         name: p.name,
         url: p.url,
-        description: t(`${D}.partners.${p.key}.description`),
-        areaServed: t(`${D}.partners.${p.key}.where`),
+        description: p.description,
+        areaServed: partnerWhere(p, t, lang),
         knowsLanguage: p.languages,
       },
     })),

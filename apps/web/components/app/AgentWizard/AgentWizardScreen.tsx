@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AlertCircle, Check, Rocket } from 'lucide-react';
-import { HANDOFF_BUTTON_TEXT_MAX, PLAN_LIMITS } from '@gensmart/shared';
+import { HANDOFF_BUTTON_TEXT_MAX, planLimitsOf } from '@gensmart/shared';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -16,7 +16,7 @@ import { useTabTitle } from '@/lib/tab-title';
 import { planQuota } from '../Agents/agentsFormat';
 import ChannelsTab from '../AgentEditor/channels/ChannelsTab';
 import {
-  asPlan,
+  agentPlan,
   handoffErrors as computeHandoffErrors,
   handoffPayload,
   handoffToForm,
@@ -99,10 +99,11 @@ export default function AgentWizardScreen() {
   const { user, isSuspended } = useAuth();
   const org = useOrgInfo();
   useTabTitle(t('agentWizard.tabTitle'));
-  const plan = asPlan(org?.plan);
   const isAdmin = user?.role === 'owner' || user?.role === 'admin';
 
   const agentParam = searchParams.get('agent');
+  // web-65: "Crear mi agente de demo" desde Socios: el asistente de siempre, que crea el agente de demo
+  const demoParam = searchParams.get('partnerDemo') === '1';
   const templateParam = searchParams.get('template');
   const requestedStep = readStep(searchParams.get('step'));
 
@@ -125,13 +126,18 @@ export default function AgentWizardScreen() {
   useEffect(() => {
     if (agentParam) return;
     api
-      .get<{ agents: unknown[] }>('/api/agents?limit=100')
-      .then((d) => setAgentCount(d.agents.length))
+      .get<{ agents: Array<{ partnerDemoOf?: string | null }> }>('/api/agents?limit=100')
+      // web-65: el agente de demo del socio no cuenta en el límite del plan
+      .then((d) => setAgentCount(d.agents.filter((a) => !a.partnerDemoOf).length))
       .catch(() => setAgentCount(0)); // la API vuelve a comprobar el límite al crear
   }, [agentParam]);
 
   // ── Borrador ───────────────────────────────────────────────────────────────
   const [agent, setAgent] = useState<EditorAgent | null>(null);
+  // web-65: el plan de este agente (el de demo tiene las funciones de Pro)
+  const demoMode = demoParam || !!agent?.partnerDemoOf;
+  const plan = agentPlan(org?.plan, demoMode ? { partnerDemoOf: agent?.partnerDemoOf ?? 'new' } : null);
+  const createQuery = demoParam ? '?partnerDemo=1' : '';
   const [agentLoad, setAgentLoad] = useState<AgentLoad>(agentParam ? 'loading' : 'idle');
   const agentId = agent?.id ?? null;
   const [tplChoice, setTplChoice] = useState<string | null>(templateParam);
@@ -327,9 +333,11 @@ export default function AgentWizardScreen() {
       q.set('step', next);
       if (id) q.set('agent', id);
       else if (tplChoice) q.set('template', tplChoice);
+      // web-65: hasta crearlo, el asistente sigue siendo el del agente de demo
+      if (!id && demoParam) q.set('partnerDemo', '1');
       return `${pathname}?${q.toString()}`;
     },
-    [agentId, pathname, tplChoice]
+    [agentId, demoParam, pathname, tplChoice]
   );
 
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -411,7 +419,7 @@ export default function AgentWizardScreen() {
       if (!agent) {
         let created: EditorAgent;
         if (tplChoice && tplChoice !== SCRATCH) {
-          const res = await api.post<{ agent: EditorAgent }>(`/api/agents/from-template/${encodeURIComponent(tplChoice)}`, {});
+          const res = await api.post<{ agent: EditorAgent }>(`/api/agents/from-template/${encodeURIComponent(tplChoice)}${createQuery}`, {});
           const fromTpl = res.agent;
           const upd = await api.put<{ agent: EditorAgent }>(`/api/agents/${fromTpl.id}`, {
             name,
@@ -421,7 +429,7 @@ export default function AgentWizardScreen() {
           created = upd.agent;
         } else {
           const base = identity.aiBase ?? scratchBase(lang, name);
-          const res = await api.post<{ agent: EditorAgent }>('/api/agents', {
+          const res = await api.post<{ agent: EditorAgent }>(`/api/agents${createQuery}`, {
             name,
             systemPrompt: composePrompt(base, lang, sections),
             llmProvider: 'openai',
@@ -582,7 +590,8 @@ export default function AgentWizardScreen() {
 
   // ── Estados que no dejan empezar ───────────────────────────────────────────
   const tw = (k: string, v?: Record<string, string | number>) => t(`agentWizard.${k}`, v);
-  const quota = planQuota(agentCount ?? 0, org ? PLAN_LIMITS[plan].agents : null);
+  // web-65: el agente de demo no cuenta en el límite de agentes del plan
+  const quota = planQuota(agentCount ?? 0, org && !demoMode ? planLimitsOf(org.plan).agents : null);
   const blockedReason: React.ReactNode =
     user && !isAdmin
       ? tw('blocked.member')
@@ -753,7 +762,7 @@ export default function AgentWizardScreen() {
                 setSavedRules(null);
                 const tpl = templates.find((x) => x.id === id);
                 setIdentity((cur) => ({ ...cur, aiBase: null, name: tpl ? templateLabel(tpl, t) : '' }));
-                router.replace(`${pathname}?step=template&template=${encodeURIComponent(id)}`, { scroll: false });
+                router.replace(`${pathname}?step=template&template=${encodeURIComponent(id)}${demoParam ? '&partnerDemo=1' : ''}`, { scroll: false });
               }}
             />
           )}

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { ArrowRight, Calendar, ExternalLink } from 'lucide-react';
+import { PARTNER_PLAN_ID } from '@gensmart/shared';
 import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from '../Inbox/InboxButton';
 import { formatOrgDate, formatUsd, includesList, isPlanName, planLabel, planPrice, toInterval, type PlanName } from './billingFormat';
@@ -29,16 +30,18 @@ interface Props {
 export default function PlanCard({ subscription, loading, timeZone, canManage, isManaging, onManage, onChangePlan, onPayPlan, changePlanRef }: Props) {
   const { t, language } = useTranslation();
   const plan: PlanName = isPlanName(subscription?.plan) ? subscription.plan : 'solo';
+  // web-65: plan interno del socio aprobado sin plan pagado (nunca se vende ni aparece en el selector)
+  const partnerPlan = subscription?.plan === PARTNER_PLAN_ID;
   const label = planLabel(plan);
   const hasSubscription = !!subscription?.subscriptionId;
   const inTrial = !!subscription?.trialEndsAt && !hasSubscription;
   const firstChargeAt = hasSubscription ? (subscription?.firstChargeAt ?? null) : null;
   const interval = toInterval(subscription?.interval);
-  const includes = includesList(plan, t, language);
+  const includes = partnerPlan ? [] : includesList(plan, t, language);
   const date = (iso: string) => formatOrgDate(iso, timeZone, language);
 
   let badge: { text: string; tone: 'ok' | 'warn' | 'bad' | 'neutral' } | null = null;
-  if (subscription && !loading) {
+  if (subscription && !loading && !partnerPlan) {
     if (inTrial) badge = { text: t('billing.currentPlan.freeTrial'), tone: 'warn' };
     else if (firstChargeAt) badge = null; // "Suscrito · primer cobro el…" ya lo dice
     else if (subscription.cancelAtPeriodEnd) badge = { text: t('billing.currentPlan.cancelsAtPeriodEnd'), tone: 'warn' };
@@ -55,12 +58,14 @@ export default function PlanCard({ subscription, loading, timeZone, canManage, i
         <div className={styles.info}>
           <div className={styles.nameRow}>
             <h2 id="billing-plan-title" className={styles.name}>
-              {t('billing.currentPlan.planName', { plan: label })}
+              {partnerPlan ? t('billing.currentPlan.partnerPlan') : t('billing.currentPlan.planName', { plan: label })}
             </h2>
             {badge && <span className={`${styles.badge} ${styles[badge.tone]}`}>{badge.text}</span>}
           </div>
           {loading ? (
             <span className={styles.meta}>{t('billing.currentPlan.loading')}</span>
+          ) : partnerPlan ? (
+            <span className={styles.meta}>{t('billing.currentPlan.partnerPlanText')}</span>
           ) : (
             <>
               {interval && (
@@ -110,24 +115,26 @@ export default function PlanCard({ subscription, loading, timeZone, canManage, i
             )}
             <InboxButton
               ref={changePlanRef}
-              variant={inTrial ? 'ghost' : 'primary'}
+              variant={inTrial && !partnerPlan ? 'ghost' : 'primary'}
               icon={ArrowRight}
               onClick={onChangePlan}
               aria-haspopup="dialog"
             >
-              {t('billing.currentPlan.changePlan')}
+              {partnerPlan ? t('billing.currentPlan.choosePlan') : t('billing.currentPlan.changePlan')}
             </InboxButton>
           </div>
         )}
       </div>
 
-      <ul className={styles.includes} aria-label={t('billing.currentPlan.includedLabel')}>
-        {includes.map((text) => (
-          <li key={text} className={styles.chip}>
-            {text}
-          </li>
-        ))}
-      </ul>
+      {includes.length > 0 && (
+        <ul className={styles.includes} aria-label={t('billing.currentPlan.includedLabel')}>
+          {includes.map((text) => (
+            <li key={text} className={styles.chip}>
+              {text}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {!canManage ? (
         <p className={styles.hint}>{t('billing.currentPlan.memberHint')}</p>

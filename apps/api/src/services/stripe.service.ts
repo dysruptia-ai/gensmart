@@ -12,7 +12,8 @@ import {
   type PlanName,
   type Interval,
 } from './billing-checkout';
-import { planInvoiceFacts, recordInvoiceRefund, recordPlanInvoiceCommission } from './partner-commissions.service';
+import { planInvoiceFacts, recordInvoiceRefund, recordPartialRefundAlert, recordPlanInvoiceCommission } from './partner-commissions.service';
+import { orgOwnedByApprovedPartner, toPartnerPlan } from './partner-plan.service';
 
 export { checkoutTrialEnd } from './billing-checkout';
 
@@ -266,6 +267,8 @@ export async function updateOrgSubscription(params: {
          current_period_end = $5,
          is_suspended = CASE WHEN $7 THEN false ELSE is_suspended END,
          trial_ends_at = CASE WHEN $7 THEN NULL ELSE trial_ends_at END,
+         -- web-65: el plan pagado reemplaza al interno partner
+         plan_before_partner = NULL,
          updated_at = NOW()
      WHERE id = $6`,
     [
@@ -421,6 +424,19 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
       const orgId = sub.metadata?.['orgId'];
       if (!orgId) return;
       if (await ignoredForSubAccount(orgId, event)) return;
+      // web-65: si el dueño es socio aprobado, vuelve al plan interno `partner` (activa, sin cobro)
+      if (await orgOwnedByApprovedPartner(orgId)) {
+        await query(
+          `UPDATE organizations SET stripe_subscription_id = NULL, current_period_start = NULL, current_period_end = NULL,
+             updated_at = NOW() WHERE id = $1`,
+          [orgId]
+        );
+        await toPartnerPlan(orgId);
+        await saveBillingEvent(orgId, event.id, event.type, null, { reason: 'subscription_deleted', toPartnerPlan: true });
+        console.log(`[webhook] Subscription deleted — org ${orgId} back to the partner plan`);
+        await emitToFamily(orgId, 'billing:subscription_updated', { status: 'canceled' });
+        break;
+      }
       await suspendOrgOnCancellation(orgId);
       await saveBillingEvent(orgId, event.id, event.type, null, { reason: 'subscription_deleted' });
       console.log(`[webhook] Subscription deleted — org ${orgId} suspended`);
@@ -480,6 +496,10 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
         console.log(`[webhook] Refund of invoice ${invoiceId}: ${outcome.voided} voided, ${outcome.adjustments} adjustment(s)`);
       } else if (invoiceId) {
         console.warn(`[webhook] Partial refund on invoice ${invoiceId} (charge ${charge.id}): partner commissions unchanged`);
+        // web-65: alerta para Admin (ficha del socio y corte de pagos) hasta que la marque "Revisado"
+        await recordPartialRefundAlert(invoiceId, charge.id, charge.amount_refunded).catch((err) =>
+          console.error('[webhook] Failed to record partial refund alert:', (err as Error).message)
+        );
       }
       await saveBillingEvent(orgId, event.id, event.type, charge.amount_refunded,
         { chargeId: charge.id, invoiceId, fullRefund: charge.refunded });

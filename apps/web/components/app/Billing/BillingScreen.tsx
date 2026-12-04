@@ -11,6 +11,7 @@ import InboxToast, { type ToastData } from '../Inbox/InboxToast';
 import { useOrgInfo } from '../useOrgInfo';
 import PlanCard from './PlanCard';
 import UsageCard from './UsageCard';
+import { canBuyMessageAddons } from '@gensmart/shared';
 import AddonsCard from './AddonsCard';
 import InvoicesCard from './InvoicesCard';
 import ChangePlanDialog from './ChangePlanDialog';
@@ -265,7 +266,10 @@ export default function BillingScreen() {
             {breakdown && <FamilyBreakdownCard rows={breakdown} />}
           </div>
           <div className={styles.col}>
-            <AddonsCard canBuy={canManage && !!org} loading={addonLoading} onBuy={(a) => void handleBuyAddon(a)} />
+            {/* web-65: con el plan interno `partner` no hay paquetes de mensajes (vuelven con un plan pagado) */}
+            {canBuyMessageAddons(subscription?.plan ?? org?.plan) && (
+              <AddonsCard canBuy={canManage && !!org} loading={addonLoading} onBuy={(a) => void handleBuyAddon(a)} />
+            )}
             <InvoicesCard invoices={invoices} loading={loadingInvoices} canSee={canManage} timeZone={timeZone} />
           </div>
         </div>

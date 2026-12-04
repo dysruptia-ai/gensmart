@@ -12,6 +12,7 @@ import {
   PARTNER_TERMS_VERSION,
   normalizePartnerCode,
   partnerApplicationSchema,
+  partnerCountryLabel,
   partnerClickSchema,
   partnerTerms,
   type PartnerApplicationInput,
@@ -22,10 +23,11 @@ import {
   type PartnerStatus,
   type PartnerTier,
 } from '@gensmart/shared';
-import { query } from '../config/database';
+import { getClient, query } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { escapeHtml, stripLineBreaks } from '../utils/html';
 import { hashWidgetIp } from './widget-ip-hash';
+import { getDemoAgentView } from './partner-demo.service';
 
 /** Prefijo del código: la primera palabra del nombre en mayúsculas y sin acentos, 2–10 letras. */
 export function partnerCodePrefix(name: string): string {
@@ -85,7 +87,7 @@ function buildApplicationEmail(input: PartnerApplicationInput, user: { email: st
     <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
       ${row('Name / company', `<strong>${escapeHtml(input.displayName)}</strong>`)}
       ${row('User', `${escapeHtml(user.name)} &lt;<a href="mailto:${escapeHtml(user.email)}" style="color: #0b6b36;">${escapeHtml(user.email)}</a>&gt;`)}
-      ${row('Country', escapeHtml(input.country))}
+      ${row('Country', escapeHtml(partnerCountryLabel(input.country, 'en')))}
       ${input.website ? row('Website', escapeHtml(input.website)) : ''}
       ${row('Language', escapeHtml(input.language))}
       ${row('Code (on approval)', escapeHtml(code))}
@@ -98,6 +100,55 @@ function buildApplicationEmail(input: PartnerApplicationInput, user: { email: st
   return { subject: `GenSmart Partner application from ${stripLineBreaks(input.displayName)}`, html };
 }
 
+type Db = Pick<PoolClient, 'query'>;
+
+/**
+ * Inserta la solicitud (`applied`) con un código único (ante un choque se prueba otro sufijo). Con `db` va
+ * dentro de la transacción de quien llama (web-65: registro de socio en un solo paso).
+ */
+export async function insertPartnerApplication(
+  db: Db,
+  userId: string,
+  input: PartnerApplicationInput,
+  opts: { rand?: (max: number) => number; signupFromPartners?: boolean } = {}
+): Promise<PartnerRow> {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const code = generatePartnerCode(input.displayName, opts.rand);
+    // Un SAVEPOINT por intento: dentro de una transacción, un choque de código no la aborta entera
+    await db.query('SAVEPOINT partner_code');
+    try {
+      const res = await db.query<PartnerRow>(
+        `INSERT INTO partners (user_id, code, display_name, country, website, promotion_plan, language, terms_version, terms_accepted_at, signup_from_partners)
+         VALUES ($1, $2, $3, $4, NULLIF($5, ''), $6, $7, $8, NOW(), $9)
+         RETURNING id, user_id, code, status, tier, commission_percent, commission_invoices, terms_version, created_at`,
+        [userId, code, input.displayName, input.country, input.website, input.promotionPlan, input.language, PARTNER_TERMS_VERSION, !!opts.signupFromPartners]
+      );
+      await db.query('RELEASE SAVEPOINT partner_code');
+      if (res.rows[0]) return res.rows[0];
+    } catch (err) {
+      await db.query('ROLLBACK TO SAVEPOINT partner_code');
+      const pgErr = err as { code?: string; constraint?: string };
+      if (pgErr.code !== '23505') throw err;
+      if (pgErr.constraint === 'partners_user_id_key') throw new AppError(409, 'Application already sent', 'ALREADY_APPLIED');
+    }
+  }
+  throw new AppError(500, 'Could not generate a partner code', 'CODE_GENERATION_FAILED');
+}
+
+/** Los dos correos de una solicitud nueva (interno y confirmación). No bloquean: la solicitud ya quedó guardada. */
+export async function sendApplicationEmails(
+  input: PartnerApplicationInput,
+  user: { email: string; name: string },
+  code: string,
+  deps: Pick<ApplyDeps, 'sendInternal' | 'sendConfirmation'>
+): Promise<void> {
+  const mail = buildApplicationEmail(input, user, code);
+  await deps.sendInternal(mail).catch((err) => console.error('[partners] Internal application email failed:', (err as Error).message));
+  await deps
+    .sendConfirmation({ email: user.email, name: user.name, language: input.language })
+    .catch((err) => console.error('[partners] Confirmation email failed:', (err as Error).message));
+}
+
 /** POST /api/partners/apply: crea la solicitud (`applied`). Una por usuario. */
 export async function applyToProgram(userId: string, body: unknown, deps: ApplyDeps): Promise<{ status: PartnerStatus; code: string }> {
   const parsed = partnerApplicationSchema.safeParse(body);
@@ -108,33 +159,20 @@ export async function applyToProgram(userId: string, body: unknown, deps: ApplyD
   const user = userRes.rows[0];
   if (!user) throw new AppError(404, 'User not found', 'NOT_FOUND');
 
-  let created: PartnerRow | null = null;
-  // El código es único: ante un choque se prueba otro sufijo
-  for (let attempt = 0; attempt < 8 && !created; attempt++) {
-    const code = generatePartnerCode(input.displayName, deps.rand);
-    try {
-      const res = await query<PartnerRow>(
-        `INSERT INTO partners (user_id, code, display_name, country, website, promotion_plan, language, terms_version, terms_accepted_at)
-         VALUES ($1, $2, $3, $4, NULLIF($5, ''), $6, $7, $8, NOW())
-         RETURNING id, user_id, code, status, tier, commission_percent, commission_invoices, terms_version, created_at`,
-        [userId, code, input.displayName, input.country, input.website, input.promotionPlan, input.language, PARTNER_TERMS_VERSION]
-      );
-      created = res.rows[0] ?? null;
-    } catch (err) {
-      const pgErr = err as { code?: string; constraint?: string };
-      if (pgErr.code !== '23505') throw err;
-      if (pgErr.constraint === 'partners_user_id_key') throw new AppError(409, 'Application already sent', 'ALREADY_APPLIED');
-    }
+  const client = await getClient();
+  let created: PartnerRow;
+  try {
+    await client.query('BEGIN');
+    created = await insertPartnerApplication(client, userId, input, { rand: deps.rand });
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw err;
+  } finally {
+    client.release();
   }
-  if (!created) throw new AppError(500, 'Could not generate a partner code', 'CODE_GENERATION_FAILED');
 
-  // Los correos no bloquean la solicitud: ya quedó guardada
-  const mail = buildApplicationEmail(input, user, created.code);
-  await deps.sendInternal(mail).catch((err) => console.error('[partners] Internal application email failed:', (err as Error).message));
-  await deps
-    .sendConfirmation({ email: user.email, name: user.name, language: input.language })
-    .catch((err) => console.error('[partners] Confirmation email failed:', (err as Error).message));
-
+  await sendApplicationEmails(input, user, created.code, deps);
   return { status: created.status, code: created.code };
 }
 
@@ -254,16 +292,26 @@ export async function getPartnerMe(userId: string, now: Date = new Date()): Prom
       kind: PartnerCommissionView['kind'];
       status: PartnerCommissionStatus;
       organization_name: string;
-      invoice_number: number;
+      invoice_number: number | null;
       amount_usd: string;
       hold_until: Date;
       void_reason: string | null;
+      admin_note: string | null;
       created_at: Date;
     }>(
-      `SELECT id, kind, status, organization_name, invoice_number, amount_usd, hold_until, void_reason, created_at
+      `SELECT id, kind, status, organization_name, invoice_number, amount_usd, hold_until, void_reason, admin_note, created_at
        FROM partner_commissions WHERE partner_id = $1 ORDER BY created_at DESC, id DESC LIMIT 200`,
       [row.id]
     ),
+  ]);
+  // web-65: pagos registrados por Admin y el agente de demo
+  const [payouts, demoAgent] = await Promise.all([
+    query<{ id: string; amount_usd: string; paid_at: string; reference: string }>(
+      `SELECT id, amount_usd, to_char(paid_at, 'YYYY-MM-DD') AS paid_at, reference
+       FROM partner_payouts WHERE partner_id = $1 ORDER BY paid_at DESC, created_at DESC LIMIT 100`,
+      [row.id]
+    ),
+    getDemoAgentView(row.id),
   ]);
 
   const totals: Record<PartnerCommissionStatus, number> = { pending: 0, approved: 0, paid: 0, voided: 0 };
@@ -283,11 +331,14 @@ export async function getPartnerMe(userId: string, now: Date = new Date()): Prom
         status: c.status,
         customer: c.organization_name,
         invoiceNumber: c.invoice_number,
+        note: c.admin_note,
         amountUsd: Number(c.amount_usd),
         holdUntil: c.hold_until.toISOString(),
         voidReason: c.void_reason,
         createdAt: c.created_at.toISOString(),
       })),
+      payouts: payouts.rows.map((p) => ({ id: p.id, amountUsd: Number(p.amount_usd), paidAt: p.paid_at, reference: p.reference })),
+      demoAgent,
     },
   };
 }

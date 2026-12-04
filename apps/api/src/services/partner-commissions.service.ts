@@ -213,6 +213,33 @@ export async function recordInvoiceRefund(invoiceId: string, now: Date = new Dat
 }
 
 /**
+ * web-65: reembolso PARCIAL de una factura con comisión: no toca las comisiones (web-64) y deja una alerta
+ * para Admin ("Reembolso parcial en la factura N de {organización}") hasta que la marque "Revisado".
+ * Stripe manda en `amount_refunded` el acumulado del cobro: un segundo parcial actualiza el monto y
+ * vuelve a abrir la alerta. Sin comisiones en esa factura no hay alerta.
+ */
+export async function recordPartialRefundAlert(invoiceId: string, chargeId: string, amountRefundedCents: number): Promise<number> {
+  const r = await query(
+    `INSERT INTO partner_refund_alerts
+       (partner_id, organization_id, organization_name, stripe_invoice_id, stripe_charge_id, invoice_number, amount_refunded_usd)
+     SELECT c.partner_id, c.organization_id, c.organization_name, c.stripe_invoice_id, $2, c.invoice_number, $3
+     FROM partner_commissions c
+     WHERE c.stripe_invoice_id = $1 AND c.kind IN ('commission', 'bonus')
+     ORDER BY (c.kind = 'commission') DESC
+     LIMIT 1
+     ON CONFLICT (stripe_charge_id) DO UPDATE
+       SET amount_refunded_usd = EXCLUDED.amount_refunded_usd,
+           reviewed_at = CASE WHEN partner_refund_alerts.amount_refunded_usd = EXCLUDED.amount_refunded_usd
+                              THEN partner_refund_alerts.reviewed_at ELSE NULL END,
+           reviewed_by = CASE WHEN partner_refund_alerts.amount_refunded_usd = EXCLUDED.amount_refunded_usd
+                              THEN partner_refund_alerts.reviewed_by ELSE NULL END,
+           updated_at = NOW()`,
+    [invoiceId, chargeId, (amountRefundedCents / 100).toFixed(2)]
+  );
+  return r.rowCount ?? 0;
+}
+
+/**
  * Trabajo diario: `pending` → `approved` cuando se cumplió `hold_until`, solo de partners aprobados
  * (las de un partner suspendido o rechazado esperan a Admin, web-65).
  */

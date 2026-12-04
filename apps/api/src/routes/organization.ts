@@ -8,7 +8,7 @@ import { resolveEffectiveRole } from '../middleware/effective-role';
 import { validate } from '../middleware/validate';
 import { query } from '../config/database';
 import { encrypt, decrypt } from '../config/encryption';
-import { PLAN_LIMITS, welcomeSurveyPatchSchema, type WelcomeSurveyPatch } from '@gensmart/shared';
+import { planLimitsOf, welcomeSurveyPatchSchema, type WelcomeSurveyPatch } from '@gensmart/shared';
 import { AppError } from '../middleware/errorHandler';
 import * as orgService from '../services/organization.service';
 import * as subAccountService from '../services/sub-account.service';
@@ -16,7 +16,6 @@ import { languageFromRequest } from '../utils/language';
 import { setRefreshCookie } from '../utils/refresh-cookie';
 import * as welcomeSurveyService from '../services/welcome-survey.service';
 
-type PlanKey = keyof typeof PLAN_LIMITS;
 
 const router = Router();
 
@@ -202,8 +201,8 @@ router.delete(
 // ── BYO API Keys (Enterprise only) ──
 router.get('/api-keys', requireRole('owner', 'admin'), async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const plan = (req.org?.plan ?? 'solo') as PlanKey;
-    if (!PLAN_LIMITS[plan]?.byoApiKey) {
+    const plan = req.org?.plan ?? 'solo';
+    if (!planLimitsOf(plan).byoApiKey) {
       throw new AppError(403, 'BYO API Keys require Enterprise plan', 'PLAN_LIMIT_REACHED');
     }
 
@@ -244,8 +243,8 @@ router.put(
   validate(apiKeysSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const plan = (req.org?.plan ?? 'solo') as PlanKey;
-      if (!PLAN_LIMITS[plan]?.byoApiKey) {
+      const plan = req.org?.plan ?? 'solo';
+      if (!planLimitsOf(plan).byoApiKey) {
         throw new AppError(403, 'BYO API Keys require Enterprise plan', 'PLAN_LIMIT_REACHED');
       }
 
@@ -290,8 +289,8 @@ router.post(
   requireRole('owner', 'admin'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const plan = (req.org?.plan ?? 'solo') as PlanKey;
-      if (!PLAN_LIMITS[plan]?.byoApiKey) {
+      const plan = req.org?.plan ?? 'solo';
+      if (!planLimitsOf(plan).byoApiKey) {
         throw new AppError(403, 'BYO API Keys require Enterprise plan', 'PLAN_LIMIT_REACHED');
       }
 

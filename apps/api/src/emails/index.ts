@@ -8,6 +8,14 @@ export { orgAccessEmail, type OrgAccessEmailData } from './templates/org-access'
 export { highScoreLeadEmail, type HighScoreLeadEmailData } from './templates/high-score-lead';
 export { inboxWaitAlertEmail, formatWait, type InboxWaitAlertEmailData } from './templates/inbox-wait-alert';
 export { partnerAppliedEmail, type PartnerAppliedEmailData } from './templates/partner-applied';
+export {
+  partnerApprovedEmail,
+  partnerPayoutEmail,
+  partnerRejectedEmail,
+  type PartnerApprovedEmailData,
+  type PartnerPayoutEmailData,
+  type PartnerRejectedEmailData,
+} from './templates/partner-status';
 export { planLimitEmail, type PlanLimitEmailData } from './templates/plan-limit';
 export { orgSuspendedEmail, type OrgSuspendedEmailData, type SuspensionReason } from './templates/org-suspended';
 export { appointmentNewEmail, type AppointmentNewEmailData } from './templates/appointment-new';

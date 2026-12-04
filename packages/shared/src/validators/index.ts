@@ -5,7 +5,7 @@ import { signupRefSchema } from '../welcome-survey';
 export const userLanguageSchema = z.enum(['es', 'en']);
 export type UserLanguage = z.infer<typeof userLanguageSchema>;
 
-const passwordSchema = z
+export const passwordSchema = z
   .string()
   .min(8, 'Password must be at least 8 characters')
   .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')

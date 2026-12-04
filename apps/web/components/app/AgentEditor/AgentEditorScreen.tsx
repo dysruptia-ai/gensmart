@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExtern
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AlertCircle, Eye, RotateCcw, Rocket } from 'lucide-react';
-import { HANDOFF_BUTTON_TEXT_MAX } from '@gensmart/shared';
+import { HANDOFF_BUTTON_TEXT_MAX, PARTNER_PROGRAM } from '@gensmart/shared';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -20,6 +20,9 @@ import { useNow } from '../Inbox/useInboxEnv';
 import { useOrgInfo } from '../useOrgInfo';
 import { activeChannels } from '../Agents/agentsFormat';
 import EditorHeader from './EditorHeader';
+import { Notice } from '..';
+import DemoResetButton from '../Partners/DemoResetButton';
+import { formatOrgDate } from '../Billing/billingFormat';
 import ChannelsTab from './channels/ChannelsTab';
 import ToolsTab from './tools/ToolsTab';
 import PromptTab from './PromptTab';
@@ -28,7 +31,7 @@ import TestChat from './TestChat';
 import { completeMcpOauth, isMcpOauthReturn, mcpOauthQuery, oauthBelongsToWizard, readMcpOauth } from './tools/mcpOauthReturn';
 import VersionsTab, { type AgentVersion } from './VersionsTab';
 import {
-  asPlan,
+  agentPlan,
   formFromAgent,
   formSignature,
   handoffErrors as computeHandoffErrors,
@@ -88,10 +91,11 @@ export default function AgentEditorScreen() {
   const { user, isSuspended } = useAuth();
   const org = useOrgInfo();
   const now = useNow(60000);
-  const plan = asPlan(org?.plan);
   const readOnly = !(user?.role === 'owner' || user?.role === 'admin');
 
   const [agent, setAgent] = useState<EditorAgent | null>(null);
+  // web-65: el plan de ESTE agente (el de demo de un socio tiene las funciones de Pro)
+  const plan = agentPlan(org?.plan, agent);
   const [loadError, setLoadError] = useState<LoadError>(null);
   const [form, setForm] = useState<EditorForm | null>(null);
   const [baseline, setBaseline] = useState<EditorForm | null>(null);
@@ -513,7 +517,32 @@ export default function AgentEditorScreen() {
         onSave={() => void handleSave()}
         onToggleTest={toggleTest}
         onPublish={() => setDialog({ kind: 'publish' })}
+        demo={!!agent.partnerDemoOf}
       />
+
+      {/* web-65: el agente de demo del socio (funciones de Pro; "Limpiar datos de la demo" una vez al día) */}
+      {agent.partnerDemoOf && (
+        <Notice
+          kind="info"
+          className={styles.demoNotice}
+          action={
+            !readOnly ? (
+              <DemoResetButton
+                agentId={agent.id}
+                agentName={agent.name}
+                resetAt={agent.demoResetAt ?? null}
+                formatDate={(iso) => formatOrgDate(iso, org?.timeZone, language)}
+                onDone={() => {
+                  notify(t('partners.demo.resetDone'));
+                  void loadAgent();
+                }}
+              />
+            ) : undefined
+          }
+        >
+          {t('agentEditor.header.demoHint')}
+        </Notice>
+      )}
 
       <div className={styles.tabs} role="tablist" aria-label={t('agentEditor.tabs.label')} onKeyDown={onTabKey}>
         {tabs.map((id) => (
@@ -585,6 +614,7 @@ export default function AgentEditorScreen() {
               webConfig={form.webConfig}
               onWebConfigChange={(webConfig: WebConfig) => patch({ webConfig })}
               notify={notify}
+              poweredByLocked={!!agent?.partnerDemoOf && PARTNER_PROGRAM.demoAgent.poweredByLocked}
             />
           )}
           {tab === 'pricing' && <PricingConfigurator agentId={agentId} readOnly={readOnly} />}

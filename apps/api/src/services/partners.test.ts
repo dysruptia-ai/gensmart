@@ -123,7 +123,7 @@ test('socios con la base', { skip: !dbEnabled }, async (t) => {
   async function makePartner(n: string, status: 'approved' | 'applied' | 'suspended' = 'approved') {
     const a = await account(n);
     const { code } = await applyToProgram(a.userId, {
-      displayName: `Socio ${n}`, country: 'CO', website: '', promotionPlan: 'Lo recomiendo a mis clientes de la agencia.', language: 'es', acceptTerms: true,
+      displayName: `Socio ${n}`, country: 'co', website: '', promotionPlan: 'Lo recomiendo a mis clientes de la agencia.', language: 'es', acceptTerms: true,
     }, noMail);
     await query(`UPDATE partners SET status = $2, approved_at = NOW() WHERE user_id = $1`, [a.userId, status]);
     const id = (await query<{ id: string }>('SELECT id FROM partners WHERE user_id = $1', [a.userId])).rows[0]!.id;
@@ -167,12 +167,12 @@ test('socios con la base', { skip: !dbEnabled }, async (t) => {
     await t.test('solicitud: una por usuario; queda applied con su código', async () => {
       const fresh = await account('aplica');
       const r = await applyToProgram(fresh.userId, {
-        displayName: 'Agencia Uno', country: 'MX', website: 'https://agencia.example', promotionPlan: 'En mis talleres y con mis clientes.', language: 'en', acceptTerms: true,
+        displayName: 'Agencia Uno', country: 'mx', website: 'https://agencia.example', promotionPlan: 'En mis talleres y con mis clientes.', language: 'en', acceptTerms: true,
       }, noMail);
       assert.equal(r.status, 'applied');
       assert.match(r.code, PARTNER_CODE_REGEX);
       await assert.rejects(applyToProgram(fresh.userId, {
-        displayName: 'Agencia Uno', country: 'MX', promotionPlan: 'Otra vez la misma solicitud.', language: 'en', acceptTerms: true,
+        displayName: 'Agencia Uno', country: 'mx', promotionPlan: 'Otra vez la misma solicitud.', language: 'en', acceptTerms: true,
       }, noMail), (e: Error & { code?: string }) => e.code === 'ALREADY_APPLIED');
       await assert.rejects(applyToProgram(fresh.userId, { displayName: 'X' }, noMail), (e: Error & { code?: string }) => e.code === 'VALIDATION_ERROR');
       const me = await getPartnerMe(fresh.userId);

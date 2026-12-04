@@ -4,7 +4,7 @@
  * `conversation:update`, igual que antes en la ruta. Si algo no se cumple lanza AppError con el mismo
  * status y código que respondía la ruta, y el lote convierte ese código en el motivo del salto.
  */
-import { INBOX_LIMITS, PLAN_LIMITS } from '@gensmart/shared';
+import { INBOX_LIMITS, limitsForAgent, type AgentLimitsInput } from '@gensmart/shared';
 import { query } from '../config/database';
 import { getIO } from '../config/websocket';
 import { scoringQueue } from '../config/queues';
@@ -29,8 +29,12 @@ export function isManager(role: string | undefined): boolean {
   return role === 'owner' || role === 'admin';
 }
 
-export function planAllowsTakeover(plan: string): boolean {
-  return !!PLAN_LIMITS[plan as keyof typeof PLAN_LIMITS]?.humanTakeover;
+/**
+ * ¿Se pueden tomar conversaciones? Por el plan de la organización o, en una conversación de un agente
+ * de demo de socio (web-65), por los límites de ese agente (los de Pro).
+ */
+export function planAllowsTakeover(plan: string, agent: AgentLimitsInput | null = null): boolean {
+  return limitsForAgent(plan, agent).humanTakeover;
 }
 
 /** Alguien liberó cupo: se reparte lo que esperaba (web-45). Nunca falla a quien lo llama. */
@@ -197,9 +201,10 @@ export async function transferConversation(input: TransferInput): Promise<Transf
     taken_over_by: string | null;
     taken_over_at: string | null;
     contact_name: string | null;
+    partner_demo_of: string | null;
   }>(
-    `SELECT c.id, c.organization_id, c.status, c.taken_over_by, c.taken_over_at, co.name AS contact_name
-     FROM conversations c LEFT JOIN contacts co ON co.id = c.contact_id
+    `SELECT c.id, c.organization_id, c.status, c.taken_over_by, c.taken_over_at, co.name AS contact_name, a.partner_demo_of
+     FROM conversations c LEFT JOIN contacts co ON co.id = c.contact_id LEFT JOIN agents a ON a.id = c.agent_id
      WHERE c.id = $1 AND c.organization_id = $2`,
     [conversationId, organizationId]
   );
@@ -231,7 +236,7 @@ export async function transferConversation(input: TransferInput): Promise<Transf
   if (!system && toUserId === me && !manager) {
     throw new AppError(400, 'You cannot transfer a conversation to yourself', 'SAME_USER');
   }
-  if (!planAllowsTakeover(input.plan)) {
+  if (!planAllowsTakeover(input.plan, conv)) {
     throw new AppError(403, 'Taking conversations requires the Starter plan or higher', 'PLAN_LIMIT');
   }
   const receiver = input.receiver !== undefined ? input.receiver : await findReceiver(organizationId, toUserId);

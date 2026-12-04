@@ -39,3 +39,16 @@ export function commissionStatusInfo(c: Pick<PartnerCommissionView, 'status' | '
 export function qrFileName(code: string, ext: 'png' | 'svg'): string {
   return `gensmart-${code.toLowerCase()}.${ext}`;
 }
+
+/** web-65: "Limpiar datos de la demo", una vez cada 24 horas. */
+export const DEMO_RESET_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+/** Cuándo se puede volver a limpiar (ISO), o null si ya se puede. */
+export function demoResetAvailableAt(resetAt: string | null, now: number): string | null {
+  if (!resetAt) return null;
+  const next = new Date(resetAt).getTime() + DEMO_RESET_INTERVAL_MS;
+  return Number.isFinite(next) && next > now ? new Date(next).toISOString() : null;
+}
+
+export const PARTNER_KIT_ITEMS = ['whatsapp', 'email', 'social', 'bio'] as const;
+export type PartnerKitItem = (typeof PARTNER_KIT_ITEMS)[number];

@@ -30,7 +30,7 @@ import { createSignupSession, loadSignupSession, deleteSignupSession } from '../
 import { pushToBuffer } from '../services/message-buffer.service';
 import { whatsappWebhookSignaturePolicy } from '../services/whatsapp-webhook-policy';
 import type { BufferItem } from '../services/message-buffer.service';
-import { PLAN_LIMITS } from '@gensmart/shared';
+import { limitsForAgent } from '@gensmart/shared';
 import { checkContactLimit } from '../services/contact.service';
 import { notifyContactLimitReached } from '../services/usage.service';
 import { findPhoneInPages, safeEqual, tokensForWaba } from '../services/waba-phones';
@@ -210,13 +210,13 @@ async function processInboundValue(value: WaInboundValue): Promise<void> {
     return;
   }
 
-  const orgResult = await query<{ plan: string }>(
-    'SELECT plan FROM organizations WHERE id = $1',
-    [agent.organization_id]
+  // web-65: límites del agente (el de demo de un socio tiene los de Pro sin importar el plan)
+  const orgResult = await query<{ plan: string; partner_demo_of: string | null }>(
+    'SELECT o.plan, (SELECT a.partner_demo_of FROM agents a WHERE a.id = $2) AS partner_demo_of FROM organizations o WHERE o.id = $1',
+    [agent.organization_id, agent.id]
   );
-  const plan = (orgResult.rows[0]?.plan ?? 'solo') as keyof typeof PLAN_LIMITS;
-
-  const planLimits = PLAN_LIMITS[plan] ?? PLAN_LIMITS.solo;
+  const plan = orgResult.rows[0]?.plan ?? 'solo';
+  const planLimits = limitsForAgent(orgResult.rows[0]?.plan, orgResult.rows[0]);
 
   // Download image if this is an image message (gate by plan)
   let imageBufferItem: BufferItem | null = null;
@@ -300,10 +300,10 @@ async function processInboundValue(value: WaInboundValue): Promise<void> {
       [agent.organization_id, agent.id, fromPhone]
     );
     contactId = newContact.rows[0]!.id;
-    checkContactLimit(agent.organization_id)
+    checkContactLimit(agent.organization_id, agent.id)
       .then((res) => {
         if (!res.allowed) {
-          notifyContactLimitReached(agent.organization_id, res.current, res.limit).catch((err) =>
+          notifyContactLimitReached(agent.organization_id, res.current, res.limit, res.demoAgentId).catch((err) =>
             console.error('[contacts] Failed to notify over-limit:', err)
           );
         }

@@ -60,6 +60,7 @@ export type SiteLinkKey =
   | 'partnersTiers'
   | 'partnersDirectory'
   | 'partnerSignup'
+  | 'partnerPanel'
   | 'partnerTerms'
   | DocRouteId
   | AcademyRouteId
@@ -178,8 +179,10 @@ export const SITE_LINKS: Record<SiteLinkKey, SiteLinkTarget> = {
   // Con rutas por idioma: se resuelven en LOCALIZED_LINKS
   partnersTiers: { href: '/en/partners#tiers' },
   partnersDirectory: { href: '/en/partners/directory' },
-  // web-64: unirse al programa es desde la plataforma (Socios); sin sesión, el login lleva ahí después
-  partnerSignup: { href: '/dashboard/partners' },
+  // web-65: el formulario de socio en la misma página (registro en un paso). Se resuelve en LOCALIZED_LINKS
+  partnerSignup: { href: '/en/partners#join' },
+  // web-65: Socios en la plataforma (con la sesión abierta, "Enviar solicitud")
+  partnerPanel: { href: '/dashboard/partners' },
   // Con rutas por idioma: se resuelve en LOCALIZED_LINKS
   partnerTerms: { href: '/en/partners/terms' },
   ...DOC_LINKS,
@@ -200,6 +203,13 @@ export type RegisterPlan = 'solo' | 'starter' | 'pro';
 export function registerHref(plan: RegisterPlan): SiteHref {
   const base = SITE_LINKS.register.href ?? '/register';
   const params = new URLSearchParams({ plan });
+  return `${base}?${params.toString()}` as SiteHref;
+}
+
+/** web-65: iniciar sesión y volver a Socios con el formulario prellenado (el correo ya tenía cuenta). */
+export function partnerLoginHref(): SiteHref {
+  const base = SITE_LINKS.login.href ?? '/login';
+  const params = new URLSearchParams({ from: '/dashboard/partners?prefill=1' });
   return `${base}?${params.toString()}` as SiteHref;
 }
 
@@ -285,6 +295,7 @@ const LOCALIZED_LINKS: Partial<Record<SiteLinkKey, LocalizedLink>> = {
   industryB2b: 'industryB2b',
   partners: 'partners',
   partnersTiers: { route: 'partners', hash: { es: '#niveles', en: '#tiers' } },
+  partnerSignup: { route: 'partners', hash: { es: '#unirme', en: '#join' } },
   partnersDirectory: 'partnersDirectory',
   partnerTerms: 'partnerTerms',
   resources: 'resources',

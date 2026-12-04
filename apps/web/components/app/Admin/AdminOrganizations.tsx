@@ -11,11 +11,11 @@ import PageHeader from '@/components/app/PageHeader/PageHeader';
 import AppButton from '@/components/app/AppButton/AppButton';
 import StatusPill from './StatusPill';
 import {
-  ADMIN_PLANS,
+  ADMIN_FILTER_PLANS,
   ORG_STATUSES,
   statusShortKey,
   formatNumber,
-  isAdminPlan,
+  isAdminFilterPlan,
   pageRange,
   planLabel,
   signupDate,
@@ -67,7 +67,7 @@ export default function AdminOrganizations() {
   const params = useSearchParams();
   const q = params.get('q') ?? '';
   const planParam = params.get('plan');
-  const plan = planParam && isAdminPlan(planParam) ? planParam : '';
+  const plan = planParam && isAdminFilterPlan(planParam) ? planParam : '';
   const statusParam = params.get('status');
   const status = isStatus(statusParam) ? statusParam : '';
   const sort: Sort = params.get('sort') === 'messages' ? 'messages' : 'recent';
@@ -158,7 +158,7 @@ export default function AdminOrganizations() {
             {t('admin.orgs.plan')}
             <select className={styles.select} value={plan} onChange={(e) => setParams({ plan: e.target.value })}>
               <option value="">{t('admin.orgs.all')}</option>
-              {ADMIN_PLANS.map((p) => (
+              {ADMIN_FILTER_PLANS.map((p) => (
                 <option key={p} value={p}>
                   {planLabel(p, t)}
                 </option>

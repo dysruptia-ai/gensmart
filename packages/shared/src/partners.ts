@@ -5,6 +5,8 @@
  */
 import { z } from 'zod';
 import { PARTNER_PROGRAM, PRICING } from './constants/index';
+import { passwordSchema } from './validators/index';
+import { signupRefSchema } from './welcome-survey';
 
 /** Versión de los Términos del programa de socios (`lastUpdated` de content/legal/*partner*). */
 export const PARTNER_TERMS_VERSION = '2026-12-03';
@@ -75,10 +77,66 @@ export function commissionAmount(listPriceUsd: number, percent: number): number 
   return Math.round(listPriceUsd * percent) / 100;
 }
 
+// ── web-65: países, servicios y directorio ───────────────────────────────────
+
+/** País del directorio y de la solicitud. `latam`: lo cubre un partner que trabaja en "toda Latinoamérica". */
+export interface PartnerCountry {
+  code: string;
+  name: { es: string; en: string };
+  latam: boolean;
+}
+
+/** Los países del filtro del directorio (design/web: `PAISES`). El sitio los usa como `COUNTRIES`. */
+export const PARTNER_COUNTRIES: readonly PartnerCountry[] = [
+  { code: 'ar', name: { es: 'Argentina', en: 'Argentina' }, latam: true },
+  { code: 'bo', name: { es: 'Bolivia', en: 'Bolivia' }, latam: true },
+  { code: 'br', name: { es: 'Brasil', en: 'Brazil' }, latam: true },
+  { code: 'cl', name: { es: 'Chile', en: 'Chile' }, latam: true },
+  { code: 'co', name: { es: 'Colombia', en: 'Colombia' }, latam: true },
+  { code: 'cr', name: { es: 'Costa Rica', en: 'Costa Rica' }, latam: true },
+  { code: 'ec', name: { es: 'Ecuador', en: 'Ecuador' }, latam: true },
+  { code: 'sv', name: { es: 'El Salvador', en: 'El Salvador' }, latam: true },
+  { code: 'es', name: { es: 'España', en: 'Spain' }, latam: false },
+  { code: 'us', name: { es: 'Estados Unidos', en: 'United States' }, latam: false },
+  { code: 'gt', name: { es: 'Guatemala', en: 'Guatemala' }, latam: true },
+  { code: 'hn', name: { es: 'Honduras', en: 'Honduras' }, latam: true },
+  { code: 'mx', name: { es: 'México', en: 'Mexico' }, latam: true },
+  { code: 'ni', name: { es: 'Nicaragua', en: 'Nicaragua' }, latam: true },
+  { code: 'pa', name: { es: 'Panamá', en: 'Panama' }, latam: true },
+  { code: 'py', name: { es: 'Paraguay', en: 'Paraguay' }, latam: true },
+  { code: 'pe', name: { es: 'Perú', en: 'Peru' }, latam: true },
+  { code: 'pr', name: { es: 'Puerto Rico', en: 'Puerto Rico' }, latam: true },
+  { code: 'do', name: { es: 'República Dominicana', en: 'Dominican Republic' }, latam: true },
+  { code: 'uy', name: { es: 'Uruguay', en: 'Uruguay' }, latam: true },
+  { code: 've', name: { es: 'Venezuela', en: 'Venezuela' }, latam: true },
+];
+
+/** "Otro" en el selector de país de la solicitud. */
+export const PARTNER_COUNTRY_OTHER = 'other';
+/** Toda Latinoamérica, en los países de una ficha del directorio. */
+export const PARTNER_COUNTRY_LATAM = 'latam';
+
+export const PARTNER_SERVICES = ['implementation', 'training', 'maintenance'] as const;
+export type PartnerService = (typeof PARTNER_SERVICES)[number];
+export const PARTNER_LANGUAGES = ['es', 'en'] as const;
+export type PartnerLanguage = (typeof PARTNER_LANGUAGES)[number];
+
+/** País de una solicitud: un código de `PARTNER_COUNTRIES` u "other". Las solicitudes de antes (texto libre) se muestran tal cual. */
+export function isPartnerCountryCode(value: string): boolean {
+  return value === PARTNER_COUNTRY_OTHER || PARTNER_COUNTRIES.some((c) => c.code === value);
+}
+
+/** Nombre del país de una solicitud: el del código, "Otro"/"Other", o el texto libre de antes. */
+export function partnerCountryLabel(value: string, lang: 'es' | 'en'): string {
+  if (value === PARTNER_COUNTRY_OTHER) return lang === 'es' ? 'Otro' : 'Other';
+  return PARTNER_COUNTRIES.find((c) => c.code === value)?.name[lang] ?? value;
+}
+
 /** Solicitud para unirse al programa (POST /api/partners/apply). */
 export const partnerApplicationSchema = z.object({
   displayName: z.string().trim().min(2).max(120),
-  country: z.string().trim().min(2).max(80),
+  // web-65: un código de PARTNER_COUNTRIES u "other" (el selector); las de antes eran texto libre
+  country: z.string().trim().refine(isPartnerCountryCode, { message: 'Invalid country' }),
   website: z
     .string()
     .trim()
@@ -92,6 +150,31 @@ export const partnerApplicationSchema = z.object({
 });
 export type PartnerApplicationInput = z.infer<typeof partnerApplicationSchema>;
 
+/**
+ * web-65: registro de socio en un solo paso desde /partners. El nombre o empresa es a la vez el nombre de
+ * la persona, el de su organización y el del socio. Acepta los Términos del servicio y la Política de
+ * privacidad (`acceptServiceTerms`, como /register) y los Términos del programa (`acceptTerms`).
+ */
+export const partnerSignupDraftSchema = partnerApplicationSchema.extend({
+  acceptServiceTerms: z.literal(true),
+  /** `?ref=` o la cookie `gs_ref`: atribución, como en /register. */
+  ref: signupRefSchema.optional(),
+});
+export type PartnerSignupDraft = z.infer<typeof partnerSignupDraftSchema>;
+
+/** POST /api/auth/register-partner (correo y contraseña). */
+export const partnerSignupSchema = partnerSignupDraftSchema.extend({
+  email: z.string().trim().email().max(254),
+  password: passwordSchema,
+  turnstileToken: z.string().min(1),
+});
+export type PartnerSignupInput = z.infer<typeof partnerSignupSchema>;
+
+/** POST /api/auth/partner-draft (antes de "Continuar con Google"): los datos quedan en el servidor con un token corto. */
+export const partnerDraftRequestSchema = partnerSignupDraftSchema.extend({
+  turnstileToken: z.string().min(1),
+});
+
 /** Clic de un enlace de socio (POST /api/partners/click, público). */
 export const partnerClickSchema = z.object({
   code: z.string().max(40),
@@ -102,9 +185,12 @@ export interface PartnerCommissionView {
   id: string;
   kind: PartnerCommissionKind;
   status: PartnerCommissionStatus;
-  /** Nombre de la organización cliente (sin correos ni datos personales). */
+  /** Nombre de la organización cliente (sin correos ni datos personales). Vacío en un ajuste manual. */
   customer: string;
-  invoiceNumber: number;
+  /** null en un ajuste manual de Admin (no viene de una factura). */
+  invoiceNumber: number | null;
+  /** web-65: motivo que escribió Admin (anulación o ajuste manual). */
+  note: string | null;
   amountUsd: number;
   holdUntil: string;
   voidReason: string | null;
@@ -137,5 +223,107 @@ export type PartnerMeResponse =
         total: PartnerPeriodStats;
         totals: Record<PartnerCommissionStatus, number>;
         commissions: PartnerCommissionView[];
+        /** web-65: pagos registrados por Admin (transferencias). */
+        payouts: PartnerPayoutView[];
+        /** web-65: su agente de demo, si ya lo creó. */
+        demoAgent: PartnerDemoAgentView | null;
       } | null;
     };
+
+export interface PartnerPayoutView {
+  id: string;
+  amountUsd: number;
+  /** AAAA-MM-DD */
+  paidAt: string;
+  reference: string;
+}
+
+export interface PartnerDemoAgentView {
+  id: string;
+  name: string;
+  status: string;
+  /** Última vez que se limpiaron sus datos (como máximo una vez al día). */
+  resetAt: string | null;
+  messagesUsed: number;
+  messagesLimit: number;
+  contacts: number;
+  contactsLimit: number;
+}
+
+// ── web-65: Admin › Socios ──────────────────────────────────────────────────
+
+export const PARTNER_ADMIN_ACTIONS = ['approve', 'reject', 'suspend', 'reactivate'] as const;
+export type PartnerAdminAction = (typeof PARTNER_ADMIN_ACTIONS)[number];
+
+export const partnerStatusActionSchema = z.object({
+  action: z.enum(PARTNER_ADMIN_ACTIONS),
+  /** Motivo opcional (se manda por correo al rechazar). */
+  reason: z.string().trim().max(1000).optional().default(''),
+});
+
+/** Nivel y condiciones propias. null = las de PARTNER_PROGRAM. */
+export const partnerTermsUpdateSchema = z.object({
+  tier: z.enum(PARTNER_TIERS),
+  commissionPercent: z.number().gt(0).max(100).multipleOf(0.01).nullable(),
+  commissionInvoices: z.number().int().min(1).max(120).nullable(),
+});
+
+export const partnerVoidSchema = z.object({ note: z.string().trim().min(3).max(500) });
+
+/** Con centavos como mucho (no 1.005). */
+export function isUsdAmount(v: number): boolean {
+  return Number.isFinite(v) && Math.abs(v * 100 - Math.round(v * 100)) < 1e-6;
+}
+
+/** Ajuste manual: suma o resta (nunca 0), con motivo. */
+export const partnerAdjustmentSchema = z.object({
+  amountUsd: z.number().refine((v) => v !== 0 && Math.abs(v) <= 100000 && isUsdAmount(v), { message: 'Invalid amount' }),
+  note: z.string().trim().min(3).max(500),
+});
+
+export const partnerPayoutSchema = z.object({
+  /** AAAA-MM-DD */
+  paidAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  amountUsd: z.number().positive().refine(isUsdAmount, { message: 'Invalid amount' }),
+  reference: z.string().trim().min(2).max(200),
+  note: z.string().trim().max(1000).optional().default(''),
+});
+
+/** Ficha pública del directorio (la edita Admin). Los logos van aparte (subida de imagen). */
+export const partnerDirectoryProfileSchema = z.object({
+  partnerId: z.string().uuid().nullable(),
+  name: z.string().trim().min(2).max(120),
+  url: z.string().trim().max(300).refine((v) => /^https?:\/\/[^\s]+\.[^\s]+$/i.test(v), { message: 'Invalid URL' }),
+  services: z.array(z.enum(PARTNER_SERVICES)).max(PARTNER_SERVICES.length),
+  countries: z
+    .array(z.string().refine((c) => c === PARTNER_COUNTRY_LATAM || PARTNER_COUNTRIES.some((p) => p.code === c)))
+    .max(PARTNER_COUNTRIES.length + 1),
+  languages: z.array(z.enum(PARTNER_LANGUAGES)).min(1).max(PARTNER_LANGUAGES.length),
+  tagEs: z.string().trim().min(2).max(120),
+  tagEn: z.string().trim().min(2).max(120),
+  descriptionEs: z.string().trim().min(10).max(600),
+  descriptionEn: z.string().trim().min(10).max(600),
+  published: z.boolean(),
+  sortOrder: z.number().int().min(0).max(100000),
+});
+export type PartnerDirectoryProfileInput = z.infer<typeof partnerDirectoryProfileSchema>;
+
+export interface PartnerDirectoryLogo {
+  src: string;
+  width: number;
+  height: number;
+}
+
+/** Ficha pública (GET /api/partners/directory). Ya en el idioma pedido. */
+export interface PublicDirectoryPartner {
+  id: string;
+  name: string;
+  url: string;
+  /** Logo en el idioma pedido (o el del otro idioma si no hay); null sin logo. */
+  logo: PartnerDirectoryLogo | null;
+  services: PartnerService[];
+  countries: string[];
+  languages: PartnerLanguage[];
+  tag: string;
+  description: string;
+}

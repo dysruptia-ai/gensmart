@@ -28,6 +28,8 @@ export interface EditorHeaderProps {
   onSave: () => void;
   onToggleTest: () => void;
   onPublish: () => void;
+  /** web-65: agente de demo de un socio (etiqueta "Demo"). */
+  demo?: boolean;
 }
 
 /** Cabecera del editor (web-50, `Prompt.dc.html`): avatar, nombre, estado con la versión y acciones. */
@@ -113,6 +115,11 @@ export default function EditorHeader(props: EditorHeaderProps) {
             </h1>
           )}
           <span className={`${styles.status} ${styles[`status_${status.state}`]}`}>{statusText}</span>
+          {props.demo && (
+            <span className={styles.demo} title={t('agentEditor.header.demoHint')}>
+              {t('agents.demoTag')}
+            </span>
+          )}
           {props.dirty && (
             <span className={styles.dirty} role="status">
               <AlertTriangle size={13} aria-hidden="true" />

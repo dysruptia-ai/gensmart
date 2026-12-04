@@ -134,7 +134,9 @@
       "usage80Parent": "Llevan el {p} % de los mensajes de {parent} este mes: {used} de {limit}. Se reinician el {date}.",
       "usage100Parent": "Se usaron los {limit} mensajes de {parent} este mes. Los agentes no responden hasta que {parent} compre mensajes extra o hasta el {date}.",
       "askParentMessages": "Los mensajes extra los compra quien administra {parent}.",
-      "goToParent": "Ir a {parent}"
+      "goToParent": "Ir a {parent}",
+      "partnerActive": "Tu cuenta de socio está activa. Si también quieres usar GenSmart en tu negocio, elige un plan.",
+      "partnerChoosePlan": "Elegir un plan"
     }
   },
   "access": {
@@ -253,7 +255,8 @@
       "eTerms": "Acepta los términos para continuar.",
       "eTaken": "Ese correo ya tiene una cuenta. Ingresa o recupera tu contraseña.",
       "eOrgTaken": "Ya hay una cuenta con ese nombre de negocio. Prueba con otro.",
-      "eLimit": "Hiciste varios intentos seguidos. Espera un rato antes de volver a intentarlo."
+      "eLimit": "Hiciste varios intentos seguidos. Espera un rato antes de volver a intentarlo.",
+      "termsLabel": "Acepto los Términos de uso y la Política de privacidad."
     },
     "checkEmail": {
       "title": "Revisa tu correo",
@@ -506,7 +509,8 @@
       "whatsappConfig": {
         "metaCostNotice": "A partir del mensaje de servicio 1.000 del mes, Meta cobra directamente a tu cuenta de WhatsApp Business — es un costo de Meta hacia tu negocio, no un cargo de GenSmart. No se agrega ningún markup ni comisión de nuestra parte."
       }
-    }
+    },
+    "demoTag": "Demo"
   },
   "conversations": {
     "alerts": {
@@ -623,7 +627,10 @@
         "yearly": "anual"
       },
       "includedLabel": "Lo incluido en el plan",
-      "loading": "Cargando tu plan…"
+      "loading": "Cargando tu plan…",
+      "partnerPlan": "Plan de socio",
+      "partnerPlanText": "Plan de socio · tu agente de demo está incluido. Si también quieres usar GenSmart en tu negocio, elige un plan.",
+      "choosePlan": "Elegir un plan"
     },
     "includes": {
       "agents_one": "{n} agente",
@@ -1096,7 +1103,8 @@
         "organizations": "Organizaciones",
         "settings": "Ajustes de la plataforma",
         "mcp": "Proveedores MCP",
-        "newsletter": "Newsletter"
+        "newsletter": "Newsletter",
+        "partners": "Socios"
       }
     },
     "common": {
@@ -1117,7 +1125,8 @@
       "solo": "Solo",
       "starter": "Starter",
       "pro": "Pro",
-      "enterprise": "Enterprise"
+      "enterprise": "Enterprise",
+      "partner": "Socio"
     },
     "status": {
       "suspended": "Suspendida",
@@ -1440,6 +1449,320 @@
         "langNameEs": "español",
         "langNameEn": "inglés",
         "notFound": "No encontramos esta campaña."
+      }
+    },
+    "partners": {
+      "title": "Socios",
+      "subtitle": "{total} socios · {applied} solicitudes nuevas",
+      "navCount": "{count} pendientes",
+      "tabsLabel": "Secciones de Socios",
+      "tabs": {
+        "list": "Socios",
+        "payouts": "Corte de pagos",
+        "directory": "Directorio"
+      },
+      "search": "Buscar por nombre, correo o código",
+      "status": "Estado",
+      "tier": "Nivel",
+      "empty": "No hay socios con esos filtros.",
+      "notFound": "No encontramos ese socio.",
+      "back": "Volver a Socios",
+      "statuses": {
+        "applied": "En revisión",
+        "approved": "Aprobado",
+        "rejected": "Rechazado",
+        "suspended": "Suspendido"
+      },
+      "tiers": {
+        "referral": "Referido",
+        "expert": "Expert",
+        "elite": "Elite"
+      },
+      "colPartner": "Socio",
+      "colCode": "Código",
+      "colTier": "Nivel",
+      "colStatus": "Estado",
+      "colClicks": "Clics",
+      "colSignups": "Registros",
+      "colPaying": "Clientes que pagan",
+      "colUnpaid": "Aprobado sin pagar",
+      "colApplied": "Solicitud",
+      "alertsCount": "{count} reembolso(s) parcial(es) por revisar",
+      "actions": {
+        "approve": "Aprobar",
+        "reject": "Rechazar",
+        "suspend": "Suspender",
+        "reactivate": "Reactivar"
+      },
+      "dialogs": {
+        "approve": {
+          "title": "¿Aprobar a {name}?",
+          "text": "Recibe por correo su enlace y el de su panel. Si su organización no tiene una suscripción activa ni una prueba vigente, pasa al plan de socio (sin cobro) con su agente de demo. Si tiene la prueba vigente, la conserva hasta que venza.",
+          "done": "Socio aprobado"
+        },
+        "reject": {
+          "title": "¿Rechazar la solicitud de {name}?",
+          "text": "Le mandamos un correo con el motivo, si escribes uno.",
+          "reason": "Motivo (opcional)",
+          "reasonHint": "Va en el correo, en {lang}.",
+          "done": "Solicitud rechazada"
+        },
+        "suspend": {
+          "title": "¿Suspender a {name}?",
+          "text": "Su agente de demo se pausa (no se borra), su ficha sale del directorio y, si estaba en el plan de socio, su organización vuelve a su plan anterior, suspendida. Sus comisiones pendientes no se aprueban mientras esté suspendido.",
+          "done": "Socio suspendido"
+        },
+        "reactivate": {
+          "title": "¿Reactivar a {name}?",
+          "text": "Vuelve a estar aprobado: su panel, su enlace y su plan de socio si no tiene un plan pagado. Su agente de demo sigue en pausa hasta que lo publique.",
+          "done": "Socio reactivado"
+        }
+      },
+      "alerts": {
+        "title": "Reembolsos parciales",
+        "text": "Reembolso parcial en la factura {n} de {org}: {amount}.",
+        "void": "Anular",
+        "adjust": "Ajuste manual",
+        "review": "Revisado",
+        "reviewed": "Marcado como revisado",
+        "open": "Abrir ficha",
+        "adjustNote": "Reembolso parcial de la factura {n} de {org}"
+      },
+      "kpi": {
+        "clicks": "Clics",
+        "signups": "Registros",
+        "payingCustomers": "Clientes que pagan"
+      },
+      "totals": {
+        "pending": "Pendiente",
+        "approved": "Aprobado sin pagar",
+        "paid": "Pagado"
+      },
+      "application": {
+        "title": "Solicitud",
+        "user": "Usuario",
+        "org": "Organización",
+        "country": "País",
+        "website": "Sitio o red",
+        "promotion": "Cómo piensa recomendar",
+        "language": "Idioma",
+        "source": "Origen",
+        "fromSite": "Formulario de /partners (cuenta nueva)",
+        "fromApp": "Desde Socios (ya tenía cuenta)",
+        "terms": "Términos del programa",
+        "termsValue": "Versión {version}, aceptados el {date}",
+        "applied": "Fecha de solicitud",
+        "reason": "Motivo"
+      },
+      "terms": {
+        "title": "Nivel y condiciones",
+        "tier": "Nivel",
+        "percent": "Porcentaje de comisión",
+        "invoices": "Facturas con comisión",
+        "program": "las del programa",
+        "edit": "Cambiar nivel y condiciones",
+        "dialogTitle": "Nivel y condiciones propias",
+        "emptyHint": "Vacío = las de PARTNER_PROGRAM.",
+        "percentError": "Un porcentaje entre 0,01 y 100.",
+        "invoicesError": "Un número entero entre 1 y 120.",
+        "onlyNew": "El cambio aplica a las comisiones nuevas. Las que ya se crearon no se recalculan.",
+        "saved": "Condiciones guardadas"
+      },
+      "extra": {
+        "title": "Directorio y demo",
+        "directory": "Ficha del directorio",
+        "editProfile": "Editar ficha",
+        "createProfile": "Crear ficha",
+        "demo": "Agente de demo",
+        "noDemo": "Todavía no lo crea",
+        "demoPaused": "en pausa"
+      },
+      "referred": {
+        "title": "Organizaciones referidas ({count})",
+        "empty": "Todavía no hay organizaciones referidas.",
+        "org": "Organización",
+        "plan": "Plan",
+        "status": "Estado",
+        "invoices": "Facturas pagadas"
+      },
+      "commissions": {
+        "title": "Comisiones",
+        "adjust": "Ajuste manual",
+        "empty": "Sin comisiones todavía.",
+        "date": "Fecha",
+        "concept": "Concepto",
+        "customer": "Cliente",
+        "amount": "Monto",
+        "status": "Estado",
+        "actions": "Acciones",
+        "void": "Anular",
+        "partialRefund": "Tiene un reembolso parcial",
+        "kinds": {
+          "commission": "Comisión · factura {n} · {percent} %",
+          "bonus": "Bono · factura {n}",
+          "adjustment": "Ajuste por reembolso · factura {n}",
+          "manual": "Ajuste manual"
+        },
+        "states": {
+          "pending": "Pendiente",
+          "approved": "Aprobada",
+          "paid": "Pagada",
+          "voided": "Anulada"
+        },
+        "voidReasons": {
+          "refunded": "Reembolso de la factura",
+          "admin": "Anulada por Admin"
+        }
+      },
+      "void": {
+        "title": "¿Anular esta comisión?",
+        "text": "{amount} de {org}. No se paga y el socio la ve como anulada, con tu motivo.",
+        "reason": "Motivo (lo ve el socio)",
+        "done": "Comisión anulada"
+      },
+      "adjust": {
+        "title": "Ajuste manual",
+        "text": "Suma o resta al próximo pago del socio (por ejemplo, el reembolso parcial de una factura). Entra aprobado y el socio ve el motivo.",
+        "amount": "Monto en USD (negativo para restar)",
+        "amountError": "Un monto con hasta dos decimales, distinto de 0.",
+        "reason": "Motivo (lo ve el socio)",
+        "save": "Guardar ajuste",
+        "done": "Ajuste guardado"
+      },
+      "payouts": {
+        "title": "Pagos",
+        "goToCut": "Ir al corte de pagos",
+        "empty": "Sin pagos todavía.",
+        "date": "Fecha",
+        "reference": "Referencia",
+        "note": "Nota",
+        "amount": "Monto"
+      },
+      "cut": {
+        "title": "Corte de pagos",
+        "subtitle": "{total} por pagar a {count} socio(s)",
+        "table": "Total aprobado sin pagar por socio",
+        "legend": "Comisiones, bonos y ajustes aprobados que todavía no se pagaron. Un total cero o negativo no se paga: se arrastra al siguiente corte.",
+        "empty": "No hay nada aprobado sin pagar.",
+        "commissions": "Comisiones",
+        "bonuses": "Bonos",
+        "adjustments": "Ajustes",
+        "total": "Total",
+        "register": "Registrar pago",
+        "carries": "Se arrastra",
+        "export": "Exportar CSV",
+        "dialogTitle": "Registrar pago a {name}",
+        "dialogText": "Total del corte: {total} ({items} movimientos). Al guardar, esos movimientos quedan pagados y el socio recibe un correo.",
+        "date": "Fecha de la transferencia",
+        "amount": "Monto (USD)",
+        "reference": "Referencia de la transferencia",
+        "note": "Nota (opcional)",
+        "mismatch": "El monto tiene que ser exactamente {total}.",
+        "mismatchServer": "El total cambió mientras registrabas el pago. Revisa el corte y vuelve a intentarlo.",
+        "nothing": "Ya no hay nada por pagar a este socio.",
+        "save": "Registrar pago",
+        "paid": "Pago registrado: {name}, {amount}",
+        "mailNote": "El socio recibe un correo con el monto, la fecha y la referencia."
+      },
+      "directory": {
+        "title": "Directorio de socios",
+        "subtitle": "Las fichas públicas de /partners/directorio. Solo se ven las publicadas sin socio o con su socio aprobado.",
+        "new": "Nueva ficha",
+        "empty": "Todavía no hay fichas.",
+        "colName": "Ficha",
+        "colPartner": "Socio",
+        "colState": "En el sitio",
+        "colOrder": "Orden",
+        "colUpdated": "Actualizada",
+        "noUser": "Sin usuario",
+        "published": "Publicada",
+        "hidden": "Oculta (socio no aprobado)",
+        "draft": "Sin publicar",
+        "back": "Volver al directorio",
+        "data": "Datos",
+        "texts": "Textos en español e inglés",
+        "logos": "Logos",
+        "logoHint": "PNG, JPG o WebP de hasta 1 MB y al menos 64 px por lado. Un logo por idioma es opcional: sin el de un idioma se usa el otro.",
+        "logosAfterSave": "Guarda la ficha para subir los logos.",
+        "logoFor": {
+          "es": "Logo en español",
+          "en": "Logo en inglés"
+        },
+        "noLogo": "Sin logo",
+        "upload": "Subir logo",
+        "removeLogo": "Quitar",
+        "logoSaved": "Logo guardado",
+        "logoInvalid": "El archivo no es una imagen PNG, JPG o WebP válida.",
+        "logoTooLarge": "El logo pesa más de 1 MB.",
+        "logoTooSmall": "El logo tiene que medir al menos 64 px por lado.",
+        "fields": {
+          "partnerId": "Socio",
+          "name": "Nombre comercial",
+          "url": "Sitio web",
+          "services": "Servicios",
+          "countries": "Países",
+          "languages": "Idiomas",
+          "tagEs": "Etiqueta (ES)",
+          "tagEn": "Etiqueta (EN)",
+          "descriptionEs": "Descripción (ES)",
+          "descriptionEn": "Descripción (EN)",
+          "published": "Publicar en el directorio",
+          "sortOrder": "Orden"
+        },
+        "services": {
+          "implementation": "Implementación",
+          "training": "Entrenamiento del agente",
+          "maintenance": "Mantenimiento"
+        },
+        "sortHint": "Menor primero. Las migradas usan 10 y 20.",
+        "notApproved": "Solo se publica la ficha de un socio aprobado.",
+        "exists": "Ese socio ya tiene una ficha.",
+        "invalid": "Revisa el campo: {field}.",
+        "saved": "Ficha guardada",
+        "preview": "Vista previa",
+        "previewLang": "Idioma de la vista previa",
+        "delete": "Borrar ficha",
+        "deleteTitle": "¿Borrar la ficha de {name}?",
+        "deleteText": "Sale del directorio y se borran sus logos subidos. No se puede deshacer.",
+        "deleted": "Ficha borrada",
+        "langNames": {
+          "es": {
+            "es": "Español",
+            "en": "Inglés"
+          },
+          "en": {
+            "es": "Spanish",
+            "en": "English"
+          }
+        },
+        "serviceNames": {
+          "es": {
+            "implementation": "Implementación",
+            "training": "Entrenamiento del agente",
+            "maintenance": "Mantenimiento"
+          },
+          "en": {
+            "implementation": "Implementation",
+            "training": "Agent training",
+            "maintenance": "Maintenance"
+          }
+        },
+        "previewLabels": {
+          "es": {
+            "services": "Servicios",
+            "where": "Dónde trabaja",
+            "languages": "Idiomas"
+          },
+          "en": {
+            "services": "Services",
+            "where": "Where it works",
+            "languages": "Languages"
+          }
+        },
+        "latam": {
+          "es": "Latinoamérica",
+          "en": "Latin America"
+        }
       }
     }
   },
@@ -3012,7 +3335,8 @@
       "test": "Probar",
       "publish": "Publicar",
       "publishedNoVersion": "Publicado",
-      "pausedNoVersion": "Pausado"
+      "pausedNoVersion": "Pausado",
+      "demoHint": "Tu agente de demo de socio: tiene las funciones de Pro y no cuenta en tu plan."
     },
     "tabs": {
       "label": "Secciones del agente",
@@ -3630,7 +3954,8 @@
         "copyFailed": "No se pudo copiar",
         "offHint": "El chat no aparece en tu sitio mientras esté apagado.",
         "preview": "Vista previa del chat",
-        "previewInput": "Escribe un mensaje…"
+        "previewInput": "Escribe un mensaje…",
+        "poweredByLocked": "siempre visible en tu agente de demo de socio"
       },
       "whatsapp": {
         "description": "Conecta tu número de WhatsApp Business.",
@@ -4594,7 +4919,11 @@
         "terms": "Acepta los términos del programa para enviar la solicitud.",
         "already": "Ya enviaste tu solicitud.",
         "generic": "No pudimos enviar la solicitud. Inténtalo de nuevo."
-      }
+      },
+      "countryPlaceholder": "Elige tu país",
+      "countryOther": "Otro",
+      "prefilled": "Recuperamos lo que escribiste en el formulario de socios. Revísalo y envía tu solicitud.",
+      "termsLabel": "Acepto los Términos del programa de socios."
     },
     "applied": {
       "title": "Revisaremos tu solicitud",
@@ -4647,7 +4976,8 @@
       "kinds": {
         "commission": "Comisión · factura {n}",
         "bonus": "Bono · factura {n}",
-        "adjustment": "Ajuste por reembolso · factura {n}"
+        "adjustment": "Ajuste por reembolso · factura {n}",
+        "manual": "Ajuste manual"
       },
       "states": {
         "pending": "Pendiente · se aprueba el {date}",
@@ -4679,6 +5009,63 @@
     "help": {
       "text": "¿Algo no cuadra?",
       "link": "Escríbenos"
+    },
+    "demo": {
+      "title": "Tu agente de demo",
+      "text": "Un agente con todas las funciones de Pro para mostrarle GenSmart a tus clientes. No cuenta en tu plan y tiene su propio límite de mensajes y contactos al mes.",
+      "create": "Crear mi agente de demo",
+      "open": "Abrir mi agente de demo",
+      "agent": "Agente",
+      "draft": "sin publicar",
+      "messages": "Mensajes este mes",
+      "contacts": "Contactos",
+      "usage": "{used} de {limit}",
+      "reset": "Limpiar datos de la demo",
+      "resetNext": "Puedes volver a limpiarlos el {date}.",
+      "resetDone": "Listo: borramos las conversaciones, los contactos y las citas de tu agente de demo.",
+      "resetTooSoon": "Ya limpiaste los datos hoy. Puedes volver a hacerlo mañana.",
+      "resetError": "No pudimos limpiar los datos. Inténtalo de nuevo.",
+      "confirmTitle": "¿Limpiar los datos de la demo?",
+      "confirmText": "Se borran las conversaciones, los mensajes, los contactos, los datos capturados, las citas y las notas de {name}. Su configuración, base de conocimiento, herramientas y canales se quedan. Puedes hacerlo una vez al día.",
+      "confirm": "Limpiar datos",
+      "cancel": "Cancelar"
+    },
+    "payouts": {
+      "title": "Pagos",
+      "empty": "Todavía no hay pagos. Te avisamos por correo cuando registremos una transferencia.",
+      "date": "Fecha",
+      "reference": "Referencia",
+      "amount": "Monto"
+    },
+    "kit": {
+      "title": "Textos listos para copiar",
+      "hint": "Con tu enlace ya puesto. Cópialos tal cual o ajústalos a tu estilo.",
+      "langLabel": "Idioma de los textos",
+      "lang": {
+        "es": "Español",
+        "en": "Inglés"
+      },
+      "items": {
+        "whatsapp": "Mensaje de WhatsApp",
+        "email": "Correo",
+        "social": "Publicación en redes",
+        "bio": "Línea para tu bio"
+      },
+      "copyLabel": "Copiar: {item}",
+      "texts": {
+        "es": {
+          "whatsapp": "¡Hola! Estoy usando GenSmart para atender clientes por WhatsApp con un agente de IA que responde al instante, agenda citas y te pasa la conversación cuando hace falta. Pruébalo gratis {days} días, sin tarjeta: {link}",
+          "email": "Asunto: Un agente de IA que atiende a tus clientes 24/7\n\nHola:\n\nTe quiero recomendar GenSmart. Con él armas un agente de IA que responde por WhatsApp, tu sitio web y redes sociales, captura los datos de cada cliente y agenda citas, sin programar.\n\nPuedes probarlo gratis {days} días, sin tarjeta, desde este enlace: {link}\n\nSi quieres, te ayudo a configurarlo.\n\nUn saludo",
+          "social": "¿Tus clientes escriben a toda hora y no alcanzas a responder? Con GenSmart tienes un agente de IA que contesta al instante en WhatsApp y en tu web, agenda citas y te avisa cuando necesita a una persona. Pruébalo gratis {days} días: {link}",
+          "bio": "Agentes de IA para WhatsApp y tu web con GenSmart · Prueba gratis: {link}"
+        },
+        "en": {
+          "whatsapp": "Hi! I use GenSmart to answer customers on WhatsApp with an AI agent that replies instantly, books appointments and hands the conversation to you when needed. Try it free for {days} days, no card required: {link}",
+          "email": "Subject: An AI agent that answers your customers 24/7\n\nHi,\n\nI want to recommend GenSmart. It lets you build an AI agent that answers on WhatsApp, your website and social media, captures each customer's details and books appointments, with no coding.\n\nYou can try it free for {days} days, no card required, from this link: {link}\n\nHappy to help you set it up.\n\nBest regards",
+          "social": "Do your customers write at all hours and you can't keep up? With GenSmart you get an AI agent that answers instantly on WhatsApp and your website, books appointments and lets you know when a person is needed. Try it free for {days} days: {link}",
+          "bio": "AI agents for WhatsApp and your website with GenSmart · Free trial: {link}"
+        }
+      }
     }
   }
 }

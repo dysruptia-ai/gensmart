@@ -286,3 +286,13 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* web-65: ficha sin logo */
+.logoName {
+  color: #0c1014;
+  font-family: var(--gs-font-display);
+  font-weight: 700;
+  font-size: 15px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}

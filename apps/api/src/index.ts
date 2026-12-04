@@ -318,8 +318,13 @@ import { emitToFamily, syncSubAccountsFromParent } from './services/billing-fami
 import { releaseDueSnoozes } from './services/conversation-events.service';
 import { assignPendingAll } from './services/inbox-assignment.service';
 import { sendDueWaitAlerts } from './services/inbox-wait-alert.service';
+import { moveExpiredPartnerTrials } from './services/partner-plan.service';
 async function expireTrials(): Promise<void> {
   try {
+    // web-65: si el dueño es socio aprobado, la prueba vencida pasa al plan interno `partner` (activo,
+    // sin cobro) en lugar de suspenderse. Va antes de suspender las demás.
+    await moveExpiredPartnerTrials();
+
     const result = await dbQuery<{ id: string; name: string }>(
       `UPDATE organizations
        SET is_suspended = true, trial_ends_at = NULL, updated_at = NOW()

@@ -16,14 +16,15 @@ import { storageGet, storageSet } from '@/lib/safe-storage';
 
 export type SupportedLanguage = 'en' | 'es';
 
-interface LanguageContextValue {
+export interface LanguageContextValue {
   language: SupportedLanguage;
   setLanguage: (lang: SupportedLanguage) => void;
   /** false hasta que el efecto aplica el idioma real tras la hidratación */
   isLanguageResolved: boolean;
 }
 
-const LanguageContext = createContext<LanguageContextValue | null>(null);
+/** Exportado para las pruebas que pintan componentes con un idioma fijo (web-65). */
+export const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 const LS_KEY = 'gs_language';
 

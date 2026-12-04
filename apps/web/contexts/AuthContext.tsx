@@ -33,6 +33,16 @@ export interface AuthUser {
   isSuperAdmin: boolean;
   /** Cuestionario de bienvenida (web-37): `pending` = el ingreso manda a /welcome. No es el tour guiado. */
   welcomeSurvey: WelcomeSurveyStatus;
+  /** web-65: socio (destino al entrar y aviso tranquilo). null si no pidió unirse. */
+  partner?: AuthPartner | null;
+}
+
+export interface AuthPartner {
+  status: 'applied' | 'approved' | 'rejected' | 'suspended';
+  /** Entra directo a Socios. */
+  home: boolean;
+  /** En vez de los avisos de suspensión, el aviso tranquilo de socio. */
+  calmNotice: boolean;
 }
 
 export interface OAuthSignupOptions {

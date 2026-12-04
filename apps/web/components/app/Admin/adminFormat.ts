@@ -7,6 +7,17 @@
 export const ADMIN_PLANS = ['solo', 'starter', 'pro', 'enterprise'] as const;
 export type AdminPlan = (typeof ADMIN_PLANS)[number];
 
+/**
+ * web-65: el filtro de la lista también tiene el plan interno `partner` (socio aprobado sin plan pagado),
+ * que no se asigna desde Admin (no está en ADMIN_PLANS) ni se vende.
+ */
+export const ADMIN_FILTER_PLANS = [...ADMIN_PLANS, 'partner'] as const;
+export type AdminFilterPlan = (typeof ADMIN_FILTER_PLANS)[number];
+
+export function isAdminFilterPlan(plan: string): plan is AdminFilterPlan {
+  return (ADMIN_FILTER_PLANS as readonly string[]).includes(plan);
+}
+
 /** El mismo orden de prioridad que `SQL_ORG_STATUS` en la API (web-61b: borrado programado y cancelada). */
 export const ORG_STATUSES = [
   'suspended',
@@ -28,7 +39,7 @@ export function isAdminPlan(plan: string): plan is AdminPlan {
 
 /** Nombre visible del plan. `free` ya no existe (migración 063): un plan desconocido se muestra tal cual, con mayúscula. */
 export function planLabel(plan: string, t: (key: string) => string): string {
-  if (isAdminPlan(plan)) return t(`admin.plans.${plan}`);
+  if (isAdminFilterPlan(plan)) return t(`admin.plans.${plan}`);
   return plan ? plan.charAt(0).toUpperCase() + plan.slice(1) : '—';
 }
 

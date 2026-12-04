@@ -1,10 +1,9 @@
 import { redis } from '../config/redis';
 import { query } from '../config/database';
-import { PLAN_LIMITS, USAGE_WARNING_PERCENT } from '@gensmart/shared';
+import { PARTNER_PROGRAM, USAGE_WARNING_PERCENT, planLimitsOf } from '@gensmart/shared';
 import { createNotification } from './notification.service';
 import { billingFamily } from './billing-family.service';
 
-type PlanKey = keyof typeof PLAN_LIMITS;
 
 function getMonthKey(orgId: string): string {
   const now = new Date();
@@ -43,6 +42,31 @@ export async function incrementMessages(orgId: string): Promise<number> {
     console.error('[usage] Failed to check usage thresholds:', err)
   );
   return count;
+}
+
+// ── web-65: agente de demo del socio ─────────────────────────────────────────
+// Sus mensajes NO suman al uso del plan: contador propio por agente y mes, con su tope
+// (`PARTNER_PROGRAM.demoAgent.messagesPerMonth`).
+
+export function demoUsageKey(agentId: string): string {
+  return `usage:demo:${agentId}:${getMonthSuffix()}:messages`;
+}
+
+export async function incrementDemoMessages(agentId: string): Promise<number> {
+  const key = demoUsageKey(agentId);
+  const count = await redis.incr(key);
+  if (count === 1) await redis.expire(key, 35 * 24 * 60 * 60);
+  return count;
+}
+
+export async function getDemoMessageUsage(agentId: string): Promise<{ used: number; limit: number }> {
+  const raw = await redis.get(demoUsageKey(agentId));
+  return { used: raw ? parseInt(raw, 10) || 0 : 0, limit: PARTNER_PROGRAM.demoAgent.messagesPerMonth };
+}
+
+export async function checkDemoLimit(agentId: string): Promise<{ allowed: boolean; current: number; limit: number }> {
+  const usage = await getDemoMessageUsage(agentId);
+  return { allowed: usage.used < usage.limit, current: usage.used, limit: usage.limit };
 }
 
 // Independent of PLAN_LIMITS.messagesPerMonth — this tracks the Meta-side cost threshold on
@@ -162,7 +186,7 @@ export interface FamilyMessageUsage {
 export async function getFamilyMessageUsage(orgId: string, plan?: string): Promise<FamilyMessageUsage> {
   const family = await billingFamily(orgId);
   const billingPlan = family.billingOrgId === orgId && plan !== undefined ? plan : await getOrgPlan(family.billingOrgId);
-  const planLimit = PLAN_LIMITS[billingPlan as PlanKey]?.messagesPerMonth ?? 50;
+  const planLimit = planLimitsOf(billingPlan).messagesPerMonth;
   const monthSuffix = getMonthSuffix();
   const keys = [
     ...family.orgIds.map((id) => `usage:${id}:${monthSuffix}:messages`),
@@ -201,7 +225,31 @@ export async function checkLimit(
 // (Admin lee Redis), así que se quitó. La tabla sigue en la base (migración 020).
 
 /** web-60: el aviso va a la madre (la que paga), una vez cada 30 días. */
-export async function notifyContactLimitReached(orgId: string, current: number, limit: number): Promise<void> {
+export async function notifyContactLimitReached(
+  orgId: string,
+  current: number,
+  limit: number,
+  demoAgentId: string | null = null
+): Promise<void> {
+  // web-65: tope propio del agente de demo (límite suave, como el del plan): un aviso al mes por agente
+  // que recuerda "Limpiar datos de la demo"
+  if (demoAgentId) {
+    const demoKey = `notif:demo_contacts_over_limit:${demoAgentId}:${getMonthSuffix()}`;
+    if (!(await redis.set(demoKey, '1', 'EX', 35 * 86400, 'NX'))) return;
+    const lang = await query<{ language: string | null }>("SELECT settings->>'language' AS language FROM organizations WHERE id = $1", [orgId]);
+    const en = lang.rows[0]?.language === 'en';
+    await createNotification({
+      organizationId: orgId,
+      type: 'demo_contact_limit_reached',
+      title: en ? 'Your demo agent reached its contact limit' : 'Tu agente de demo llegó a su tope de contactos',
+      message: en
+        ? `Your demo agent has ${current} contacts (its limit is ${limit}). New contacts are still created; use "Clear demo data" in Partners to start from scratch.`
+        : `Tu agente de demo tiene ${current} contactos (su tope es ${limit}). Los contactos nuevos se siguen creando; usa "Limpiar datos de la demo" en Socios para empezar de cero.`,
+      data: { used: current, limit, agentId: demoAgentId },
+      sendEmail: false,
+    });
+    return;
+  }
   const { billingOrgId } = await billingFamily(orgId);
   const notifKey = `notif:contacts_over_limit:${billingOrgId}`;
   const first = await redis.set(notifKey, '1', 'EX', 30 * 86400, 'NX');

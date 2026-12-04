@@ -4,7 +4,7 @@ import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Building2, Database, Key, Settings, Shield, Users, type LucideIcon } from 'lucide-react';
-import { PLAN_LIMITS } from '@gensmart/shared';
+import { planLimitsOf } from '@gensmart/shared';
 import { useTranslation } from '@/hooks/useTranslation';
 import PageHeader from '../PageHeader/PageHeader';
 import { SettingsProvider, useSettingsOrg } from './SettingsContext';
@@ -40,8 +40,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
   const pathname = usePathname();
   const { org } = useSettingsOrg();
-  const plan = org?.plan as keyof typeof PLAN_LIMITS | undefined;
-  const enterprise = !!plan && !!PLAN_LIMITS[plan]?.byoApiKey;
+  const enterprise = !!org?.plan && planLimitsOf(org.plan).byoApiKey;
   const items = enterprise ? [...NAV, API_KEYS] : NAV;
   const activeRef = useRef<HTMLAnchorElement>(null);
 

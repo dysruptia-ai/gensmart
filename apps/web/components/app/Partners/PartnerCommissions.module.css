@@ -144,3 +144,12 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* web-65: motivo que escribió Admin (anulación o ajuste manual) */
+.note {
+  display: block;
+  margin-top: 2px;
+  color: var(--app-soft);
+  font-size: 12px;
+  white-space: normal;
+}

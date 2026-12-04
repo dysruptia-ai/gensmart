@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Bot, Plus, RotateCcw, Search } from 'lucide-react';
-import { PLAN_LIMITS } from '@gensmart/shared';
+import { planLimitsOf } from '@gensmart/shared';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { getNavItem } from '@/lib/app-nav';
@@ -34,7 +34,6 @@ import {
 } from './agentsFormat';
 import styles from './AgentsScreen.module.css';
 
-type PlanKey = keyof typeof PLAN_LIMITS;
 const NEW_AGENT = '/dashboard/agents/new';
 const BILLING = '/dashboard/billing';
 
@@ -95,8 +94,9 @@ export default function AgentsScreen() {
     void load();
   }, [load]);
 
-  const planKey: PlanKey = org && org.plan in PLAN_LIMITS ? (org.plan as PlanKey) : 'solo';
-  const quota = planQuota(agents?.length ?? 0, org ? PLAN_LIMITS[planKey].agents : null);
+  // web-65: el agente de demo del socio no cuenta en el límite del plan
+  const ownAgents = agents ? agents.filter((a) => !a.partnerDemoOf).length : 0;
+  const quota = planQuota(ownAgents, org ? planLimitsOf(org.plan).agents : null);
   const createBlocked = isSuspended || quota.full;
   const createReason = isSuspended ? t('myAgents.suspended') : quota.full ? t('myAgents.quota.full', { limit: quota.limit ?? 0 }) : undefined;
 

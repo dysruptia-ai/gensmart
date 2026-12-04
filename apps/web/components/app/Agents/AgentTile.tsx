@@ -61,6 +61,7 @@ export default function AgentTile({ agent, stats, canManage, canDuplicate, timeZ
           <Link href={editHref} className={styles.cardLink}>
             {agent.name}
           </Link>
+          {agent.partnerDemoOf && <span className={styles.demoTag}>{t('agents.demoTag')}</span>}
           {agent.description && <p className={styles.cardDesc}>{agent.description}</p>}
         </div>
         <div className={styles.cardMenu}>

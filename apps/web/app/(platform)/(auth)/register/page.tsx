@@ -366,6 +366,7 @@ function RegisterScreen() {
           error={errors.terms}
           inputRef={termsRef}
           required
+          aria-label={t('access.register.termsLabel')}
         >
           {t('access.register.termsBefore')}
           <a href={appSiteHref('terms', language)} target="_blank" rel="noopener">

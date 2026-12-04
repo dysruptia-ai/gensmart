@@ -11,6 +11,8 @@ export interface AgentListItem {
   status: string;
   channels: string[];
   inboxPausedAt?: string | null;
+  /** web-65: agente de demo de un socio (etiqueta "Demo"; no cuenta en el límite del plan). */
+  partnerDemoOf?: string | null;
   updatedAt: string;
 }
 

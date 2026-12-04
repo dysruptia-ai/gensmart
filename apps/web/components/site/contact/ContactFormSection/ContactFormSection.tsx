@@ -10,7 +10,7 @@ import Section from '../../Section';
 import SiteLink from '../../SiteLink';
 import TurnstileField, { TURNSTILE_SITE_KEY } from '../../TurnstileField';
 import { SITE_TRIAL_DAYS } from '../../siteTrial';
-import { findDirectoryPartner } from '../../partners/partnersData';
+import { findDirectoryPartner, type DirectoryPartner } from '../../partners/partnersData';
 import {
   CONTACT_CHECK_COUNT,
   CONTACT_NEXT_COUNT,
@@ -75,16 +75,27 @@ export default function ContactFormSection({ variant }: ContactFormSectionProps)
   }, [variantTitle]);
 
   // "Contactar" de una ficha del directorio (`?tipo=recomendacion&partner=Dysruptia`): mensaje
-  // inicial editable. Solo con un partner de partnersData; el texto de la URL nunca se pega tal cual.
+  // inicial editable. Solo con un partner publicado en el directorio (web-65: la misma fuente, la API);
+  // el texto de la URL nunca se pega tal cual.
   const prefill = V === null || variant !== 'recomendacion' ? null : V;
   useEffect(() => {
     if (!prefill) return;
-    const partner = findDirectoryPartner(new URLSearchParams(window.location.search).get('partner'));
-    if (!partner) return;
-    const message = t(`${prefill}.partnerPrefill`, { partner: partner.name });
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- la URL solo existe en el cliente
-    setValues((prev) => (prev.message ? prev : { ...prev, message }));
-  }, [prefill, t]);
+    const name = new URLSearchParams(window.location.search).get('partner');
+    if (!name) return;
+    let alive = true;
+    fetch(`${API_BASE}/api/partners/directory?lang=${lang}`)
+      .then((r) => (r.ok ? (r.json() as Promise<{ partners?: DirectoryPartner[] }>) : { partners: [] }))
+      .then((d) => {
+        const partner = findDirectoryPartner(Array.isArray(d.partners) ? d.partners : [], name);
+        if (!alive || !partner) return;
+        const message = t(`${prefill}.partnerPrefill`, { partner: partner.name });
+        setValues((prev) => (prev.message ? prev : { ...prev, message }));
+      })
+      .catch(() => undefined); // sin el directorio, el mensaje queda vacío como antes
+    return () => {
+      alive = false;
+    };
+  }, [prefill, t, lang]);
 
   const fieldId = (name: FieldName) => `${id}-${name}`;
   const errorId = (name: FieldName) => `${id}-${name}-error`;

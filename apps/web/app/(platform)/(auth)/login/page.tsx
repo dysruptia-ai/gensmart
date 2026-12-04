@@ -78,7 +78,7 @@ function LoginScreen() {
       if (result.requires2FA && result.tempToken) {
         setTempToken(result.tempToken);
       } else {
-        router.replace(afterLoginHref(from, result.user?.welcomeSurvey));
+        router.replace(afterLoginHref(from, result.user?.welcomeSurvey, result.user?.partner));
         return;
       }
     } catch (err) {
@@ -118,7 +118,7 @@ function LoginScreen() {
           setPassword('');
           setError('');
         }}
-        onDone={(user) => router.replace(afterLoginHref(from, user.welcomeSurvey))}
+        onDone={(user) => router.replace(afterLoginHref(from, user.welcomeSurvey, user.partner))}
         verify2FA={verify2FA}
       />
     );

@@ -72,11 +72,15 @@ router.get('/', async (req: Request, res: Response, next: NextFunction): Promise
          ORDER BY kf.created_at DESC, kf.id`,
         params
       ),
-      // El límite del plan (checkKnowledgeLimit) cuenta los archivos de toda la organización.
+      // El límite del plan (checkKnowledgeLimit) cuenta los archivos de toda la organización. web-65: los del
+      // agente de demo de un socio van aparte (su propio límite): con `agentId` del demo, solo los suyos.
       query<{ count: string }>(
-        `SELECT COUNT(*) AS count FROM knowledge_files kf JOIN agents a ON a.id = kf.agent_id
-         WHERE a.organization_id = $1 AND kf.status <> 'deleted'`,
-        [orgId]
+        `WITH demo AS (SELECT partner_demo_of FROM agents WHERE id = $2::uuid AND organization_id = $1)
+         SELECT COUNT(*) AS count FROM knowledge_files kf JOIN agents a ON a.id = kf.agent_id
+         WHERE a.organization_id = $1 AND kf.status <> 'deleted'
+           AND CASE WHEN (SELECT partner_demo_of FROM demo) IS NOT NULL THEN kf.agent_id = $2::uuid
+                    ELSE a.partner_demo_of IS NULL END`,
+        [orgId, filters.agentId ?? null]
       ),
     ]);
 

@@ -53,6 +53,8 @@ interface OrgAgent {
   status: string;
   inboxPausedAt: string | null;
   llmModel: string;
+  /** web-65: agente de demo de un socio. */
+  partnerDemoOf?: string | null;
 }
 
 interface OrgDetailResponse {
@@ -358,7 +360,10 @@ export default function AdminOrganization() {
                     <tbody>
                       {agents.map((a) => (
                         <tr key={a.id}>
-                          <td>{a.name}</td>
+                          <td>
+                            {a.name}
+                            {a.partnerDemoOf && <> <span className={styles.pill}>{t('agents.demoTag')}</span></>}
+                          </td>
                           <td>
                             <AgentStatePill agent={a} />
                           </td>

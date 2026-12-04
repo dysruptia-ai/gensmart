@@ -4456,7 +4456,7 @@
         "items": [
           {
             "title": "Sign up",
-            "text": "From your GenSmart account: your name, your country and how you plan to recommend it. We review your application and give you your code."
+            "text": "Right here: your name or company, your country and how you plan to recommend it. You create your GenSmart account and your application in one step; we review it and give you your code."
           },
           {
             "title": "Share your link",
@@ -4501,7 +4501,7 @@
         "items": [
           {
             "title": "Ready made copy",
-            "text": "WhatsApp messages, captions, a 30 second script and an intro email, each with your link already in it."
+            "text": "A WhatsApp message, an email, a social media post and a line for your bio, in Spanish and English, each with your link already in it."
           },
           {
             "title": "Your link and your QR",
@@ -4554,8 +4554,73 @@
       "cta": {
         "titleBefore": "Join in",
         "titleAccent": "two minutes",
-        "lead": "It is free: you apply from your GenSmart account and we let you know when your application is approved.",
+        "lead": "It is free: fill in the partner form, create your account and your application in one step, and we let you know when it is approved.",
         "primary": "Create my partner account"
+      },
+      "signup": {
+        "title": "Create your partner account",
+        "lead": "One form: your GenSmart account and your application to the program. While we review it you get a {days} day Pro trial.",
+        "points": [
+          "Once approved you get your link, your code, your QR and ready made copy.",
+          "You get a demo agent with every feature to show it to your clients.",
+          "You earn {percent} of the first {months} plan invoices of each client."
+        ],
+        "note": "Every field is required except the website or social profile.",
+        "google": "Continue with Google",
+        "or": "or with your email",
+        "displayName": "Name or company",
+        "email": "Email",
+        "password": "Password",
+        "passwordHint": "At least 8 characters, with an uppercase letter and a number.",
+        "country": "Country",
+        "countryPlaceholder": "Choose your country",
+        "countryOther": "Other",
+        "website": "Website or social profile",
+        "optional": "(optional)",
+        "promotion": "How do you plan to recommend GenSmart?",
+        "promotionHint": "For example: to my agency clients, in my workshops or on my social media.",
+        "serviceTermsBefore": "I accept the GenSmart ",
+        "termsLink": "Terms of Service",
+        "serviceTermsAnd": " and ",
+        "privacyLink": "Privacy Policy",
+        "serviceTermsAfter": ".",
+        "programTermsBefore": "I accept the ",
+        "programTermsLink": "Partner Program Terms",
+        "programTermsAfter": ".",
+        "submit": "Create my partner account",
+        "sending": "Creating your account…",
+        "after": "We will email you to confirm your address. When you sign in, you go straight to Partners.",
+        "errors": {
+          "displayName": "Enter your name or your company name.",
+          "email": "Enter a valid email.",
+          "password": "The password needs 8 characters, an uppercase letter and a number.",
+          "country": "Choose your country.",
+          "website": "Enter a link that starts with http:// or https://.",
+          "promotionPlan": "Tell us in at least 10 characters how you plan to recommend it.",
+          "acceptServiceTerms": "Accept the Terms of Service and the Privacy Policy.",
+          "acceptTerms": "Accept the Partner Program Terms.",
+          "captcha": "Confirm you are not a robot and try again.",
+          "nameTaken": "There is already an account with that name or company. Try another one.",
+          "rateLimited": "Too many attempts. Wait a while and try again.",
+          "network": "We couldn’t connect. Check your connection and try again.",
+          "generic": "We couldn’t create your account. Please try again."
+        },
+        "done": {
+          "title": "Done: we created your account and received your application",
+          "text": "We sent an email to {email} to confirm your address. Then sign in: you go straight to Partners, where you see your application under review."
+        },
+        "exists": {
+          "title": "You already have an account: sign in to send your application",
+          "text": "We didn’t create anything new. When you sign in you land in Partners with what you wrote here, ready to send.",
+          "cta": "Sign in"
+        },
+        "signedIn": {
+          "title": "You are already signed in",
+          "text": "Send your application from Partners, with your usual account. No need to create another one.",
+          "cta": "Send application"
+        },
+        "serviceTermsLabel": "I accept the GenSmart Terms of Service and Privacy Policy",
+        "programTermsLabel": "I accept the Partner Program Terms"
       }
     },
     "partnerDirectory": {
@@ -4601,7 +4666,7 @@
           "maintenance": "Maintenance"
         },
         "languages": {
-          "es": "Inglés",
+          "es": "Spanish",
           "en": "English"
         },
         "matchStrong": "Not sure who to pick?",
@@ -4620,21 +4685,8 @@
         "contact": "Contact",
         "contactSr": "{name}",
         "site": "Visit site",
-        "siteSr": "of {name} (opens in a new tab)"
-      },
-      "partners": {
-        "dysruptia": {
-          "tag": "Digital marketing and AI services agency",
-          "description": "Bilingual agency that builds, trains and maintains GenSmart agents for businesses.",
-          "where": "Colombia, Latin America and the United States",
-          "languages": "Spanish and English"
-        },
-        "dataSolutions": {
-          "tag": "360° inbound marketing agency",
-          "description": "Inbound marketing, web design, SEO and social media agency. Connects GenSmart agents to its clients' campaigns and websites.",
-          "where": "Colombia and Latin America",
-          "languages": "Spanish and English"
-        }
+        "siteSr": "of {name} (opens in a new tab)",
+        "latam": "Latin America"
       },
       "ask": {
         "title": "What you can ask a partner for",

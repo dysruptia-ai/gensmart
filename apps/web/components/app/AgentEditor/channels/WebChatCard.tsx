@@ -19,6 +19,8 @@ export interface WebChatCardProps {
   onChange: (cfg: WebConfig) => void;
   onToggle: (next: boolean) => void;
   notify: (text: string) => void;
+  /** web-65: agente de demo de un socio: "Funciona con GenSmart" siempre encendido. */
+  poweredByLocked?: boolean;
 }
 
 /** Texto legible sobre el color de la burbuja (negro o blanco, el de más contraste). */
@@ -38,7 +40,7 @@ function inkOn(hex: string): string {
  * Chat en tu sitio web: bienvenida, burbuja, color, posición, «Funciona con GenSmart», el código para pegar y
  * la vista previa. Los cambios van con el Guardar del editor (como antes); el interruptor guarda al momento.
  */
-export default function WebChatCard({ agentId, enabled, readOnly, value, onChange, onToggle, notify }: WebChatCardProps) {
+export default function WebChatCard({ agentId, enabled, readOnly, value, onChange, onToggle, notify, poweredByLocked = false }: WebChatCardProps) {
   const { t } = useTranslation();
   const tw = (key: string) => t(`agentEditor.channels.web.${key}`);
   const [copied, setCopied] = useState(false);
@@ -143,9 +145,14 @@ export default function WebChatCard({ agentId, enabled, readOnly, value, onChang
         <div className={f.switchRow}>
           <span>
             {tw('poweredBy')}
-            <span className={f.help}> · {tw('poweredByHint')}</span>
+            <span className={f.help}> · {poweredByLocked ? tw('poweredByLocked') : tw('poweredByHint')}</span>
           </span>
-          <InboxSwitch checked={value.show_powered_by} label={tw('poweredBy')} disabled={readOnly} onChange={(show_powered_by) => set({ show_powered_by })} />
+          <InboxSwitch
+            checked={poweredByLocked || value.show_powered_by}
+            label={tw('poweredBy')}
+            disabled={readOnly || poweredByLocked}
+            onChange={(show_powered_by) => set({ show_powered_by })}
+          />
         </div>
 
         <div className={f.field}>
@@ -172,7 +179,7 @@ export default function WebChatCard({ agentId, enabled, readOnly, value, onChang
           <div className={styles.previewWindow}>
             <p className={styles.previewMsg}>{value.welcome_message}</p>
             <p className={styles.previewInput}>{tw('previewInput')}</p>
-            {value.show_powered_by && <p className={styles.previewPowered}>{tw('poweredByText')}</p>}
+            {(poweredByLocked || value.show_powered_by) && <p className={styles.previewPowered}>{tw('poweredByText')}</p>}
           </div>
           <span className={styles.previewBubble} style={{ background: value.primary_color, color: inkOn(value.primary_color) }}>
             {value.bubble_text}

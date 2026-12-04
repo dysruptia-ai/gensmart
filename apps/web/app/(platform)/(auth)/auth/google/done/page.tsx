@@ -23,7 +23,7 @@ function GoogleDoneScreen() {
 
   useEffect(() => {
     if (isLoading) return;
-    router.replace(user ? afterLoginHref(from, user.welcomeSurvey) : '/login?oauth_error=failed');
+    router.replace(user ? afterLoginHref(from, user.welcomeSurvey, user.partner) : '/login?oauth_error=failed');
   }, [isLoading, user, from, router]);
 
   return (

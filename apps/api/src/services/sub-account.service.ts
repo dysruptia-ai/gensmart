@@ -2,7 +2,7 @@ import { query } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { issueSessionForOrg, type AuthTokens } from './auth.service';
 import { resolveEffectiveRole } from '../middleware/effective-role';
-import { PLAN_LIMITS } from '@gensmart/shared';
+import { planLimitsOf } from '@gensmart/shared';
 import { performAccountDeletion } from './account-deletion.service';
 import { billingFamily, invalidateBillingFamily } from './billing-family.service';
 import { redis } from '../config/redis';
@@ -92,8 +92,7 @@ export async function createSubAccount(
     'SELECT plan FROM organizations WHERE id = $1',
     [parentOrgId]
   );
-  const plan = orgResult.rows[0]?.plan as keyof typeof PLAN_LIMITS;
-  const limit = PLAN_LIMITS[plan]?.subAccounts ?? 0;
+  const limit = planLimitsOf(orgResult.rows[0]?.plan).subAccounts;
 
   const existing = await query<{ count: string }>(
     'SELECT COUNT(*)::int as count FROM sub_accounts WHERE parent_organization_id = $1',

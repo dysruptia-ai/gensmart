@@ -315,3 +315,17 @@
     transform: translateX(-100%);
   }
 }
+
+/* web-65: solicitudes de socio nuevas y alertas sin revisar */
+.count {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 1px 7px;
+  border-radius: var(--app-r-pill);
+  background: var(--app-warn-bg);
+  color: var(--app-warn);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

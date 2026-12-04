@@ -21,6 +21,7 @@ import { requireActiveSubscription } from '../middleware/suspension';
 import { validate } from '../middleware/validate';
 import { validateUUID } from '../middleware/validateUUID';
 import { checkAgentLimit, checkKnowledgeLimit } from '../middleware/planLimits';
+import { resolveDemoCreation } from '../services/partner-demo.service';
 import * as agentService from '../services/agent.service';
 import { serverUrlMatchesProfile } from '../services/mcp-provider-url';
 import * as mcpOAuth from '../services/mcp-oauth.service';
@@ -38,7 +39,7 @@ import {
   type DropiSalesBinding,
 } from '../services/dropi-sales/tools';
 import { env } from '../config/env';
-import { agentCreateSchema, agentUpdateSchema, PLAN_LIMITS, injectConfigVariablesDeep } from '@gensmart/shared';
+import { agentCreateSchema, agentUpdateSchema, injectConfigVariablesDeep, limitsForAgent, type PlanLimitValues } from '@gensmart/shared';
 import type { ChatParams, ChatResponse } from '../services/llm.service';
 import { ragQueue, scrapingQueue } from '../config/queues';
 import { query } from '../config/database';
@@ -72,20 +73,27 @@ const router = Router();
 
 router.use(requireAuth, orgContext, requireActiveSubscription());
 
-type PlanKey = keyof typeof PLAN_LIMITS;
+/**
+ * web-65: límites que aplican a este agente (`limitsForAgent`): los del plan de la organización o, si es
+ * el agente de demo de un socio, los de Pro. Un agente de otra organización da los del plan.
+ */
+async function agentLimits(req: Request, agentId: string): Promise<PlanLimitValues> {
+  const r = await query<{ partner_demo_of: string | null }>(
+    'SELECT partner_demo_of FROM agents WHERE id = $1 AND organization_id = $2',
+    [agentId, req.org!.id]
+  );
+  return limitsForAgent(req.org!.plan, r.rows[0] ?? null);
+}
 
 /** web-50b: el modelo tiene que estar en el plan (guardar un modelo nuevo y el chat de prueba). */
-function assertModelAllowed(plan: string, model: string): void {
-  const allowed = PLAN_LIMITS[plan as PlanKey]?.allowedModels as readonly string[] | undefined;
-  if (allowed && !allowed.includes(model)) {
+function assertModelAllowed(limits: PlanLimitValues, model: string): void {
+  if (!limits.allowedModels.includes(model)) {
     throw new AppError(400, 'This model is not available on your plan', 'MODEL_NOT_ALLOWED');
   }
 }
 
 /** Recorte a los límites del plan, igual para PUT /:id y el chat de prueba. */
-function clampToPlan(plan: string, body: Record<string, unknown>): void {
-  const limits = PLAN_LIMITS[plan as PlanKey];
-  if (!limits) return;
+function clampToPlan(limits: PlanLimitValues, body: Record<string, unknown>): void {
   if (typeof body['maxTokens'] === 'number') body['maxTokens'] = Math.min(body['maxTokens'], limits.maxTokensPerResponse);
   if (typeof body['contextWindowMessages'] === 'number') {
     body['contextWindowMessages'] = Math.min(body['contextWindowMessages'], limits.contextWindowMessages);
@@ -282,16 +290,39 @@ router.post(
   }
 );
 
+/**
+ * web-65: Crear agente con `?partnerDemo=1` crea el agente de demo del socio (uno, en la organización de
+ * la que es dueño). No cuenta en el límite de agentes del plan. null = un agente normal.
+ */
+async function partnerDemoFor(req: Request): Promise<string | null> {
+  if (req.query['partnerDemo'] !== '1') return null;
+  return resolveDemoCreation(req.user!.userId, req.org!.id);
+}
+
+/** El límite de agentes del plan, salvo para el agente de demo del socio. */
+function checkAgentLimitUnlessDemo() {
+  const check = checkAgentLimit();
+  return (req: Request, res: Response, next: NextFunction): void => {
+    if (req.query['partnerDemo'] === '1') {
+      next();
+      return;
+    }
+    void check(req, res, next);
+  };
+}
+
 // POST /api/agents/from-template/:templateId — must be before /:id routes
 router.post(
   '/from-template/:templateId',
   requireRole(...AGENT_ADMIN_ROLES),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      const partnerDemoOf = await partnerDemoFor(req);
       const agent = await agentService.createFromTemplate(
         req.org!.id,
         req.org!.plan,
-        String(req.params['templateId'])
+        String(req.params['templateId']),
+        partnerDemoOf ? { partnerDemoOf } : {}
       );
       res.status(201).json({ agent });
     } catch (err) {
@@ -324,11 +355,12 @@ router.get(
 router.post(
   '/',
   requireRole(...AGENT_ADMIN_ROLES),
-  checkAgentLimit(),
+  checkAgentLimitUnlessDemo(),
   validate(agentCreateSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const agent = await agentService.createAgent(req.org!.id, req.org!.plan, req.body);
+      const partnerDemoOf = await partnerDemoFor(req);
+      const agent = await agentService.createAgent(req.org!.id, req.org!.plan, req.body, partnerDemoOf ? { partnerDemoOf } : {});
       res.status(201).json({ agent });
     } catch (err) {
       next(err);
@@ -359,8 +391,7 @@ router.post(
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const agentId = String(req.params['id']);
-      const plan = req.org!.plan as PlanKey;
-      const planLimits = PLAN_LIMITS[plan];
+      const planLimits = await agentLimits(req, agentId);
       const toolType: string = req.body.type;
 
       // Enforce plan limits for custom_function
@@ -405,7 +436,7 @@ router.post(
 
       // Enforce plan limits for email_notification
       if (toolType === 'email_notification') {
-        const limit = (planLimits as Record<string, number | boolean | readonly string[]>)['emailNotificationTools'] as number ?? 0;
+        const limit = planLimits.emailNotificationTools;
         if (limit === 0) {
           res.status(403).json({
             error: {
@@ -914,22 +945,21 @@ router.put(
         const existingEnabled = existingForPlanCheck.rows[0]?.is_enabled;
         const touchingEnabledState = req.body.isEnabled === true || existingEnabled === true;
         if (touchingEnabledState && existingType) {
-          const plan = req.org!.plan as PlanKey;
-          const planLimits = PLAN_LIMITS[plan] as Record<string, number | boolean | readonly string[]>;
+          const planLimits = await agentLimits(req, agentId);
 
-          if (existingType === 'custom_function' && (planLimits['customFunctions'] as number ?? 0) === 0) {
+          if (existingType === 'custom_function' && planLimits.customFunctions === 0) {
             res.status(403).json({
               error: { message: 'Custom functions are not available in your plan. Upgrade to Starter or above.', code: 'PLAN_LIMIT_REACHED' },
             });
             return;
           }
-          if (existingType === 'mcp' && (planLimits['mcpServers'] as number ?? 0) === 0) {
+          if (existingType === 'mcp' && planLimits.mcpServers === 0) {
             res.status(403).json({
               error: { message: 'MCP servers are not available in your plan. Upgrade to Pro or above.', code: 'PLAN_LIMIT_REACHED' },
             });
             return;
           }
-          if (existingType === 'email_notification' && (planLimits['emailNotificationTools'] as number ?? 0) === 0) {
+          if (existingType === 'email_notification' && planLimits.emailNotificationTools === 0) {
             res.status(403).json({
               error: {
                 message: 'Email notification tools are not available in your plan. Upgrade to Starter or above.',
@@ -1370,9 +1400,7 @@ router.post(
     let keepUpload = false;
     try {
       const agentId = String(req.params['id']);
-      const plan = req.org!.plan as PlanKey;
-      const planLimits = PLAN_LIMITS[plan];
-      const fileLimit = planLimits?.knowledgeFiles ?? 1;
+      const fileLimit = (await agentLimits(req, agentId)).knowledgeFiles;
 
       // Check file limit
       const existingFiles = await agentService.getKnowledgeFiles(req.org!.id, agentId);
@@ -1444,9 +1472,7 @@ router.post(
         return;
       }
 
-      const plan = req.org!.plan as PlanKey;
-      const planLimits = PLAN_LIMITS[plan];
-      const fileLimit = planLimits?.knowledgeFiles ?? 1;
+      const fileLimit = (await agentLimits(req, agentId)).knowledgeFiles;
       const existingFiles = await agentService.getKnowledgeFiles(req.org!.id, agentId);
       if (fileLimit !== Infinity && existingFiles.length >= fileLimit) {
         res.status(403).json({
@@ -1666,11 +1692,12 @@ router.put(
     try {
       // Plan enforcement for maxTokens and contextWindowMessages
       const body = req.body as Record<string, unknown>;
-      clampToPlan(req.org!.plan, body);
+      const limits = await agentLimits(req, String(req.params['id']));
+      clampToPlan(limits, body);
       // web-50b: un modelo nuevo tiene que estar en el plan (el que ya tenía guardado se respeta)
       if (typeof body['llmModel'] === 'string') {
         const current = await agentService.getAgentById(req.org!.id, String(req.params['id']));
-        if (body['llmModel'] !== current.llmModel) assertModelAllowed(req.org!.plan, body['llmModel']);
+        if (body['llmModel'] !== current.llmModel) assertModelAllowed(limits, body['llmModel']);
       }
 
       const agent = await agentService.updateAgent(req.org!.id, String(req.params['id']), body);
@@ -1799,8 +1826,9 @@ router.post(
         return;
       }
       const overrides = parsedOverrides.data as Record<string, unknown>;
-      clampToPlan(req.org!.plan, overrides);
-      if (typeof overrides['llmModel'] === 'string') assertModelAllowed(req.org!.plan, overrides['llmModel']);
+      const previewLimits = await agentLimits(req, String(req.params['id']));
+      clampToPlan(previewLimits, overrides);
+      if (typeof overrides['llmModel'] === 'string') assertModelAllowed(previewLimits, overrides['llmModel']);
 
       const { redis } = await import('../config/redis');
       const chat = previewDeps.chat;
@@ -2119,7 +2147,7 @@ router.post(
 
       const previewContextWindow = Math.min(
         agentResult.contextWindowMessages,
-        (PLAN_LIMITS[req.org!.plan as PlanKey]?.contextWindowMessages ?? agentResult.contextWindowMessages)
+        limitsForAgent(req.org!.plan, agentResult).contextWindowMessages
       );
       const messages: ChatMessage[] = [
         ...buildHistory(history, previewContextWindow),
@@ -2135,8 +2163,8 @@ router.post(
       // cortaban dejando un texto interino como respuesta final. Mantener en sync
       // con `MAX_TOOL_ITERATIONS` en workers/message.worker.ts.
       const maxIter = MAX_TOOL_ITERATIONS;
-      const planLimits = PLAN_LIMITS[req.org!.plan as PlanKey];
-      const effectiveMaxTokens = Math.min(agentResult.maxTokens, planLimits?.maxTokensPerResponse ?? 512);
+      const planLimits = limitsForAgent(req.org!.plan, agentResult);
+      const effectiveMaxTokens = Math.min(agentResult.maxTokens, planLimits.maxTokensPerResponse);
 
       // Dropi sales tools in preview create REAL Dropi orders (same as Mastershop's create_order in
       // preview): the user is testing end to end. There is no conversations row, so the scope is the
@@ -2538,11 +2566,11 @@ router.patch(
       if (role !== 'owner' && role !== 'admin') {
         throw new AppError(403, 'Only an owner or an admin can pause an agent', 'FORBIDDEN');
       }
-      if (!PLAN_LIMITS[req.org!.plan as keyof typeof PLAN_LIMITS]?.humanTakeover) {
+      const agentId = String(req.params['id']);
+      if (!(await agentLimits(req, agentId)).humanTakeover) {
         throw new AppError(403, 'Pausing an agent requires the Starter plan or higher', 'PLAN_LIMIT');
       }
       const paused = z.object({ paused: z.boolean() }).strict().parse(req.body).paused;
-      const agentId = String(req.params['id']);
       const r = await query<{ inbox_paused_at: string | null; inbox_paused_by_name: string | null }>(
         `WITH upd AS (
            UPDATE agents

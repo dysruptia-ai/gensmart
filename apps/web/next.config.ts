@@ -17,6 +17,13 @@ const DEV_API_SOURCES: string = (() => {
   }
 })();
 
+/**
+ * web-65: solo en desarrollo, las imágenes servidas por la API local (logos del directorio y avatares en
+ * /uploads, que en local son http://localhost:4000). En producción la API es https y `https:` ya las cubre:
+ * la CSP de producción no cambia.
+ */
+const DEV_IMG_SOURCES: string = process.env.NODE_ENV === 'production' ? '' : ' http://localhost:4000';
+
 // Everything here except /widget/* — that page is embedded in customer sites via
 // iframe and must stay embeddable cross-origin, so it gets no frame-ancestors/X-Frame-Options.
 const BASE_CSP = [
@@ -24,7 +31,7 @@ const BASE_CSP = [
   "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://connect.facebook.net",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  "img-src 'self' data: blob: https:",
+  `img-src 'self' data: blob: https:${DEV_IMG_SOURCES}`,
   `connect-src 'self' https://api.gensmart.co wss://api.gensmart.co https://challenges.cloudflare.com https://connect.facebook.net${DEV_API_SOURCES}`,
   // 'self': el widget del sitio (public/widget.js) abre /widget/:agentId en un iframe del mismo origen
   // youtube-nocookie: el video de la base de conocimiento (solo se carga al hacer clic)
@@ -40,7 +47,7 @@ const WIDGET_CSP = [
   "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  "img-src 'self' data: blob: https:",
+  `img-src 'self' data: blob: https:${DEV_IMG_SOURCES}`,
   "media-src 'self' data: blob: https:",
   `connect-src 'self' https://api.gensmart.co wss://api.gensmart.co https://challenges.cloudflare.com${DEV_API_SOURCES}`,
   "frame-src https://challenges.cloudflare.com",

@@ -111,7 +111,7 @@ function GoogleSignupScreen() {
         promoCode: promo.trim() || undefined,
         language,
       });
-      router.replace(afterLoginHref(safeFrom(from), user.welcomeSurvey));
+      router.replace(afterLoginHref(safeFrom(from), user.welcomeSurvey, user.partner));
       return;
     } catch (err) {
       if (err instanceof ApiError && err.code === 'ORG_SLUG_TAKEN') {

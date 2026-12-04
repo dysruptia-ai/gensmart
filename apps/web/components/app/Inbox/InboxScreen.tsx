@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Clock, Filter, PauseCircle, RefreshCw, SquareCheck, Trash2, WifiOff, X } from 'lucide-react';
-import { INBOX_LIMITS, PLAN_LIMITS } from '@gensmart/shared';
+import { INBOX_LIMITS, limitsForAgent, planLimitsOf } from '@gensmart/shared';
 import { api } from '@/lib/api';
 import { trapTab } from '@/lib/focus-trap';
 import { useAuth } from '@/contexts/AuthContext';
@@ -54,7 +54,6 @@ import type { BulkResult, CloseOutcome, DeliveryError, InboxFilters, InboxView, 
 import listStyles from './InboxList.module.css';
 import styles from './InboxScreen.module.css';
 
-type PlanKey = keyof typeof PLAN_LIMITS;
 type NotificationPayload = Parameters<WebSocketEvents['notification:new']>[0];
 
 const SHORTCUTS: Array<[keys: string, key: string]> = [
@@ -156,7 +155,7 @@ export default function InboxScreen() {
       })
       .catch(() => setPlan(null));
   }, []);
-  const limits = plan ? PLAN_LIMITS[plan as PlanKey] : undefined;
+  const limits = plan ? planLimitsOf(plan) : undefined;
   const canTakeover = limits ? limits.humanTakeover : null;
 
   // ── web-45: la meta (Ajustes de la bandeja), la pausa de cada agente y la presencia ──
@@ -510,6 +509,9 @@ export default function InboxScreen() {
 
   // ── acciones del hilo ──
   const c = thread.conversation;
+  // web-65: en una conversación del agente de demo de un socio cuentan los límites de ese agente (Pro)
+  const threadDemo = !!c && !!orgAgents?.agents.find((a) => a.id === c.agentId)?.demo;
+  const threadLimits = plan ? limitsForAgent(plan, threadDemo ? { partnerDemoOf: 'demo' } : null) : undefined;
   const takenByMe = !!c && c.status === 'human_takeover' && c.takenOverBy === user?.id;
 
   // Al tomarla, el foco va al cuadro para responder
@@ -933,7 +935,7 @@ export default function InboxScreen() {
   const scoped = !!(scope.agentId || scope.channel || filters.savedView);
   const showPeriod = !filters.savedView && (filters.view === 'all' || filters.view === 'closed');
   const showOrder = !filters.savedView && filters.view === 'all';
-  const agents = useMemo(() => (orgAgents?.agents ?? []).map((a) => ({ id: a.id, name: a.name })), [orgAgents]);
+  const agents = useMemo(() => (orgAgents?.agents ?? []).map((a) => ({ id: a.id, name: a.name, demo: a.demo })), [orgAgents]);
 
   // ── opciones de los filtros y chips (web-44) ──
   const channelOptions = useMemo(() => {
@@ -1314,9 +1316,9 @@ export default function InboxScreen() {
               composerNotices={threadComposerNotices}
               thread={thread}
               userId={user?.id}
-              canTakeover={canTakeover}
-              canAttachImage={!!limits?.imageVision}
-              canRecordVoice={!!limits?.voiceMessages}
+              canTakeover={threadLimits ? threadLimits.humanTakeover : canTakeover}
+              canAttachImage={!!threadLimits?.imageVision}
+              canRecordVoice={!!threadLimits?.voiceMessages}
               now={now}
               onAskClose={askClose}
               onTake={() => void take()}

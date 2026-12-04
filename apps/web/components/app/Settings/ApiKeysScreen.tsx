@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { PLAN_LIMITS } from '@gensmart/shared';
+import { planLimitsOf } from '@gensmart/shared';
 import { api } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -36,8 +36,7 @@ export default function ApiKeysScreen() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { org } = useSettingsOrg();
-  const plan = org?.plan as keyof typeof PLAN_LIMITS | undefined;
-  const enterprise = !!plan && !!PLAN_LIMITS[plan]?.byoApiKey;
+  const enterprise = !!org?.plan && planLimitsOf(org.plan).byoApiKey;
   const perms = settingsPermissions(user?.role, enterprise);
   const [data, setData] = useState<ApiKeysData | null>(null);
   const [failed, setFailed] = useState(false);

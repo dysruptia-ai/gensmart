@@ -134,7 +134,9 @@
       "usage80Parent": "You've used {p}% of {parent}'s messages this month: {used} of {limit}. They reset on {date}.",
       "usage100Parent": "All {limit} of {parent}'s messages were used this month. Agents won't reply until {parent} buys extra messages or until {date}.",
       "askParentMessages": "Extra messages are bought by whoever manages {parent}.",
-      "goToParent": "Go to {parent}"
+      "goToParent": "Go to {parent}",
+      "partnerActive": "Your partner account is active. If you also want to use GenSmart for your business, choose a plan.",
+      "partnerChoosePlan": "Choose a plan"
     }
   },
   "access": {
@@ -253,7 +255,8 @@
       "eTerms": "Accept the terms to continue.",
       "eTaken": "That email already has an account. Sign in or reset your password.",
       "eOrgTaken": "There's already an account with that business name. Try another one.",
-      "eLimit": "You made several attempts in a row. Wait a while before trying again."
+      "eLimit": "You made several attempts in a row. Wait a while before trying again.",
+      "termsLabel": "I accept the Terms of use and the Privacy policy."
     },
     "checkEmail": {
       "title": "Check your email",
@@ -506,7 +509,8 @@
       "whatsappConfig": {
         "metaCostNotice": "From the 1,000th service message per month, Meta charges your WhatsApp Business account directly — this is a cost from Meta to your business, not a GenSmart fee. We add no markup or commission on top."
       }
-    }
+    },
+    "demoTag": "Demo"
   },
   "conversations": {
     "alerts": {
@@ -623,7 +627,10 @@
         "yearly": "yearly"
       },
       "includedLabel": "What the plan includes",
-      "loading": "Loading your plan…"
+      "loading": "Loading your plan…",
+      "partnerPlan": "Partner plan",
+      "partnerPlanText": "Partner plan · your demo agent is included. If you also want to use GenSmart for your business, choose a plan.",
+      "choosePlan": "Choose a plan"
     },
     "includes": {
       "agents_one": "{n} agent",
@@ -1096,7 +1103,8 @@
         "organizations": "Organizations",
         "settings": "Platform settings",
         "mcp": "MCP providers",
-        "newsletter": "Newsletter"
+        "newsletter": "Newsletter",
+        "partners": "Partners"
       }
     },
     "common": {
@@ -1117,7 +1125,8 @@
       "solo": "Solo",
       "starter": "Starter",
       "pro": "Pro",
-      "enterprise": "Enterprise"
+      "enterprise": "Enterprise",
+      "partner": "Partner"
     },
     "status": {
       "suspended": "Suspended",
@@ -1440,6 +1449,320 @@
         "langNameEs": "Spanish",
         "langNameEn": "English",
         "notFound": "We couldn’t find this campaign."
+      }
+    },
+    "partners": {
+      "title": "Partners",
+      "subtitle": "{total} partners · {applied} new applications",
+      "navCount": "{count} pending",
+      "tabsLabel": "Partner sections",
+      "tabs": {
+        "list": "Partners",
+        "payouts": "Payout run",
+        "directory": "Directory"
+      },
+      "search": "Search by name, email or code",
+      "status": "Status",
+      "tier": "Tier",
+      "empty": "No partners match those filters.",
+      "notFound": "We couldn't find that partner.",
+      "back": "Back to Partners",
+      "statuses": {
+        "applied": "Under review",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "suspended": "Suspended"
+      },
+      "tiers": {
+        "referral": "Referral",
+        "expert": "Expert",
+        "elite": "Elite"
+      },
+      "colPartner": "Partner",
+      "colCode": "Code",
+      "colTier": "Tier",
+      "colStatus": "Status",
+      "colClicks": "Clicks",
+      "colSignups": "Signups",
+      "colPaying": "Paying customers",
+      "colUnpaid": "Approved, unpaid",
+      "colApplied": "Applied",
+      "alertsCount": "{count} partial refund(s) to review",
+      "actions": {
+        "approve": "Approve",
+        "reject": "Reject",
+        "suspend": "Suspend",
+        "reactivate": "Reactivate"
+      },
+      "dialogs": {
+        "approve": {
+          "title": "Approve {name}?",
+          "text": "They get an email with their link and the link to their dashboard. If their organization has no active subscription and no running trial, it moves to the partner plan (no charge) with their demo agent. If the trial is still running, it keeps it until it ends.",
+          "done": "Partner approved"
+        },
+        "reject": {
+          "title": "Reject {name}'s application?",
+          "text": "We email them the reason, if you write one.",
+          "reason": "Reason (optional)",
+          "reasonHint": "It goes in the email, in {lang}.",
+          "done": "Application rejected"
+        },
+        "suspend": {
+          "title": "Suspend {name}?",
+          "text": "Their demo agent is paused (not deleted), their profile leaves the directory and, if they were on the partner plan, their organization goes back to its previous plan, suspended. Their pending commissions are not approved while suspended.",
+          "done": "Partner suspended"
+        },
+        "reactivate": {
+          "title": "Reactivate {name}?",
+          "text": "They are approved again: dashboard, link and partner plan if they have no paid plan. Their demo agent stays paused until they publish it.",
+          "done": "Partner reactivated"
+        }
+      },
+      "alerts": {
+        "title": "Partial refunds",
+        "text": "Partial refund on invoice {n} of {org}: {amount}.",
+        "void": "Void",
+        "adjust": "Manual adjustment",
+        "review": "Reviewed",
+        "reviewed": "Marked as reviewed",
+        "open": "Open profile",
+        "adjustNote": "Partial refund of invoice {n} of {org}"
+      },
+      "kpi": {
+        "clicks": "Clicks",
+        "signups": "Signups",
+        "payingCustomers": "Paying customers"
+      },
+      "totals": {
+        "pending": "Pending",
+        "approved": "Approved, unpaid",
+        "paid": "Paid"
+      },
+      "application": {
+        "title": "Application",
+        "user": "User",
+        "org": "Organization",
+        "country": "Country",
+        "website": "Website or profile",
+        "promotion": "How they plan to recommend",
+        "language": "Language",
+        "source": "Source",
+        "fromSite": "/partners form (new account)",
+        "fromApp": "From Partners (existing account)",
+        "terms": "Program terms",
+        "termsValue": "Version {version}, accepted on {date}",
+        "applied": "Applied on",
+        "reason": "Reason"
+      },
+      "terms": {
+        "title": "Tier and terms",
+        "tier": "Tier",
+        "percent": "Commission percentage",
+        "invoices": "Invoices with commission",
+        "program": "program default",
+        "edit": "Change tier and terms",
+        "dialogTitle": "Tier and own terms",
+        "emptyHint": "Empty = PARTNER_PROGRAM.",
+        "percentError": "A percentage between 0.01 and 100.",
+        "invoicesError": "A whole number between 1 and 120.",
+        "onlyNew": "The change applies to new commissions. The ones already created are not recalculated.",
+        "saved": "Terms saved"
+      },
+      "extra": {
+        "title": "Directory and demo",
+        "directory": "Directory profile",
+        "editProfile": "Edit profile",
+        "createProfile": "Create profile",
+        "demo": "Demo agent",
+        "noDemo": "Not created yet",
+        "demoPaused": "paused"
+      },
+      "referred": {
+        "title": "Referred organizations ({count})",
+        "empty": "No referred organizations yet.",
+        "org": "Organization",
+        "plan": "Plan",
+        "status": "Status",
+        "invoices": "Paid invoices"
+      },
+      "commissions": {
+        "title": "Commissions",
+        "adjust": "Manual adjustment",
+        "empty": "No commissions yet.",
+        "date": "Date",
+        "concept": "Concept",
+        "customer": "Customer",
+        "amount": "Amount",
+        "status": "Status",
+        "actions": "Actions",
+        "void": "Void",
+        "partialRefund": "Has a partial refund",
+        "kinds": {
+          "commission": "Commission · invoice {n} · {percent}%",
+          "bonus": "Bonus · invoice {n}",
+          "adjustment": "Refund adjustment · invoice {n}",
+          "manual": "Manual adjustment"
+        },
+        "states": {
+          "pending": "Pending",
+          "approved": "Approved",
+          "paid": "Paid",
+          "voided": "Voided"
+        },
+        "voidReasons": {
+          "refunded": "Invoice refunded",
+          "admin": "Voided by Admin"
+        }
+      },
+      "void": {
+        "title": "Void this commission?",
+        "text": "{amount} from {org}. It won't be paid and the partner sees it as voided, with your reason.",
+        "reason": "Reason (the partner sees it)",
+        "done": "Commission voided"
+      },
+      "adjust": {
+        "title": "Manual adjustment",
+        "text": "Adds to or subtracts from the partner's next payout (for example, the partial refund of an invoice). It is approved right away and the partner sees the reason.",
+        "amount": "Amount in USD (negative to subtract)",
+        "amountError": "An amount with up to two decimals, other than 0.",
+        "reason": "Reason (the partner sees it)",
+        "save": "Save adjustment",
+        "done": "Adjustment saved"
+      },
+      "payouts": {
+        "title": "Payouts",
+        "goToCut": "Go to the payout run",
+        "empty": "No payouts yet.",
+        "date": "Date",
+        "reference": "Reference",
+        "note": "Note",
+        "amount": "Amount"
+      },
+      "cut": {
+        "title": "Payout run",
+        "subtitle": "{total} to pay to {count} partner(s)",
+        "table": "Approved, unpaid total per partner",
+        "legend": "Approved commissions, bonuses and adjustments not paid yet. A zero or negative total is not paid: it carries over to the next run.",
+        "empty": "Nothing approved and unpaid.",
+        "commissions": "Commissions",
+        "bonuses": "Bonuses",
+        "adjustments": "Adjustments",
+        "total": "Total",
+        "register": "Record payout",
+        "carries": "Carries over",
+        "export": "Export CSV",
+        "dialogTitle": "Record payout to {name}",
+        "dialogText": "Run total: {total} ({items} items). When you save, those items are marked paid and the partner gets an email.",
+        "date": "Transfer date",
+        "amount": "Amount (USD)",
+        "reference": "Transfer reference",
+        "note": "Note (optional)",
+        "mismatch": "The amount must be exactly {total}.",
+        "mismatchServer": "The total changed while you were recording the payout. Check the run and try again.",
+        "nothing": "There is nothing left to pay to this partner.",
+        "save": "Record payout",
+        "paid": "Payout recorded: {name}, {amount}",
+        "mailNote": "The partner gets an email with the amount, the date and the reference."
+      },
+      "directory": {
+        "title": "Partner directory",
+        "subtitle": "The public profiles of /en/partners/directory. Only published profiles with no partner or with an approved partner are shown.",
+        "new": "New profile",
+        "empty": "No profiles yet.",
+        "colName": "Profile",
+        "colPartner": "Partner",
+        "colState": "On the site",
+        "colOrder": "Order",
+        "colUpdated": "Updated",
+        "noUser": "No user",
+        "published": "Published",
+        "hidden": "Hidden (partner not approved)",
+        "draft": "Not published",
+        "back": "Back to the directory",
+        "data": "Details",
+        "texts": "Spanish and English copy",
+        "logos": "Logos",
+        "logoHint": "PNG, JPG or WebP up to 1 MB and at least 64 px on each side. A logo per language is optional: without one, the other language's is used.",
+        "logosAfterSave": "Save the profile to upload logos.",
+        "logoFor": {
+          "es": "Spanish logo",
+          "en": "English logo"
+        },
+        "noLogo": "No logo",
+        "upload": "Upload logo",
+        "removeLogo": "Remove",
+        "logoSaved": "Logo saved",
+        "logoInvalid": "The file is not a valid PNG, JPG or WebP image.",
+        "logoTooLarge": "The logo is larger than 1 MB.",
+        "logoTooSmall": "The logo must be at least 64 px on each side.",
+        "fields": {
+          "partnerId": "Partner",
+          "name": "Business name",
+          "url": "Website",
+          "services": "Services",
+          "countries": "Countries",
+          "languages": "Languages",
+          "tagEs": "Tag (ES)",
+          "tagEn": "Tag (EN)",
+          "descriptionEs": "Description (ES)",
+          "descriptionEn": "Description (EN)",
+          "published": "Publish in the directory",
+          "sortOrder": "Order"
+        },
+        "services": {
+          "implementation": "Implementation",
+          "training": "Agent training",
+          "maintenance": "Maintenance"
+        },
+        "sortHint": "Lower first. The migrated ones use 10 and 20.",
+        "notApproved": "Only an approved partner's profile can be published.",
+        "exists": "That partner already has a profile.",
+        "invalid": "Check the field: {field}.",
+        "saved": "Profile saved",
+        "preview": "Preview",
+        "previewLang": "Preview language",
+        "delete": "Delete profile",
+        "deleteTitle": "Delete {name}'s profile?",
+        "deleteText": "It leaves the directory and its uploaded logos are deleted. This can't be undone.",
+        "deleted": "Profile deleted",
+        "langNames": {
+          "es": {
+            "es": "Español",
+            "en": "Inglés"
+          },
+          "en": {
+            "es": "Spanish",
+            "en": "English"
+          }
+        },
+        "serviceNames": {
+          "es": {
+            "implementation": "Implementación",
+            "training": "Entrenamiento del agente",
+            "maintenance": "Mantenimiento"
+          },
+          "en": {
+            "implementation": "Implementation",
+            "training": "Agent training",
+            "maintenance": "Maintenance"
+          }
+        },
+        "previewLabels": {
+          "es": {
+            "services": "Servicios",
+            "where": "Dónde trabaja",
+            "languages": "Idiomas"
+          },
+          "en": {
+            "services": "Services",
+            "where": "Where it works",
+            "languages": "Languages"
+          }
+        },
+        "latam": {
+          "es": "Latinoamérica",
+          "en": "Latin America"
+        }
       }
     }
   },
@@ -3012,7 +3335,8 @@
       "test": "Test",
       "publish": "Publish",
       "publishedNoVersion": "Published",
-      "pausedNoVersion": "Paused"
+      "pausedNoVersion": "Paused",
+      "demoHint": "Your partner demo agent: it has the Pro features and does not count toward your plan."
     },
     "tabs": {
       "label": "Agent sections",
@@ -3630,7 +3954,8 @@
         "copyFailed": "Couldn't copy",
         "offHint": "The chat doesn't show on your site while it's off.",
         "preview": "Chat preview",
-        "previewInput": "Type a message…"
+        "previewInput": "Type a message…",
+        "poweredByLocked": "always shown on your partner demo agent"
       },
       "whatsapp": {
         "description": "Connect your WhatsApp Business number.",
@@ -4594,7 +4919,11 @@
         "terms": "Accept the program terms to send the application.",
         "already": "You already sent your application.",
         "generic": "We couldn't send the application. Please try again."
-      }
+      },
+      "countryPlaceholder": "Choose your country",
+      "countryOther": "Other",
+      "prefilled": "We recovered what you wrote in the partner form. Check it and send your application.",
+      "termsLabel": "I accept the Partner Program Terms."
     },
     "applied": {
       "title": "We'll review your application",
@@ -4647,7 +4976,8 @@
       "kinds": {
         "commission": "Commission · invoice {n}",
         "bonus": "Bonus · invoice {n}",
-        "adjustment": "Refund adjustment · invoice {n}"
+        "adjustment": "Refund adjustment · invoice {n}",
+        "manual": "Manual adjustment"
       },
       "states": {
         "pending": "Pending · approved on {date}",
@@ -4679,6 +5009,63 @@
     "help": {
       "text": "Something doesn't add up?",
       "link": "Contact us"
+    },
+    "demo": {
+      "title": "Your demo agent",
+      "text": "An agent with every Pro feature to show GenSmart to your clients. It doesn't count toward your plan and has its own monthly limit of messages and contacts.",
+      "create": "Create my demo agent",
+      "open": "Open my demo agent",
+      "agent": "Agent",
+      "draft": "not published",
+      "messages": "Messages this month",
+      "contacts": "Contacts",
+      "usage": "{used} of {limit}",
+      "reset": "Clear demo data",
+      "resetNext": "You can clear it again on {date}.",
+      "resetDone": "Done: we deleted the conversations, contacts and appointments of your demo agent.",
+      "resetTooSoon": "You already cleared the data today. You can do it again tomorrow.",
+      "resetError": "We couldn't clear the data. Please try again.",
+      "confirmTitle": "Clear the demo data?",
+      "confirmText": "This deletes the conversations, messages, contacts, captured data, appointments and notes of {name}. Its settings, knowledge base, tools and channels stay. You can do this once a day.",
+      "confirm": "Clear data",
+      "cancel": "Cancel"
+    },
+    "payouts": {
+      "title": "Payouts",
+      "empty": "No payouts yet. We'll email you when we record a transfer.",
+      "date": "Date",
+      "reference": "Reference",
+      "amount": "Amount"
+    },
+    "kit": {
+      "title": "Ready made copy",
+      "hint": "With your link already in it. Copy it as is or adjust it to your style.",
+      "langLabel": "Language of the texts",
+      "lang": {
+        "es": "Spanish",
+        "en": "English"
+      },
+      "items": {
+        "whatsapp": "WhatsApp message",
+        "email": "Email",
+        "social": "Social media post",
+        "bio": "Line for your bio"
+      },
+      "copyLabel": "Copy: {item}",
+      "texts": {
+        "es": {
+          "whatsapp": "¡Hola! Estoy usando GenSmart para atender clientes por WhatsApp con un agente de IA que responde al instante, agenda citas y te pasa la conversación cuando hace falta. Pruébalo gratis {days} días, sin tarjeta: {link}",
+          "email": "Asunto: Un agente de IA que atiende a tus clientes 24/7\n\nHola:\n\nTe quiero recomendar GenSmart. Con él armas un agente de IA que responde por WhatsApp, tu sitio web y redes sociales, captura los datos de cada cliente y agenda citas, sin programar.\n\nPuedes probarlo gratis {days} días, sin tarjeta, desde este enlace: {link}\n\nSi quieres, te ayudo a configurarlo.\n\nUn saludo",
+          "social": "¿Tus clientes escriben a toda hora y no alcanzas a responder? Con GenSmart tienes un agente de IA que contesta al instante en WhatsApp y en tu web, agenda citas y te avisa cuando necesita a una persona. Pruébalo gratis {days} días: {link}",
+          "bio": "Agentes de IA para WhatsApp y tu web con GenSmart · Prueba gratis: {link}"
+        },
+        "en": {
+          "whatsapp": "Hi! I use GenSmart to answer customers on WhatsApp with an AI agent that replies instantly, books appointments and hands the conversation to you when needed. Try it free for {days} days, no card required: {link}",
+          "email": "Subject: An AI agent that answers your customers 24/7\n\nHi,\n\nI want to recommend GenSmart. It lets you build an AI agent that answers on WhatsApp, your website and social media, captures each customer's details and books appointments, with no coding.\n\nYou can try it free for {days} days, no card required, from this link: {link}\n\nHappy to help you set it up.\n\nBest regards",
+          "social": "Do your customers write at all hours and you can't keep up? With GenSmart you get an AI agent that answers instantly on WhatsApp and your website, books appointments and lets you know when a person is needed. Try it free for {days} days: {link}",
+          "bio": "AI agents for WhatsApp and your website with GenSmart · Free trial: {link}"
+        }
+      }
     }
   }
 }

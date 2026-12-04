@@ -16,11 +16,17 @@ export function isNetworkError(err: unknown): boolean {
   return !(err instanceof ApiError);
 }
 
+/** web-65: a dónde va un socio que entra sin un `from` propio (0b y 0c). */
+export const PARTNER_HOME = '/dashboard/partners';
+
 /**
  * Destino después de ingresar: si le toca el cuestionario de bienvenida va a `/welcome`
- * (aunque haya un `from`, que se conserva para volver al terminar).
+ * (aunque haya un `from`, que se conserva para volver al terminar). web-65: el socio que la API marca
+ * con `partner.home` (aprobado o en revisión, sin plan pagado o registrado desde /partners) va directo a
+ * Socios cuando no pidió otra página.
  */
-export function afterLoginHref(from: string, welcomeSurvey: string | undefined): string {
+export function afterLoginHref(from: string, welcomeSurvey: string | undefined, partner?: { home: boolean } | null): string {
+  if (partner?.home && from === '/dashboard') return PARTNER_HOME;
   if (welcomeSurvey !== 'pending') return from;
   return from === '/dashboard' ? '/welcome' : `/welcome?from=${encodeURIComponent(from)}`;
 }

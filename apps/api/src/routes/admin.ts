@@ -12,6 +12,7 @@ import { AppError } from '../middleware/errorHandler';
 import { requireUuidParam } from '../middleware/uuidParam';
 import { env } from '../config/env';
 import adminNewsletterRouter from './admin-newsletter';
+import adminPartnersRouter from './admin-partners';
 import {
   countByStatus,
   getOrganizationSummary,
@@ -43,6 +44,9 @@ router.use('/organizations/:id', requireUuidParam('id', 'Organization not found'
 
 // Newsletter del blog (web-63): suscriptores y campañas
 router.use('/newsletter', adminNewsletterRouter);
+
+// Socios (web-65): solicitudes, condiciones, comisiones, pagos y directorio
+router.use('/partners', adminPartnersRouter);
 
 // ─── Platform Settings ───────────────────────────────────────
 
@@ -214,9 +218,10 @@ router.get(
         llm_model: string;
         channels: unknown;
         inbox_paused_at: string | null;
+        partner_demo_of: string | null;
         created_at: string;
       }>(
-        `SELECT id, name, status, llm_provider, llm_model, channels, inbox_paused_at, created_at
+        `SELECT id, name, status, llm_provider, llm_model, channels, inbox_paused_at, partner_demo_of, created_at
          FROM agents WHERE organization_id = $1 ORDER BY created_at DESC`,
         [orgId]
       );
@@ -253,6 +258,8 @@ router.get(
           channels: a.channels,
           // web-61b: pausado en la Bandeja (web-45), como lo ve el cliente en Agentes
           inboxPausedAt: a.inbox_paused_at,
+          // web-65: agente de demo de un socio (etiqueta "Demo")
+          partnerDemoOf: a.partner_demo_of,
           createdAt: a.created_at,
         })),
       });

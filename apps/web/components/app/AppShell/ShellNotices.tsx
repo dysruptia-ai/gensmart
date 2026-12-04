@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { AlertTriangle, ArrowLeft, Building2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Building2, Handshake, X } from 'lucide-react';
 import { api, setAccessToken } from '@/lib/api';
 import { USAGE_WARNING_PERCENT } from '@gensmart/shared';
 import { useAuth } from '@/contexts/AuthContext';
@@ -28,6 +28,17 @@ interface Props {
 }
 
 const BILLING = '/dashboard/billing';
+/** web-65: el aviso tranquilo de socio, cerrado (por organización). */
+const PARTNER_NOTICE_KEY = 'gs_partner_notice_closed';
+
+function readPartnerClosed(orgId: string | undefined): boolean {
+  if (!orgId || typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(`${PARTNER_NOTICE_KEY}:${orgId}`) === '1';
+  } catch {
+    return false;
+  }
+}
 
 function readDismissed(orgId: string | undefined): Partial<Record<UsageNoticeId, string>> {
   if (!orgId || typeof window === 'undefined') return {};
@@ -59,8 +70,22 @@ export default function ShellNotices({ org, usage }: Props) {
   const [dismissed, setDismissed] = useState(() => ({ orgId, values: readDismissed(orgId) }));
   const dismissedValues = dismissed.orgId === orgId ? dismissed.values : readDismissed(orgId);
 
+  // web-65 (0c): el socio aprobado o en revisión sin plan pagado ve UN aviso tranquilo en vez de los de
+  // suspensión y de mensajes (que no le aplican: su agente de demo tiene su propio tope). Los demás
+  // miembros de la organización siguen viendo los de siempre.
+  const partnerCalm = !!user?.partner?.calmNotice;
+  const [partnerClosed, setPartnerClosed] = useState(() => readPartnerClosed(orgId));
+  function closePartner() {
+    try {
+      if (orgId) window.localStorage.setItem(`${PARTNER_NOTICE_KEY}:${orgId}`, '1');
+    } catch {
+      /* sin almacenamiento: se cierra hasta recargar */
+    }
+    setPartnerClosed(true);
+  }
+
   const notice = usageNotice(usage?.messages ?? null, USAGE_WARNING_PERCENT);
-  const showUsage = notice !== null && !isDismissedToday(dismissedValues[notice] ?? null);
+  const showUsage = !partnerCalm && notice !== null && !isDismissedToday(dismissedValues[notice] ?? null);
   const reset = resetDay(messagesResetOn(), language);
 
   function dismiss(id: UsageNoticeId) {
@@ -136,7 +161,22 @@ export default function ShellNotices({ org, usage }: Props) {
         </div>
       )}
 
-      {isSuspended && !parent && (
+      {partnerCalm && !partnerClosed && (
+        <div className={`${styles.notice} ${styles.info}`} role="status">
+          <Handshake size={16} aria-hidden="true" className={styles.icon} />
+          <p className={styles.text}>{t('shell.notices.partnerActive')}</p>
+          <div className={styles.actions}>
+            <button type="button" className={`${styles.btn} ${styles.btnStrong}`} onClick={() => router.push(BILLING)}>
+              {t('shell.notices.partnerChoosePlan')}
+            </button>
+            <button type="button" className={styles.close} onClick={closePartner} aria-label={t('shell.notices.close')}>
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {isSuspended && !parent && !partnerCalm && (
         <div className={`${styles.notice} ${styles.bad}`} role={suspendedAtLoad ? 'status' : 'alert'}>
           <AlertTriangle size={16} aria-hidden="true" className={styles.icon} />
           <p className={styles.text}>

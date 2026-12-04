@@ -79,10 +79,101 @@ export const PLAN_LIMITS = {
   },
 } as const;
 
+export type PlanId = keyof typeof PLAN_LIMITS;
+
+/** Límites con tipos anchos (los de cualquier plan, incluido el interno `partner`). */
+export interface PlanLimitValues {
+  agents: number;
+  messagesPerMonth: number;
+  contacts: number;
+  channels: readonly string[];
+  knowledgeFiles: number;
+  customFunctions: number;
+  mcpServers: number;
+  subAccounts: number;
+  humanTakeover: boolean;
+  voiceMessages: boolean;
+  imageVision: boolean;
+  allowedModels: readonly string[];
+  contextWindowMessages: number;
+  maxTokensPerResponse: number;
+  byoApiKey: boolean;
+  emailNotificationTools: number;
+}
+
+/**
+ * web-65: plan interno de un socio aprobado sin plan pagado. Activo y sin cobro, sin agentes ni
+ * mensajes propios: su único agente es el de demo (`PARTNER_PROGRAM.demoAgent`).
+ * Va APARTE de `PLAN_LIMITS` a propósito: Precios, `PRICING`, Stripe, los selectores de plan y el sitio
+ * recorren `PLAN_LIMITS`/`PRICING`, así que `partner` nunca puede aparecer ahí.
+ */
+export const PARTNER_PLAN_ID = 'partner' as const;
+export const PARTNER_PLAN_LIMITS: PlanLimitValues = {
+  ...PLAN_LIMITS.solo,
+  agents: 0,
+  messagesPerMonth: 0,
+  contacts: 0,
+  knowledgeFiles: 0,
+  subAccounts: 0,
+};
+
+/** ¿Es uno de los planes que se venden (los de `PLAN_LIMITS`)? `partner` no lo es. */
+export function isPlanId(plan: string | null | undefined): plan is PlanId {
+  return typeof plan === 'string' && Object.prototype.hasOwnProperty.call(PLAN_LIMITS, plan);
+}
+
+/**
+ * Límites del plan de una organización. Única forma de leerlos con el plan guardado en la base:
+ * `partner` da `PARTNER_PLAN_LIMITS` y un plan desconocido cae en `solo` (como hacían los `?? PLAN_LIMITS.solo`).
+ */
+export function planLimitsOf(plan: string | null | undefined): PlanLimitValues {
+  if (plan === PARTNER_PLAN_ID) return PARTNER_PLAN_LIMITS;
+  return isPlanId(plan) ? PLAN_LIMITS[plan] : PLAN_LIMITS.solo;
+}
+
+/**
+ * web-65: ¿puede la organización comprar paquetes de mensajes? Solo con un plan que se vende: en el plan
+ * interno `partner` no tiene mensajes propios y los paquetes no le sirven al agente de demo (tiene su
+ * propio tope). Con un plan pagado vuelven a estar.
+ */
+export function canBuyMessageAddons(plan: string | null | undefined): boolean {
+  return isPlanId(plan);
+}
+
+/** Lo mínimo de un agente que decide sus límites. */
+export interface AgentLimitsInput {
+  partnerDemoOf?: string | null;
+  partner_demo_of?: string | null;
+}
+
+export function isPartnerDemoAgent(agent: AgentLimitsInput | null | undefined): boolean {
+  return !!(agent && (agent.partnerDemoOf || agent.partner_demo_of));
+}
+
+/**
+ * web-65: límites que aplican a UN agente. El agente de demo de un socio tiene las funciones de
+ * `PARTNER_PROGRAM.demoAgent.featuresOf` (Pro) sin importar el plan de la organización, y sus propios
+ * topes de mensajes y contactos; cualquier otro agente, los del plan de su organización.
+ * Todo lo que decide algo de un agente (worker, editor, herramientas, canales, widget, modelos,
+ * chat de prueba) pasa por aquí.
+ */
+export function limitsForAgent(orgPlan: string | null | undefined, agent: AgentLimitsInput | null | undefined): PlanLimitValues {
+  if (isPartnerDemoAgent(agent)) {
+    const demo = PARTNER_PROGRAM.demoAgent;
+    return {
+      ...PLAN_LIMITS[demo.featuresOf],
+      agents: 1,
+      subAccounts: 0,
+      messagesPerMonth: demo.messagesPerMonth,
+      contacts: demo.contacts,
+    };
+  }
+  return planLimitsOf(orgPlan);
+}
+
 /** Single source for the per-plan channel gate (API middleware + message worker). Unknown plans fall back to solo. */
 export function isChannelAllowedOnPlan(plan: string, channel: string): boolean {
-  const key = (Object.prototype.hasOwnProperty.call(PLAN_LIMITS, plan) ? plan : 'solo') as keyof typeof PLAN_LIMITS;
-  return (PLAN_LIMITS[key].channels as readonly string[]).includes(channel);
+  return planLimitsOf(plan).channels.includes(channel);
 }
 
 export function getMinimumPlanForChannel(channel: string): string | null {
@@ -157,6 +248,17 @@ export const PARTNER_PROGRAM = {
   bonusUsd: 20,
   /** Número de factura (a precio completo) con la que se gana el bono. */
   bonusOnInvoice: 2,
+  /**
+   * web-65: agente de demo de cada socio aprobado (uno), aparte del plan de su organización.
+   * Tiene las funciones del plan `featuresOf` y sus propios topes mensuales de mensajes y contactos.
+   */
+  demoAgent: {
+    featuresOf: 'pro',
+    messagesPerMonth: 1000,
+    contacts: 500,
+    /** "Funciona con GenSmart" siempre encendido en el agente de demo. */
+    poweredByLocked: true,
+  },
 } as const;
 
 export const MESSAGE_ADDONS = [

@@ -110,3 +110,25 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* web-65: país (selector) */
+.select {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-md);
+  background: var(--app-card);
+  color: var(--app-ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 1px;
+}
+
+.select[aria-invalid='true'] {
+  border-color: var(--app-err);
+}

@@ -4456,7 +4456,7 @@
         "items": [
           {
             "title": "Regístrate",
-            "text": "Desde tu cuenta de GenSmart: tu nombre, tu país y cómo piensas recomendarlo. Revisamos tu solicitud y te damos tu código."
+            "text": "Aquí mismo: tu nombre o empresa, tu país y cómo piensas recomendarlo. Creas tu cuenta de GenSmart y tu solicitud en un paso; la revisamos y te damos tu código."
           },
           {
             "title": "Comparte tu link",
@@ -4501,7 +4501,7 @@
         "items": [
           {
             "title": "Textos listos para copiar",
-            "text": "Mensajes de WhatsApp, pies de foto, guion de 30 segundos y correo de presentación, cada uno con tu link puesto."
+            "text": "Un mensaje de WhatsApp, un correo, una publicación para redes y una línea para tu bio, en español e inglés, cada uno con tu link puesto."
           },
           {
             "title": "Tu link y tu QR",
@@ -4554,8 +4554,73 @@
       "cta": {
         "titleBefore": "Entra en",
         "titleAccent": "dos minutos",
-        "lead": "Es gratis: lo pides desde tu cuenta de GenSmart y te avisamos cuando aprobemos tu solicitud.",
+        "lead": "Es gratis: llenas el formulario de socio, creas tu cuenta y tu solicitud en un paso, y te avisamos cuando la aprobemos.",
         "primary": "Crear mi cuenta de socio"
+      },
+      "signup": {
+        "title": "Crea tu cuenta de socio",
+        "lead": "Un solo formulario: tu cuenta de GenSmart y tu solicitud al programa. Mientras la revisamos tienes {days} días de prueba en Pro.",
+        "points": [
+          "Al aprobarte recibes tu link, tu código, tu QR y textos listos para copiar.",
+          "Tienes un agente de demo con todas las funciones para mostrarlo a tus clientes.",
+          "Ganas el {percent} de las primeras {months} facturas del plan de cada cliente."
+        ],
+        "note": "Todos los campos son obligatorios salvo el sitio o red.",
+        "google": "Continuar con Google",
+        "or": "o con tu correo",
+        "displayName": "Nombre o empresa",
+        "email": "Correo",
+        "password": "Contraseña",
+        "passwordHint": "Mínimo 8 caracteres, con una mayúscula y un número.",
+        "country": "País",
+        "countryPlaceholder": "Elige tu país",
+        "countryOther": "Otro",
+        "website": "Sitio web o red social",
+        "optional": "(opcional)",
+        "promotion": "¿Cómo piensas recomendar GenSmart?",
+        "promotionHint": "Por ejemplo: a mis clientes de la agencia, en mis talleres o en mis redes.",
+        "serviceTermsBefore": "Acepto los ",
+        "termsLink": "Términos del servicio",
+        "serviceTermsAnd": " y la ",
+        "privacyLink": "Política de privacidad",
+        "serviceTermsAfter": " de GenSmart.",
+        "programTermsBefore": "Acepto los ",
+        "programTermsLink": "Términos del programa de socios",
+        "programTermsAfter": ".",
+        "submit": "Crear mi cuenta de socio",
+        "sending": "Creando tu cuenta…",
+        "after": "Te mandamos un correo para confirmar tu dirección. Al entrar, vas directo a Socios.",
+        "errors": {
+          "displayName": "Escribe tu nombre o el de tu empresa.",
+          "email": "Escribe un correo válido.",
+          "password": "La contraseña necesita 8 caracteres, una mayúscula y un número.",
+          "country": "Elige tu país.",
+          "website": "Escribe un enlace que empiece por http:// o https://.",
+          "promotionPlan": "Cuéntanos en al menos 10 caracteres cómo piensas recomendarlo.",
+          "acceptServiceTerms": "Acepta los Términos del servicio y la Política de privacidad.",
+          "acceptTerms": "Acepta los Términos del programa de socios.",
+          "captcha": "Confirma que no eres un robot e inténtalo de nuevo.",
+          "nameTaken": "Ya hay una cuenta con ese nombre o empresa. Prueba con otro.",
+          "rateLimited": "Hiciste demasiados intentos. Espera un rato y vuelve a intentarlo.",
+          "network": "No pudimos conectar. Revisa tu conexión e inténtalo de nuevo.",
+          "generic": "No pudimos crear tu cuenta. Inténtalo de nuevo."
+        },
+        "done": {
+          "title": "Listo: creamos tu cuenta y recibimos tu solicitud",
+          "text": "Te mandamos un correo a {email} para confirmar tu dirección. Después, inicia sesión: vas directo a Socios, donde ves tu solicitud en revisión."
+        },
+        "exists": {
+          "title": "Ya tienes cuenta: inicia sesión para enviar tu solicitud",
+          "text": "No creamos nada nuevo. Al iniciar sesión llegas a Socios con lo que escribiste aquí, listo para enviar.",
+          "cta": "Iniciar sesión"
+        },
+        "signedIn": {
+          "title": "Ya tienes tu sesión abierta",
+          "text": "Envía tu solicitud desde Socios, con tu cuenta de siempre. No hace falta crear otra.",
+          "cta": "Enviar solicitud"
+        },
+        "serviceTermsLabel": "Acepto los Términos del servicio y la Política de privacidad de GenSmart",
+        "programTermsLabel": "Acepto los Términos del programa de socios"
       }
     },
     "partnerDirectory": {
@@ -4602,7 +4667,7 @@
         },
         "languages": {
           "es": "Español",
-          "en": "Spanish"
+          "en": "Inglés"
         },
         "matchStrong": "¿No sabes a quién elegir?",
         "matchText": "Cuéntanos qué necesitas y te recomendamos a quien encaja.",
@@ -4620,21 +4685,8 @@
         "contact": "Contactar",
         "contactSr": "a {name}",
         "site": "Ver sitio",
-        "siteSr": "de {name} (se abre en una pestaña nueva)"
-      },
-      "partners": {
-        "dysruptia": {
-          "tag": "Agencia de marketing digital y servicios con IA",
-          "description": "Agencia bilingüe que monta, entrena y mantiene agentes de GenSmart para negocios.",
-          "where": "Colombia, Latinoamérica y Estados Unidos",
-          "languages": "Español e inglés"
-        },
-        "dataSolutions": {
-          "tag": "Agencia de inbound marketing 360°",
-          "description": "Agencia de inbound marketing, diseño web, SEO y redes sociales. Conecta agentes de GenSmart con las campañas y los sitios de sus clientes.",
-          "where": "Colombia y Latinoamérica",
-          "languages": "Español e inglés"
-        }
+        "siteSr": "de {name} (se abre en una pestaña nueva)",
+        "latam": "Latinoamérica"
       },
       "ask": {
         "title": "Lo que puedes pedirle a un partner",

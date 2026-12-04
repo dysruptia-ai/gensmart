@@ -9,10 +9,12 @@ export interface ShellAgent {
   id: string;
   name: string;
   channels: string[];
+  /** web-65: agente de demo de un socio. */
+  demo: boolean;
 }
 
 interface AgentsResponse {
-  agents: { id: string; name: string; channels?: string[] }[];
+  agents: { id: string; name: string; channels?: string[]; partnerDemoOf?: string | null }[];
   total: number;
 }
 
@@ -35,7 +37,7 @@ function loadAgents(orgId: string): Promise<OrgAgents | null> {
       .get<AgentsResponse>('/api/agents?limit=100')
       .then((data) => ({
         total: data.total,
-        agents: data.agents.map((a) => ({ id: a.id, name: a.name, channels: a.channels ?? [] })),
+        agents: data.agents.map((a) => ({ id: a.id, name: a.name, channels: a.channels ?? [], demo: !!a.partnerDemoOf })),
       }))
       .catch(() => null);
     cache.set(orgId, pending);

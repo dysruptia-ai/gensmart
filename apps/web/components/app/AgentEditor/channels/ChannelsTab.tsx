@@ -25,6 +25,8 @@ export interface ChannelsTabProps {
   webConfig: WebConfig;
   onWebConfigChange: (cfg: WebConfig) => void;
   notify: (text: string, action?: ToastData['action']) => void;
+  /** web-65: agente de demo de un socio ("Funciona con GenSmart" siempre encendido). */
+  poweredByLocked?: boolean;
 }
 
 const FOCUSABLE = ['web', 'whatsapp', 'instagram', 'facebook', 'telegram', 'email'];
@@ -33,7 +35,7 @@ const FOCUSABLE = ['web', 'whatsapp', 'instagram', 'facebook', 'telegram', 'emai
  * Pestaña Canales (web-51): el chat web primero y una tarjeta por canal con su estado y el interruptor
  * «responde aquí». Los seis canales están en todos los planes. `?channel=` lleva el foco a esa tarjeta.
  */
-export default function ChannelsTab({ agentId, readOnly, channels, onToggle, onChannelsChange, webConfig, onWebConfigChange, notify }: ChannelsTabProps) {
+export default function ChannelsTab({ agentId, readOnly, channels, onToggle, onChannelsChange, webConfig, onWebConfigChange, notify, poweredByLocked = false }: ChannelsTabProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -84,6 +86,7 @@ export default function ChannelsTab({ agentId, readOnly, channels, onToggle, onC
           if (next !== channels.includes('web')) onToggle('web');
         }}
         notify={notify}
+        poweredByLocked={poweredByLocked}
       />
       <div className={styles.grid}>
         <WhatsAppCard
