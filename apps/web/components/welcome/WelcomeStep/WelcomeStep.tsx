@@ -24,6 +24,7 @@ import { useWelcome } from '../WelcomeContext';
 import { INDUSTRY_ORDER, TEAM_LABEL, VOLUME_LABEL, channelLabel, stepAnswered, type WelcomeStepNumber } from '../welcome-data';
 import WelcomeStepFrame from './WelcomeStepFrame';
 import styles from './WelcomeStep.module.css';
+import { track } from '@/lib/analytics';
 
 /** Campos que guarda cada paso (al avanzar) y que "Omitir" deja sin responder. */
 function stepFields(step: WelcomeStepNumber, a: WelcomeAnswers): WelcomeSurveyPatch {
@@ -72,6 +73,7 @@ export default function WelcomeStep({ step }: { step: WelcomeStepNumber }) {
     setError(false);
     try {
       await save(step === 5 ? { ...patch, complete: true } : patch);
+      if (step === 5) track('onboarding_completed');
       router.push(next);
     } catch {
       setError(true);

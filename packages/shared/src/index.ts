@@ -10,3 +10,4 @@ export * from './whatsapp';
 export * from './widget-contrast';
 export * from './partners';
 export * from './promo';
+export * from './utm';

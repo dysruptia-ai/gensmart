@@ -8,6 +8,7 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import { LanguageProvider } from '@/contexts/LanguageContext';
 import { ToastProvider } from '@/components/ui/Toast';
 import { APP_BOOT_SCRIPT } from '@/lib/app-theme';
+import { CONSENT_DEFAULT_SCRIPT, parseGtmId } from '@/lib/consent';
 
 // La plataforma no se indexa ni se comparte: sin descripción de marketing, openGraph ni twitter
 export const metadata: Metadata = {
@@ -37,6 +38,8 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: APP_BOOT_SCRIPT }} />
+        {/* web-67: Consent Mode v2 por defecto (el script mismo se salta /widget/* y /admin/*) */}
+        {parseGtmId(process.env.NEXT_PUBLIC_GTM_ID) && <script dangerouslySetInnerHTML={{ __html: CONSENT_DEFAULT_SCRIPT }} />}
       </head>
       <body>
         <AuthProvider>

@@ -18,6 +18,7 @@ import {
   type ContactVariant,
 } from '../contactData';
 import styles from './ContactFormSection.module.css';
+import { track } from '@/lib/analytics';
 
 const API_BASE = process.env['NEXT_PUBLIC_API_URL'] ?? '';
 const C = 'site.contact';
@@ -143,6 +144,7 @@ export default function ContactFormSection({ variant }: ContactFormSectionProps)
         }),
       });
       if (res.ok) {
+        track('contact_sales', { type });
         setStatus('success');
         setValues(EMPTY);
         setCaptchaReset((n) => n + 1);

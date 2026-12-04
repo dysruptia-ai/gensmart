@@ -5,6 +5,9 @@
  * y no se traducen. Ningún texto habla de planes, límites, pagos ni de GenSmart (salvo «Funciona con»).
  */
 
+// Subruta: el widget no carga el resto de @gensmart/shared (ni zod)
+import { UTM, utmQuery } from '@gensmart/shared/utm';
+
 export type WidgetLang = 'es' | 'en';
 
 const en = {
@@ -88,7 +91,10 @@ const SITE_HOME: Record<WidgetLang, string> = {
 
 /** Enlace de «Funciona con GenSmart»; `utm_content` solo si llega el slug de la organización. */
 export function poweredByUrl(lang: WidgetLang, orgSlug?: string | null): string {
-  const params = ['utm_source=widget', 'utm_medium=referral', 'utm_campaign=powered-by'];
-  if (orgSlug) params.push(`utm_content=${encodeURIComponent(orgSlug)}`);
-  return `${SITE_HOME[lang]}?${params.join('&')}`;
+  return `${SITE_HOME[lang]}?${utmQuery({
+    source: UTM.widget.source,
+    medium: UTM.widget.medium,
+    campaign: UTM.widget.campaigns.poweredBy,
+    ...(orgSlug ? { content: orgSlug } : {}),
+  })}`;
 }

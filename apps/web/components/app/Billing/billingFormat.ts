@@ -13,6 +13,16 @@ export const INTERVALS: readonly Interval[] = ['monthly', 'quarterly', 'yearly']
 
 export const isPlanName = (p: string | null | undefined): p is PlanName => !!p && (PLAN_ORDER as readonly string[]).includes(p);
 
+export const isInterval = (i: string | null | undefined): i is Interval => i === 'monthly' || i === 'quarterly' || i === 'yearly';
+
+/**
+ * web-67: `plan`, `interval`, `value` y `currency` de `begin_checkout` y `purchase`. `value` es el precio
+ * de lista del periodo (PRICING), sin descuentos de cupón: el cobro real lo tiene Stripe.
+ */
+export function checkoutValue(plan: PlanName, interval: Interval): { plan: PlanName; interval: Interval; value: number; currency: 'USD' } {
+  return { plan, interval, value: PRICING[plan][interval], currency: 'USD' };
+}
+
 export function planLabel(plan: string): string {
   return plan.charAt(0).toUpperCase() + plan.slice(1);
 }

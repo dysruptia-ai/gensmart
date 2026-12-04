@@ -3,14 +3,14 @@ id: privacy
 slug: politica-de-privacidad
 title: Política de privacidad
 description: "Qué datos recopila GenSmart, cómo los usamos y procesamos con IA, con qué terceros trabajamos, cuánto tiempo los guardamos y sus derechos sobre ellos."
-lastUpdated: "2026-11-25"
+lastUpdated: "2026-12-04"
 ---
 
 # Política de privacidad
 
 **Fecha de entrada en vigor:** 25 de noviembre de 2026
 
-**Última actualización:** 25 de noviembre de 2026
+**Última actualización:** 4 de diciembre de 2026
 
 Dysruptia LLC ("nosotros", "nos", "nuestro") opera GenSmart (www.gensmart.co), una plataforma SaaS para crear y desplegar agentes de IA que conversan con sus clientes. Esta Política de privacidad explica cómo recopilamos, usamos, divulgamos y protegemos su información.
 
@@ -32,7 +32,8 @@ Dysruptia LLC ("nosotros", "nos", "nuestro") opera GenSmart (www.gensmart.co), u
 ### Información recopilada automáticamente
 - **Datos de uso:** páginas visitadas, funciones usadas y llamadas a la API realizadas.
 - **Información del dispositivo:** tipo de navegador, sistema operativo y dirección IP.
-- **Cookie de sesión:** una cookie esencial para la autenticación (consulte nuestra Política de cookies).
+- **Cookies necesarias:** la de la sesión, la que guarda su elección de cookies y, si llegó por el enlace de un socio, la que recuerda el código de ese socio (consulte nuestra Política de cookies).
+- **Analítica, solo con su consentimiento:** si usted acepta las cookies de analítica, Google Analytics (mediante Google Tag Manager) registra qué páginas visita y qué pasos completa (por ejemplo, crear una cuenta o elegir un plan), con un identificador aleatorio. No le enviamos su correo, su nombre, su teléfono ni lo que usted escribe.
 - **Almacenamiento local:** preferencias que se guardan en su navegador en nuestro sitio, como su idioma o su avance en nuestros cursos (consulte nuestra Política de cookies).
 
 ## 2. Cómo usamos su información
@@ -64,6 +65,7 @@ Compartimos datos con las siguientes categorías de proveedores de servicios ext
 - **Correo electrónico:** Resend, que envía los correos transaccionales y de notificación, y gestiona el canal de correo.
 - **Hosting:** Amazon Web Services (AWS), que aloja nuestra infraestructura.
 - **Protección contra el spam:** Cloudflare, Inc. Turnstile verifica que quienes envían nuestros formularios no sean bots, con datos técnicos de su navegador.
+- **Analítica:** Google LLC (Google Analytics 4 y Google Tag Manager), solo si usted acepta las cookies de analítica. Recibe datos de navegación y del dispositivo con un identificador aleatorio, nunca su correo ni su nombre. Puede retirar el consentimiento en "Preferencias de cookies".
 - **Video:** Google LLC (YouTube). Algunas de nuestras guías de ayuda incluyen videos. El reproductor se carga en el modo de privacidad mejorada de YouTube y solo cuando usted hace clic en reproducir.
 - **Herramientas que usted conecta:** cuando conecta sus propias herramientas a sus agentes (por ejemplo, mediante funciones personalizadas, servidores MCP, API o webhooks, como una agenda, una tienda o un CRM), sus agentes les envían los datos necesarios para realizar las acciones que usted configura. Esas herramientas procesan los datos según sus propios términos.
 
@@ -102,7 +104,7 @@ Aplicamos medidas técnicas y organizativas adecuadas para proteger sus datos, e
 
 ## 8. Cookies y almacenamiento local
 
-Usamos una sola cookie esencial, para la autenticación, y el almacenamiento local de su navegador para las preferencias en nuestro sitio. No usamos cookies de analítica, publicidad ni seguimiento. Para más detalles, consulte nuestra [Política de cookies](/legal/cookie-policy).
+Usamos cookies necesarias (la de la sesión, la que guarda su elección de cookies y la del programa de socios) y el almacenamiento local de su navegador para sus preferencias. Las cookies de analítica de Google Analytics solo se usan si usted las acepta, y puede retirar ese consentimiento cuando quiera desde "Preferencias de cookies". No usamos cookies de publicidad ni de seguimiento de redes sociales. Para más detalles, consulte nuestra [Política de cookies](/legal/cookie-policy).
 
 ## 9. Newsletter del blog
 

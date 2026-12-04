@@ -9,6 +9,8 @@ import type { Crumb } from '../Breadcrumbs/crumbs';
 import PageHero from '../PageHero';
 import SiteButton from '../SiteButton';
 import styles from './NewsletterResult.module.css';
+import { track } from '@/lib/analytics';
+import { markUrlClean } from '@/lib/consent-store';
 
 const API_BASE = process.env['NEXT_PUBLIC_API_URL'] ?? '';
 
@@ -39,11 +41,14 @@ export default function NewsletterResult({ kind, lang, crumbs }: NewsletterResul
     const token = params.get('token') ?? '';
     if (!token) return;
     window.history.replaceState(null, '', window.location.pathname);
+    // web-67: sin token en la URL, ya se puede cargar GTM
+    markUrlClean();
     fetch(`${API_BASE}/api/newsletter/${kind}?token=${encodeURIComponent(token)}`, { cache: 'no-store' })
       .then(async (res) => {
         if (!res.ok) throw new Error(String(res.status));
         const data = (await res.json()) as { state?: string };
         const s = data.state;
+        if (s === 'confirmed' && kind === 'confirm') track('newsletter_confirmed');
         if (s === 'confirmed' || s === 'expired' || s === 'invalid' || s === 'unsubscribed') setState(s);
         else setState('error');
       })

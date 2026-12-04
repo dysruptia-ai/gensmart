@@ -13,6 +13,7 @@ import { AuthHeading, AuthIcon, useAuthScreen } from '@/components/auth';
 import { useOAuthReturn } from '@/components/auth/useOAuthReturn';
 import { afterLoginHref, isNetworkError, isRateLimited, safeFrom } from '@/components/auth/authForm';
 import s from '@/components/auth/auth-screens.module.css';
+import { track } from '@/lib/analytics';
 
 const SELF_SERVICE_PLANS: Record<string, string> = { solo: 'Solo', starter: 'Starter', pro: 'Pro' };
 
@@ -111,6 +112,8 @@ function GoogleSignupScreen() {
         promoCode: promo.trim() || undefined,
         language,
       });
+      // web-67: `flow` partner si la cuenta nació con la solicitud de socio (registro de socio con Google)
+      track('sign_up', { method: 'google', flow: user.partner ? 'partner' : 'normal', promo: promo.trim() ? 'yes' : 'no' });
       router.replace(afterLoginHref(safeFrom(from), user.welcomeSurvey, user.partner));
       return;
     } catch (err) {

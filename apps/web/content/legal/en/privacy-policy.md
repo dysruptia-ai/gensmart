@@ -3,14 +3,14 @@ id: privacy
 slug: privacy-policy
 title: Privacy Policy
 description: "What data GenSmart collects, how we use it and process it with AI, which third parties we work with, how long we keep it and your rights over it."
-lastUpdated: "2026-11-25"
+lastUpdated: "2026-12-04"
 ---
 
 # Privacy Policy
 
 **Effective Date:** November 25, 2026
 
-**Last Updated:** November 25, 2026
+**Last Updated:** December 4, 2026
 
 Dysruptia LLC ("we", "us", "our") operates GenSmart (www.gensmart.co), a SaaS platform for creating and deploying AI agents that talk with your customers. This Privacy Policy explains how we collect, use, disclose, and safeguard your information.
 
@@ -32,7 +32,8 @@ Dysruptia LLC ("we", "us", "our") operates GenSmart (www.gensmart.co), a SaaS pl
 ### Automatically Collected Information
 - **Usage Data:** Pages visited, features used, API calls made.
 - **Device Information:** Browser type, operating system, IP address.
-- **Session Cookie:** An essential cookie for authentication (see our Cookie Policy).
+- **Necessary Cookies:** The session cookie, the one that stores your cookie choice and, if you arrived through a partner's link, the one that remembers that partner's code (see our Cookie Policy).
+- **Analytics, Only With Your Consent:** If you accept analytics cookies, Google Analytics (through Google Tag Manager) records which pages you visit and which steps you complete (for example, creating an account or choosing a plan), with a random identifier. We do not send it your email, your name, your phone number, or anything you type.
 - **Local Storage:** Preferences saved in your browser on our website, such as your language or your progress in our courses (see our Cookie Policy).
 
 ## 2. How We Use Your Information
@@ -64,6 +65,7 @@ We share data with the following categories of third-party service providers:
 - **Email:** Resend — sends transactional and notification emails and handles the email channel.
 - **Hosting:** Amazon Web Services (AWS) — hosts our infrastructure.
 - **Spam Protection:** Cloudflare, Inc. — Turnstile verifies that the people who submit our forms are not bots, using technical data from your browser.
+- **Analytics:** Google LLC (Google Analytics 4 and Google Tag Manager) — only if you accept analytics cookies. It receives browsing and device data with a random identifier, never your email or your name. You can withdraw your consent under "Cookie preferences".
 - **Video:** Google LLC (YouTube) — some of our help guides include videos. The player loads in YouTube's privacy-enhanced mode and only when you click play.
 - **Tools You Connect:** When you connect your own tools to your agents (for example, through custom functions, MCP servers, APIs, or webhooks, such as a calendar, a store, or a CRM), your agents send them the data needed to perform the actions you configure. Those tools process the data under their own terms.
 
@@ -102,7 +104,7 @@ We implement appropriate technical and organizational measures to protect your d
 
 ## 8. Cookies and Local Storage
 
-We use only one essential cookie, for authentication, and your browser's local storage for preferences on our website. We do not use analytics, advertising, or tracking cookies. For details, see our [Cookie Policy](/legal/cookie-policy).
+We use necessary cookies (the session cookie, the one that stores your cookie choice, and the partner program cookie) and your browser's local storage for your preferences. Google Analytics cookies are only used if you accept them, and you can withdraw that consent at any time under "Cookie preferences". We do not use advertising or social media tracking cookies. For details, see our [Cookie Policy](/legal/cookie-policy).
 
 ## 9. Blog Newsletter
 

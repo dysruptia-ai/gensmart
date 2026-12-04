@@ -8,6 +8,7 @@ import SiteLink from '../SiteLink';
 import TurnstileField, { TURNSTILE_SITE_KEY } from '../TurnstileField';
 import styles from './NewsletterBand.module.css';
 import { bandIsError, bandMessageKey, bandPrecheck, bandStatusFromResponse, type BandStatus } from './newsletterBandState';
+import { track } from '@/lib/analytics';
 
 const API_BASE = process.env['NEXT_PUBLIC_API_URL'] ?? '';
 
@@ -51,7 +52,10 @@ export default function NewsletterBand({ source }: NewsletterBandProps) {
       const data = res.ok ? null : ((await res.json().catch(() => null)) as { error?: { code?: string } } | null);
       const next = bandStatusFromResponse(res.status, data?.error?.code);
       setStatus(next);
-      if (next === 'ok') setEmail('');
+      if (next === 'ok') {
+        setEmail('');
+        track('newsletter_subscribe', { source });
+      }
     } catch {
       setCaptchaReset((n) => n + 1);
       setStatus('error');

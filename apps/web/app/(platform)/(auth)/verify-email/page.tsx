@@ -10,6 +10,8 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { AppButton, AppButtonLink, Notice } from '@/components/app';
 import { AuthHeading, AuthIcon, useAuthScreen } from '@/components/auth';
 import s from '@/components/auth/auth-screens.module.css';
+import { track } from '@/lib/analytics';
+import { markUrlClean } from '@/lib/consent-store';
 
 type VerifyStatus = 'loading' | 'success' | 'invalid';
 
@@ -29,7 +31,13 @@ function VerifyEmailScreen() {
   const verify = useCallback(() => {
     if (!token) return;
     api.post('/api/auth/verify-email', { token }).then(
-      () => setStatus('success'),
+      () => {
+        // web-67: el token (ya usado) sale de la URL antes de que GTM pueda leerla
+        window.history.replaceState(null, '', window.location.pathname);
+        track('email_verified');
+        markUrlClean();
+        setStatus('success');
+      },
       () => setStatus('invalid'),
     );
   }, [token]);

@@ -18,6 +18,7 @@ import SiteLink from '../SiteLink';
 import TurnstileField, { TURNSTILE_SITE_KEY } from '../TurnstileField';
 import { P } from './partnersData';
 import styles from './PartnerSignupForm.module.css';
+import { track } from '@/lib/analytics';
 
 const API_BASE = process.env['NEXT_PUBLIC_API_URL'] ?? '';
 const F = `${P}.signup`;
@@ -148,6 +149,9 @@ export default function PartnerSignupForm() {
         body: JSON.stringify(data),
       });
       if (res.ok) {
+        // web-67: cuenta y solicitud de socio en un paso
+        track('sign_up', { method: 'email', flow: 'partner', promo: 'no' });
+        track('partner_apply', { flow: 'site' });
         setStatus('done');
         return;
       }

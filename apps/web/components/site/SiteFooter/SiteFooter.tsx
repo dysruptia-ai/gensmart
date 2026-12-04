@@ -7,6 +7,7 @@ import { Facebook, Instagram, Youtube } from 'lucide-react';
 import { FaTiktok } from 'react-icons/fa6';
 import type { SiteLinkKey } from '@/lib/site-links';
 import { useSiteTranslation } from '@/hooks/useSiteTranslation';
+import CookiePrefsButton from '@/components/consent/CookiePrefsButton/CookiePrefsButton';
 import Container from '../Container';
 import SiteLink from '../SiteLink';
 import SiteLogo from '../SiteLogo';
@@ -111,6 +112,12 @@ export default function SiteFooter() {
                     </SiteLink>
                   </li>
                 ))}
+                {/* web-67: vuelve a abrir la configuración de cookies (solo con GTM configurado) */}
+                {col.id === 'company' && (
+                  <li>
+                    <CookiePrefsButton className={`${styles.link} ${styles.linkButton}`} />
+                  </li>
+                )}
               </ul>
             </div>
           ))}

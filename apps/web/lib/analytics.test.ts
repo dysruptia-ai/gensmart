@@ -1,0 +1,61 @@
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { analyticsSlug, cleanParams, track, trackPurchaseOnce } from './analytics';
+
+const store = new Map<string, string>();
+const fakeWindow = {
+  dataLayer: [] as unknown[],
+  localStorage: {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+  },
+};
+// analytics.ts solo toca `window` al llamarse, no al importarse
+(globalThis as unknown as { window: typeof fakeWindow }).window = fakeWindow;
+
+beforeEach(() => {
+  fakeWindow.dataLayer.length = 0;
+  store.clear();
+});
+
+test('track nunca manda datos personales: lo que no está en la lista se descarta', () => {
+  track('sign_up', {
+    method: 'email',
+    flow: 'normal',
+    promo: 'no',
+    // @ts-expect-error: parámetros que no son del evento
+    email: 'ana@example.com',
+    name: 'Ana',
+    phone: '+573001234567',
+    user_id: 'u-1',
+  });
+  assert.deepEqual(fakeWindow.dataLayer, [{ event: 'sign_up', method: 'email', flow: 'normal', promo: 'no' }]);
+});
+
+test('track descarta valores con formato inválido aunque la clave sea válida', () => {
+  assert.deepEqual(cleanParams('newsletter_subscribe', { source: 'ana@example.com' }), {});
+  assert.deepEqual(cleanParams('contact_sales', { type: 'Hola, quiero una demo' }), {});
+  assert.deepEqual(cleanParams('sign_up', { promo: 'sí' }), {});
+  assert.deepEqual(cleanParams('begin_checkout', { plan: 'pro', interval: 'monthly', value: 79, currency: 'USD' }), {
+    plan: 'pro',
+    interval: 'monthly',
+    value: 79,
+    currency: 'USD',
+  });
+  assert.deepEqual(cleanParams('email_verified', { email: 'ana@example.com' }), {});
+});
+
+test('purchase una sola vez por sesión de Stripe (aunque recargue)', () => {
+  const p = { plan: 'pro', interval: 'yearly', value: 758.4, currency: 'USD', transaction_id: 'cs_test_a1B2c3D4e5F6g7' };
+  assert.equal(trackPurchaseOnce(p), true);
+  assert.equal(trackPurchaseOnce(p), false);
+  assert.equal(fakeWindow.dataLayer.length, 1);
+  assert.deepEqual(fakeWindow.dataLayer[0], { event: 'purchase', ...p });
+  assert.equal(trackPurchaseOnce({ ...p, transaction_id: 'cus_123' }), false);
+  assert.equal(trackPurchaseOnce({ ...p, transaction_id: 'cs_test_otraSesion12345' }), true);
+});
+
+test('analyticsSlug: minúsculas, sin tildes, con guiones', () => {
+  assert.equal(analyticsSlug('Agente de Ventas — Clínica'), 'agente-de-ventas-clinica');
+  assert.equal(analyticsSlug('WooCommerce Sales Agent'), 'woocommerce-sales-agent');
+});

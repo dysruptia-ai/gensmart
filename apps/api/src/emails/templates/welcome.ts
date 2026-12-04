@@ -1,3 +1,4 @@
+import { UTM } from '@gensmart/shared';
 import { renderEmail } from '../layout';
 import { APP_PATHS, siteUrl, webUrl, WELCOME_VIDEO, type SitePathId } from '../links';
 import { contactParagraph } from '../parts';
@@ -9,7 +10,7 @@ export interface WelcomeEmailData {
   organizationName?: string | null;
 }
 
-const CAMPAIGN = 'welcome';
+const CAMPAIGN = UTM.platformEmail.campaigns.welcome;
 
 /** `utm_content` de cada enlace al sitio (iguales en ES y EN). */
 export const WELCOME_UTM_CONTENT = {

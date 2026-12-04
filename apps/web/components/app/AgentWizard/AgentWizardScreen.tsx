@@ -66,6 +66,7 @@ import {
   type WizardLang,
 } from './wizardPrompt';
 import s from './AgentWizard.module.css';
+import { analyticsSlug, track } from '@/lib/analytics';
 
 const NEW = '/dashboard/agents/new';
 
@@ -436,6 +437,11 @@ export default function AgentWizardScreen() {
             llmModel: 'gpt-4o-mini',
           });
           created = res.agent;
+        }
+        // web-67: solo el primero (sin contar el de demo del socio). `template`: nombre de la plantilla, en slug
+        if (agentCount === 0 && !demoParam) {
+          const tpl = tplChoice && tplChoice !== SCRATCH ? templates?.find((x) => x.id === tplChoice) : undefined;
+          track('agent_created', tpl ? { template: analyticsSlug(tpl.name) } : {});
         }
         hydrate(created);
         setAgentLoad('ready');

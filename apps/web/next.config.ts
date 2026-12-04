@@ -26,14 +26,23 @@ const DEV_IMG_SOURCES: string = process.env.NODE_ENV === 'production' ? '' : ' h
 
 // Everything here except /widget/* — that page is embedded in customer sites via
 // iframe and must stay embeddable cross-origin, so it gets no frame-ancestors/X-Frame-Options.
+// web-67: Google Tag Manager con GA4 adentro (solo aquí: GTM no se carga en /widget/*). Lo que pide la guía
+// de Google "Use a Content Security Policy" (developers.google.com/tag-platform/security/guides/csp) para
+// GTM y GA4: el script de www.googletagmanager.com, sus píxeles y los envíos de GA4 (`collect`) a
+// *.google-analytics.com y *.analytics.google.com. El script en línea de Consent Mode ya lo cubre
+// 'unsafe-inline' (no hace falta nonce). Sin 'unsafe-eval'.
+const GTM_SCRIPT_SRC = 'https://www.googletagmanager.com';
+const GTM_IMG_SRC = 'https://www.googletagmanager.com';
+const GTM_CONNECT_SRC = 'https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com';
+
 const BASE_CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://connect.facebook.net",
+  `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://connect.facebook.net ${GTM_SCRIPT_SRC}`,
   // web-66: las fuentes son locales (app/fonts); ya no hace falta Google Fonts
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
-  `img-src 'self' data: blob: https:${DEV_IMG_SOURCES}`,
-  `connect-src 'self' https://api.gensmart.co wss://api.gensmart.co https://challenges.cloudflare.com https://connect.facebook.net${DEV_API_SOURCES}`,
+  `img-src 'self' data: blob: https: ${GTM_IMG_SRC}${DEV_IMG_SOURCES}`,
+  `connect-src 'self' https://api.gensmart.co wss://api.gensmart.co https://challenges.cloudflare.com https://connect.facebook.net ${GTM_CONNECT_SRC}${DEV_API_SOURCES}`,
   // 'self': el widget del sitio (public/widget.js) abre /widget/:agentId en un iframe del mismo origen
   // youtube-nocookie: el video de la base de conocimiento (solo se carga al hacer clic)
   "frame-src 'self' https://challenges.cloudflare.com https://www.facebook.com https://www.youtube-nocookie.com",

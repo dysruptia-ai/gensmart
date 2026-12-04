@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'i18n');
-const GROUPS = ['site', 'app'];
+const GROUPS = ['site', 'app', 'consent'];
 const LANGS = ['es', 'en'];
 
 function keys(value, prefix, out) {
@@ -38,4 +38,4 @@ for (const group of GROUPS) {
 }
 
 if (failed) process.exit(1);
-console.log('i18n: es y en tienen las mismas claves (site y app).');
+console.log('i18n: es y en tienen las mismas claves (site, app y consent).');

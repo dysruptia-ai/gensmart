@@ -26,6 +26,7 @@ import { oauthStartHref } from '@/lib/oauth-links';
 import { partnerRefCookie, readPartnerRef } from '@/lib/partner-ref';
 import { EMAIL_RE, isNetworkError, isRateLimited } from '@/components/auth/authForm';
 import s from '@/components/auth/auth-screens.module.css';
+import { track } from '@/lib/analytics';
 
 const SELF_SERVICE_PLANS = { solo: 'Solo', starter: 'Starter', pro: 'Pro' } as const;
 type SelfServicePlan = keyof typeof SELF_SERVICE_PLANS;
@@ -143,7 +144,10 @@ function RegisterScreen() {
         ref,
         checkoutPromo,
       });
-      setDone({ email: result.email, promoApplied: Boolean(promoCode) && result.promoApplied });
+      const promoApplied = Boolean(promoCode) && result.promoApplied;
+      // web-67: sin datos personales (lib/analytics.ts descarta lo que no esté en la lista)
+      track('sign_up', { method: 'email', flow: 'normal', promo: promoApplied || checkoutPromo ? 'yes' : 'no' });
+      setDone({ email: result.email, promoApplied });
       setLoading(false);
       return;
     } catch (err) {

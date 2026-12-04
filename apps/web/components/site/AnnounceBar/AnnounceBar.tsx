@@ -11,6 +11,7 @@ import Container from '../Container';
 import SiteLink from '../SiteLink';
 import { christmasDisplay } from '@/app/fonts/christmas';
 import styles from './AnnounceBar.module.css';
+import { track } from '@/lib/analytics';
 
 const BAR_ID = 'gs-announce';
 
@@ -77,7 +78,12 @@ export default function AnnounceBar({ announcement = SITE_ANNOUNCEMENT }: { anno
           <span className={styles.dot} aria-hidden="true">· </span>
           {copy.until}
         </span>
-        <SiteLink href={promoRegisterHref(announcement.promoCode)} className={styles.link} title={copy.terms}>
+        <SiteLink
+          href={promoRegisterHref(announcement.promoCode)}
+          className={styles.link}
+          title={copy.terms}
+          onClick={() => track('promo_banner_click', { promo: announcement.promoCode.toLowerCase() })}
+        >
           {copy.cta}
           <span className={styles.sr}> ({copy.terms})</span>
           <ArrowRight size={15} aria-hidden="true" />

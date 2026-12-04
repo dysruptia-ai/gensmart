@@ -86,6 +86,16 @@
   text-decoration: none;
 }
 
+/* web-67: "Preferencias de cookies" es un botón con aspecto de enlace */
+.linkButton {
+  padding: 0;
+  background: none;
+  border: 0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .link:hover,
 .link:focus-visible {
   color: var(--gs-ink-100);

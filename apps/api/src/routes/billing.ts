@@ -110,7 +110,9 @@ router.post(
           )).rows[0]?.had === true
         : true;
 
-      const defaultSuccess = `${env.FRONTEND_URL}/dashboard/billing?success=1&plan=${plan}`;
+      // web-67: `interval` y `session_id` para el evento `purchase` de la web. `{CHECKOUT_SESSION_ID}` lo
+      // reemplaza Stripe al redirigir (va sin codificar: https://docs.stripe.com/payments/checkout/custom-success-page)
+      const defaultSuccess = `${env.FRONTEND_URL}/dashboard/billing?success=1&plan=${plan}&interval=${interval}&session_id={CHECKOUT_SESSION_ID}`;
       const defaultCancel = `${env.FRONTEND_URL}/dashboard/billing?cancelled=1`;
 
       // Existing subscription → price + metadata update. Otherwise Checkout; during the GenSmart

@@ -11,6 +11,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { AppButton, Checkbox, Notice, TextField } from '..';
 import { formatUsd } from '../Billing/billingFormat';
 import styles from './PartnerJoin.module.css';
+import { track } from '@/lib/analytics';
 
 interface PartnerJoinProps {
   program: PartnerTerms;
@@ -79,6 +80,7 @@ export default function PartnerJoin({ program, onApplied }: PartnerJoinProps) {
     setSending(true);
     try {
       await api.post('/api/partners/apply', parsed.data);
+      track('partner_apply', { flow: 'platform' });
       clearPartnerDraft();
       onApplied();
     } catch (err) {

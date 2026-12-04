@@ -1,3 +1,4 @@
+import { UTM, UTM_VALUE, withUtmTag } from '@gensmart/shared';
 import { env } from '../config/env';
 import type { EmailLang } from './types';
 
@@ -67,14 +68,12 @@ export interface UtmParams {
   content?: string;
 }
 
-/** Valores de UTM permitidos: minúsculas, números y guiones. */
-export const UTM_VALUE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** Valores de UTM permitidos (web-67: la regla vive en `@gensmart/shared`). */
+export { UTM_VALUE };
 
-/** Agrega los UTM de los correos (`source` y `medium` fijos) a una URL del sitio. */
+/** Agrega los UTM de los correos (`UTM.platformEmail`: `source` y `medium` fijos) a una URL del sitio. */
 export function withUtm(url: string, { campaign, content }: UtmParams): string {
-  const params = new URLSearchParams({ utm_source: 'gensmart', utm_medium: 'email', utm_campaign: campaign });
-  if (content) params.set('utm_content', content);
-  return `${url}${url.includes('?') ? '&' : '?'}${params.toString()}`;
+  return withUtmTag(url, { source: UTM.platformEmail.source, medium: UTM.platformEmail.medium, campaign, content });
 }
 
 /** Ruta de un artículo del blog del sitio (`/blog/<slug>` o `/en/blog/<slug>`), nada más. */
@@ -84,9 +83,7 @@ export function isBlogPostPath(path: string, lang: EmailLang): boolean {
 
 /** UTM del newsletter (`utm_source=newsletter`, `utm_medium=email`, `utm_campaign=<id corto>`). */
 export function withNewsletterUtm(url: string, campaign: string): string {
-  const params = new URLSearchParams({ utm_source: 'newsletter', utm_medium: 'email', utm_campaign: campaign });
-  const [base, hash] = url.split('#', 2) as [string, string | undefined];
-  return `${base}${base.includes('?') ? '&' : '?'}${params.toString()}${hash !== undefined ? `#${hash}` : ''}`;
+  return withUtmTag(url, { source: UTM.newsletter.source, medium: UTM.newsletter.medium, campaign });
 }
 
 /** ¿El enlace va al sitio (FRONTEND_URL o www.gensmart.co)? Solo esos llevan UTM. */

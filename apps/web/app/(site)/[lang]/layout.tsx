@@ -6,6 +6,8 @@ import '../site-base.css';
 import { FixedLanguageProvider } from '@/contexts/LanguageContext';
 import SiteDict from '@/components/site/SiteDict';
 import PartnerRefCapture from '@/components/site/PartnerRefCapture';
+import ConsentManager from '@/components/consent/ConsentManager/ConsentManager';
+import { CONSENT_DEFAULT_SCRIPT, parseGtmId } from '@/lib/consent';
 import { SITE_LANGUAGES, SITE_ORIGIN, isSiteLanguage } from '@/lib/site-routes';
 
 export const metadata: Metadata = {
@@ -30,10 +32,17 @@ export default async function SiteLayout({
 
   return (
     <html lang={lang} className={`${sora.variable} ${geist.variable}`}>
+      {/* web-67: valores por defecto de Consent Mode v2 antes de cualquier etiqueta (solo con GTM configurado) */}
+      {parseGtmId(process.env.NEXT_PUBLIC_GTM_ID) && (
+        <head>
+          <script dangerouslySetInnerHTML={{ __html: CONSENT_DEFAULT_SCRIPT }} />
+        </head>
+      )}
       <body>
         <FixedLanguageProvider language={lang}>
           <SiteDict lang={lang}>{children}</SiteDict>
           <PartnerRefCapture />
+          <ConsentManager />
         </FixedLanguageProvider>
       </body>
     </html>

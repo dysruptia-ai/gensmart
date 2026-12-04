@@ -17,9 +17,11 @@ import InvoicesCard from './InvoicesCard';
 import ChangePlanDialog from './ChangePlanDialog';
 import ParentPlanCard from './ParentPlanCard';
 import FamilyBreakdownCard from './FamilyBreakdownCard';
-import { breakdownRows, formatOrgDate, isPlanName, parentPlanView, type AddonKey, type Interval, type PlanName, type UsageData } from './billingFormat';
+import { breakdownRows, checkoutValue, formatOrgDate, isInterval, isPlanName, parentPlanView, type AddonKey, type Interval, type PlanName, type UsageData } from './billingFormat';
 import type { Invoice, SubscriptionData } from './types';
 import styles from './BillingScreen.module.css';
+import { track, trackPurchaseOnce } from '@/lib/analytics';
+import { markUrlClean } from '@/lib/consent-store';
 
 /** Reintentos al volver de Stripe si el webhook todavía no llegó (ms desde la vuelta). */
 const WEBHOOK_RETRIES_MS = [3000, 10000];
@@ -123,7 +125,15 @@ export default function BillingScreen() {
     const clean = () => window.history.replaceState({}, '', '/dashboard/billing');
 
     if (params.get('success') === '1') {
+      // web-67: `purchase` una vez por sesión de Stripe (la URL de éxito trae plan, intervalo y session_id)
+      const paidPlan = params.get('plan');
+      const paidInterval = params.get('interval');
+      const sessionId = params.get('session_id');
+      if (sessionId && isPlanName(paidPlan) && isInterval(paidInterval)) {
+        trackPurchaseOnce({ ...checkoutValue(paidPlan, paidInterval), transaction_id: sessionId });
+      }
       clean();
+      markUrlClean();
       // El webhook borra trial_ends_at: se refresca la sesión y el shell (franja de prueba).
       void refreshUser();
       requestOrgSummaryRefresh();
@@ -203,6 +213,7 @@ export default function BillingScreen() {
         void refreshUser();
         requestOrgSummaryRefresh();
       } else if (result.url) {
+        track('begin_checkout', checkoutValue(plan, interval));
         window.location.href = result.url;
       }
     } catch (err) {

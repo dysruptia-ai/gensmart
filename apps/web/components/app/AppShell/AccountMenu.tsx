@@ -2,7 +2,9 @@
 
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Languages, LogOut, Shield, UserRound, Users, type LucideIcon } from 'lucide-react';
+import { Cookie, Languages, LogOut, Shield, UserRound, Users, type LucideIcon } from 'lucide-react';
+import { useConsentText } from '@/components/consent/useConsentText';
+import { CONSENT_ENABLED, openCookiePreferences } from '@/lib/consent-store';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -32,6 +34,7 @@ export default function AccountMenu({ variant, plan, onLogout }: AccountMenuProp
   const { user } = useAuth();
   const { language, setLanguage } = useLanguage();
   const { t } = useTranslation();
+  const consentText = useConsentText();
   const menuId = useId();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -51,6 +54,10 @@ export default function AccountMenu({ variant, plan, onLogout }: AccountMenuProp
     },
     ...(user?.isSuperAdmin
       ? [{ key: 'admin', icon: Shield, label: t('shell.account.admin'), href: '/admin' }]
+      : []),
+    // web-67: vuelve a abrir la configuración de cookies (solo con GTM configurado)
+    ...(CONSENT_ENABLED
+      ? [{ key: 'cookies', icon: Cookie, label: consentText.settingsTitle, onSelect: openCookiePreferences }]
       : []),
     { key: 'logout', icon: LogOut, label: t('shell.account.logout'), onSelect: onLogout, dividerBefore: true },
   ];
@@ -109,7 +116,8 @@ export default function AccountMenu({ variant, plan, onLogout }: AccountMenuProp
         entry.onSelect();
         return;
       }
-      close(false);
+      // Cookies: el foco vuelve al botón de la cuenta, que es adonde regresa al cerrar la configuración
+      close(entry.key === 'cookies');
       entry.onSelect();
     }
   }

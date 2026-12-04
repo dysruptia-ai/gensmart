@@ -6,6 +6,7 @@ import { useSiteTranslation } from '@/hooks/useSiteTranslation';
 import { isSiteLanguage } from '@/lib/site-routes';
 import TurnstileField, { TURNSTILE_SITE_KEY } from '../TurnstileField';
 import styles from './SalesDialog.module.css';
+import { track } from '@/lib/analytics';
 
 const API_BASE = process.env['NEXT_PUBLIC_API_URL'] ?? '';
 const S = 'site.sales';
@@ -105,6 +106,7 @@ export default function SalesDialog({ open, onClose }: SalesDialogProps) {
         setStatus('error');
         return;
       }
+      track('contact_sales', { type: 'sales' });
       setStatus('success');
     } catch {
       setCaptchaReset((n) => n + 1);
