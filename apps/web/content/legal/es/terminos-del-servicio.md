@@ -127,7 +127,7 @@ GenSmart no es un servicio de salud ni un dispositivo médico. No está diseñad
 
 ## 6. Propiedad intelectual
 
-- "GenSmart" es una marca de Dysruptia LLC.
+- "GenSmart" es una marca registrada de Dysruptia LLC.
 - La plataforma GenSmart, su diseño, su código y su documentación son propiedad intelectual de Dysruptia LLC.
 - Usted no puede usar nuestras marcas, logotipos ni elementos de marca sin permiso previo por escrito, salvo lo previsto en el widget insertado (que puede mostrar "Funciona con GenSmart"; usted puede quitar esa línea en cualquier plan).
 
@@ -200,6 +200,8 @@ Esto incluye las reclamaciones de sus usuarios finales o de terceros, individual
 
 Podemos actualizar estos Términos periódicamente. Le notificaremos los cambios importantes por correo electrónico o mediante un aviso en la plataforma al menos 30 días antes de que entren en vigor. Si usted continúa usando GenSmart después de la fecha de entrada en vigor, se entenderá que acepta los Términos actualizados.
 
+Para las cuentas creadas antes del 8 de diciembre de 2026, esta versión se aplica desde el 11 de enero de 2027. Hasta entonces, se les aplica la versión anterior.
+
 ## 13. Ley aplicable
 
 Estos Términos se rigen por las leyes del Estado de Florida, Estados Unidos, sin tener en cuenta sus normas sobre conflicto de leyes. Salvo lo previsto en la subsección siguiente, cualquier controversia se resolverá en los tribunales estatales o federales ubicados en el Estado de Florida.
@@ -216,7 +218,7 @@ LEA ESTA SUBSECCIÓN CON ATENCIÓN: AFECTA SUS DERECHOS, INCLUIDO EL DE ACUDIR A
 
 **Excepciones.** Cualquiera de las partes puede acudir a un tribunal de reclamos menores y pedir medidas cautelares para proteger su propiedad intelectual o su información confidencial.
 
-**Derecho a excluirse.** Usted puede excluirse de este arbitraje y de esta renuncia escribiendo a legal@gensmart.co dentro de los 30 días siguientes a la creación de su cuenta, con su nombre y el correo de su cuenta. Si se excluye, las controversias se resolverán en los tribunales de Florida.
+**Derecho a excluirse.** Usted puede excluirse de este arbitraje y de esta renuncia escribiendo a legal@gensmart.co dentro de los 30 días siguientes a la creación de su cuenta, con su nombre y el correo de su cuenta. Si se excluye, las controversias se resolverán en los tribunales de Florida. Si creó su cuenta antes del 8 de diciembre de 2026, los 30 días se cuentan desde la fecha en que le enviemos por correo el aviso de esta actualización.
 
 Si usted es consumidor y la ley de su país no permite esta subsección, no se aplica en esa medida.
 

@@ -157,6 +157,8 @@ Nuestros servidores están en los Estados Unidos. Si usted accede a GenSmart des
 
 Podemos actualizar esta Política de privacidad periódicamente. Le notificaremos los cambios importantes por correo electrónico o mediante un aviso en la plataforma al menos 30 días antes de que entren en vigor.
 
+Para las cuentas creadas antes del 8 de diciembre de 2026, esta versión se aplica desde el 11 de enero de 2027. Hasta entonces, se les aplica la versión anterior.
+
 ## 13. Idioma
 
 Esta Política de privacidad está redactada en inglés. Podemos ofrecer traducciones para su comodidad. Si hay algún conflicto o inconsistencia entre la versión en inglés y una traducción, prevalece la versión en inglés.

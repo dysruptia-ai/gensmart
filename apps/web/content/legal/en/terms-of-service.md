@@ -127,7 +127,7 @@ GenSmart is not a healthcare service or a medical device. It is not designed to 
 
 ## 6. Intellectual Property
 
-- "GenSmart" is a trademark of Dysruptia LLC.
+- "GenSmart" is a registered trademark of Dysruptia LLC.
 - The GenSmart platform, its design, code, and documentation are the intellectual property of Dysruptia LLC.
 - You may not use our trademarks, logos, or branding without prior written permission, except as provided in the widget embed (which may display "Powered by GenSmart"; you can remove that line on any plan).
 
@@ -200,6 +200,8 @@ This includes claims from your end users or third parties, individual or class, 
 
 We may update these Terms from time to time. We will notify you of material changes by email or through a notice on the platform at least 30 days before the changes take effect. Your continued use of GenSmart after the effective date constitutes acceptance of the updated Terms.
 
+For accounts created before December 8, 2026, this version applies from January 11, 2027. Until then, the previous version applies to them.
+
 ## 13. Governing Law
 
 These Terms are governed by the laws of the State of Florida, United States, without regard to its conflict of law provisions. Except as provided in the following subsection, any dispute shall be resolved in the state or federal courts located in the State of Florida.
@@ -216,7 +218,7 @@ PLEASE READ THIS SUBSECTION CAREFULLY: IT AFFECTS YOUR RIGHTS, INCLUDING THE RIG
 
 **Exceptions.** Either party may go to small claims court and may seek injunctive relief to protect its intellectual property or confidential information.
 
-**Right to opt out.** You may opt out of this arbitration and waiver by emailing legal@gensmart.co within 30 days after creating your account, with your name and your account email. If you opt out, disputes will be resolved in the courts of Florida.
+**Right to opt out.** You may opt out of this arbitration and waiver by emailing legal@gensmart.co within 30 days after creating your account, with your name and your account email. If you opt out, disputes will be resolved in the courts of Florida. If you created your account before December 8, 2026, the 30 days run from the date we email you the notice of this update.
 
 If you are a consumer and the law of your country does not allow this subsection, it does not apply to that extent.
 

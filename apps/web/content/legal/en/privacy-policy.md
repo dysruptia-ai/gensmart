@@ -157,6 +157,8 @@ Our servers are located in the United States. If you are accessing GenSmart from
 
 We may update this Privacy Policy from time to time. We will notify you of material changes by email or through a notice on the platform at least 30 days before the changes take effect.
 
+For accounts created before December 8, 2026, this version applies from January 11, 2027. Until then, the previous version applies to them.
+
 ## 13. Language
 
 This Privacy Policy is written in English. We may provide translations for your convenience. If there is any conflict or inconsistency between the English version and a translation, the English version prevails.
