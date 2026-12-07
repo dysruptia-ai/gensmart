@@ -16,7 +16,7 @@ jobs:
           host: ${{ secrets.LIGHTSAIL_HOST }}
           username: ${{ secrets.LIGHTSAIL_USER }}
           key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
-          command_timeout: 10m
+          command_timeout: 30m
           # script_stop was removed from appleboy/ssh-action (v1.2.0): set -e stops at the first failed
           # step and the job fails. One command per line: set -e ignores failures inside a && list.
           script: |
@@ -37,12 +37,14 @@ jobs:
             cd ../..
             echo "==> load .env"
             test -f .env
-            # Same parsing as before (grep | xargs). || true: a .env with only comments is not an error.
+            # Same parser as the API (dotenv): values with spaces, like SMTP_FROM=GenSmart <a@b>, stay whole.
             # Never run export without arguments: it would print the whole environment to the log.
-            ENV_EXPORTS="$( { grep -v '^#' .env || true; } | xargs)"
-            # shellcheck disable=SC2086,SC2163  # word splitting is intended: one NAME=value per word
-            [ -z "$ENV_EXPORTS" ] || export $ENV_EXPORTS
-            unset ENV_EXPORTS
+            ENV_TMP="$(mktemp)"
+            trap 'rm -f "$ENV_TMP"' EXIT
+            ( cd apps/api; node -e 'const p=require("dotenv").parse(require("fs").readFileSync("../../.env"));for(const[k,v]of Object.entries(p))process.stdout.write(k+"="+v+"\0")' ) > "$ENV_TMP"
+            while IFS= read -r -d '' kv; do export "$kv"; done < "$ENV_TMP"
+            rm -f "$ENV_TMP"
+            test -n "$DATABASE_URL"
             echo "==> migrate"
             cd apps/api
             npx node-pg-migrate --migrations-dir=src/db/migrations --migration-file-language=sql up
