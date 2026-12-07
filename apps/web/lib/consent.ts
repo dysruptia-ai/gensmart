@@ -15,7 +15,7 @@
  * `content/legal/{es,en}` (lo comprueba lib/consent.test.ts): al cambiar la política, cambia aquí y el
  * banner vuelve a salir.
  */
-export const CONSENT_POLICY_VERSION = '2026-12-04';
+export const CONSENT_POLICY_VERSION = '2026-12-05';
 
 export const CONSENT_COOKIE = 'gs_consent';
 export const CONSENT_MAX_AGE_DAYS = 180;
@@ -44,7 +44,7 @@ export function parseConsentMode(raw: string | undefined): ConsentMode {
   return raw?.trim().toLowerCase() === 'advanced' ? 'advanced' : 'basic';
 }
 
-/** `v=2026-12-04&a=1&m=0` (a = analítica, m = publicidad / marketing). */
+/** `v=2026-12-05&a=1&m=0` (a = analítica, m = publicidad / marketing). */
 export function serializeConsent(c: StoredConsent): string {
   return `v=${c.version}&a=${c.analytics ? 1 : 0}&m=${c.ads ? 1 : 0}`;
 }

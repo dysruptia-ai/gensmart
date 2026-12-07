@@ -37,6 +37,7 @@ import {
   handoffErrors as computeHandoffErrors,
   handoffPayload,
   hasHandoffErrors,
+  isValidPrivacyUrl,
   mergeVariables,
   readTab,
   savePayload,
@@ -287,6 +288,12 @@ export default function AgentEditorScreen() {
       notify(t('agentEditor.toasts.handoffInvalid'));
       setHandoffAttempted(true);
       setTab('settings');
+      return false;
+    }
+    // web-70: el enlace a la política de privacidad del aviso de IA tiene que ser una URL válida
+    if (!isValidPrivacyUrl(form.webConfig.privacy_url)) {
+      notify(t('agentEditor.channels.web.privacyUrlInvalid'));
+      setTab('channels');
       return false;
     }
     setSaving(true);

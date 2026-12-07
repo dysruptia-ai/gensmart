@@ -3,20 +3,21 @@ id: privacy
 slug: politica-de-privacidad
 title: Política de privacidad
 description: "Qué datos recopila GenSmart, cómo los usamos y procesamos con IA, con qué terceros trabajamos, cuánto tiempo los guardamos y sus derechos sobre ellos."
-lastUpdated: "2026-12-04"
+lastUpdated: "2026-12-05"
 ---
 
 # Política de privacidad
 
 **Fecha de entrada en vigor:** 25 de noviembre de 2026
 
-**Última actualización:** 4 de diciembre de 2026
+**Última actualización:** 5 de diciembre de 2026
 
 Dysruptia LLC ("nosotros", "nos", "nuestro") opera GenSmart (www.gensmart.co), una plataforma SaaS para crear y desplegar agentes de IA que conversan con sus clientes. Esta Política de privacidad explica cómo recopilamos, usamos, divulgamos y protegemos su información.
 
 ## 1. Información que recopilamos
 
 ### Información que usted proporciona
+
 - **Información de la cuenta:** nombre, dirección de correo electrónico y contraseña al registrarse.
 - **Información de la organización:** nombre de la empresa, dirección de facturación e identificadores fiscales.
 - **Información de pago:** la procesa de forma segura Stripe. No almacenamos números de tarjetas de crédito en nuestros servidores.
@@ -24,12 +25,14 @@ Dysruptia LLC ("nosotros", "nos", "nuestro") opera GenSmart (www.gensmart.co), u
 - **Formularios de contacto y comentarios:** el nombre, el correo, la empresa y el mensaje que envía mediante el formulario de contacto con ventas de nuestro sitio, y las valoraciones y comentarios que deja en nuestras guías de ayuda.
 
 ### Información recopilada mediante sus agentes
+
 - **Datos de contacto:** nombres, números de teléfono, direcciones de correo electrónico y nombres de usuario en los canales de las personas que interactúan con sus agentes de IA (sus usuarios finales).
 - **Datos de conversaciones:** los mensajes que intercambian sus usuarios finales, sus agentes de IA y su equipo en WhatsApp, Instagram, Facebook Messenger, Telegram, correo electrónico y el widget de chat web. Según su plan, esto puede incluir mensajes de voz e imágenes.
 - **Variables capturadas:** los datos que sus agentes están configurados para recopilar de las conversaciones (por ejemplo, preferencias o intereses).
 - **Citas:** las fechas, las horas y los detalles de las citas que reservan sus agentes.
 
 ### Información recopilada automáticamente
+
 - **Datos de uso:** páginas visitadas, funciones usadas y llamadas a la API realizadas.
 - **Información del dispositivo:** tipo de navegador, sistema operativo y dirección IP.
 - **Cookies necesarias:** la de la sesión, la que guarda su elección de cookies y, si llegó por el enlace de un socio, la que recuerda el código de ese socio (consulte nuestra Política de cookies).
@@ -39,6 +42,7 @@ Dysruptia LLC ("nosotros", "nos", "nuestro") opera GenSmart (www.gensmart.co), u
 ## 2. Cómo usamos su información
 
 Usamos la información que recopilamos para:
+
 - Prestar, mantener y mejorar la plataforma GenSmart.
 - Procesar los pagos y gestionar su suscripción.
 - Enviar correos transaccionales (verificación de la cuenta, restablecimiento de la contraseña y recibos de facturación).
@@ -48,33 +52,51 @@ Usamos la información que recopilamos para:
 - Proteger nuestros formularios y servicios contra el spam y el abuso.
 - Cumplir las obligaciones legales.
 
+Si usted está en la UE o el EEE, nos basamos en: la ejecución del contrato (prestar el servicio y procesar pagos); el cumplimiento de obligaciones legales (registros fiscales y contables); nuestro interés legítimo (seguridad, prevención del abuso y mejora del servicio); y su consentimiento (analítica, newsletter y comunicaciones opcionales), que puede retirar en cualquier momento.
+
 ## 3. Procesamiento con IA
 
 Las configuraciones de sus agentes, el contenido de la base de conocimiento y los mensajes de las conversaciones se envían a proveedores de IA externos para su procesamiento:
+
 - **OpenAI** (GPT-4o, GPT-4o mini y transcripción de mensajes de voz): [openai.com/policies/privacy-policy](https://openai.com/policies/privacy-policy)
 - **Anthropic** (modelos Claude): [anthropic.com/privacy](https://www.anthropic.com/privacy)
 - **OpenRouter** (acceso a otros modelos, como GLM y DeepSeek): [openrouter.ai/privacy](https://openrouter.ai/privacy)
 
-Estos proveedores procesan los datos según sus propias políticas de privacidad y acuerdos de tratamiento de datos. Cuando un proveedor ofrece la opción, usamos ajustes con los que los datos de los clientes no se usan para entrenar sus modelos. En el plan Enterprise, usted puede usar su propia clave de API; en ese caso, también se aplica su acuerdo con ese proveedor.
+Estos proveedores procesan los datos según sus propias políticas de privacidad y acuerdos de tratamiento de datos. Usamos únicamente configuraciones y condiciones de API con las que el contenido de las conversaciones de los clientes no se usa para entrenar los modelos de esos proveedores, y no entrenamos modelos propios con ese contenido. En el plan Enterprise, usted puede usar su propia clave de API; en ese caso, también se aplica su acuerdo con ese proveedor.
+
+### Aviso en las conversaciones
+
+Antes del primer mensaje, el widget web de GenSmart muestra un aviso que indica que la persona conversa con una inteligencia artificial, que la conversación se guarda y que la procesan proveedores externos, con un enlace a esta Política y, si el cliente la configuró, a la suya. Los clientes deben usar avisos equivalentes en WhatsApp, Instagram, Messenger, Telegram y correo electrónico, según los Términos del servicio.
+
+### Información sensible
+
+GenSmart no está diseñado para recopilar información de salud protegida ni otros datos sensibles. Si sus agentes los reciben, el cliente que configura el agente decide sobre ese tratamiento y responde por él. No usamos datos sensibles para publicidad.
+
+### Nuestro rol respecto de las conversaciones
+
+Cuando usted conversa con un agente de un cliente de GenSmart, ese cliente decide por qué y cómo se usa su información y responde ante usted por ello. GenSmart actúa como su proveedor de servicios y la procesa solo por cuenta de ese cliente, sin usarla para entrenar modelos, para publicidad ni para fines propios. Para ejercer sus derechos sobre esas conversaciones, contacte primero al cliente; si nos escribe a privacy@gensmart.co, trasladaremos su solicitud al cliente y le ayudaremos a responderla.
 
 ## 4. Servicios de terceros
 
 Compartimos datos con las siguientes categorías de proveedores de servicios externos:
+
 - **Procesamiento de pagos:** Stripe, Inc., que procesa los pagos de las suscripciones.
 - **Canales de mensajería:** Meta Platforms, Inc., que entrega los mensajes de WhatsApp (mediante la plataforma WhatsApp Business), Instagram y Facebook Messenger; y Telegram, que entrega los mensajes de Telegram.
 - **Correo electrónico:** Resend, que envía los correos transaccionales y de notificación, y gestiona el canal de correo.
 - **Hosting:** Amazon Web Services (AWS), que aloja nuestra infraestructura.
-- **Protección contra el spam:** Cloudflare, Inc. Turnstile verifica que quienes envían nuestros formularios no sean bots, con datos técnicos de su navegador.
+- **Protección contra el spam:** Cloudflare, Inc. Turnstile verifica que quienes envían nuestros formularios no sean bots, con datos técnicos de su navegador.
 - **Analítica:** Google LLC (Google Analytics 4 y Google Tag Manager), solo si usted acepta las cookies de analítica. Recibe datos de navegación y del dispositivo con un identificador aleatorio, nunca su correo ni su nombre. Puede retirar el consentimiento en "Preferencias de cookies".
 - **Video:** Google LLC (YouTube). Algunas de nuestras guías de ayuda incluyen videos. El reproductor se carga en el modo de privacidad mejorada de YouTube y solo cuando usted hace clic en reproducir.
 - **Herramientas que usted conecta:** cuando conecta sus propias herramientas a sus agentes (por ejemplo, mediante funciones personalizadas, servidores MCP, API o webhooks, como una agenda, una tienda o un CRM), sus agentes les envían los datos necesarios para realizar las acciones que usted configura. Esas herramientas procesan los datos según sus propios términos.
 
 No vendemos su información personal a terceros.
 
+Le avisaremos con al menos 30 días de anticipación antes de añadir un proveedor que procese el contenido de las conversaciones; los clientes pueden oponerse por motivos razonables de protección de datos, según los Términos del servicio.
+
 ## 5. Conservación de los datos
 
 - **Datos de la cuenta:** se conservan mientras su cuenta esté activa y durante 30 días después de la solicitud de eliminación (período de gracia para recuperarla).
-- **Datos de conversaciones:** se conservan mientras su cuenta esté activa. Usted puede exportar o eliminar los datos de conversaciones en cualquier momento desde Configuración > Datos y privacidad.
+- **Datos de conversaciones:** se conservan mientras su cuenta esté activa. Usted puede exportar o eliminar los datos de conversaciones en cualquier momento desde Ajustes > Datos y cuenta.
 - **Registros de pago:** se conservan durante 7 años, según lo exigen las normas tributarias y contables.
 - **Registros del servidor:** se conservan durante 90 días por motivos de seguridad y depuración.
 - **Límite de frecuencia de los formularios:** para limitar el abuso de nuestros formularios, guardamos por un período corto un hash irreversible de su dirección IP, nunca la dirección IP en sí.
@@ -82,9 +104,10 @@ No vendemos su información personal a terceros.
 ## 6. Sus derechos
 
 Usted tiene derecho a:
-- **Acceder** a sus datos personales: la exportación está disponible en Configuración > Datos y privacidad.
+
+- **Acceder** a sus datos personales: la exportación está disponible en Ajustes > Datos y cuenta.
 - **Rectificar** los datos inexactos: puede editar su perfil y sus contactos en cualquier momento.
-- **Eliminar** su cuenta y los datos asociados: disponible en Configuración > Datos y privacidad (período de gracia de 30 días).
+- **Eliminar** su cuenta y los datos asociados: disponible en Ajustes > Datos y cuenta (período de gracia de 30 días).
 - **Portabilidad** de sus datos: exportación en formatos estándar (JSON y CSV).
 - **Oponerse** al tratamiento: escríbanos para hablar de sus inquietudes.
 - **Retirar su consentimiento:** para las comunicaciones opcionales, desde las preferencias de correo o la configuración de la cuenta.
@@ -93,9 +116,16 @@ Para los residentes de la UE o del EEE, estos derechos se reconocen conforme al 
 
 Si usted es usuario final del agente de uno de nuestros clientes, ese cliente controla sus datos. Escríbale primero; nosotros le ayudaremos a responder su solicitud.
 
+**Residentes de California.** En los últimos 12 meses recopilamos las categorías de información de la sección 1 (identificadores y datos de contacto, información de la cuenta y comercial, contenido de comunicaciones, y datos de uso y del dispositivo) y las usamos para los fines de la sección 2, con las divulgaciones de las secciones 3 y 4. No vendemos su información personal ni la compartimos para publicidad de comportamiento entre contextos, y no usamos información sensible para inferir características. Usted puede pedir conocer, acceder, corregir o eliminar su información, y no le trataremos de forma discriminatoria por ejercer estos derechos. Escriba a privacy@gensmart.co; verificaremos su identidad antes de responder y puede usar un representante autorizado. Si usted es usuario final de un cliente nuestro, actuamos como proveedor de servicios de ese cliente.
+
+**Residentes de Colombia.** Si usted está en Colombia, la Ley 1581 de 2012 y sus normas complementarias le reconocen, entre otros, los derechos a conocer, actualizar, rectificar y suprimir sus datos, a pedir prueba de su autorización y a revocarla, y a presentar quejas ante la Superintendencia de Industria y Comercio. Puede ejercerlos escribiendo a privacy@gensmart.co. Responderemos las consultas en un máximo de 10 días hábiles y los reclamos en un máximo de 15 días hábiles.
+
+**Residentes de la UE, el EEE y el Reino Unido.** Además de los derechos anteriores, usted puede pedir la limitación del tratamiento y presentar una reclamación ante la autoridad de protección de datos de su país.
+
 ## 7. Seguridad de los datos
 
 Aplicamos medidas técnicas y organizativas adecuadas para proteger sus datos, entre ellas:
+
 - Cifrado en tránsito (TLS 1.2 o superior) y en reposo (AES-256).
 - Tokens de acceso almacenados solo en memoria (nunca en localStorage).
 - Tokens de actualización en cookies seguras y httpOnly, con rotación.
@@ -108,10 +138,11 @@ Usamos cookies necesarias (la de la sesión, la que guarda su elección de cooki
 
 ## 9. Newsletter del blog
 
-Si se suscribe al newsletter desde el blog, guardamos su correo, el idioma, la página desde la que se suscribió, la fecha en que aceptó y confirmó, la versión del texto que aceptó y un código cifrado derivado de su red (no guardamos su dirección IP). Los usamos solo para enviarle el newsletter y demostrar que usted lo autorizó.
+Si se suscribe al newsletter desde el blog, guardamos su correo, el idioma, la página desde la que se suscribió, la fecha en que aceptó y confirmó, la versión del texto que aceptó y un código irreversible (hash) derivado de su red (no guardamos su dirección IP). Los usamos solo para enviarle el newsletter, saber qué contenidos le resultan útiles y demostrar que usted lo autorizó.
 
 - **Base:** su autorización, que da al suscribirse y confirma desde el enlace que le enviamos por correo. Sin esa confirmación no le enviamos el newsletter, y si no confirma en 30 días borramos el registro.
 - **Cómo darse de baja:** con el enlace "Darte de baja" que trae cada correo, en un clic y sin iniciar sesión, o con el botón de baja de su proveedor de correo. Después de la baja no le volvemos a escribir; conservamos el registro de la baja para respetarla.
+- **Clics:** para saber qué contenidos le resultan útiles, registramos los clics en los enlaces de cada correo del newsletter. No usamos píxeles para saber si abrió el correo.
 - **Envío:** los correos salen por nuestro proveedor de correo (ver la sección 4).
 
 ## 10. Privacidad de los menores
@@ -120,7 +151,7 @@ GenSmart no está dirigido a personas menores de 16 años. No recopilamos a sabi
 
 ## 11. Transferencias internacionales de datos
 
-Nuestros servidores están en los Estados Unidos. Si usted accede a GenSmart desde fuera de los Estados Unidos, sus datos se transferirán y procesarán en los Estados Unidos.
+Nuestros servidores están en los Estados Unidos. Si usted accede a GenSmart desde fuera de los Estados Unidos, sus datos se transferirán y procesarán en los Estados Unidos. Cuando la ley exija un mecanismo para transferir datos desde la UE, el EEE, el Reino Unido o Suiza, aplicaremos uno reconocido, como las cláusulas contractuales tipo, que puede solicitar escribiendo a privacy@gensmart.co.
 
 ## 12. Cambios en esta política
 

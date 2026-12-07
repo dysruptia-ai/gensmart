@@ -9,7 +9,8 @@ import matter from 'gray-matter';
 import { marked } from 'marked';
 import { PARTNER_HOLD_DAYS, PARTNER_PROGRAM, PARTNER_REF_COOKIE, PARTNER_REF_COOKIE_DAYS, PARTNER_TERMS_VERSION } from '@gensmart/shared';
 import { formatPercent } from './formatters';
-import { LEGAL_DOCS, LEGAL_ROUTES, type LegalId, type LegalRoute } from './legal-routes';
+import { formatNumber } from '@/components/site/pricing/pricingData';
+import { LEGAL_DOCS, LEGAL_ROUTES, TERMS_ANNEX_A_ANCHOR, TERMS_ANNEX_A_HEADING, type LegalId, type LegalRoute } from './legal-routes';
 import { publicPath, type SiteLanguage } from './site-routes';
 
 const LEGAL_DIR = path.join(process.cwd(), 'content', 'legal');
@@ -42,6 +43,15 @@ function localizeLegalLinks(html: string, lang: SiteLanguage): string {
   });
 }
 
+/** web-70: `id` estable solo para el título del Anexo A de los Términos (marked no pone ids). */
+function annexAnchor(html: string, id: LegalId, lang: SiteLanguage): string {
+  if (id !== 'terms') return html;
+  const heading = TERMS_ANNEX_A_HEADING[lang];
+  const out = html.replace(new RegExp(`<h2>(${heading}\\b)`), `<h2 id="${TERMS_ANNEX_A_ANCHOR[lang]}">$1`);
+  if (out === html) throw new Error(`legal: falta el título «${heading}» en los Términos (${lang})`);
+  return out;
+}
+
 /**
  * Números del programa de socios para los `{{nombre}}` del Markdown (web-64): ninguno se escribe a
  * mano en `content/legal`. Un `{{…}}` desconocido rompe el build.
@@ -56,6 +66,9 @@ function legalValues(lang: SiteLanguage): Record<string, string> {
     refCookie: PARTNER_REF_COOKIE,
     refCookieDays: String(PARTNER_REF_COOKIE_DAYS),
     partnerTermsVersion: PARTNER_TERMS_VERSION,
+    // web-70: cupos del agente de demo del socio (Términos de socios, §1), 1.000 / 1,000 como en Precios
+    demoMessages: formatNumber(lang, PARTNER_PROGRAM.demoAgent.messagesPerMonth),
+    demoContacts: formatNumber(lang, PARTNER_PROGRAM.demoAgent.contacts),
   };
 }
 
@@ -93,7 +106,7 @@ export function getLegalDoc(id: LegalId, lang: SiteLanguage): LegalDoc {
     description: requireString(meta, 'description', file),
     seoTitle: typeof meta['seoTitle'] === 'string' ? meta['seoTitle'] : undefined,
     lastUpdated: lastUpdated instanceof Date ? lastUpdated.toISOString().slice(0, 10) : requireString(meta, 'lastUpdated', file),
-    html: localizeLegalLinks(marked.parse(body, { async: false }), lang),
+    html: annexAnchor(localizeLegalLinks(marked.parse(body, { async: false }), lang), id, lang),
   };
   cache?.set(key, doc);
   return doc;

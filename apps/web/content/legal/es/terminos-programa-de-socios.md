@@ -3,14 +3,14 @@ id: partnerTerms
 slug: terminos-programa-de-socios
 title: Términos del programa de socios
 description: "Cómo funciona el programa de socios de GenSmart: atribución de clientes, qué facturas generan comisión, el bono, la retención, los reembolsos y el pago mensual."
-lastUpdated: "2026-12-03"
+lastUpdated: "2026-12-05"
 ---
 
 # Términos del programa de socios
 
 **Fecha de entrada en vigor:** 3 de diciembre de 2026
 
-**Última actualización:** 3 de diciembre de 2026
+**Última actualización:** 5 de diciembre de 2026
 
 Estos Términos regulan el programa de socios de GenSmart, operado por Dysruptia LLC ("nosotros"). Se suman a los [Términos del servicio](/legal/terms-of-service) y a la [Política de privacidad](/legal/privacy-policy), que siguen aplicando a su cuenta de GenSmart.
 
@@ -19,6 +19,10 @@ Estos Términos regulan el programa de socios de GenSmart, operado por Dysruptia
 Para ser socio necesita una cuenta de GenSmart. Pide unirse desde la sección **Socios** de la plataforma, completando la solicitud y aceptando estos Términos. Revisamos cada solicitud y podemos aprobarla o rechazarla.
 
 El programa es personal: pertenece a su usuario, no a una organización. Si cambia de organización dentro de GenSmart, sus clientes referidos y sus comisiones lo siguen.
+
+### Su agente de demostración
+
+Mientras su solicitud esté aprobada, usted puede crear un (1) agente de demostración con las funciones del plan Pro, sin costo, para mostrar GenSmart a sus clientes. Ese agente tiene un cupo propio de {{demoMessages}} mensajes al mes y hasta {{demoContacts}} contactos, muestra siempre "Funciona con GenSmart" y no puede usarse para prestar servicio a terceros ni como agente de producción. Si su organización no tiene un plan pagado, queda en un plan de socio sin costo, que solo incluye el agente de demostración. Si su participación termina o se suspende, el agente se pausa y la organización vuelve a las condiciones normales.
 
 ## 2. Su enlace y su código
 

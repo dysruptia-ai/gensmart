@@ -11,6 +11,8 @@ import EmailCard from './EmailCard';
 import MetaPageCard from './MetaPageCard';
 import TelegramCard from './TelegramCard';
 import WebChatCard from './WebChatCard';
+import { TERMS_ANNEX_A_ANCHOR } from '@/lib/legal-routes';
+import { absoluteUrl, publicPath } from '@/lib/site-routes';
 import WhatsAppCard, { TEMPLATES_HREF } from './WhatsAppCard';
 import styles from './Channels.module.css';
 
@@ -36,8 +38,10 @@ const FOCUSABLE = ['web', 'whatsapp', 'instagram', 'facebook', 'telegram', 'emai
  * «responde aquí». Los seis canales están en todos los planes. `?channel=` lleva el foco a esa tarjeta.
  */
 export default function ChannelsTab({ agentId, readOnly, channels, onToggle, onChannelsChange, webConfig, onWebConfigChange, notify, poweredByLocked = false }: ChannelsTabProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const router = useRouter();
+  const annexLang = language === 'es' ? 'es' : 'en';
+  const annexUrl = `${absoluteUrl(publicPath('legalTerms', annexLang))}#${TERMS_ANNEX_A_ANCHOR[annexLang]}`;
   const searchParams = useSearchParams();
   const [issues, setIssues] = useState<(ChannelIssueLite & { agentId: string })[]>([]);
 
@@ -76,6 +80,13 @@ export default function ChannelsTab({ agentId, readOnly, channels, onToggle, onC
   return (
     <div className={styles.wrap}>
       <p className={styles.intro}>{t('agentEditor.channels.intro')}</p>
+      {/* web-70: en los otros canales el aviso de IA lo pone el negocio (textos modelo del Anexo A) */}
+      <p className={styles.intro}>
+        {t('agentEditor.channels.aiNotice.text')}{' '}
+        <a className={styles.introLink} href={annexUrl} target="_blank" rel="noopener noreferrer">
+          {t('agentEditor.channels.aiNotice.link')}
+        </a>
+      </p>
       <WebChatCard
         agentId={agentId}
         enabled={channels.includes('web')}

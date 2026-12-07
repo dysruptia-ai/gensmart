@@ -3,14 +3,14 @@ id: cookies
 slug: cookie-policy
 title: Cookie Policy
 description: "The cookies GenSmart uses (necessary ones and, only with your permission, Google Analytics), what we store in your browser's local storage, and how to change your choice."
-lastUpdated: "2026-12-04"
+lastUpdated: "2026-12-05"
 ---
 
 # Cookie Policy
 
 **Effective Date:** November 25, 2026
 
-**Last Updated:** December 4, 2026
+**Last Updated:** December 5, 2026
 
 This Cookie Policy explains how Dysruptia LLC ("we", "us", "our") uses cookies and similar technologies, such as your browser's local storage, on GenSmart (www.gensmart.co).
 
@@ -24,11 +24,11 @@ GenSmart uses **necessary cookies**, without which the website and the platform 
 
 ### Necessary (always on)
 
-| Cookie | Purpose | Type | Duration |
-|--------|---------|------|----------|
-| `refresh_token` | Authentication — maintains your login session | HttpOnly, Secure, SameSite=None, shared with gensmart.co subdomains | 7 days |
-| `gs_consent` | Stores which cookies you accepted or rejected and the version of this policy you saw | First-party, SameSite=Lax, Secure | 180 days |
-| `gs_ref` | Partner program: remembers the code of the last partner link you arrived from, so your sign-up is credited to that partner | First-party, SameSite=Lax, Secure | 400 days |
+| Cookie          | Purpose                                                                                                                    | Type                                                                | Duration |
+|-----------------|----------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------|----------|
+| `refresh_token` | Authentication: maintains your login session                                                                               | HttpOnly, Secure, SameSite=None, shared with gensmart.co subdomains | 7 days   |
+| `gs_consent`    | Stores which cookies you accepted or rejected and the version of this policy you saw                                       | First-party, SameSite=Lax, Secure                                   | 180 days |
+| `gs_ref`        | Partner program: remembers the code of the last partner link you arrived from, so your sign-up is credited to that partner | First-party, SameSite=Lax, Secure                                   | 400 days |
 
 - **refresh_token:** This cookie is set when you log in to GenSmart. It is used to maintain your authenticated session and to issue new access tokens. This cookie is:
   - **HttpOnly:** Cannot be accessed by JavaScript, protecting against XSS attacks.
@@ -42,10 +42,10 @@ GenSmart uses **necessary cookies**, without which the website and the platform 
 
 We use **Google Analytics 4**, loaded through **Google Tag Manager**, both from Google LLC, to understand how many people visit each page and which steps they complete (for example, creating an account or choosing a plan). We never send them your email, your name, your phone number or anything you type. These cookies are only set after you accept analytics:
 
-| Cookie | Purpose | Duration |
-|--------|---------|----------|
-| `_ga` | Distinguishes one visitor from another (a random identifier) | 2 years |
-| `_ga_<id>` | Keeps that visitor's session state | 2 years |
+| Cookie     | Purpose                                                      | Duration |
+|------------|--------------------------------------------------------------|----------|
+| `_ga`      | Distinguishes one visitor from another (a random identifier) | 2 years  |
+| `_ga_<id>` | Keeps that visitor's session state                           | 2 years  |
 
 Source: [Google Analytics cookie usage on websites](https://support.google.com/analytics/answer/11397207) and [How Google uses cookies](https://policies.google.com/technologies/cookies). Google processes this data under its [privacy policy](https://policies.google.com/privacy).
 
@@ -61,25 +61,29 @@ You can change or withdraw your consent at any time from **"Cookie preferences"*
 
 Our public website saves these preferences in your browser's local storage. They stay on your device, and we do not use them to track you:
 
-| Key | Purpose |
-|-----|---------|
-| `gs_language` | Remembers the language you chose |
-| `gs_lang_hint_dismissed` | Remembers that you closed the suggestion to switch languages |
-| `gs-docs-theme` | Remembers the light or dark theme you chose in the help guides |
-| `gs-academy-progress` and `gs-academy-{courseId}` | Save your progress in GenSmart Academy courses |
-| `gs_purchase_tracked` | In the platform, prevents counting the same payment twice in analytics (stores the Stripe checkout session ID, not your data) |
+| Key                                               | Purpose                                                                                                                       |
+|---------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| `gs_language`                                     | Remembers the language you chose                                                                                              |
+| `gs_lang_hint_dismissed`                          | Remembers that you closed the suggestion to switch languages                                                                  |
+| `gs-docs-theme`                                   | Remembers the light or dark theme you chose in the help guides                                                                |
+| `gs-academy-progress` and `gs-academy-{courseId}` | Save your progress in GenSmart Academy courses                                                                                |
+| `gs_purchase_tracked`                             | In the platform, prevents counting the same payment twice in analytics (stores the Stripe checkout session ID, not your data) |
 
 ## Web Widget
 
 The GenSmart web widget (embedded on your customers' websites) uses **localStorage** (not cookies) to maintain chat sessions:
-- `gs_widget_session_{agentId}` — stores the conversation session ID
-- `gs_widget_msgs_{agentId}` — caches recent messages for faster loading
+
+- `gs_widget_session_{agentId}`: stores the conversation session ID
+- `gs_widget_msgs_{agentId}`: caches recent messages for faster loading
 
 These are stored in the end-user's browser and are not transmitted to any third party.
+
+Before the first message, the widget shows a notice stating that the person is chatting with an artificial intelligence, that the conversation is stored, and that it is processed by third-party providers, with a link to our Privacy Policy and, if the customer has set one, to theirs. This notice does not depend on cookie preferences.
 
 ## Third-Party Content
 
 Some features load content from third parties, which may use their own cookies or similar technologies under their own policies:
+
 - **Cloudflare Turnstile:** Protects our forms against spam. It processes technical data from your browser to tell people from bots. See [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/).
 - **YouTube videos:** Some help guides include videos. The player loads in YouTube's privacy-enhanced mode and only after you click play; until then, nothing is loaded from YouTube. See [Google's privacy policy](https://policies.google.com/privacy).
 
@@ -93,6 +97,7 @@ Some features load content from third parties, which may use their own cookies o
 ## Managing Cookies and Local Storage
 
 You can manage or delete cookies and local storage through your browser settings:
+
 - **Chrome:** Settings > Privacy and Security > Cookies
 - **Firefox:** Settings > Privacy & Security > Cookies
 - **Safari:** Preferences > Privacy > Cookies

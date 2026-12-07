@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import Script from 'next/script';
 import { Send, X, MessageCircle, Paperclip, Mic, Square, FileText, AlertTriangle } from 'lucide-react';
 import styles from './widget.module.css';
-import { poweredByUrl, WIDGET_TEXT, widgetLanguage, type WidgetLang, type WidgetTextKey } from '@/lib/widget-text';
+import { aiNotice, poweredByUrl, WIDGET_TEXT, widgetLanguage, type WidgetLang, type WidgetTextKey } from '@/lib/widget-text';
 
 const API_BASE = process.env['NEXT_PUBLIC_API_URL'] ?? '';
 
@@ -24,6 +24,10 @@ interface WidgetConfig {
   show_powered_by?: boolean;
   org_slug?: string;
   accepts?: { images: boolean; voice: boolean };
+  // web-70: aviso de IA (absent on an old cached config: the notice still shows, without the company)
+  org_name?: string;
+  privacy_url?: string;
+  privacy_contact?: string;
 }
 
 /** web-62: what to resend when a message did not go through (kept in memory, never in localStorage). */
@@ -886,6 +890,27 @@ export default function WidgetPage() {
 
       {/* Messages */}
       <div className={styles.messages} role="log" aria-live="polite" aria-label={t('messages')}>
+        {/* web-70: aviso de IA. Siempre arriba, antes de la bienvenida; no es un mensaje ni se guarda. */}
+        <div className={styles.aiNotice}>
+          {aiNotice(lang, {
+            orgName: config.org_name,
+            voice: acceptsVoice,
+            privacyUrl: config.privacy_url,
+            privacyContact: config.privacy_contact,
+          }).map((paragraph, i) => (
+            <p key={i}>
+              {paragraph.map((seg, j) =>
+                seg.href ? (
+                  <a key={j} href={seg.href} target="_blank" rel="noopener noreferrer">
+                    {seg.text}
+                  </a>
+                ) : (
+                  <span key={j}>{seg.text}</span>
+                )
+              )}
+            </p>
+          ))}
+        </div>
         {messages.map(stripHandoffUrl).map((msg) => msg.role === 'notice' ? (
           <p key={msg.id} className={styles.notice}>{t('deferred')}</p>
         ) : (

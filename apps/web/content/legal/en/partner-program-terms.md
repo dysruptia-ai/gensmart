@@ -3,14 +3,14 @@ id: partnerTerms
 slug: partner-program-terms
 title: Partner Program Terms
 description: "How the GenSmart partner program works: customer attribution, which invoices earn a commission, the bonus, the holding period, refunds and the monthly payment."
-lastUpdated: "2026-12-03"
+lastUpdated: "2026-12-05"
 ---
 
 # Partner Program Terms
 
 **Effective Date:** December 3, 2026
 
-**Last Updated:** December 3, 2026
+**Last Updated:** December 5, 2026
 
 These Terms govern the GenSmart partner program, operated by Dysruptia LLC ("we", "us"). They add to the [Terms of Service](/legal/terms-of-service) and the [Privacy Policy](/legal/privacy-policy), which still apply to your GenSmart account.
 
@@ -19,6 +19,10 @@ These Terms govern the GenSmart partner program, operated by Dysruptia LLC ("we"
 To become a partner you need a GenSmart account. Apply from the **Partners** section of the platform by filling in the application and accepting these Terms. We review every application and may approve or reject it.
 
 The program is personal: it belongs to your user, not to an organization. If you move to another organization within GenSmart, your referred customers and your commissions follow you.
+
+### Your demo agent
+
+While your application is approved, you may create one (1) demo agent with the features of the Pro plan, at no cost, to show GenSmart to your customers. That agent has its own allowance of {{demoMessages}} messages per month and up to {{demoContacts}} contacts, always shows "Powered by GenSmart", and may not be used to provide services to third parties or as a production agent. If your organization has no paid plan, it is placed on a free partner plan that only includes the demo agent. If your participation ends or is suspended, the agent is paused and the organization returns to the standard terms.
 
 ## 2. Your link and your code
 

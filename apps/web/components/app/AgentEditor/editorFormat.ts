@@ -319,6 +319,27 @@ export interface WebConfig {
   position: 'bottom-right' | 'bottom-left';
   /** web-51: «Funciona con GenSmart» en el widget; sin valor guardado cuenta como encendido. */
   show_powered_by: boolean;
+  /** web-70: enlace a la política de privacidad del negocio (aviso de IA del widget); vacío = sin él. */
+  privacy_url: string;
+  /** web-70: correo o teléfono para hablar con una persona (aviso de IA del widget); vacío = sin él. */
+  privacy_contact: string;
+}
+
+/** web-70: los mismos topes que valida la API al responder la config del widget. */
+export const PRIVACY_URL_MAX = 500;
+export const PRIVACY_CONTACT_MAX = 120;
+
+/** web-70: vacío o una URL `https://` / `http://` válida de hasta 500 caracteres. */
+export function isValidPrivacyUrl(value: string): boolean {
+  const v = value.trim();
+  if (!v) return true;
+  if (v.length > PRIVACY_URL_MAX) return false;
+  try {
+    const url = new URL(v);
+    return (url.protocol === 'https:' || url.protocol === 'http:') && !!url.hostname;
+  } catch {
+    return false;
+  }
 }
 
 export interface EditorForm {
@@ -371,6 +392,9 @@ export function webConfigOf(raw?: Partial<WebConfig> | null): WebConfig {
     bubble_text: raw?.bubble_text ?? 'Chat with us',
     position: raw?.position === 'bottom-left' ? 'bottom-left' : 'bottom-right',
     show_powered_by: raw?.show_powered_by !== false,
+    // web-70: el PUT reemplaza web_config entero; sin estos dos, abrir y guardar los borraría
+    privacy_url: typeof raw?.privacy_url === 'string' ? raw.privacy_url : '',
+    privacy_contact: typeof raw?.privacy_contact === 'string' ? raw.privacy_contact : '',
   };
 }
 

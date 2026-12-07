@@ -128,6 +128,28 @@ function getAnthropicClient(byoKey?: string): Anthropic {
   return new Anthropic({ apiKey: byoKey ?? process.env['ANTHROPIC_API_KEY'] });
 }
 
+/**
+ * web-70: fábricas de clientes. Las pruebas las cambian por un cliente simulado (sin llamar a ningún
+ * modelo); el código de producción no las toca.
+ */
+export const llmClients = {
+  openai: getOpenAIClient,
+  openrouter: getOpenRouterClient,
+  anthropic: getAnthropicClient,
+};
+
+/**
+ * web-70: preferencia de proveedor de OpenRouter. `data_collection: 'deny'` deja fuera a los
+ * proveedores que guardan los datos o pueden entrenar con ellos. Solo OpenRouter: la API de OpenAI
+ * rechaza un parámetro desconocido.
+ */
+export const OPENROUTER_PROVIDER_PREFS = { data_collection: 'deny' } as const;
+
+/** El cuerpo de OpenAI más `provider`, que el SDK no tipa. */
+type OpenRouterChatBody = OpenAI.ChatCompletionCreateParamsNonStreaming & {
+  provider?: typeof OPENROUTER_PROVIDER_PREFS;
+};
+
 async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3): Promise<T> {
   let lastError: unknown;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -158,15 +180,31 @@ export async function chat(params: ChatParams): Promise<ChatResponse> {
 }
 
 function chatOpenAI(params: ChatParams): Promise<ChatResponse> {
-  return chatOpenAICompatible(params, getOpenAIClient(params.byoApiKey));
+  return chatOpenAICompatible(params, llmClients.openai(params.byoApiKey));
 }
 
-function chatOpenRouter(params: ChatParams): Promise<ChatResponse> {
-  return chatOpenAICompatible(params, getOpenRouterClient(params.byoApiKey));
+async function chatOpenRouter(params: ChatParams): Promise<ChatResponse> {
+  try {
+    return await chatOpenAICompatible(params, llmClients.openrouter(params.byoApiKey), OPENROUTER_PROVIDER_PREFS);
+  } catch (err: unknown) {
+    // web-70: sin contenido de la conversación; solo el modelo y lo que respondió OpenRouter
+    const status = (err as { status?: number })?.status;
+    const message = err instanceof Error ? err.message : String(err);
+    if (/data policy|no endpoints/i.test(message)) {
+      console.error(
+        `[llm] OpenRouter: ningún proveedor cumple data_collection=deny para el modelo ${params.model} (status ${status ?? 'n/a'})`
+      );
+    }
+    throw err;
+  }
 }
 
 /** Shared implementation for OpenAI-compatible APIs (OpenAI direct, OpenRouter). */
-async function chatOpenAICompatible(params: ChatParams, client: OpenAI): Promise<ChatResponse> {
+async function chatOpenAICompatible(
+  params: ChatParams,
+  client: OpenAI,
+  openRouterProvider?: typeof OPENROUTER_PROVIDER_PREFS
+): Promise<ChatResponse> {
   const messages: OpenAI.ChatCompletionMessageParam[] = [];
 
   if (params.system) {
@@ -235,14 +273,16 @@ async function chatOpenAICompatible(params: ChatParams, client: OpenAI): Promise
   }));
 
   return withRetry(async () => {
-    const response = await client.chat.completions.create({
+    const body: OpenRouterChatBody = {
       model: params.model,
       messages,
       tools: tools && tools.length > 0 ? tools : undefined,
       tool_choice: tools && tools.length > 0 ? 'auto' : undefined,
       temperature: params.temperature ?? 0.7,
       max_tokens: params.maxTokens ?? 1024,
-    });
+      ...(openRouterProvider ? { provider: openRouterProvider } : {}),
+    };
+    const response = await client.chat.completions.create(body);
 
     const choice = response.choices[0];
     if (!choice) throw new Error('No response from OpenAI');
@@ -270,7 +310,7 @@ async function chatOpenAICompatible(params: ChatParams, client: OpenAI): Promise
 }
 
 async function chatAnthropic(params: ChatParams): Promise<ChatResponse> {
-  const client = getAnthropicClient(params.byoApiKey);
+  const client = llmClients.anthropic(params.byoApiKey);
 
   const rawMessages: Anthropic.MessageParam[] = [];
 

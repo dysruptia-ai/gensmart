@@ -42,3 +42,10 @@ export const PARTNER_TERMS_DOC: LegalRoute = {
 
 /** Todos los documentos legales (las de `/legal` y los Términos de socios). */
 export const LEGAL_DOCS: readonly LegalRoute[] = [...LEGAL_ROUTES, PARTNER_TERMS_DOC];
+
+/**
+ * web-70: ancla estable del Anexo A de los Términos (textos modelo de aviso de IA). `lib/legal.ts`
+ * se la pone al título; el editor del agente enlaza a ella desde Canales.
+ */
+export const TERMS_ANNEX_A_ANCHOR = { es: 'anexo-a', en: 'annex-a' } as const;
+export const TERMS_ANNEX_A_HEADING = { es: 'Anexo A', en: 'Annex A' } as const;

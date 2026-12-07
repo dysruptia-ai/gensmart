@@ -3956,7 +3956,12 @@
         "offHint": "El chat no aparece en tu sitio mientras esté apagado.",
         "preview": "Vista previa del chat",
         "previewInput": "Escribe un mensaje…",
-        "poweredByLocked": "siempre visible en tu agente de demo de socio"
+        "poweredByLocked": "siempre visible en tu agente de demo de socio",
+        "privacyUrl": "Enlace a tu política de privacidad",
+        "privacyContact": "Contacto para hablar con una persona (correo o teléfono)",
+        "privacyUrlInvalid": "Escribe un enlace completo que empiece por https:// o http://.",
+        "aiNoticeHint": "El chat muestra siempre un aviso de que se habla con una IA.",
+        "previewNotice": "Aviso: hablas con una IA"
       },
       "whatsapp": {
         "description": "Conecta tu número de WhatsApp Business.",
@@ -4130,6 +4135,10 @@
         "noreplyWarning": "El aviso del formulario debe salir de una dirección real del plugin. Los remitentes noreply@ y no-reply@ se bloquean para evitar bucles de correo.",
         "howLink": "Cómo funciona",
         "howDialogTitle": "Cómo funciona el correo del agente"
+      },
+      "aiNotice": {
+        "text": "En WhatsApp, Instagram, Messenger, Telegram y correo, el aviso de que responde una IA lo pones tú.",
+        "link": "Copia los textos modelo."
       }
     }
   },

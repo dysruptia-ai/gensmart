@@ -142,3 +142,30 @@ test('webConfigOf: «Funciona con GenSmart» encendido salvo que se haya apagado
   assert.equal(webConfigOf({ primary_color: '#000' }).show_powered_by, true);
   assert.equal(webConfigOf({ show_powered_by: false }).show_powered_by, false);
 });
+
+// ── web-70: enlace y contacto del aviso de IA ────────────────────────────────
+import { isValidPrivacyUrl } from './editorFormat';
+
+test('webConfigOf conserva privacy_url y privacy_contact', () => {
+  const w = webConfigOf({ privacy_url: 'https://acme.co/p', privacy_contact: 'hola@acme.co' });
+  assert.equal(w.privacy_url, 'https://acme.co/p');
+  assert.equal(w.privacy_contact, 'hola@acme.co');
+  assert.equal(webConfigOf(null).privacy_url, '');
+  assert.equal(webConfigOf(null).privacy_contact, '');
+});
+
+test('abrir y guardar un agente no borra los campos del aviso', () => {
+  const a: EditorAgent = { ...agent, webConfig: { show_powered_by: false, privacy_url: 'https://acme.co/p', privacy_contact: '+57 300' } };
+  const body = savePayload(formFromAgent(a, 'pro'), ['web'], 'pro', false);
+  assert.equal(body.webConfig.privacy_url, 'https://acme.co/p');
+  assert.equal(body.webConfig.privacy_contact, '+57 300');
+});
+
+test('isValidPrivacyUrl: vacío o http(s) de hasta 500', () => {
+  assert.equal(isValidPrivacyUrl(''), true);
+  assert.equal(isValidPrivacyUrl('https://acme.co/p'), true);
+  assert.equal(isValidPrivacyUrl('http://acme.co'), true);
+  for (const bad of ['javascript:alert(1)', 'data:text/html,x', 'acme.co', 'ftp://a.co', `https://a.co/${'x'.repeat(500)}`]) {
+    assert.equal(isValidPrivacyUrl(bad), false, bad);
+  }
+});

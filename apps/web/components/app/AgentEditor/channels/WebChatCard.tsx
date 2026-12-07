@@ -5,7 +5,7 @@ import { Check, Copy } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from '../../Inbox/InboxButton';
 import InboxSwitch from '../../Inbox/InboxSwitch';
-import type { WebConfig } from '../editorFormat';
+import { isValidPrivacyUrl, PRIVACY_CONTACT_MAX, PRIVACY_URL_MAX, type WebConfig } from '../editorFormat';
 import f from '../editorForm.module.css';
 import styles from './Channels.module.css';
 
@@ -60,6 +60,7 @@ export default function WebChatCard({ agentId, enabled, readOnly, value, onChang
   }
 
   const left = value.position === 'bottom-left';
+  const privacyUrlInvalid = !isValidPrivacyUrl(value.privacy_url);
   return (
     <section id="channel-web" className={styles.web} aria-labelledby="channel-web-title" tabIndex={-1}>
       <div className={styles.webMain}>
@@ -155,6 +156,41 @@ export default function WebChatCard({ agentId, enabled, readOnly, value, onChang
           />
         </div>
 
+        {/* web-70: aviso de IA del widget (siempre visible): enlace y contacto opcionales */}
+        <div className={f.row}>
+          <label className={f.field}>
+            <span className={f.label}>{tw('privacyUrl')}</span>
+            <input
+              className={f.input}
+              type="url"
+              inputMode="url"
+              placeholder="https://"
+              value={value.privacy_url}
+              maxLength={PRIVACY_URL_MAX}
+              disabled={readOnly}
+              aria-invalid={privacyUrlInvalid || undefined}
+              aria-describedby={privacyUrlInvalid ? `${ids}-privacy-err` : undefined}
+              onChange={(e) => set({ privacy_url: e.target.value })}
+            />
+            {privacyUrlInvalid && (
+              <span id={`${ids}-privacy-err`} className={f.error}>
+                {tw('privacyUrlInvalid')}
+              </span>
+            )}
+          </label>
+          <label className={f.field}>
+            <span className={f.label}>{tw('privacyContact')}</span>
+            <input
+              className={f.input}
+              value={value.privacy_contact}
+              maxLength={PRIVACY_CONTACT_MAX}
+              disabled={readOnly}
+              onChange={(e) => set({ privacy_contact: e.target.value })}
+            />
+          </label>
+        </div>
+        <p className={f.help}>{tw('aiNoticeHint')}</p>
+
         <div className={f.field}>
           <span className={f.label}>{tw('snippet')}</span>
           <span className={styles.inlineRow}>
@@ -177,6 +213,7 @@ export default function WebChatCard({ agentId, enabled, readOnly, value, onChang
         </div>
         <div className={`${styles.previewStack} ${left ? styles.previewLeft : styles.previewRight}`} aria-hidden="true">
           <div className={styles.previewWindow}>
+            <p className={styles.previewNotice}>{tw('previewNotice')}</p>
             <p className={styles.previewMsg}>{value.welcome_message}</p>
             <p className={styles.previewInput}>{tw('previewInput')}</p>
             {(poweredByLocked || value.show_powered_by) && <p className={styles.previewPowered}>{tw('poweredByText')}</p>}

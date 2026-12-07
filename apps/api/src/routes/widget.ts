@@ -193,11 +193,12 @@ router.get(
         web_config: Record<string, unknown>;
         plan: string;
         slug: string | null;
+        org_name: string | null;
         is_suspended: boolean;
         partner_demo_of: string | null;
       }>(
         `SELECT a.id, a.name, a.avatar_url, a.avatar_initials, a.status, a.channels, a.web_config, a.partner_demo_of,
-                o.plan, o.slug, o.is_suspended
+                o.plan, o.slug, o.name AS org_name, o.is_suspended
          FROM agents a
          JOIN organizations o ON o.id = a.organization_id
          WHERE a.id = $1`,
@@ -223,7 +224,11 @@ router.get(
       const { schema, values } = await loadAgentConfigForDeepInject(agentId as string);
       const resolvedWelcomeMessage = injectConfigVariables(rawWelcomeMessage, schema, values);
 
-      const config = widgetPublicConfig(agent, webCfg, resolvedWelcomeMessage, { plan: agent.plan, slug: agent.slug });
+      const config = widgetPublicConfig(agent, webCfg, resolvedWelcomeMessage, {
+        plan: agent.plan,
+        slug: agent.slug,
+        name: agent.org_name,
+      });
 
       // Cache for 5 minutes
       await redis.set(cacheKey, JSON.stringify(config), 'EX', 300);

@@ -11,6 +11,7 @@
     "lint": "node scripts/check-i18n-keys.mjs && eslint",
     "check:i18n": "node scripts/check-i18n-keys.mjs",
     "test:reports-ui": "tsx --test components/app/Reports/reportsFormat.test.ts",
+    "test:legal-ui": "tsx --test lib/legal-web70.test.ts lib/consent.test.ts",
     "test:today-ui": "tsx --test components/app/Today/todayFormat.test.ts components/app/Contacts/contactsFormat.test.ts",
     "test:funnel-agenda-ui": "tsx --test components/app/Funnel/funnelFormat.test.ts components/app/Agenda/agendaFormat.test.ts lib/app-nav.test.ts",
     "test:training-ui": "tsx --test components/app/Training/trainingFormat.test.ts",

@@ -9,7 +9,7 @@ import { passwordSchema } from './validators/index';
 import { signupRefSchema } from './welcome-survey';
 
 /** Versión de los Términos del programa de socios (`lastUpdated` de content/legal/*partner*). */
-export const PARTNER_TERMS_VERSION = '2026-12-03';
+export const PARTNER_TERMS_VERSION = '2026-12-05';
 
 /** Días de retención: una comisión nace `pending` y pasa a `approved` si no hubo reembolso. */
 export const PARTNER_HOLD_DAYS = 15;
