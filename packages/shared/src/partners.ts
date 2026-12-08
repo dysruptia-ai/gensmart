@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 import { PARTNER_PROGRAM, PRICING } from './constants/index';
-import { passwordSchema } from './validators/index';
+import { passwordSchema, signupTimezoneSchema } from './validators/index';
 import { signupRefSchema } from './welcome-survey';
 
 /** Versión de los Términos del programa de socios (`lastUpdated` de content/legal/*partner*). */
@@ -159,6 +159,8 @@ export const partnerSignupDraftSchema = partnerApplicationSchema.extend({
   acceptServiceTerms: z.literal(true),
   /** `?ref=` o la cookie `gs_ref`: atribución, como en /register. */
   ref: signupRefSchema.optional(),
+  /** web-71b: zona horaria del navegador, como en /register. */
+  timezone: signupTimezoneSchema,
 });
 export type PartnerSignupDraft = z.infer<typeof partnerSignupDraftSchema>;
 

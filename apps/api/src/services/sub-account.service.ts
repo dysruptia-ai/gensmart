@@ -118,6 +118,17 @@ export async function createSubAccount(
     [data.name, slug, parentOrgId]
   );
   const childOrg = childOrgResult.rows[0];
+  // web-71b/71c: hereda la zona horaria y el idioma de la cuenta principal (los que tenga), conservando el resto de settings
+  await query(
+    `UPDATE organizations c
+        SET settings = COALESCE(c.settings, '{}'::jsonb)
+                    || jsonb_strip_nulls(jsonb_build_object(
+                         'timezone', NULLIF(p.settings->>'timezone', ''),
+                         'language', CASE WHEN p.settings->>'language' IN ('es', 'en') THEN p.settings->>'language' END))
+       FROM organizations p
+      WHERE c.id = $1 AND p.id = $2`,
+    [childOrg.id, parentOrgId]
+  );
 
   const subAccResult = await query<SubAccountRow>(
     `INSERT INTO sub_accounts (id, parent_organization_id, child_organization_id, label, created_at)

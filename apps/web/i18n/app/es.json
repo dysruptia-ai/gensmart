@@ -2023,7 +2023,8 @@
       "close": "Cerrar bandejas",
       "unnamedAgent": "Agente sin nombre",
       "paused": "Pausado",
-      "offline": "Sin conexión"
+      "offline": "Sin conexión",
+      "partialOffline": "Falla la conexión de {failing} de {total} agentes de este canal"
     },
     "list": {
       "label": "Conversaciones",

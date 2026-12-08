@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { clearChannelHealth } from '../services/channel-health.service';
+import { clearChannelHealth, forgetChannelHealth } from '../services/channel-health.service';
 import { requireAuth } from '../middleware/auth';
 import { orgContext } from '../middleware/orgContext';
 import { checkChannelAccess } from '../middleware/planLimits';
@@ -669,6 +669,9 @@ router.delete(
          WHERE id = $1`,
         [agentId]
       );
+
+      // web-71: desconectar a propósito no es una falla: se borra su fila de salud
+      await forgetChannelHealth(agentId, 'facebook');
 
       res.json({ success: true });
     } catch (err) {

@@ -6,6 +6,7 @@ import { Bookmark, CircleCheckBig, Inbox, Plus, Settings, TriangleAlert, User, t
 import { INBOX_LIMITS } from '@gensmart/shared';
 import { useTranslation } from '@/hooks/useTranslation';
 import { getChannelMeta } from './channelMeta';
+import { channelChipState } from './channelHealth';
 import type { InboxCounts, InboxFilters, InboxView, SavedView } from './types';
 import styles from './InboxRail.module.css';
 
@@ -72,8 +73,8 @@ export default function InboxRail({
     if (!agentRows.some((r) => r.id === a.agentId)) agentRows.push({ id: a.agentId, name: a.agentName || t('inbox.rail.unnamedAgent') });
   }
   const channels = counts?.byChannel ?? [];
-  // web-45: el chip de un canal con algún agente desconectado dice "Sin conexión"
-  const offlineChannels = new Set((counts?.channelIssues ?? []).filter((i) => i.kind === 'disconnected').map((i) => i.channel));
+  // web-45: el chip de un canal con todos sus agentes desconectados dice "Sin conexión";
+  // web-71: si solo fallan algunos, conserva el número y lleva una marca de aviso
 
   return (
     <nav className={[styles.rail, className].filter(Boolean).join(' ')} aria-label={t('inbox.rail.label')}>
@@ -177,18 +178,28 @@ export default function InboxRail({
               {channels.map(({ channel, count }) => {
                 const meta = getChannelMeta(channel);
                 const current = !settingsOpen && !filters.savedView && scope.channel === channel;
-                const offline = offlineChannels.has(channel);
+                const health = channelChipState(counts, channel);
+                const offline = health.kind === 'offline';
+                const partialText =
+                  health.kind === 'partial' ? t('inbox.rail.partialOffline', { failing: health.failing, total: health.total }) : null;
                 return (
                   <button
                     key={channel}
                     type="button"
                     className={`${styles.chip} ${offline ? styles.chipOffline : ''}`}
                     aria-pressed={current}
+                    title={partialText ?? undefined}
                     onClick={() => onSelect({ view: 'all', savedView: null, agentIds: [], channels: current ? [] : [channel] })}
                   >
                     <i className={styles.chipDot} style={{ background: meta.color }} aria-hidden="true" />
                     {meta.label}
                     {offline ? <b className={styles.chipOfflineText}>{t('inbox.rail.offline')}</b> : <b>{count}</b>}
+                    {partialText && (
+                      <>
+                        <TriangleAlert size={13} className={styles.chipWarn} aria-hidden="true" />
+                        <span className={styles.srOnly}>{partialText}</span>
+                      </>
+                    )}
                   </button>
                 );
               })}

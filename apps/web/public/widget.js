@@ -35,6 +35,12 @@
   }
 
   var isOpen = false;
+  // web-71: the chat page posted gensmart:ready (its own close button works). Until then the bubble
+  // with the X stays visible on phones, so nobody gets trapped in a full-screen chat.
+  var chatReady = false;
+  var isSpanish = /^es\b/i.test(navigator.language || '');
+  var LABEL_OPEN = isSpanish ? 'Abrir chat' : 'Open chat';
+  var LABEL_CLOSE = isSpanish ? 'Cerrar chat' : 'Close chat';
   var bubbleEl = null;
   var bubbleTextEl = null;
   var containerEl = null;
@@ -72,7 +78,9 @@
       '#gensmart-container{position:fixed;bottom:100px;' + side + ':24px;width:380px;height:520px;border-radius:16px;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.15);z-index:999998;display:none;opacity:0;transform:translateY(20px);transition:opacity .25s,transform .25s;}' +
       '#gensmart-container iframe{width:100%;height:100%;border:0;display:block;}' +
       '@media(prefers-reduced-motion:reduce){#gensmart-bubble,#gensmart-bubble-text,#gensmart-container{transition:none!important;}#gensmart-bubble:hover{transform:none!important;}}' +
-      '@media(max-width:767px){#gensmart-container{bottom:0;' + side + ':0;width:100vw;width:100dvw;height:100vh;height:100dvh;border-radius:0;}#gensmart-bubble-text{display:none!important;}}';
+      '@media(max-width:767px){#gensmart-container{bottom:0;' + side + ':0;width:100vw;width:100dvw;height:100vh;height:100dvh;border-radius:0;}#gensmart-bubble-text{display:none!important;}' +
+      // web-71: the full-screen chat has its own X; the bubble would cover the send button
+      '#gensmart-bubble.gensmart-is-open.gensmart-chat-ready{display:none!important;}}';
     document.head.appendChild(style);
   }
 
@@ -81,11 +89,22 @@
   var CLOSE_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
   var iframeEl = null;
 
+  // web-71: state classes (CSS decides, so rotating the phone or widening the window brings the bubble back)
+  function syncBubble() {
+    var cls = '';
+    if (isOpen) cls += ' gensmart-is-open';
+    if (chatReady) cls += ' gensmart-chat-ready';
+    bubbleEl.className = cls.replace(/^ /, '');
+    bubbleEl.setAttribute('aria-label', isOpen ? LABEL_CLOSE : LABEL_OPEN);
+    bubbleEl.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  }
+
   function openChat() {
     if (isOpen) return;
     isOpen = true;
     containerEl.style.display = 'block';
     bubbleEl.innerHTML = CLOSE_ICON;
+    syncBubble();
     if (bubbleTextEl) bubbleTextEl.style.display = 'none';
     requestAnimationFrame(function () {
       containerEl.style.opacity = '1';
@@ -104,7 +123,10 @@
     containerEl.style.opacity = '0';
     containerEl.style.transform = 'translateY(20px)';
     bubbleEl.innerHTML = CHAT_ICON;
+    syncBubble();
     if (bubbleTextEl) bubbleTextEl.style.display = '';
+    // web-71: focus goes back to the bubble (it is visible again once the chat is closed)
+    try { bubbleEl.focus(); } catch (e) { /* nothing to do */ }
     setTimeout(function () {
       if (!isOpen) containerEl.style.display = 'none';
     }, 250);
@@ -123,7 +145,8 @@
     bubbleEl = document.createElement('div');
     bubbleEl.id = 'gensmart-bubble';
     bubbleEl.setAttribute('role', 'button');
-    bubbleEl.setAttribute('aria-label', 'Open chat');
+    bubbleEl.setAttribute('aria-label', LABEL_OPEN);
+    bubbleEl.setAttribute('aria-expanded', 'false');
     bubbleEl.setAttribute('tabindex', '0');
     bubbleEl.innerHTML = CHAT_ICON;
     bubbleEl.style.color = onPrimary;
@@ -149,6 +172,11 @@
       var data = event.data;
       if (!data || typeof data !== 'object') return;
       if (data.type === 'gensmart:close') closeChat();
+      // web-71: may arrive before the chat is opened; it only matters while open on phones
+      if (data.type === 'gensmart:ready') {
+        chatReady = true;
+        syncBubble();
+      }
     });
 
     // Create bubble text pill (if configured)

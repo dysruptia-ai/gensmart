@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from 'react';
 import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
 import SiteLink from '@/components/site/SiteLink';
@@ -65,6 +65,9 @@ function ConsentPanel({ panel, initial }: ConsentPanelProps) {
   const [analytics, setAnalytics] = useState(initial?.analytics ?? false);
   const [ads, setAds] = useState(initial?.ads ?? false);
 
+  const rootRef = useRef<HTMLElement>(null);
+  useHideChatBubbleWhereCovered(rootRef);
+
   // La configuración la pidió la persona (enlace o "Configurar"): el foco va al título. El aviso inicial no lo toma.
   useEffect(() => {
     if (panel === 'settings') headingRef.current?.focus();
@@ -91,6 +94,7 @@ function ConsentPanel({ panel, initial }: ConsentPanelProps) {
 
   return (
     <section
+      ref={rootRef}
       className={`${styles.root} ${isSettings ? styles.settings : ''}`}
       role="region"
       aria-labelledby={titleId}
@@ -159,6 +163,63 @@ function ConsentPanel({ panel, initial }: ConsentPanelProps) {
       </div>
     </section>
   );
+}
+
+/** web-71: los elementos de widget.js (nuestro chat del sitio) que el aviso puede tapar. */
+const CHAT_PARTS = [
+  { id: 'gensmart-bubble', attr: 'data-consent-hides-chat-bubble' },
+  { id: 'gensmart-bubble-text', attr: 'data-consent-hides-chat-text' },
+] as const;
+
+function overlaps(a: DOMRect, b: DOMRect): boolean {
+  return a.width > 0 && a.height > 0 && b.width > 0 && b.height > 0 &&
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}
+
+/**
+ * web-71: en pantallas angostas el botón del chat (z-index 999999) tapa parte de los botones del aviso.
+ * Mientras el aviso o la configuración estén abiertos, y solo si de verdad se cruzan (se mide), se ocultan
+ * el botón y su texto, con el chat cerrado. Se marca en <html>, no en sus clases: widget.js las reescribe.
+ * `visibility: hidden` conserva su caja, así que la medida no cambia al ocultarlos.
+ */
+function useHideChatBubbleWhereCovered(rootRef: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const html = document.documentElement;
+    let frame = 0;
+    function measure() {
+      frame = 0;
+      const root = rootRef.current;
+      if (!root) return;
+      const panel = root.getBoundingClientRect();
+      const chatOpen = !!document.getElementById('gensmart-bubble')?.classList.contains('gensmart-is-open');
+      for (const part of CHAT_PARTS) {
+        const el = document.getElementById(part.id);
+        const hide = !!el && !chatOpen && overlaps(panel, el.getBoundingClientRect());
+        if (hide) html.setAttribute(part.attr, '');
+        else html.removeAttribute(part.attr);
+      }
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(measure);
+    }
+    measure();
+    window.addEventListener('resize', schedule);
+    const resize = new ResizeObserver(schedule);
+    if (rootRef.current) resize.observe(rootRef.current);
+    // El botón llega tarde (config del chat, animación de entrada) y cambia al abrir o cerrar el chat
+    const mutations = new MutationObserver(schedule);
+    mutations.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    // …y su animación de entrada (scale 0 → 1) termina después del cambio de estilo: se mide otra vez al final
+    document.addEventListener('transitionend', schedule, true);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener('resize', schedule);
+      resize.disconnect();
+      mutations.disconnect();
+      document.removeEventListener('transitionend', schedule, true);
+      for (const part of CHAT_PARTS) html.removeAttribute(part.attr);
+    };
+  }, [rootRef]);
 }
 
 interface CategoryRowProps {

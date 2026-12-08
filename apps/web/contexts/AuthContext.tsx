@@ -18,6 +18,13 @@ import {
 } from '@/lib/api';
 import type { WelcomeSurveyStatus } from '@gensmart/shared';
 import { disconnectSharedSocket, useWebSocket, type WebSocketEvents } from '@/hooks/useWebSocket';
+import { signupTimeZone } from '@/lib/org-time';
+
+/** web-71b: `{ timezone }` si el navegador la da; si no, nada (la API deja la zona de siempre). */
+function withSignupTimeZone(): { timezone?: string } {
+  const timezone = signupTimeZone();
+  return timezone ? { timezone } : {};
+}
 
 export interface AuthUser {
   id: string;
@@ -233,6 +240,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         acceptTerms: options.acceptTerms,
         ...(options.promoCode ? { promoCode: options.promoCode } : {}),
         ...(options.language ? { language: options.language } : {}),
+        // web-71b: la zona del navegador para organizations.settings.timezone
+        ...withSignupTimeZone(),
       });
       setAccessToken(data.accessToken);
       setUser(data.user);
@@ -258,6 +267,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ...(plan ? { plan } : {}),
         ...(ref ? { ref } : {}),
         ...(checkoutPromo ? { checkoutPromo } : {}),
+        ...withSignupTimeZone(),
       });
       return { email: data.email, promoApplied: data.promoApplied };
     },

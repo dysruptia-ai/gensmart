@@ -162,6 +162,8 @@ export interface InboxCounts {
   oldestWaitingSince?: string | null;
   /** web-45: canales desconectados o por vencer, por agente (correo y web no entran). */
   channelIssues?: ChannelIssue[];
+  /** web-71: por canal, agentes que lo tienen activo y con su cuenta guardada. Sin el dato, el riel es como antes. */
+  channelAgents?: Array<{ channel: string; agents: number }>;
 }
 
 export interface ChannelIssue {

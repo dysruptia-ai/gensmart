@@ -2023,7 +2023,8 @@
       "close": "Close inboxes",
       "unnamedAgent": "Unnamed agent",
       "paused": "Paused",
-      "offline": "Disconnected"
+      "offline": "Disconnected",
+      "partialOffline": "{failing} of {total} agents on this channel lost their connection"
     },
     "list": {
       "label": "Conversations",

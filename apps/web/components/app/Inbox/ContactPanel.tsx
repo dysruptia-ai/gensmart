@@ -253,19 +253,19 @@ export default function ContactPanel({
             <dl className={styles.kv}>
               <div>
                 <dt>{t('inbox.contact.phone')}</dt>
-                <dd>{contact?.phone || '—'}</dd>
+                <dd title={contact?.phone || undefined}>{contact?.phone || '—'}</dd>
               </div>
               <div>
                 <dt>{t('inbox.contact.email')}</dt>
-                <dd>{contact?.email || '—'}</dd>
+                <dd title={contact?.email || undefined}>{contact?.email || '—'}</dd>
               </div>
               <div>
                 <dt>{t('inbox.contact.channel')}</dt>
-                <dd>{channel.label}</dd>
+                <dd title={channel.label}>{channel.label}</dd>
               </div>
               <div>
                 <dt>{t('inbox.contact.agent')}</dt>
-                <dd>{c.agentName || '—'}</dd>
+                <dd title={c.agentName || undefined}>{c.agentName || '—'}</dd>
               </div>
             </dl>
             {contact ? (
@@ -327,7 +327,7 @@ export default function ContactPanel({
             <dl className={styles.kv}>
               <div>
                 <dt>{t('inbox.contact.service')}</dt>
-                <dd>{contact?.aiService || '—'}</dd>
+                <dd title={contact?.aiService || undefined}>{contact?.aiService || '—'}</dd>
               </div>
               <div>
                 <dt>{t('inbox.contact.stage')}</dt>
@@ -341,8 +341,8 @@ export default function ContactPanel({
             {variables.length ? (
               <dl className={styles.kv}>
                 {variables.map((row) => (
-                  <div key={row.name}>
-                    <dt>{row.name}</dt>
+                  <div key={row.name} className={row.value === null ? styles.varRow : undefined}>
+                    <dt title={row.name}>{row.name}</dt>
                     {row.value !== null ? (
                       <dd title={row.value}>{row.value}</dd>
                     ) : (

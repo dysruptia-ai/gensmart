@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { z } from 'zod';
-import { userLanguageSchema } from '@gensmart/shared';
+import { signupTimezoneSchema, userLanguageSchema } from '@gensmart/shared';
 import bcrypt from 'bcryptjs';
 import { query, getClient } from '../config/database';
 import { redis } from '../config/redis';
@@ -313,6 +313,7 @@ export async function resolveOAuthIdentity(
       language: draft.language,
       googleSub: provider.id === 'google' ? identity.sub : undefined,
       partnerApplication: applicationFromDraft(draft),
+      timezone: draft.timezone,
     });
     sendWelcomeEmail({
       name: created.user.name,
@@ -377,6 +378,8 @@ export const oauthCompleteSchema = z.object({
   acceptTerms: z.literal(true, { errorMap: () => ({ message: 'You must accept the Terms and the Privacy Policy' }) }),
   promoCode: z.string().trim().max(100).optional(),
   language: userLanguageSchema.optional(),
+  /** web-71b: zona horaria del navegador; inválida o ausente no bloquea el registro. */
+  timezone: signupTimezoneSchema,
 });
 
 export interface CompleteSignupInput {
@@ -388,6 +391,8 @@ export interface CompleteSignupInput {
   promoCode?: string;
   /** Idioma de la pantalla al enviar. */
   language?: OAuthLang;
+  /** web-71b: zona horaria del navegador. */
+  timezone?: string;
 }
 
 /**
@@ -413,6 +418,7 @@ export async function completeOAuthSignup(
     checkoutPromo: pending.checkoutPromo,
     language: input.language ?? pending.lang,
     googleSub: pending.provider === 'google' ? pending.sub : undefined,
+    timezone: input.timezone,
   });
   await store.del(signupKey(input.token)).catch(() => undefined);
 

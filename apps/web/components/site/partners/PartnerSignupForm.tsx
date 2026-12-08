@@ -13,6 +13,7 @@ import { isSiteLanguage } from '@/lib/site-routes';
 import { oauthStartHref } from '@/lib/oauth-links';
 import { readPartnerRef } from '@/lib/partner-ref';
 import { savePartnerDraft } from '@/lib/partner-draft';
+import { signupTimeZone } from '@/lib/org-time';
 import { partnerLoginHref } from '@/lib/site-links';
 import SiteLink from '../SiteLink';
 import TurnstileField, { TURNSTILE_SITE_KEY } from '../TurnstileField';
@@ -71,6 +72,15 @@ export default function PartnerSignupForm() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState('');
   const [status, setStatus] = useState<Status>('idle');
+  // web-71b: al volver de Google con "atrás", el navegador restaura la página (bfcache) con el botón
+  // en "google" (deshabilitado): se libera
+  useEffect(() => {
+    function onPageShow(e: PageTransitionEvent) {
+      if (e.persisted) setStatus((cur) => (cur === 'google' ? 'idle' : cur));
+    }
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
   const [token, setToken] = useState('');
   const [captchaReset, setCaptchaReset] = useState(0);
   const [session, setSession] = useState<Session>('unknown');
@@ -107,6 +117,8 @@ export default function PartnerSignupForm() {
       language: lang,
       turnstileToken: token || (TURNSTILE_SITE_KEY ? '' : 'local'),
       ...(ref ? { ref } : {}),
+      // web-71b: la zona del navegador (con correo y con Google: va también en el borrador)
+      ...(signupTimeZone() ? { timezone: signupTimeZone() } : {}),
     };
     const parsed = partnerSignupSchema.safeParse(body);
     if (parsed.success) {

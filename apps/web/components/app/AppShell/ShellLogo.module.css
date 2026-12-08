@@ -21,3 +21,25 @@
 .smart {
   color: var(--app-logo-smart);
 }
+
+/* web-71d: isotipo GS en el riel encogido. El enlace conserva la altura de la línea de antes (1em del
+   tamaño), así los íconos de abajo no se mueven; el SVG mide 22 px de alto y guarda sus proporciones. */
+.markLink {
+  height: 1em;
+  justify-content: center;
+}
+
+.mark {
+  display: block;
+  height: 22px;
+  width: auto;
+  overflow: visible;
+}
+
+.markG {
+  fill: var(--app-ink);
+}
+
+.markS {
+  fill: var(--app-logo-smart);
+}

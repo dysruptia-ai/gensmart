@@ -861,7 +861,7 @@ Instancia unica siempre. Plan inicial $40/mes (4GB RAM, 2 vCPUs). Ubuntu 22.04, 
 
 DNS: gensmart.ai (landing), app.gensmart.ai (dashboard), api.gensmart.ai (API).
 
-Procesos PM2: next-app, express-api, worker-messages, worker-rag, worker-scoring, worker-scraping.
+Procesos PM2: gensmart-app, gensmart-api, worker-messages, worker-rag, worker-scoring, worker-scraping.
 
 Backups: pg_dump diario (cron), Lightsail snapshot semanal, retencion 30 dias.
 

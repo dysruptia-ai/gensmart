@@ -11,6 +11,12 @@ export const passwordSchema = z
   .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
   .regex(/[0-9]/, 'Password must contain at least one number');
 
+/**
+ * web-71b: zona horaria del navegador al registrarse (`Intl…resolvedOptions().timeZone`). Opcional y
+ * tolerante: si falta o no sirve, el registro sigue (la API la valida y, si no es una zona real, la ignora).
+ */
+export const signupTimezoneSchema = z.string().max(64).optional().catch(undefined);
+
 export const registerSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters').max(100),
   email: z.string().email('Invalid email address'),
@@ -25,6 +31,8 @@ export const registerSchema = z.object({
   checkoutPromo: z.string().max(100).optional().catch(undefined),
   /** Idioma activo de la pantalla de registro; si no llega, la API usa Accept-Language. */
   language: userLanguageSchema.optional(),
+  /** web-71b: zona horaria del navegador (organizations.settings.timezone). */
+  timezone: signupTimezoneSchema,
   /** The Terms of Service and the Privacy Policy must be accepted to create an account. */
   acceptTerms: z.literal(true, {
     errorMap: () => ({ message: 'You must accept the Terms of Service and the Privacy Policy' }),

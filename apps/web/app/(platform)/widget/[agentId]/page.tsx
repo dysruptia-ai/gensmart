@@ -211,6 +211,13 @@ export default function WidgetPage() {
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
+  // web-71: once the chat (or its "unavailable" screen) is rendered, its X works: widget.js may then hide
+  // its floating bubble on phones. While loading there is no X, so nothing is posted yet.
+  useEffect(() => {
+    if (isLoading || window.parent === window) return;
+    window.parent.postMessage({ type: 'gensmart:ready' }, '*');
+  }, [isLoading]);
+
   // Load config and init session
   useEffect(() => {
     if (!agentId) return;

@@ -27,7 +27,7 @@ import {
 import { parseListFilters } from '../services/inbox-list-params';
 import { agentVariablesOf } from '../services/inbox-query.service';
 import { HANDLED_BY_AGENT_SQL } from '../services/reports.service';
-import { getChannelIssues, observeSend } from '../services/channel-health.service';
+import { getChannelAgentCounts, getChannelIssues, observeSend } from '../services/channel-health.service';
 import { deliveryErrorFrom, recordSendOutcome, type DeliveryState, type SendOutcome } from '../services/whatsapp-delivery.service';
 import { lastCustomerMessageAt, sendTemplateToConversation } from '../services/whatsapp-templates.service';
 import { findOwnView, mergeSavedView } from '../services/inbox-views.service';
@@ -362,7 +362,7 @@ router.get(
       const byAgent = buildCountsGroupQuery(req.org!.id, range, 'agent');
       const byChannel = buildCountsGroupQuery(req.org!.id, range, 'channel');
       type GroupRow = { key: string; name: string | null; count: string; paused_at: string | null };
-      const [t, a, ch, channelIssues] = await Promise.all([
+      const [t, a, ch, channelIssues, channelAgents] = await Promise.all([
         query<{
           all_count: string;
           needs_count: string;
@@ -373,6 +373,7 @@ router.get(
         query<GroupRow>(byAgent.sql, byAgent.params),
         query<GroupRow>(byChannel.sql, byChannel.params),
         getChannelIssues(req.org!.id),
+        getChannelAgentCounts(req.org!.id),
       ]);
       const row = t.rows[0];
       res.json({
@@ -390,6 +391,8 @@ router.get(
         // web-45: la meta de respuesta (la más antigua de "Necesitan") y los avisos de canal
         oldestWaitingSince: row?.oldest_waiting_since ? new Date(row.oldest_waiting_since).toISOString() : null,
         channelIssues,
+        // web-71: agentes con cada canal activo y su cuenta guardada (el riel distingue "uno falla" de "todos")
+        channelAgents,
       });
     } catch (err) {
       next(err);

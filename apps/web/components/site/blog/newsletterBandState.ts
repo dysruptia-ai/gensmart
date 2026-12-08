@@ -19,11 +19,14 @@ export function bandStatusFromResponse(httpStatus: number, code: string | undefi
   return 'error';
 }
 
-/** Clave de i18n del mensaje bajo el formulario ('' = sin mensaje). */
+/**
+ * Clave de i18n del error junto al campo ('' = sin mensaje). web-71b: "ok" ya no es un mensaje: el
+ * formulario se reemplaza por la confirmación.
+ */
 export function bandMessageKey(status: BandStatus): string {
-  return status === 'idle' || status === 'sending' ? '' : `site.blog.newsletter.${status}`;
+  return status === 'idle' || status === 'sending' || status === 'ok' ? '' : `site.blog.newsletter.${status}`;
 }
 
 export function bandIsError(status: BandStatus): boolean {
-  return status !== 'ok' && bandMessageKey(status) !== '';
+  return bandMessageKey(status) !== '';
 }

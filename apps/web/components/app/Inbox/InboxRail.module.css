@@ -241,3 +241,21 @@
   color: var(--app-err);
   font-weight: 600;
 }
+
+/* web-71: falla algún agente del canal, no todos */
+.chipWarn {
+  flex: none;
+  color: var(--app-warn);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

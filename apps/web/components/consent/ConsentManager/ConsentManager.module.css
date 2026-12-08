@@ -229,3 +229,10 @@
     gap: 8px;
   }
 }
+
+/* web-71: el botón del chat y su texto, mientras el aviso abierto los cruce (ver ConsentManager.tsx) */
+:global(html[data-consent-hides-chat-bubble] #gensmart-bubble:not(.gensmart-is-open)),
+:global(html[data-consent-hides-chat-text] #gensmart-bubble-text) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}

@@ -1,4 +1,6 @@
+
 import { Router, Request, Response, NextFunction } from 'express';
+import { withPlatformRules } from '../services/platform-rules.service';
 import type { ChatMessage, ToolCall } from '../services/llm.service';
 import {
   runToolLoop,
@@ -2137,6 +2139,9 @@ router.post(
           fullSystemPrompt += `\n\nToday's date is ${todayDate} (${todayDay}). Always use the current year (${currentYear}) when interpreting user-mentioned dates and always output dates in YYYY-MM-DD format.\n\nYou have access to a scheduling system. When the user wants to book an appointment:\n1. First call check_availability with the requested date (YYYY-MM-DD, year ${currentYear}) to see available time slots\n2. Present the available slots to the user\n3. When the user confirms a slot, call book_appointment with the date, time, and the user's name`;
         }
       }
+
+      // web-71c: reglas de la plataforma, al final y una sola vez (la misma función en los dos caminos)
+      fullSystemPrompt = withPlatformRules(fullSystemPrompt);
 
       // LLM call
       const startTime = Date.now();

@@ -366,6 +366,7 @@ export async function provisionTiendanubeStore(
     billingSource: 'tiendanube',
     externalSubscriptionId: input.storeId,
     language: input.language ?? 'en',
+    knownLanguage: input.language,
   });
 
   // 2. Email de acceso (magic link, no password)
