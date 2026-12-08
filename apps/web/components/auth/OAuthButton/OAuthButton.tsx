@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { OAuthProviderId } from '@/lib/oauth-links';
 import styles from './OAuthButton.module.css';
 
@@ -27,14 +27,37 @@ function GoogleLogo() {
 
 const LOGOS: Record<OAuthProviderId, () => React.JSX.Element> = { google: GoogleLogo };
 
+/** web-71b: si la navegación no ocurre (sin red, "Detener"), el botón se libera solo. */
+export const REDIRECT_RELEASE_MS = 10_000;
+
 /**
  * "Continuar con …": un enlace a la API, no un botón con el script del proveedor. Sigue las pautas
  * de marca de Google (logo oficial, texto aprobado, colores claro y noche). Al hacer clic muestra
  * "Redirigiendo…" y no admite un segundo clic.
+ *
+ * web-71b: nunca queda bloqueado. Volver con "atrás" restaura la página del bfcache con el estado
+ * anterior: `pageshow` con `persisted` lo reinicia. Cmd/Ctrl, Mayús o clic central abren otra
+ * pestaña o ventana y no cambian el estado; y un límite de 10 s lo libera si no hubo navegación.
  */
 export default function OAuthButton({ provider, href, label, redirectingLabel }: OAuthButtonProps) {
   const [redirecting, setRedirecting] = useState(false);
+  const releaseRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const Logo = LOGOS[provider];
+
+  useEffect(() => {
+    function onPageShow(e: PageTransitionEvent) {
+      if (!e.persisted) return;
+      if (releaseRef.current) clearTimeout(releaseRef.current);
+      releaseRef.current = null;
+      setRedirecting(false);
+    }
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      window.removeEventListener('pageshow', onPageShow);
+      if (releaseRef.current) clearTimeout(releaseRef.current);
+    };
+  }, []);
+
   return (
     <a
       href={href}
@@ -42,8 +65,18 @@ export default function OAuthButton({ provider, href, label, redirectingLabel }:
       aria-busy={redirecting || undefined}
       aria-disabled={redirecting || undefined}
       onClick={(e) => {
-        if (redirecting) e.preventDefault();
-        else setRedirecting(true);
+        if (redirecting) {
+          e.preventDefault();
+          return;
+        }
+        // Otra pestaña o ventana: esta página no se va
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        setRedirecting(true);
+        if (releaseRef.current) clearTimeout(releaseRef.current);
+        releaseRef.current = setTimeout(() => {
+          releaseRef.current = null;
+          setRedirecting(false);
+        }, REDIRECT_RELEASE_MS);
       }}
     >
       {redirecting ? <span className={styles.spinner} aria-hidden="true" /> : <Logo />}

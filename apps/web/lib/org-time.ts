@@ -22,6 +22,19 @@ export function zoneName(timeZone: string): string {
   return city.replace(/_/g, ' ');
 }
 
+/**
+ * web-71b: la zona del navegador para el registro, o undefined si no se puede leer (sin inventar 'UTC':
+ * la API deja entonces la de siempre).
+ */
+export function signupTimeZone(): string | undefined {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return typeof tz === 'string' && tz ? tz : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function browserTimeZone(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone;

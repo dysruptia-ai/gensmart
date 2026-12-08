@@ -434,7 +434,7 @@ Loading skeletons, Responsive check, Accessibility (aria labels, keyboard nav)
 1. Create Lightsail instance (4GB, 2 vCPUs)
 2. Setup: Node.js 20, PostgreSQL 16 + pgvector, Redis 7, Nginx, Certbot, PM2
 3. Nginx config: gensmart.ai → Next.js, api.gensmart.ai → Express
-4. PM2 ecosystem: next-app, express-api, worker-messages, worker-rag, worker-scoring, worker-scraping
+4. PM2 ecosystem: gensmart-app, gensmart-api, worker-messages, worker-rag, worker-scoring, worker-scraping
 5. Backups: pg_dump cron daily, Lightsail snapshot weekly
 6. Deploy script: git pull → npm install → build → migrate → restart PM2
 7. DNS + SSL

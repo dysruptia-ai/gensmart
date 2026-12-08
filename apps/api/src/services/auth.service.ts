@@ -289,6 +289,24 @@ export interface CreateAccountInput {
    * transacción; la prueba empieza en `PARTNER_SIGNUP_TRIAL_PLAN` y sin el cuestionario de bienvenida.
    */
   partnerApplication?: PartnerApplicationInput;
+  /** web-71b: zona horaria del navegador. Solo se guarda si es una zona IANA real (signupTimezone). */
+  timezone?: string;
+}
+
+/**
+ * web-71b: la zona horaria que manda el navegador al registrarse, si es una zona IANA real
+ * (`America/Bogota`, `UTC`…). Desplazamientos (`+05:00`), texto largo o desconocido → null: la cuenta
+ * queda como hoy (`settings.timezone` por defecto).
+ */
+export function signupTimezone(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length > 64) return null;
+  if (value !== 'UTC' && !/^[A-Za-z][A-Za-z_-]*(\/[A-Za-z0-9][A-Za-z0-9_+-]*){1,2}$/.test(value)) return null;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value });
+    return value;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -349,6 +367,16 @@ export async function createAccount(input: CreateAccountInput): Promise<CreatedA
       [input.organizationName, orgSlug, plan, trialEndsAt?.toISOString() ?? null, input.ref ?? null, referredBy, !input.partnerApplication]
     );
     const org = orgResult.rows[0];
+
+    // web-71b: la zona del navegador; web-71c: el idioma del usuario que se crea (users.language, ya
+    // resuelto). Los dos se suman a settings y conservan el resto.
+    const timezone = signupTimezone(input.timezone);
+    const orgSettings: Record<string, string> = { language: input.language };
+    if (timezone) orgSettings['timezone'] = timezone;
+    await client.query(`UPDATE organizations SET settings = COALESCE(settings, '{}'::jsonb) || $2::jsonb WHERE id = $1`, [
+      org.id,
+      JSON.stringify(orgSettings),
+    ]);
 
     // web-66b: el código de la barra queda en la organización hasta el fin de la promoción (el checkout lo aplica)
     const checkoutPromo = acceptPromoCode(input.checkoutPromo, env.CHRISTMAS_PROMO_CODE);
@@ -425,6 +453,8 @@ export async function register(input: {
   checkoutPromo?: string;
   /** Idioma de la pantalla de registro (o de Accept-Language), en users.language. */
   language: 'es' | 'en';
+  /** web-71b: zona horaria del navegador. */
+  timezone?: string;
 }): Promise<RegisterResult> {
   const { user, promoValid } = await createAccount({
     email: input.email,
@@ -438,6 +468,7 @@ export async function register(input: {
     ref: input.ref,
     checkoutPromo: input.checkoutPromo,
     language: input.language,
+    timezone: input.timezone,
   });
 
   // Ask the address owner to confirm before sending anything else (the welcome email goes out on
@@ -1134,6 +1165,11 @@ export async function provisionOrganization(input: {
   externalSubscriptionId: string;
   /** Sin pantalla: Accept-Language de la llamada. Se corrige al aceptar en /org-access. */
   language: 'es' | 'en';
+  /**
+   * web-71c: el idioma de la tienda solo si se conoce (no el de respaldo). Con un usuario que ya existe
+   * manda el suyo. Sin ninguno, settings.language queda como hoy.
+   */
+  knownLanguage?: 'es' | 'en';
 }): Promise<{ userId: string; organizationId: string; isNewUser: boolean }> {
   const email = input.email.toLowerCase();
   const client = await getClient();
@@ -1170,6 +1206,17 @@ export async function provisionOrganization(input: {
       userId = userResult.rows[0]!.id;
     } else {
       userId = existingUser.rows[0]!.id;
+    }
+
+    // web-71c: el idioma de la organización, solo si se conoce: el del usuario que ya existía, o el de la tienda
+    const ownerLanguage = isNewUser
+      ? input.knownLanguage
+      : ((await client.query<{ language: string | null }>('SELECT language FROM users WHERE id = $1', [userId])).rows[0]?.language ?? undefined);
+    if (ownerLanguage === 'es' || ownerLanguage === 'en') {
+      await client.query(`UPDATE organizations SET settings = COALESCE(settings, '{}'::jsonb) || jsonb_build_object('language', $2::text) WHERE id = $1`, [
+        organizationId,
+        ownerLanguage,
+      ]);
     }
 
     // Owner of this specific org either way — it's their store, regardless of

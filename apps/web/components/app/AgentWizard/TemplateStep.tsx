@@ -35,7 +35,8 @@ export const SCRATCH = 'scratch';
 
 export interface TemplateStepProps {
   templates: TemplateLite[];
-  orgLanguage: 'es' | 'en';
+  /** web-71c: el idioma de la interfaz (antes, el de la organización). */
+  language: 'es' | 'en';
   /** id de la plantilla, `scratch` o null. */
   value: string | null;
   onChange: (id: string) => void;
@@ -45,11 +46,11 @@ export interface TemplateStepProps {
 }
 
 /** Paso 1: las plantillas reales del idioma de la organización (más las de tiendas), filtros y «Desde cero». */
-export default function TemplateStep({ templates, orgLanguage, value, onChange, locked, error }: TemplateStepProps) {
+export default function TemplateStep({ templates, language, value, onChange, locked, error }: TemplateStepProps) {
   const { t } = useTranslation();
   const tw = (k: string, v?: Record<string, string | number>) => t(`agentWizard.template.${k}`, v);
-  const shown = useMemo(() => visibleTemplates(templates, orgLanguage), [templates, orgLanguage]);
-  const other = useMemo(() => otherLanguageTemplates(templates, orgLanguage), [templates, orgLanguage]);
+  const shown = useMemo(() => visibleTemplates(templates, language), [templates, language]);
+  const other = useMemo(() => otherLanguageTemplates(templates, language), [templates, language]);
   const chosenIsOther = !!value && other.some((x) => x.id === value);
   const [showOther, setShowOther] = useState(chosenIsOther);
   const [filter, setFilter] = useState<string | null>(null);

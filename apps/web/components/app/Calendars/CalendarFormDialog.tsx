@@ -6,13 +6,14 @@ import { api, ApiError } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from '../Inbox/InboxButton';
 import InboxDialog from '../Inbox/InboxDialog';
+import { useOrgInfo } from '../useOrgInfo';
 import {
   BUFFER_MINUTES,
-  CALENDAR_TIMEZONES,
-  DEFAULT_CALENDAR_FORM,
+  calendarTimezoneOptions,
   SLOT_DURATIONS,
   calendarBody,
   calendarFormFrom,
+  newCalendarForm,
   toggleDay,
   type CalendarForm,
   type CalendarRecord,
@@ -40,7 +41,11 @@ const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 export default function CalendarFormDialog({ editing, agentId, createLabel, onClose, onSaved }: CalendarFormDialogProps) {
   const { t } = useTranslation();
   const ts = (key: string, values?: Record<string, string | number>) => t(`agentEditor.tools.scheduling.${key}`, values);
-  const [v, setV] = useState<CalendarForm>(() => (editing ? calendarFormFrom(editing) : { ...DEFAULT_CALENDAR_FORM }));
+  const [form, setV] = useState<CalendarForm>(() => (editing ? calendarFormFrom(editing) : newCalendarForm()));
+  // web-71b: uno nuevo toma la zona de la organización en cuanto llega (si nadie la eligió); editar no la toca
+  const org = useOrgInfo();
+  const [zoneChosen, setZoneChosen] = useState(false);
+  const v: CalendarForm = editing || zoneChosen || !org?.timeZone ? form : { ...form, timezone: org.timeZone };
   const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -100,8 +105,15 @@ export default function CalendarFormDialog({ editing, agentId, createLabel, onCl
         </label>
         <label className={f.field}>
           <span className={f.label}>{ts('timezone')}</span>
-          <select className={f.select} value={v.timezone} onChange={(e) => setCal({ timezone: e.target.value })}>
-            {CALENDAR_TIMEZONES.map((tz) => (
+          <select
+            className={f.select}
+            value={v.timezone}
+            onChange={(e) => {
+              setZoneChosen(true);
+              setCal({ timezone: e.target.value });
+            }}
+          >
+            {calendarTimezoneOptions(v.timezone).map((tz) => (
               <option key={tz} value={tz}>
                 {tz}
               </option>

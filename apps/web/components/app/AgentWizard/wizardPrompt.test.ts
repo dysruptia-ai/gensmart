@@ -11,7 +11,7 @@ import {
   scratchBase,
   TONE_LINES,
 } from './wizardPrompt';
-import { allowedStep, joinRules, otherLanguageTemplates, ruleGroup, splitRules, stepsFor, storeProviderOf, visibleTemplates, genericNameKey } from './wizardFormat';
+import { allowedStep, joinRules, otherLanguageTemplates, promptLanguageFor, ruleGroup, splitRules, stepsFor, storeProviderOf, visibleTemplates, genericNameKey } from './wizardFormat';
 
 const BASE = 'Eres el asistente de la tienda.';
 
@@ -117,7 +117,7 @@ test('storeProviderOf: lee la tienda de la herramienta mcp de la plantilla', () 
   assert.equal(storeProviderOf(null), null);
 });
 
-test('visibleTemplates: idioma de la organización más tiendas; otro idioma sin tiendas', () => {
+test('visibleTemplates: idioma pedido (web-71c: el de la interfaz) más tiendas; otro idioma sin tiendas', () => {
   const all = [
     tpl({ id: 'es1' }),
     tpl({ id: 'en1', language: 'en' }),
@@ -150,4 +150,13 @@ test('ruleGroup, splitRules y joinRules', () => {
   const sug = ['A', 'B', 'C'];
   assert.deepEqual(splitRules(['B', 'Mía'], sug), { on: [false, true, false], custom: ['Mía'] });
   assert.deepEqual(joinRules(sug, [true, false, true], ['  x  ', '', 'A', 'y'.repeat(130)]), ['A', 'C', 'x', 'y'.repeat(120)]);
+});
+
+test('web-71c: objetivo, tono y reglas en el idioma de la plantilla, no en el de la interfaz', () => {
+  assert.equal(promptLanguageFor({ language: 'en' }, 'es'), 'en');
+  assert.equal(promptLanguageFor({ language: 'es' }, 'en'), 'es');
+  assert.equal(promptLanguageFor(null, 'en'), 'en'); // desde cero: el de la interfaz
+  assert.equal(promptLanguageFor({ language: 'pt' }, 'es'), 'es');
+  // un bloque ya escrito conserva su idioma
+  assert.equal(promptLanguageFor({ language: 'en' }, 'es', 'es'), 'es');
 });

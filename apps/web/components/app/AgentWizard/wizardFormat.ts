@@ -72,6 +72,20 @@ export function storeProviderOf(t: Pick<TemplateLite, 'tools'> | null | undefine
   return null;
 }
 
+/**
+ * web-71c: el idioma en que se escriben objetivo, tono y reglas dentro del prompt: el del bloque que ya
+ * existe, si no el de la plantilla elegida, y si no (desde cero) el de la interfaz.
+ */
+export function promptLanguageFor(
+  template: Pick<TemplateLite, 'language'> | null | undefined,
+  uiLang: 'es' | 'en',
+  existingBlockLang?: 'es' | 'en'
+): 'es' | 'en' {
+  if (existingBlockLang) return existingBlockLang;
+  if (template?.language === 'es' || template?.language === 'en') return template.language;
+  return uiLang;
+}
+
 /** Las plantillas a mostrar: las del idioma pedido más las de tiendas (que solo existen en español). */
 export function visibleTemplates<T extends TemplateLite>(all: readonly T[], lang: string): T[] {
   return all.filter((t) => t.language === lang || storeProviderOf(t) !== null);

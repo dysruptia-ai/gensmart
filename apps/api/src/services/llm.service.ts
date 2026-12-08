@@ -369,9 +369,25 @@ async function chatAnthropic(params: ChatParams): Promise<ChatResponse> {
     }
   }
 
+  // web-71: Anthropic rejects empty text blocks ("text content blocks must be non-empty"). Drop empty or
+  // whitespace-only text (and messages left with no blocks) BEFORE merging, so alternation stays valid.
+  // tool_use, tool_result and image blocks are never dropped; other text is kept as is.
+  const nonEmpty: Anthropic.MessageParam[] = [];
+  for (const msg of rawMessages) {
+    if (typeof msg.content === 'string') {
+      if (msg.content.trim()) nonEmpty.push(msg);
+      continue;
+    }
+    const blocks = msg.content.filter((b) => b.type !== 'text' || b.text.trim() !== '');
+    if (blocks.length > 0) nonEmpty.push({ ...msg, content: blocks });
+  }
+  if (!nonEmpty.some((m) => m.role === 'user')) {
+    throw new Error('Anthropic request has no user message left after dropping empty content');
+  }
+
   // Ensure strict alternation for Anthropic (merge consecutive same-role messages)
   const messages: Anthropic.MessageParam[] = [];
-  for (const msg of rawMessages) {
+  for (const msg of nonEmpty) {
     if (messages.length > 0 && messages[messages.length - 1].role === msg.role) {
       const prev = messages[messages.length - 1];
       const prevContent = Array.isArray(prev.content) ? prev.content : [{ type: 'text' as const, text: prev.content }];

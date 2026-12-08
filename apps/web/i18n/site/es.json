@@ -5185,12 +5185,16 @@
         "sending": "Enviando…",
         "invalid": "Escribe un correo válido, por ejemplo nombre@empresa.com.",
         "error": "No pudimos completar la suscripción. Intenta de nuevo más tarde.",
-        "ok": "Revisa tu correo para confirmar la suscripción.",
         "consentBefore": "Al suscribirte aceptas recibir este newsletter. Puedes darte de baja cuando quieras. Lee la ",
         "consentLink": "política de privacidad",
         "consentAfter": ".",
         "captcha": "Completa la verificación de seguridad y vuelve a intentarlo.",
-        "tooMany": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo."
+        "tooMany": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+        "confirmTitle": "Revisa tu correo",
+        "confirmBefore": "Te enviamos un enlace a ",
+        "confirmAfter": ". Ábrelo para confirmar la suscripción.",
+        "confirmSpam": "Si no llega en unos minutos, mira en spam o en promociones.",
+        "useAnother": "Usar otro correo"
       },
       "categories": {
         "agentes": {

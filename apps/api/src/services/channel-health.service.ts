@@ -116,6 +116,15 @@ export async function clearChannelHealth(agentId: string, channel: HealthChannel
   healthy.add(k);
 }
 
+/**
+ * web-71: desconectar un canal a propósito borra su fila de salud. También lo saca de la caché `healthy`
+ * para que una recuperación posterior vuelva a limpiar (una falla posterior ya se registra igual).
+ */
+export async function forgetChannelHealth(agentId: string, channel: HealthChannel): Promise<void> {
+  healthy.delete(key(agentId, channel));
+  await query('DELETE FROM agent_channel_health WHERE agent_id = $1 AND channel = $2', [agentId, channel]);
+}
+
 /** Para los envíos: nunca falla a quien lo llama. */
 export function observeSend(agentId: string, channel: string, err: unknown | null): void {
   if (!(HEALTH_CHANNELS as readonly string[]).includes(channel)) return;
@@ -141,7 +150,9 @@ export const EXPIRING_DAYS = 7;
 
 /**
  * Los avisos de canal de la Bandeja: `disconnected` (una fila de salud, o un canal activo con
- * `connected: false`, sin fecha) y `expiring` (token de WhatsApp que vence en 7 días o menos).
+ * `connected: false` que conserva su cuenta, sin fecha) y `expiring` (token de WhatsApp que vence en
+ * 7 días o menos). web-71: desconectar a propósito deja la cuenta en null y no es un problema; nunca
+ * conectado tampoco.
  * Correo y web no entran.
  */
 export async function getChannelIssues(organizationId: string): Promise<ChannelIssue[]> {
@@ -160,12 +171,13 @@ export async function getChannelIssues(organizationId: string): Promise<ChannelI
      SELECT a.id, a.name, ch.channel, 'disconnected', NULL, NULL
      FROM agents a
      CROSS JOIN LATERAL (VALUES
-       ('whatsapp', a.whatsapp_config), ('facebook', a.facebook_config),
-       ('instagram', a.instagram_config), ('telegram', a.telegram_config)
-     ) AS ch(channel, cfg)
+       ('whatsapp', a.whatsapp_config, 'phone_number_id'), ('facebook', a.facebook_config, 'page_id'),
+       ('instagram', a.instagram_config, 'instagram_id'), ('telegram', a.telegram_config, 'bot_id')
+     ) AS ch(channel, cfg, account_key)
      WHERE a.organization_id = $1
        AND a.channels ? ch.channel
        AND ch.cfg IS NOT NULL AND ch.cfg ? 'connected' AND (ch.cfg->>'connected') = 'false'
+       AND btrim(COALESCE(ch.cfg->>ch.account_key, '')) <> ''
        AND NOT EXISTS (SELECT 1 FROM agent_channel_health h2 WHERE h2.agent_id = a.id AND h2.channel = ch.channel)
      UNION ALL
      SELECT a.id, a.name, 'whatsapp', 'expiring', NULL, a.whatsapp_config->>'token_expires_at'
@@ -187,4 +199,33 @@ export async function getChannelIssues(organizationId: string): Promise<ChannelI
     ...(row.since ? { since: new Date(row.since).toISOString() } : {}),
     ...(row.expires_at ? { expiresAt: new Date(row.expires_at).toISOString() } : {}),
   }));
+}
+
+export interface ChannelAgentCount {
+  channel: HealthChannel;
+  agents: number;
+}
+
+/**
+ * web-71: por canal, cuántos agentes de la organización lo tienen activo y conservan su cuenta (el mismo
+ * criterio del SELECT de getChannelIssues). La Bandeja lo compara con los avisos `disconnected` para no
+ * dar por caído todo el canal cuando solo falla uno de sus agentes.
+ */
+export async function getChannelAgentCounts(organizationId: string): Promise<ChannelAgentCount[]> {
+  const r = await query<{ channel: HealthChannel; agents: string }>(
+    `SELECT ch.channel, COUNT(*)::text AS agents
+     FROM agents a
+     CROSS JOIN LATERAL (VALUES
+       ('whatsapp', a.whatsapp_config, 'phone_number_id'), ('facebook', a.facebook_config, 'page_id'),
+       ('instagram', a.instagram_config, 'instagram_id'), ('telegram', a.telegram_config, 'bot_id')
+     ) AS ch(channel, cfg, account_key)
+     WHERE a.organization_id = $1
+       AND a.channels ? ch.channel
+       AND ch.cfg IS NOT NULL
+       AND btrim(COALESCE(ch.cfg->>ch.account_key, '')) <> ''
+     GROUP BY ch.channel
+     ORDER BY ch.channel`,
+    [organizationId]
+  );
+  return r.rows.map((row) => ({ channel: row.channel, agents: parseInt(row.agents, 10) }));
 }

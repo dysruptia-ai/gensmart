@@ -31,8 +31,15 @@
   gap: 10px;
 }
 
-.input {
+/* web-71b: el campo y su error, juntos */
+.field {
+  display: grid;
   flex: 1 1 220px;
+  gap: 6px;
+  min-width: 0;
+}
+
+.input {
   min-width: 0;
   padding: 14px 16px;
   border: 1px solid rgba(240, 244, 242, 0.16);
@@ -57,6 +64,7 @@
 }
 
 .button {
+  align-self: flex-start;
   padding: 14px 24px;
   border: 0;
   border-radius: var(--gs-r-pill);
@@ -82,7 +90,6 @@
 }
 
 .msg {
-  flex-basis: 100%;
   min-height: 1.4em;
   margin: 0;
   font-size: 15px;
@@ -90,10 +97,6 @@
 
 .err {
   color: #ff8a80;
-}
-
-.ok {
-  color: var(--gs-brand-bright);
 }
 
 .srOnly {
@@ -140,4 +143,69 @@
 .consentLink:focus-visible {
   outline: 2px solid var(--gs-brand-bright);
   outline-offset: 2px;
+}
+
+/* web-71b: confirmación que reemplaza al formulario (min-height = la altura del formulario, sin saltos) */
+.confirm {
+  /* Al llevarla a la vista: libre del encabezado fijo y del botón del chat */
+  scroll-margin: 96px 0 96px;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 20px 22px;
+  border: 1px solid rgba(240, 244, 242, 0.16);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--gs-ink-300);
+}
+
+.confirm:focus-visible {
+  outline: 2px solid var(--gs-brand-bright);
+  outline-offset: 2px;
+}
+
+.confirmIcon {
+  color: var(--gs-brand-bright);
+}
+
+.confirmTitle {
+  margin: 0;
+  color: var(--gs-ink-100);
+  font: 700 20px / 1.25 var(--gs-font-display);
+}
+
+.confirmText {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.confirmText + .confirmText {
+  margin-top: 4px;
+}
+
+.confirmEmail {
+  color: var(--gs-ink-100);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.confirmBack {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--gs-brand-bright);
+  font: 600 15px / 1.4 var(--gs-font-sans);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.confirmBack:focus-visible {
+  outline: 2px solid var(--gs-ink-100);
+  outline-offset: 2px;
+  border-radius: 4px;
 }

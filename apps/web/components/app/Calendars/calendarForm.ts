@@ -55,6 +55,20 @@ export const DEFAULT_CALENDAR_FORM: CalendarForm = {
   notificationEmail: '',
 };
 
+/**
+ * web-71b: un calendario nuevo empieza con la zona de la organización (Ajustes), no con 'UTC'.
+ * Sin zona válida, el valor de siempre.
+ */
+export function newCalendarForm(orgTimeZone?: string | null): CalendarForm {
+  return { ...DEFAULT_CALENDAR_FORM, ...(orgTimeZone ? { timezone: orgTimeZone } : {}) };
+}
+
+/** web-71b: las zonas del selector, más la actual si no está en la lista (no se pierde al editar). */
+export function calendarTimezoneOptions(current: string): string[] {
+  const list: string[] = [...CALENDAR_TIMEZONES];
+  return current && !list.includes(current) ? [current, ...list] : list;
+}
+
 /** El formulario de un calendario guardado, con los mismos valores por defecto que el editor viejo. */
 export function calendarFormFrom(c: CalendarRecord): CalendarForm {
   return {

@@ -63,6 +63,7 @@ export async function registerPartner(
     ref: input.ref,
     language,
     partnerApplication: applicationFromDraft(input),
+    timezone: input.timezone,
   });
   // Lo de siempre después de un registro: verificar el correo (sin bloquear la respuesta)
   generateEmailVerificationToken(created.user.id)

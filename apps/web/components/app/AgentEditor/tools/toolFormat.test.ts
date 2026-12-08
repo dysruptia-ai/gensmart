@@ -138,3 +138,14 @@ test('catálogo: Base de conocimiento está y no crea herramienta', async () => 
   assert.ok(!(CREATABLE_TYPES as readonly string[]).includes('knowledge'));
   assert.equal(read('knowledge'), 'knowledge');
 });
+
+void test('web-71b: calendario nuevo con la zona de la organización; editar conserva la suya', async () => {
+  const { DEFAULT_CALENDAR_FORM, calendarFormFrom, calendarTimezoneOptions, newCalendarForm } = await import('../../Calendars/calendarForm');
+  assert.equal(newCalendarForm('America/Bogota').timezone, 'America/Bogota');
+  assert.equal(newCalendarForm(undefined).timezone, DEFAULT_CALENDAR_FORM.timezone);
+  assert.equal(newCalendarForm(null).timezone, 'UTC');
+  assert.equal(calendarFormFrom({ id: 'c', name: 'Citas', timezone: 'Europe/Madrid' }).timezone, 'Europe/Madrid');
+  // una zona fuera de la lista se ofrece igual (no se pierde al editar ni al crear con la de la organización)
+  assert.equal(calendarTimezoneOptions('America/Asuncion')[0], 'America/Asuncion');
+  assert.equal(calendarTimezoneOptions('America/Bogota').filter((tz) => tz === 'America/Bogota').length, 1);
+});

@@ -1,7 +1,7 @@
 module.exports = {
   apps: [
     {
-      name: 'next-app',
+      name: 'gensmart-app',
       cwd: '/home/ubuntu/gensmart/apps/web',
       script: 'npm',
       args: 'start',
@@ -16,7 +16,7 @@ module.exports = {
       log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
     },
     {
-      name: 'express-api',
+      name: 'gensmart-api',
       cwd: '/home/ubuntu/gensmart/apps/api',
       script: 'src/index.ts',
       interpreter: '/home/ubuntu/gensmart/node_modules/.bin/tsx',

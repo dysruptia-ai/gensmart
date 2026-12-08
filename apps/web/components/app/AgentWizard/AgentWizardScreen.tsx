@@ -40,6 +40,7 @@ import { templateLabel } from './templateLabel';
 import {
   allowedStep,
   joinRules,
+  promptLanguageFor,
   readStep,
   ruleGroup,
   RULE_SUGGESTIONS,
@@ -187,6 +188,8 @@ export default function AgentWizardScreen() {
 
   // ── Derivados ──────────────────────────────────────────────────────────────
   const template = useMemo(() => templates?.find((x) => x.id === tplChoice) ?? null, [templates, tplChoice]);
+  // web-71c: objetivo, tono y reglas van en el idioma de la plantilla (o del bloque ya escrito), no en el de la interfaz
+  const promptLang: WizardLang = promptLanguageFor(template, lang, agent?.systemPrompt ? readSections(agent.systemPrompt).lang : undefined);
   const storeId = storeProviderOf(template);
   const storeName = storeId ? (STORES[storeId] ?? storeId) : null;
   const steps = stepsFor(!!storeId);
@@ -425,7 +428,7 @@ export default function AgentWizardScreen() {
           const upd = await api.put<{ agent: EditorAgent }>(`/api/agents/${fromTpl.id}`, {
             name,
             avatarInitials: initialsFor(name),
-            systemPrompt: composePrompt(fromTpl.systemPrompt ?? '', lang, sections),
+            systemPrompt: composePrompt(fromTpl.systemPrompt ?? '', promptLang, sections),
           });
           created = upd.agent;
         } else {
@@ -457,7 +460,7 @@ export default function AgentWizardScreen() {
       }
       if (parsed?.owned) {
         const base = template || !identity.aiBase ? parsed.base : identity.aiBase;
-        const next = composePrompt(base, lang, sections);
+        const next = composePrompt(base, promptLang, sections);
         if (next !== agent.systemPrompt) body['systemPrompt'] = next;
       }
       if (Object.keys(body).length > 0) await putAgent(body);
@@ -521,7 +524,7 @@ export default function AgentWizardScreen() {
       body['handoffConfig'] = { enabled: false };
     }
     if (parsed?.owned) {
-      const next = rewritePrompt(agent.systemPrompt, lang, { goal: identity.goal, tone: identity.tone, rules: currentRules(handoff.enabled) });
+      const next = rewritePrompt(agent.systemPrompt, promptLang, { goal: identity.goal, tone: identity.tone, rules: currentRules(handoff.enabled) });
       if (next && next !== agent.systemPrompt) body['systemPrompt'] = next;
     }
     if (Object.keys(body).length === 0) return true;
@@ -757,7 +760,7 @@ export default function AgentWizardScreen() {
           {step === 'template' && templates && (
             <TemplateStep
               templates={templates}
-              orgLanguage={org.language}
+              language={lang}
               value={tplChoice}
               locked={!!agent}
               error={typeof stepError === 'string' ? stepError : null}

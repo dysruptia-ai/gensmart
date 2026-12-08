@@ -8,6 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useRouter } from 'next/navigation';
+import { templateLabel } from '@/components/app/AgentWizard/templateLabel';
 import { useWelcome } from '../WelcomeContext';
 import { TEAM_LABEL, VOLUME_LABEL, channelLabel, industryLabel } from '../welcome-data';
 import styles from './WelcomeDone.module.css';
@@ -16,6 +17,7 @@ interface TemplateSummary {
   id: string;
   name: string;
   language: string | null;
+  category?: string | null;
 }
 
 /**
@@ -28,6 +30,8 @@ export default function WelcomeDone() {
   const { user } = useAuth();
   const { answers, from } = useWelcome();
   const [templateId, setTemplateId] = useState<string | null>(null);
+  /** web-71b: la plantilla encontrada (su categoría da el nombre en el idioma de la interfaz); null = aún no. */
+  const [template, setTemplate] = useState<TemplateSummary | 'none' | null>(null);
 
   useAuthScreen({ title: t('welcome.meta.done'), panel: answers.industry ? 'welcome' : null });
 
@@ -41,9 +45,13 @@ export default function WelcomeDone() {
         if (cancelled) return;
         const same = templates.filter((tpl) => tpl.name === suggested);
         // La del idioma activo; si esa plantilla solo existe en otro idioma, esa
-        setTemplateId((same.find((tpl) => tpl.language === language) ?? same[0])?.id ?? null);
+        const found = same.find((tpl) => tpl.language === language) ?? same[0];
+        setTemplateId(found?.id ?? null);
+        setTemplate(found ?? 'none');
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!cancelled) setTemplate('none');
+      });
     return () => {
       cancelled = true;
     };
@@ -63,6 +71,13 @@ export default function WelcomeDone() {
     { key: 'source', value: sourceText },
   ];
 
+  // web-71b: el nombre de la plantilla en el idioma de la interfaz (la búsqueda sigue con el original).
+  // Mientras llega la lista no se muestra el nombre en inglés: la categoría lo decide.
+  const suggestedLabel =
+    template === null
+      ? ''
+      : templateLabel({ name: suggested, category: template === 'none' ? '' : (template.category ?? '') }, t);
+
   const createHref = templateId
     ? `/dashboard/agents/new?template=${encodeURIComponent(templateId)}`
     : '/dashboard/agents/new';
@@ -80,7 +95,7 @@ export default function WelcomeDone() {
       </dl>
       <div className={styles.rec}>
         <small>{t('welcome.done.recKicker')}</small>
-        <b>{suggested}</b>
+        <b>{suggestedLabel}</b>
         <p>{t('welcome.done.recText')}</p>
       </div>
       <AppButtonLink href={createHref}>{t('welcome.done.create')}</AppButtonLink>

@@ -1,6 +1,7 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { MailCheck } from 'lucide-react';
 import { useSiteTranslation } from '@/hooks/useSiteTranslation';
 import Container from '../Container';
 import Section from '../Section';
@@ -20,6 +21,10 @@ export interface NewsletterBandProps {
 /**
  * Banda de suscripción del blog (design/web: `newsletter`), web-63. Doble opt-in: tras enviar dice
  * "revisa tu correo", nunca "quedaste suscrito". La API responde igual exista o no el correo.
+ *
+ * web-71b: al enviarse bien, el formulario se reemplaza por una confirmación con la dirección escrita,
+ * que toma el foco (en iOS el campo conservaba el foco y el teclado tapaba el mensaje, que además
+ * quedaba bajo el consentimiento). Los errores van junto al campo.
  */
 export default function NewsletterBand({ source }: NewsletterBandProps) {
   const { t, language } = useSiteTranslation();
@@ -28,9 +33,29 @@ export default function NewsletterBand({ source }: NewsletterBandProps) {
   const [status, setStatus] = useState<BandStatus>('idle');
   const [token, setToken] = useState('');
   const [captchaReset, setCaptchaReset] = useState(0);
+  /** web-71b: la dirección confirmada (la que se muestra) y la altura del formulario, para no saltar. */
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [formHeight, setFormHeight] = useState<number | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const confirmRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const backToForm = useRef(false);
   const inputId = useId();
   const msgId = useId();
   const consentId = useId();
+  const confirmTitleId = useId();
+  const confirmBodyId = useId();
+
+  useEffect(() => {
+    if (sentTo !== null) {
+      const el = confirmRef.current;
+      el?.focus({ preventScroll: true });
+      el?.scrollIntoView({ block: 'nearest' });
+    } else if (backToForm.current) {
+      backToForm.current = false;
+      inputRef.current?.focus();
+    }
+  }, [sentTo]);
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -53,6 +78,8 @@ export default function NewsletterBand({ source }: NewsletterBandProps) {
       const next = bandStatusFromResponse(res.status, data?.error?.code);
       setStatus(next);
       if (next === 'ok') {
+        setFormHeight(formRef.current?.offsetHeight ?? null);
+        setSentTo(email.trim());
         setEmail('');
         track('newsletter_subscribe', { source });
       }
@@ -62,9 +89,15 @@ export default function NewsletterBand({ source }: NewsletterBandProps) {
     }
   };
 
+  const isError = bandIsError(status);
   const messageKey = bandMessageKey(status);
   const message = messageKey ? t(messageKey) : '';
-  const isError = bandIsError(status);
+
+  const useAnother = () => {
+    backToForm.current = true;
+    setSentTo(null);
+    setStatus('idle');
+  };
 
   return (
     <Section surface="alt" rhythm="m" id="newsletter">
@@ -75,49 +108,94 @@ export default function NewsletterBand({ source }: NewsletterBandProps) {
           </h2>
           <p className={styles.lead}>{t('site.blog.newsletter.lead')}</p>
         </div>
-        <form className={styles.form} onSubmit={onSubmit} noValidate aria-labelledby={`${inputId}-h`}>
-          <label className={styles.srOnly} htmlFor={inputId}>
-            {t('site.blog.newsletter.label')}
-          </label>
-          <input
-            id={inputId}
-            className={styles.input}
-            name="email"
-            type="email"
-            required
-            autoComplete="email"
-            placeholder={t('site.blog.newsletter.placeholder')}
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (status !== 'idle' && status !== 'sending') setStatus('idle');
-            }}
-            aria-invalid={status === 'invalid' ? true : undefined}
-            aria-describedby={message ? `${msgId} ${consentId}` : consentId}
-          />
-          <button className={styles.button} type="submit" disabled={status === 'sending'}>
-            {status === 'sending' ? t('site.blog.newsletter.sending') : t('site.blog.newsletter.submit')}
-          </button>
-          <TurnstileField
-            className={styles.captcha}
-            language={lang}
-            resetKey={captchaReset}
-            onToken={(tk) => {
-              setToken(tk);
-              if (tk && status === 'captcha') setStatus('idle');
-            }}
-          />
-          <p id={consentId} className={styles.consent}>
-            {t('site.blog.newsletter.consentBefore')}
-            <SiteLink to="legalPrivacy" className={styles.consentLink}>
-              {t('site.blog.newsletter.consentLink')}
-            </SiteLink>
-            {t('site.blog.newsletter.consentAfter')}
-          </p>
-          <p id={msgId} className={`${styles.msg} ${isError ? styles.err : styles.ok}`} role="status" aria-live="polite">
-            {message}
-          </p>
-        </form>
+        {sentTo !== null ? (
+          <div
+            ref={confirmRef}
+            className={styles.confirm}
+            tabIndex={-1}
+            role="status"
+            aria-labelledby={confirmTitleId}
+            aria-describedby={confirmBodyId}
+            style={formHeight ? { minHeight: formHeight } : undefined}
+          >
+            <MailCheck className={styles.confirmIcon} size={24} aria-hidden="true" />
+            <h3 id={confirmTitleId} className={styles.confirmTitle}>
+              {t('site.blog.newsletter.confirmTitle')}
+            </h3>
+            <div id={confirmBodyId}>
+              <p className={styles.confirmText}>
+                {t('site.blog.newsletter.confirmBefore')}
+                <strong className={styles.confirmEmail}>{sentTo}</strong>
+                {t('site.blog.newsletter.confirmAfter')}
+              </p>
+              <p className={styles.confirmText}>{t('site.blog.newsletter.confirmSpam')}</p>
+            </div>
+            <button type="button" className={styles.confirmBack} onClick={useAnother}>
+              {t('site.blog.newsletter.useAnother')}
+            </button>
+          </div>
+        ) : (
+          <form
+            ref={formRef}
+            className={styles.form}
+            onSubmit={onSubmit}
+            noValidate
+            aria-labelledby={`${inputId}-h`}
+          >
+            <label className={styles.srOnly} htmlFor={inputId}>
+              {t('site.blog.newsletter.label')}
+            </label>
+            <div className={styles.field}>
+              <input
+                ref={inputRef}
+                id={inputId}
+                className={styles.input}
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder={t('site.blog.newsletter.placeholder')}
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (status !== 'idle' && status !== 'sending') setStatus('idle');
+                }}
+                aria-invalid={isError || undefined}
+                aria-describedby={message ? `${msgId} ${consentId}` : consentId}
+              />
+              {/* web-71b: el error va junto al campo (antes quedaba bajo el consentimiento) */}
+              <p
+                id={msgId}
+                className={`${styles.msg} ${styles.err}`}
+                role="status"
+                aria-live="polite"
+              >
+                {message}
+              </p>
+            </div>
+            <button className={styles.button} type="submit" disabled={status === 'sending'}>
+              {status === 'sending'
+                ? t('site.blog.newsletter.sending')
+                : t('site.blog.newsletter.submit')}
+            </button>
+            <TurnstileField
+              className={styles.captcha}
+              language={lang}
+              resetKey={captchaReset}
+              onToken={(tk) => {
+                setToken(tk);
+                if (tk && status === 'captcha') setStatus('idle');
+              }}
+            />
+            <p id={consentId} className={styles.consent}>
+              {t('site.blog.newsletter.consentBefore')}
+              <SiteLink to="legalPrivacy" className={styles.consentLink}>
+                {t('site.blog.newsletter.consentLink')}
+              </SiteLink>
+              {t('site.blog.newsletter.consentAfter')}
+            </p>
+          </form>
+        )}
       </Container>
     </Section>
   );

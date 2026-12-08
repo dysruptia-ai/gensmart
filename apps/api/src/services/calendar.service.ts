@@ -1,4 +1,5 @@
 import { query } from '../config/database';
+import { getOrgTimezone } from './conversation-events.service';
 import { AppError } from '../middleware/errorHandler';
 
 export interface CalendarData {
@@ -69,7 +70,8 @@ export async function createCalendar(orgId: string, data: CalendarData): Promise
   const {
     name,
     agentId = null,
-    timezone = 'UTC',
+    // web-71b: sin zona, la de la organización (Ajustes); si no tiene una válida, 'UTC' como siempre
+    timezone = (await getOrgTimezone(orgId)) ?? 'UTC',
     availableDays = [1, 2, 3, 4, 5],
     availableHours = { start: '09:00', end: '17:00' },
     slotDuration = 30,

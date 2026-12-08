@@ -118,6 +118,8 @@
 
 .kv {
   display: grid;
+  /* web-71: sin columnas definidas, la columna crecía con el dd (nowrap) y overflow cortaba el texto */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1px;
   margin: 0;
   border-radius: var(--app-r-sm);
@@ -137,9 +139,11 @@
 .kv dt {
   flex: none;
   max-width: 45%;
+  min-width: 0;
   color: var(--app-soft);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .kv dd {
@@ -566,6 +570,18 @@
   color: var(--app-soft);
   font-size: 13px;
   line-height: 1.45;
+}
+
+/* web-71: en las variables sin capturar se recorta el nombre (con su title), nunca el aviso */
+.kv > div.varRow dt {
+  flex: 0 1 auto;
+  max-width: none;
+}
+
+.kv dd.varMissing,
+.kv dd.varMissingRequired {
+  flex: none;
+  overflow: visible;
 }
 
 /* web-52: datos del agente que todavía no se capturaron */

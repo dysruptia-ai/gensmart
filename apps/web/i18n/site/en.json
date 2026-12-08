@@ -5185,12 +5185,16 @@
         "sending": "Sending…",
         "invalid": "Enter a valid email, for example name@company.com.",
         "error": "We could not complete the subscription. Please try again later.",
-        "ok": "Check your email to confirm your subscription.",
         "consentBefore": "By subscribing you agree to receive this newsletter. You can unsubscribe anytime. Read the ",
         "consentLink": "privacy policy",
         "consentAfter": ".",
         "captcha": "Complete the security check and try again.",
-        "tooMany": "Too many attempts. Wait a few minutes and try again."
+        "tooMany": "Too many attempts. Wait a few minutes and try again.",
+        "confirmTitle": "Check your email",
+        "confirmBefore": "We sent a link to ",
+        "confirmAfter": ". Open it to confirm your subscription.",
+        "confirmSpam": "If it doesn't arrive in a few minutes, check your spam or promotions folder.",
+        "useAnother": "Use another email"
       },
       "categories": {
         "agentes": {
