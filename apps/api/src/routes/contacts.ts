@@ -4,6 +4,7 @@ import { requireAuth } from '../middleware/auth';
 import { orgContext } from '../middleware/orgContext';
 import { requireActiveSubscription } from '../middleware/suspension';
 import { validateUUID } from '../middleware/validateUUID';
+import { requireRole } from '../middleware/requireRole';
 import { validate } from '../middleware/validate';
 import { AppError } from '../middleware/errorHandler';
 import { query } from '../config/database';
@@ -17,6 +18,7 @@ import {
   getContactTimeline,
   updateContactStage,
   exportContactsCSV,
+  getContactUsage,
 } from '../services/contact.service';
 
 const router = Router();
@@ -35,16 +37,20 @@ const updateStageSchema = z.object({
   stage: z.enum(['lead', 'opportunity', 'customer']),
 });
 
-// POST /contacts/export — must be before /:id routes
+// POST /contacts/export — must be before /:id routes. web-59: solo owner y admin.
 router.post(
   '/export',
+  requireRole('owner', 'admin'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const b = req.body as Record<string, unknown>;
       const csv = await exportContactsCSV(req.org!.id, {
         search: typeof b['search'] === 'string' ? b['search'] : undefined,
         agentId: typeof b['agentId'] === 'string' ? b['agentId'] : undefined,
-        funnelStage: typeof b['funnelStage'] === 'string' ? b['funnelStage'] : undefined,
+        funnelStage:
+          typeof b['funnelStage'] === 'string' || Array.isArray(b['funnelStage'])
+            ? (b['funnelStage'] as string | string[])
+            : undefined,
         scoreMin: typeof b['scoreMin'] === 'number' ? b['scoreMin'] : undefined,
         scoreMax: typeof b['scoreMax'] === 'number' ? b['scoreMax'] : undefined,
       });
@@ -63,18 +69,23 @@ router.get(
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const q = req.query as Record<string, string>;
-      const result = await getContacts(req.org!.id, {
-        search: q['search'],
-        agentId: q['agentId'],
-        funnelStage: q['stage'],
-        scoreMin: q['scoreMin'] ? parseInt(q['scoreMin'], 10) : undefined,
-        scoreMax: q['scoreMax'] ? parseInt(q['scoreMax'], 10) : undefined,
-        sortBy: q['sort'],
-        sortOrder: (q['order'] as 'asc' | 'desc') || 'desc',
-        page: q['page'] ? parseInt(q['page'], 10) : 1,
-        limit: q['limit'] ? parseInt(q['limit'], 10) : 20,
-      });
-      res.json(result);
+      const rawStage = req.query['stage'] as string | string[] | undefined;
+      const [result, usage] = await Promise.all([
+        getContacts(req.org!.id, {
+          search: q['search'],
+          agentId: q['agentId'],
+          funnelStage: rawStage,
+          scoreMin: q['scoreMin'] ? parseInt(q['scoreMin'], 10) : undefined,
+          scoreMax: q['scoreMax'] ? parseInt(q['scoreMax'], 10) : undefined,
+          sortBy: q['sort'],
+          sortOrder: (q['order'] as 'asc' | 'desc') || 'desc',
+          page: q['page'] ? parseInt(q['page'], 10) : 1,
+          limit: q['limit'] ? parseInt(q['limit'], 10) : 20,
+        }),
+        getContactUsage(req.org!.id, req.org!.plan),
+      ]);
+      // web-55: `usage` (todos los contactos contra el límite del plan) para el aviso de Contactos
+      res.json({ ...result, usage });
     } catch (err) {
       next(err);
     }
@@ -112,9 +123,10 @@ router.put(
   }
 );
 
-// DELETE /contacts/:id
+// DELETE /contacts/:id — web-59: solo owner y admin.
 router.delete(
   '/:id',
+  requireRole('owner', 'admin'),
   validateUUID('id'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {

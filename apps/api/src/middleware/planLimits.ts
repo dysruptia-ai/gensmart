@@ -1,25 +1,26 @@
 import { Request, Response, NextFunction } from 'express';
 import { query } from '../config/database';
-import { PLAN_LIMITS, getMinimumPlanForChannel, isChannelAllowedOnPlan } from '@gensmart/shared';
-
-type PlanKey = keyof typeof PLAN_LIMITS;
+import { billingFamily } from '../services/billing-family.service';
+import { getMinimumPlanForChannel, isChannelAllowedOnPlan, limitsForAgent, planLimitsOf } from '@gensmart/shared';
 
 // ── Agent limit ────────────────────────────────────────────────────────────────
 
 export function checkAgentLimit() {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const plan = (req.org?.plan ?? 'solo') as PlanKey;
-      const limit = PLAN_LIMITS[plan]?.agents ?? 1;
+      const limit = planLimitsOf(req.org?.plan).agents;
 
       if (limit === Infinity) {
         next();
         return;
       }
 
+      // web-60: los agentes de toda la familia (madre + subcuentas) contra el plan de la madre
+      const { orgIds } = await billingFamily(req.user!.orgId);
       const result = await query<{ count: string }>(
-        "SELECT COUNT(*) as count FROM agents WHERE organization_id = $1 AND status != 'deleted'",
-        [req.user!.orgId]
+        // web-65: el agente de demo del socio no cuenta en el límite del plan
+        "SELECT COUNT(*) as count FROM agents WHERE organization_id = ANY($1::uuid[]) AND status != 'deleted' AND partner_demo_of IS NULL",
+        [orgIds]
       );
       const current = parseInt(result.rows[0]?.count ?? '0', 10);
 
@@ -47,20 +48,36 @@ export function checkAgentLimit() {
 export function checkKnowledgeLimit() {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const plan = (req.org?.plan ?? 'solo') as PlanKey;
-      const limit = PLAN_LIMITS[plan]?.knowledgeFiles ?? 1;
+      // web-65: el agente de demo tiene su propia base (límite de Pro, solo sus archivos) y sus
+      // archivos no cuentan en el plan de la organización
+      const { orgIds } = await billingFamily(req.user!.orgId);
+      const agentId = typeof req.params['id'] === 'string' ? req.params['id'] : null;
+      const demo = agentId
+        ? (await query<{ partner_demo_of: string | null }>(
+            'SELECT partner_demo_of FROM agents WHERE id = $1 AND organization_id = ANY($2::uuid[])',
+            [agentId, orgIds]
+          )).rows[0]
+        : undefined;
+      const isDemo = !!demo?.partner_demo_of;
+      const limit = limitsForAgent(req.org?.plan, demo ?? null).knowledgeFiles;
 
       if (limit === Infinity) {
         next();
         return;
       }
 
-      const orgResult = await query<{ count: string }>(
-        `SELECT COUNT(*) as count FROM knowledge_files kf
-         JOIN agents a ON kf.agent_id = a.id
-         WHERE a.organization_id = $1 AND kf.status != 'deleted'`,
-        [req.user!.orgId]
-      );
+      // web-60: los archivos de toda la familia contra el plan de la madre
+      const orgResult = isDemo
+        ? await query<{ count: string }>(
+            "SELECT COUNT(*) as count FROM knowledge_files WHERE agent_id = $1 AND status != 'deleted'",
+            [agentId]
+          )
+        : await query<{ count: string }>(
+            `SELECT COUNT(*) as count FROM knowledge_files kf
+             JOIN agents a ON kf.agent_id = a.id
+             WHERE a.organization_id = ANY($1::uuid[]) AND kf.status != 'deleted' AND a.partner_demo_of IS NULL`,
+            [orgIds]
+          );
       const orgTotal = parseInt(orgResult.rows[0]?.count ?? '0', 10);
 
       if (orgTotal >= limit) {
@@ -115,8 +132,7 @@ export function checkChannelAccess(channel: string) {
 export function checkHumanTakeover() {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const plan = (req.org?.plan ?? 'solo') as PlanKey;
-      const allowed = PLAN_LIMITS[plan]?.humanTakeover ?? false;
+      const allowed = planLimitsOf(req.org?.plan).humanTakeover;
 
       if (!allowed) {
         res.status(403).json({
@@ -141,8 +157,7 @@ export function checkHumanTakeover() {
 export function checkByoKeyAccess() {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const plan = (req.org?.plan ?? 'solo') as PlanKey;
-      const allowed = PLAN_LIMITS[plan]?.byoApiKey ?? false;
+      const allowed = planLimitsOf(req.org?.plan).byoApiKey;
 
       if (!allowed) {
         res.status(403).json({
@@ -167,8 +182,7 @@ export function checkByoKeyAccess() {
 export function checkSubAccountLimit() {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const plan = (req.org?.plan ?? 'solo') as PlanKey;
-      const limit = PLAN_LIMITS[plan]?.subAccounts ?? 0;
+      const limit = planLimitsOf(req.org?.plan).subAccounts;
 
       if (limit === 0) {
         res.status(403).json({

@@ -1,0 +1,95 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plot {
+  position: relative;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 170px;
+  overflow: visible;
+}
+
+.axis {
+  stroke: var(--app-line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.grid {
+  stroke: var(--app-line-soft);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.area {
+  fill: var(--app-chart-bar-hi);
+  fill-opacity: 0.12;
+}
+
+.line {
+  fill: none;
+  stroke: var(--app-chart-bar-hi);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.hit {
+  fill: transparent;
+}
+
+.dot {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--app-card);
+  border-radius: 50%;
+  background: var(--app-chart-bar-hi);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.tooltip {
+  position: absolute;
+  top: -4px;
+  padding: 4px 8px;
+  border-radius: var(--app-r-sm);
+  background: var(--app-ink);
+  color: var(--app-card);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
+.tooltip[data-edge='start'] {
+  transform: translate(-10%, -100%);
+}
+
+.tooltip[data-edge='end'] {
+  transform: translate(-90%, -100%);
+}
+
+.labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--app-faint);
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--app-soft);
+}

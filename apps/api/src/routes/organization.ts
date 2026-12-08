@@ -4,17 +4,32 @@ import { requireAuth } from '../middleware/auth';
 import { orgContext } from '../middleware/orgContext';
 import { requireActiveSubscription } from '../middleware/suspension';
 import { requireRole } from '../middleware/requireRole';
+import { resolveEffectiveRole } from '../middleware/effective-role';
 import { validate } from '../middleware/validate';
 import { query } from '../config/database';
 import { encrypt, decrypt } from '../config/encryption';
-import { PLAN_LIMITS } from '@gensmart/shared';
+import { planLimitsOf, welcomeSurveyPatchSchema, type WelcomeSurveyPatch } from '@gensmart/shared';
 import { AppError } from '../middleware/errorHandler';
 import * as orgService from '../services/organization.service';
 import * as subAccountService from '../services/sub-account.service';
+import { languageFromRequest } from '../utils/language';
+import { setRefreshCookie } from '../utils/refresh-cookie';
+import * as welcomeSurveyService from '../services/welcome-survey.service';
 
-type PlanKey = keyof typeof PLAN_LIMITS;
 
 const router = Router();
+
+// web-58: from a sub-account back to its parent (owner/admin of the parent). Mounted before the
+// suspension gate: changing organization changes no data, and a suspended sub-account must not trap the user.
+router.post('/switch-to-parent', requireAuth, orgContext, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const tokens = await subAccountService.switchToParent(req.user!.userId, req.user!.orgId);
+    setRefreshCookie(res, tokens.refreshToken);
+    res.json({ accessToken: tokens.accessToken, user: tokens.user });
+  } catch (err) {
+    next(err);
+  }
+});
 
 // All org routes require auth
 router.use(requireAuth, orgContext, requireActiveSubscription());
@@ -50,8 +65,20 @@ const apiKeysSchema = z.object({
 // ── Organization ──
 router.get('/', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const org = await orgService.getOrganization(req.user!.orgId);
-    res.json(org);
+    const [org, parent] = await Promise.all([
+      orgService.getOrganization(req.user!.orgId),
+      subAccountService.getParent(req.user!.orgId),
+    ]);
+    // web-60: si puede pasar a la madre (owner/admin allí, la misma regla de switch-to-parent)
+    let canSwitch = false;
+    if (parent) {
+      const r = await query<{ role: string }>(
+        'SELECT role FROM user_organizations WHERE user_id = $1 AND organization_id = $2',
+        [req.user!.userId, parent.id]
+      );
+      canSwitch = resolveEffectiveRole(null, r.rows[0]?.role ?? null) !== null;
+    }
+    res.json({ ...org, parent: parent ? { ...parent, canSwitch } : null });
   } catch (err) {
     next(err);
   }
@@ -65,6 +92,35 @@ router.put(
     try {
       const org = await orgService.updateOrganization(req.user!.orgId, req.body);
       res.json(org);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// ── Cuestionario de bienvenida (web-37) ──
+// Solo el dueño (rol `owner`); los demás reciben 403.
+router.get('/onboarding', requireRole('owner'), async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    res.json(await welcomeSurveyService.getWelcomeSurvey(req.user!.orgId, req.user!.role, req.user!.isSuperAdmin ?? false));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch(
+  '/onboarding',
+  requireRole('owner'),
+  validate(welcomeSurveyPatchSchema),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const state = await welcomeSurveyService.patchWelcomeSurvey(
+        req.user!.orgId,
+        req.user!.role,
+        req.user!.isSuperAdmin ?? false,
+        req.body as WelcomeSurveyPatch
+      );
+      res.json(state);
     } catch (err) {
       next(err);
     }
@@ -87,7 +143,8 @@ router.post(
   validate(inviteMemberSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      await orgService.inviteMember(req.user!.orgId, req.user!.userId, req.body);
+      // Idioma inicial: el de quien invita (Accept-Language); se corrige al aceptar en /reset-password
+      await orgService.inviteMember(req.user!.orgId, req.user!.userId, { ...req.body, language: languageFromRequest(req) });
       res.status(201).json({ message: 'Invitation sent' });
     } catch (err) {
       next(err);
@@ -114,6 +171,20 @@ router.put(
   }
 );
 
+// web-58: send the invitation again to someone who never signed in
+router.post(
+  '/members/:userId/resend-invite',
+  requireRole('owner', 'admin'),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      await orgService.resendInvitation(req.user!.orgId, req.user!.userId, String(req.params['userId']));
+      res.json({ message: 'Invitation sent' });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 router.delete(
   '/members/:userId',
   requireRole('owner', 'admin'),
@@ -130,8 +201,8 @@ router.delete(
 // ── BYO API Keys (Enterprise only) ──
 router.get('/api-keys', requireRole('owner', 'admin'), async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const plan = (req.org?.plan ?? 'solo') as PlanKey;
-    if (!PLAN_LIMITS[plan]?.byoApiKey) {
+    const plan = req.org?.plan ?? 'solo';
+    if (!planLimitsOf(plan).byoApiKey) {
       throw new AppError(403, 'BYO API Keys require Enterprise plan', 'PLAN_LIMIT_REACHED');
     }
 
@@ -172,8 +243,8 @@ router.put(
   validate(apiKeysSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const plan = (req.org?.plan ?? 'solo') as PlanKey;
-      if (!PLAN_LIMITS[plan]?.byoApiKey) {
+      const plan = req.org?.plan ?? 'solo';
+      if (!planLimitsOf(plan).byoApiKey) {
         throw new AppError(403, 'BYO API Keys require Enterprise plan', 'PLAN_LIMIT_REACHED');
       }
 
@@ -218,8 +289,8 @@ router.post(
   requireRole('owner', 'admin'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const plan = (req.org?.plan ?? 'solo') as PlanKey;
-      if (!PLAN_LIMITS[plan]?.byoApiKey) {
+      const plan = req.org?.plan ?? 'solo';
+      if (!planLimitsOf(plan).byoApiKey) {
         throw new AppError(403, 'BYO API Keys require Enterprise plan', 'PLAN_LIMIT_REACHED');
       }
 
@@ -311,14 +382,14 @@ router.post(
   requireRole('owner', 'admin'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const result = await subAccountService.switchToSubAccount(
+      // web-58: also the refresh cookie of the sub-account (before, only an access token: reloading went back)
+      const tokens = await subAccountService.switchToSubAccount(
         req.user!.userId,
-        req.user!.email,
-        req.user!.role,
         req.user!.orgId,
         String(req.params['childOrgId'])
       );
-      res.json(result);
+      setRefreshCookie(res, tokens.refreshToken);
+      res.json({ accessToken: tokens.accessToken, user: tokens.user });
     } catch (err) {
       next(err);
     }

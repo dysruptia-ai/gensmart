@@ -1,261 +1,123 @@
-.container {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.title {
-  font-size: var(--font-base);
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
+/* Datos a capturar (web-50, `Datos.dc.html`, columna izquierda). */
 .list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.variableRow {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
   overflow: hidden;
-  background: var(--color-bg-card);
 }
 
-.variableHeader {
+.row {
   display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0.75rem 1rem;
-  cursor: pointer;
-  transition: background 0.1s;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
 }
 
-.variableHeader:hover {
-  background: var(--color-bg-main);
+.row + .row {
+  border-top: 1px solid var(--app-line-soft);
 }
 
-.variableHeader.expanded {
-  background: var(--color-bg-main);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.dragHandleArea {
+.move {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  flex-shrink: 0;
-  padding: 0.125rem 0;
 }
 
-.dragDot {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--color-text-secondary);
-}
-
-.variableName {
+.body {
   flex: 1;
-  font-size: var(--font-sm);
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.variableBadges {
-  display: flex;
-  gap: 0.375rem;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.moveButtons {
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  flex-shrink: 0;
+  gap: 5px;
 }
 
-.moveBtn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--color-text-secondary);
-  padding: 1px 3px;
-  line-height: 1;
-  transition: color 0.1s;
-  font-size: 10px;
-}
-
-.moveBtn:hover:not(:disabled) {
-  color: var(--color-text-primary);
-}
-
-.moveBtn:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
-}
-
-.deleteBtn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--color-text-secondary);
-  padding: 0.25rem;
-  border-radius: var(--radius-sm);
-  display: flex;
-  align-items: center;
-  transition: color 0.1s;
-  flex-shrink: 0;
-}
-
-.deleteBtn:hover {
-  color: var(--color-danger);
-}
-
-.variableEditor {
-  padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
-}
-
-.formRow {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-}
-
-@media (max-width: 480px) {
-  .formRow {
-    grid-template-columns: 1fr;
-  }
-}
-
-.fieldGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.fieldLabel {
-  font-size: var(--font-sm);
-  font-weight: 500;
-  color: var(--color-text-primary);
-}
-
-.select {
-  width: 100%;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-card);
-  color: var(--color-text-primary);
-  font-size: var(--font-sm);
-  font-family: var(--font-family);
-}
-
-.select:focus {
-  outline: none;
-  border-color: var(--color-primary);
-}
-
-.optionsContainer {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.optionsList {
+.line {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
-}
-
-.optionChip {
-  display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.1875rem 0.5rem;
-  background: var(--color-primary-light);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius-sm);
-  font-size: var(--font-xs);
-  font-weight: 500;
-  color: var(--color-primary-dark);
+  gap: 6px;
 }
 
-.removeOptionBtn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--color-primary-dark);
+.name {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.desc {
+  font-size: 13px;
+  color: var(--app-mute);
+}
+
+.actions {
+  display: flex;
+  gap: 2px;
+}
+
+.iconBtn {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
   padding: 0;
-  line-height: 1;
-  display: flex;
+  border: 0;
+  border-radius: var(--app-r-sm);
+  background: transparent;
+  color: var(--app-soft);
+  cursor: pointer;
 }
 
-.addOptionRow {
-  display: flex;
-  gap: 0.5rem;
+.move .iconBtn {
+  height: 24px;
 }
 
-.addOptionInput {
-  flex: 1;
-  padding: 0.375rem 0.625rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  font-size: var(--font-sm);
-  font-family: var(--font-family);
+.iconBtn:hover:not(:disabled) {
+  background: var(--app-active);
+  color: var(--app-ink);
 }
 
-.addOptionInput:focus {
-  outline: none;
-  border-color: var(--color-primary);
+.iconBtn:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
-/* Preview panel */
 .preview {
-  background: var(--color-bg-main);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--app-r-lg);
+  background: var(--app-card-2);
 }
 
 .previewTitle {
-  font-size: var(--font-xs);
+  font-size: 12.5px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-text-secondary);
-  margin-bottom: 0.625rem;
+  color: var(--app-mute);
 }
 
 .previewCode {
-  font-family: 'Menlo', 'Monaco', monospace;
-  font-size: 0.75rem;
-  color: var(--color-text-primary);
+  margin: 0;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 12.5px;
   line-height: 1.6;
+  color: var(--app-ink);
   white-space: pre-wrap;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
-.fieldHint {
-  font-size: 0.6875rem;
-  color: var(--color-text-secondary);
-  line-height: 1.3;
+.dialogBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--app-ink);
 }
 
-.emptyState {
-  text-align: center;
-  padding: 2rem;
-  color: var(--color-text-secondary);
-  font-size: var(--font-sm);
+.optionInput {
+  flex: 1;
+  min-width: 0;
 }

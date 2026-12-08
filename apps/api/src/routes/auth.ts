@@ -4,12 +4,28 @@ import { rateLimiter } from '../middleware/rateLimiter';
 import { verifyTurnstileToken } from '../services/turnstile.service';
 import { validate } from '../middleware/validate';
 import { requireAuth } from '../middleware/auth';
+import { setRefreshCookie } from '../utils/refresh-cookie';
 import * as authService from '../services/auth.service';
-import { registerSchema, loginSchema } from '@gensmart/shared';
+import {
+  registerSchema,
+  loginSchema,
+  userLanguageSchema,
+  partnerDraftRequestSchema,
+  partnerSignupDraftSchema,
+  partnerSignupSchema,
+  type PartnerSignupInput,
+} from '@gensmart/shared';
+import { sendVerificationEmail } from '../config/email';
+import { applicationMailer, registerPartner, savePartnerDraft } from '../services/partner-signup.service';
+import { resolveUserLanguage } from '../utils/language';
 import { query } from '../config/database';
 import { env } from '../config/env';
 import { requireTrustedOrigin } from '../middleware/trustedOrigin';
 import { computeAllowedOrigins } from '../utils/cors-origins';
+import { signupRefSchema } from '@gensmart/shared';
+import { getOAuthProvider } from '../services/oauth/registry';
+import { OAuthVerificationError } from '../services/oauth/types';
+import * as socialAuth from '../services/social-auth.service';
 
 const router = Router();
 
@@ -44,6 +60,7 @@ const forgotPasswordSchema = z.object({
 const resetPasswordSchema = z.object({
   token: z.string().min(1),
   password: z.string().min(8),
+  language: userLanguageSchema.optional(),
 });
 
 const verifyEmailSchema = z.object({
@@ -56,6 +73,7 @@ const resendVerificationSchema = z.object({
 
 const orgAccessConsumeSchema = z.object({
   token: z.string().min(1),
+  language: userLanguageSchema.optional(),
 });
 
 const orgAccessResendParamsSchema = z.object({
@@ -82,17 +100,6 @@ const updateMeSchema = z.object({
   name: z.string().min(1).max(255).optional(),
 });
 
-function setRefreshCookie(res: Response, token: string): void {
-  const isProduction = process.env['NODE_ENV'] === 'production';
-  res.cookie('refresh_token', token, {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-    path: '/',
-    ...(isProduction && { domain: '.gensmart.co' }),
-  });
-}
 
 router.post(
   '/register',
@@ -108,12 +115,56 @@ router.post(
         return;
       }
 
-      const result = await authService.register(req.body);
+      const result = await authService.register({ ...req.body, language: resolveUserLanguage(req.body.language, req) });
       res.status(201).json({
         message: 'Registration successful. Please check your email to verify your account before logging in.',
         email: result.email,
         promoApplied: result.promoApplied,
       });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// web-65: registro de socio en un solo paso desde /partners (mismo Turnstile y límite por IP que /register)
+router.post(
+  '/register-partner',
+  registerLimiter,
+  validate(partnerSignupSchema),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const captchaOk = await verifyTurnstileToken(req.body.turnstileToken, req.ip);
+      if (!captchaOk) {
+        res.status(400).json({ error: { message: 'Captcha verification failed. Please try again.', code: 'CAPTCHA_FAILED' } });
+        return;
+      }
+      const result = await registerPartner(req.body as PartnerSignupInput, resolveUserLanguage(req.body.language, req), {
+        ...applicationMailer,
+        sendVerification: (user, token) => sendVerificationEmail({ name: user.name, email: user.email, language: user.language }, token),
+      });
+      res.status(201).json({ email: result.email });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// web-65: antes de "Continuar con Google" desde /partners: el formulario queda en el servidor (15 min)
+router.post(
+  '/partner-draft',
+  registerLimiter,
+  validate(partnerDraftRequestSchema),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const captchaOk = await verifyTurnstileToken(req.body.turnstileToken, req.ip);
+      if (!captchaOk) {
+        res.status(400).json({ error: { message: 'Captcha verification failed. Please try again.', code: 'CAPTCHA_FAILED' } });
+        return;
+      }
+      const { turnstileToken: _t, ...draft } = req.body as Record<string, unknown>;
+      void _t;
+      res.status(201).json({ token: await savePartnerDraft(partnerSignupDraftSchema.parse(draft)) });
     } catch (err) {
       next(err);
     }
@@ -182,6 +233,28 @@ router.get(
       res.json({ user: { isSuperAdmin: user.isSuperAdmin } });
     } catch (err) {
       next(err);
+    }
+  }
+);
+
+// web-65: ¿hay sesión? Para el sitio público (formulario de socio): siempre 200, sin rotar el token, para
+// que una visita sin sesión no deje un 401 en la consola. Solo dice sí o no.
+router.get(
+  '/session-status',
+  sessionCookieLimiter,
+  trustedOrigin,
+  async (req: Request, res: Response): Promise<void> => {
+    res.set('Cache-Control', 'no-store');
+    const refreshToken = req.cookies?.['refresh_token'] as string | undefined;
+    if (!refreshToken) {
+      res.json({ signedIn: false });
+      return;
+    }
+    try {
+      await authService.verifySession(refreshToken);
+      res.json({ signedIn: true });
+    } catch {
+      res.json({ signedIn: false });
     }
   }
 );
@@ -271,7 +344,7 @@ router.post(
   validate(orgAccessConsumeSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const result = await authService.consumeOrgAccessToken(req.body.token);
+      const result = await authService.consumeOrgAccessToken(req.body.token, req.body.language);
 
       // Users with 2FA finish the sign-in at /auth/2fa/verify, exactly like a password login
       if ('requires2FA' in result) {
@@ -406,57 +479,181 @@ router.put(
   }
 );
 
-// Update onboarding progress
-const onboardingSchema = z.object({
-  step: z.number().int().min(0).max(10).optional(),
-  completed: z.boolean().optional(),
-  editorTourCompleted: z.boolean().optional(),
+// ---------- Ingreso y registro con proveedores (web-38) ----------
+
+const OAUTH_STATE_COOKIE = 'gs_oauth_state';
+const oauthLimiter = rateLimiter({ windowSeconds: 60, maxRequests: 20, keyPrefix: 'auth-oauth' });
+
+const oauthStartQuerySchema = z.object({
+  intent: z.enum(['login', 'register']).catch('login'),
+  from: z.string().optional(),
+  lang: z.enum(['es', 'en']).catch('es'),
+  plan: z.enum(['solo', 'starter', 'pro']).optional().catch(undefined),
+  code: z.string().trim().max(100).optional().catch(undefined),
+  ref: z.string().optional(),
+  checkoutPromo: z.string().trim().max(100).optional().catch(undefined),
+  partnerDraft: z.string().max(100).optional().catch(undefined),
 });
 
-router.put(
-  '/onboarding',
-  requireAuth,
-  validate(onboardingSchema),
+const oauthHandoffSchema = z.object({ handle: z.string().min(1).max(200) });
+
+function frontendUrl(path: string, params: Record<string, string | undefined>): string {
+  const url = new URL(path, env.FRONTEND_URL);
+  for (const [k, v] of Object.entries(params)) if (v) url.searchParams.set(k, v);
+  return url.toString();
+}
+
+/** Vuelve a /login o /register con un aviso, sin detalles técnicos. */
+function oauthErrorRedirect(
+  res: Response,
+  intent: 'login' | 'register',
+  code: socialAuth.OAuthErrorCode,
+  lang: string,
+  from?: string
+): void {
+  res.redirect(303, frontendUrl(intent === 'register' ? '/register' : '/login', {
+    oauth_error: code,
+    lang,
+    from: from && from !== '/dashboard' ? from : undefined,
+  }));
+}
+
+function oauthCookieOptions() {
+  const isProduction = process.env['NODE_ENV'] === 'production';
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: 'lax' as const,
+    path: '/api/auth',
+    ...(isProduction && { domain: '.gensmart.co' }),
+  };
+}
+
+router.get('/:provider/start', oauthLimiter, async (req: Request, res: Response): Promise<void> => {
+  const parsed = oauthStartQuerySchema.safeParse(req.query);
+  const q = parsed.success ? parsed.data : oauthStartQuerySchema.parse({});
+  const provider = getOAuthProvider(String(req.params['provider']));
+  if (!provider) {
+    res.status(404).json({ error: { message: 'Not found', code: 'NOT_FOUND' } });
+    return;
+  }
+  const ref = signupRefSchema.safeParse(q.ref ?? '');
+  try {
+    const { url, state } = await socialAuth.startOAuth(provider, {
+      intent: q.intent,
+      from: socialAuth.safeFrom(q.from),
+      lang: q.lang,
+      plan: q.plan,
+      code: q.code || undefined,
+      ref: ref.success && ref.data ? ref.data : undefined,
+      checkoutPromo: q.checkoutPromo || undefined,
+      partnerDraft: q.partnerDraft || undefined,
+    });
+    // Ata el `state` a este navegador: el retorno exige la misma cookie (contra el login CSRF)
+    res.cookie(OAUTH_STATE_COOKIE, state, { ...oauthCookieOptions(), maxAge: 10 * 60 * 1000 });
+    res.redirect(303, url);
+  } catch (err) {
+    const code = err instanceof socialAuth.OAuthFlowError ? err.code : 'failed';
+    if (code !== 'unavailable') console.error(`[oauth:${provider.id}] start failed:`, err instanceof Error ? err.message : 'unknown');
+    oauthErrorRedirect(res, q.intent, code, q.lang);
+  }
+});
+
+router.get('/:provider/callback', oauthLimiter, async (req: Request, res: Response): Promise<void> => {
+  const provider = getOAuthProvider(String(req.params['provider']));
+  if (!provider) {
+    res.status(404).json({ error: { message: 'Not found', code: 'NOT_FOUND' } });
+    return;
+  }
+  const stateParam = typeof req.query['state'] === 'string' ? req.query['state'] : '';
+  const cookieState = req.cookies?.[OAUTH_STATE_COOKIE] as string | undefined;
+  res.clearCookie(OAUTH_STATE_COOKIE, oauthCookieOptions());
+
+  // El estado se consume siempre (aunque la persona haya cancelado): un `state` no sirve dos veces
+  const state = await socialAuth.consumeOAuthState(stateParam, provider.id).catch(() => null);
+  const lang = state?.lang ?? (req.query['lang'] === 'en' ? 'en' : 'es');
+  const intent = state?.intent ?? 'login';
+
+  if (typeof req.query['error'] === 'string') {
+    oauthErrorRedirect(res, intent, req.query['error'] === 'access_denied' ? 'cancelled' : 'failed', lang, state?.from);
+    return;
+  }
+  if (!state || !cookieState || cookieState !== stateParam) {
+    oauthErrorRedirect(res, intent, 'expired', lang);
+    return;
+  }
+  const code = typeof req.query['code'] === 'string' ? req.query['code'] : '';
+  if (!code) {
+    oauthErrorRedirect(res, intent, 'failed', lang, state.from);
+    return;
+  }
+
+  try {
+    const identity = await provider.exchangeAndVerify({ code, codeVerifier: state.codeVerifier, nonce: state.nonce });
+    const outcome = await socialAuth.resolveOAuthIdentity(provider, identity, state);
+    const from = outcome.kind === 'signup' ? undefined : outcome.from !== '/dashboard' ? outcome.from : undefined;
+    if (outcome.kind === 'session') {
+      setRefreshCookie(res, outcome.tokens.refreshToken);
+      res.redirect(303, frontendUrl('/auth/google/done', { from }));
+    } else if (outcome.kind === 'twoFactor') {
+      res.redirect(303, frontendUrl('/login', { g2fa: outcome.handle, from, lang: outcome.lang }));
+    } else {
+      res.redirect(303, frontendUrl('/register/google', { t: outcome.token, nouser: outcome.noAccount ? '1' : undefined, lang: outcome.lang }));
+    }
+  } catch (err) {
+    // Los rechazos del login de hoy (p. ej. NOT_A_MEMBER) también terminan en el aviso genérico
+    const errCode: socialAuth.OAuthErrorCode = err instanceof socialAuth.OAuthFlowError ? err.code : 'failed';
+    // Solo el mensaje: nunca el error completo, que podría traer la respuesta del proveedor
+    if (!(err instanceof socialAuth.OAuthFlowError)) {
+      const kind = err instanceof OAuthVerificationError ? 'verification' : 'flow';
+      console.warn(`[oauth:${provider.id}] callback ${kind} error:`, err instanceof Error ? err.message : 'unknown');
+    }
+    oauthErrorRedirect(res, state.intent, errCode, lang, state.from);
+  }
+});
+
+// El retorno con 2FA deja en la URL solo un identificador de un solo uso; la web lo cambia aquí por el tempToken
+router.post(
+  '/oauth/2fa-handoff',
+  authLimiter,
+  validate(oauthHandoffSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const { step, completed, editorTourCompleted } = req.body as z.infer<typeof onboardingSchema>;
-      const sets: string[] = [];
-      const params: unknown[] = [];
-      let idx = 1;
+      const tempToken = await socialAuth.consumeTwoFactorHandoff(req.body.handle);
+      res.json({ requires2FA: true, tempToken });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
-      if (completed === true) {
-        sets.push(`onboarding_completed = TRUE`);
-        sets.push(`onboarding_step = 0`);
-      } else {
-        if (completed === false) {
-          sets.push(`onboarding_completed = FALSE`);
-        }
-        if (step !== undefined) {
-          sets.push(`onboarding_step = $${idx++}`);
-          params.push(step);
-        }
-      }
+router.get(
+  '/oauth/signup/:token',
+  authLimiter,
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      res.json(await socialAuth.getPendingSignup(String(req.params['token'])));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
-      if (editorTourCompleted === true) {
-        sets.push(`editor_tour_completed = TRUE`);
-      } else if (editorTourCompleted === false) {
-        sets.push(`editor_tour_completed = FALSE`);
-      }
-
-      if (sets.length === 0) {
-        res.json({ success: true });
-        return;
-      }
-
-      sets.push(`updated_at = NOW()`);
-      params.push(req.user!.userId);
-
-      await query(
-        `UPDATE users SET ${sets.join(', ')} WHERE id = $${idx}`,
-        params
-      );
-
-      res.json({ success: true });
+// Completar el registro con un proveedor: el mismo limitador que el registro, sin Turnstile
+router.post(
+  '/oauth/complete',
+  registerLimiter,
+  validate(socialAuth.oauthCompleteSchema),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const result = await socialAuth.completeOAuthSignup(req.body);
+      setRefreshCookie(res, result.tokens.refreshToken);
+      res.status(201).json({
+        accessToken: result.tokens.accessToken,
+        user: result.tokens.user,
+        from: result.from,
+        promoApplied: result.promoApplied,
+      });
     } catch (err) {
       next(err);
     }

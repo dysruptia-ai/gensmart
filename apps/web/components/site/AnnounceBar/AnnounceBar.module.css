@@ -1,0 +1,189 @@
+.bar {
+  /*
+   * web-66b: Navidad. Degradado diagonal rojo navideño → verde pino, los dos extremos oscuros, con un punto
+   * intermedio vino (para que el centro no se vuelva café) y un brillo dorado leve. Colores fijos: no cambian
+   * con el tema. Contraste medido en el píxel más claro del fondo (ver reporte web-66b).
+   */
+  --announce-red: #8e1022;
+  --announce-wine: #5c0f26;
+  --announce-pine-mid: #14402e;
+  --announce-pine: #0f5132;
+  --announce-gold: rgba(232, 190, 92, 0.16);
+  --announce-ink: #0b3d22;
+  --announce-cream: #fff7e8;
+  --announce-white: #ffffff;
+  --announce-snow: rgba(255, 255, 255, 0.85);
+
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 38% 140% at 50% 50%, var(--announce-gold), transparent 70%),
+    linear-gradient(115deg, var(--announce-red) 0%, var(--announce-wine) 42%, var(--announce-pine-mid) 62%, var(--announce-pine) 100%);
+  color: var(--announce-white);
+  font: 600 13px/1.4 var(--gs-font-sans);
+}
+
+.inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  padding-block: 9px;
+}
+
+/* "Navidad" / "Christmas" en letra navideña; el alto de línea fijo evita que cambie el alto de la barra */
+.tag {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 22px;
+  letter-spacing: 0.01em;
+  color: var(--announce-white);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.text {
+  font-size: 14px;
+  font-weight: 600;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--announce-ink);
+  background: var(--announce-cream);
+  border-radius: var(--gs-r-pill);
+  padding: 5px 14px;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.link:hover,
+.link:focus-visible {
+  background: var(--announce-white);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--announce-cream);
+  outline-offset: 2px;
+}
+
+.bar a:hover,
+.bar a:focus-visible {
+  text-decoration: none;
+}
+
+/* Condiciones para lectores de pantalla (el `title` del botón las muestra al pasar el ratón) */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Copos: solo CSS, dentro de la barra, detrás del texto (transform y opacity) ---------- */
+.snow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.flake {
+  position: absolute;
+  top: -10px;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: var(--announce-snow);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: fall var(--d) linear var(--delay) infinite;
+}
+
+@keyframes fall {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: var(--o);
+  }
+  85% {
+    opacity: var(--o);
+  }
+  100% {
+    transform: translate3d(var(--drift), 90px, 0);
+    opacity: 0;
+  }
+}
+
+/* Movimiento reducido: los copos quedan quietos, repartidos en la barra */
+@media (prefers-reduced-motion: reduce) {
+  .flake {
+    animation: none;
+    top: var(--still-y);
+    opacity: calc(var(--o) * 0.8);
+  }
+}
+
+
+/* "· Hasta el 15 de enero": no se parte por dentro */
+.until {
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* En pantallas anchas va pegado al texto ("… primer pago · Hasta el 15 de enero") */
+@media (min-width: 721px) {
+  .text {
+    margin-inline-end: -10px;
+  }
+}
+
+/*
+ * Pantallas angostas: dos filas, con el mismo alto que antes del rediseño.
+ *   1) Navidad + 25% de descuento en tu primer pago
+ *   2) Hasta el 15 de enero + botón
+ */
+@media (max-width: 720px) {
+  .inner {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    align-items: center;
+    gap: 6px 8px;
+  }
+
+  .tag {
+    justify-self: end;
+    font-size: 18px;
+  }
+
+  /* Una sola línea: el tamaño baja con el ancho (≈12,4 px a 375 px) */
+  .text {
+    justify-self: start;
+    white-space: nowrap;
+    font-size: clamp(11.5px, 3.3vw, 14px);
+  }
+
+  .until {
+    justify-self: end;
+    font-size: 13px;
+  }
+
+  .dot {
+    display: none;
+  }
+}

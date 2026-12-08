@@ -2,9 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { TrendingUp, AlertTriangle, CircleDot, Save } from 'lucide-react';
-import Button from '@/components/ui/Button';
-import Spinner from '@/components/ui/Spinner';
-import EmptyState from '@/components/ui/EmptyState';
+import InboxButton from '@/components/app/Inbox/InboxButton';
+import form from '@/components/app/AgentEditor/editorForm.module.css';
 import { api, ApiError } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import styles from './PricingConfigurator.module.css';
@@ -39,9 +38,12 @@ function formatCOP(value: number): string {
 
 interface PricingConfiguratorProps {
   agentId: string;
+  /** Miembros: solo lectura. */
+  readOnly?: boolean;
 }
 
-export default function PricingConfigurator({ agentId }: PricingConfiguratorProps) {
+/** Precios de venta con Mastershop (web-50: estilo nuevo, misma lógica). */
+export default function PricingConfigurator({ agentId, readOnly }: PricingConfiguratorProps) {
   const { t } = useTranslation();
   const [rows, setRows] = useState<CatalogPriceRow[]>([]);
   const [edited, setEdited] = useState<Record<string, number>>({});
@@ -98,36 +100,42 @@ export default function PricingConfigurator({ agentId }: PricingConfiguratorProp
 
   if (loading) {
     return (
-      <div className={styles.loadingWrap}>
-        <Spinner />
+      <div className={form.spinnerRow}>
+        <span className={form.spinner} role="status" aria-label={t('agentEditor.loading')} />
       </div>
     );
   }
 
   if (notConnected) {
     return (
-      <EmptyState
-        icon={AlertTriangle}
-        title={t('agents.pricing.noMastershop')}
-        description={t('agents.pricing.noMastershopHint')}
-      />
+      <div className={form.empty}>
+        <AlertTriangle size={22} aria-hidden="true" />
+        <p className={styles.emptyTitle}>{t('agents.pricing.noMastershop')}</p>
+        <p className={form.note}>{t('agents.pricing.noMastershopHint')}</p>
+      </div>
     );
   }
 
   const hasChanges = Object.keys(edited).length > 0;
 
   return (
-    <div className={styles.root}>
-      {error && <div className={styles.errorBanner}>{error}</div>}
-
-      <div className={styles.toolbar}>
-        <div className={styles.toolbarTitle}>
-          <TrendingUp size={16} />
-          {t('agents.pricing.title')}
+    <section className={form.section}>
+      {error && (
+        <div className={styles.errorBanner} role="alert">
+          {error}
         </div>
-        <Button size="sm" icon={Save} onClick={handleSave} loading={saving} disabled={!hasChanges}>
-          {t('agents.pricing.save')}
-        </Button>
+      )}
+
+      <div className={form.sectionHead}>
+        <h2 className={`${form.sectionTitle} ${styles.title}`}>
+          <TrendingUp size={16} aria-hidden="true" />
+          {t('agents.pricing.title')}
+        </h2>
+        {!readOnly && (
+          <InboxButton variant="primary" icon={Save} onClick={() => void handleSave()} loading={saving} disabled={!hasChanges}>
+            {t('agents.pricing.save')}
+          </InboxButton>
+        )}
       </div>
 
       <div className={styles.tableWrap}>
@@ -168,7 +176,9 @@ export default function PricingConfigurator({ agentId }: PricingConfiguratorProp
                   <td className={styles.td}>
                     <input
                       type="number"
-                      className={styles.priceInput}
+                      className={`${form.input} ${styles.priceInput}`}
+                      disabled={readOnly}
+                      aria-label={t('agentEditor.pricing.salePriceFor', { name: row.nombre })}
                       value={currentSalePrice}
                       onChange={(e) => handlePriceChange(row, e.target.value)}
                       min={0}
@@ -177,8 +187,10 @@ export default function PricingConfigurator({ agentId }: PricingConfiguratorProp
                   <td className={styles.td}>
                     {gananciaNeta !== null ? (
                       <span className={`${styles.marginBadge} ${styles[semaphore]}`}>
-                        <CircleDot size={10} />
+                        <CircleDot size={10} aria-hidden="true" />
                         {formatCOP(gananciaNeta)}
+                        {/* web-52: el estado no depende solo del color */}
+                        {semaphore !== 'neutral' && <span className="gsSr"> · {t(`agentEditor.pricing.margin.${semaphore}`)}</span>}
                       </span>
                     ) : (
                       '—'
@@ -198,6 +210,6 @@ export default function PricingConfigurator({ agentId }: PricingConfiguratorProp
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
   );
 }

@@ -1,0 +1,270 @@
+/* web-65: Admin › Socios (lo que no está en Admin.module.css) */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-pill);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.tab {
+  padding: 6px 14px;
+  border-radius: var(--app-r-pill);
+  color: var(--app-soft);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tab[aria-current='page'] {
+  background: var(--app-active);
+  color: var(--app-ink);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 1px;
+}
+
+.alert {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--app-warn-bg);
+  color: var(--app-warn);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.alertText {
+  margin: 0;
+  min-width: 0;
+}
+
+.alertActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.alerts {
+  display: grid;
+  gap: 8px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 9px 11px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-md);
+  background: var(--app-card);
+  color: var(--app-ink);
+  font: inherit;
+  font-size: 13.5px;
+  resize: vertical;
+}
+
+.textarea:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 1px;
+}
+
+.formGrid {
+  display: grid;
+  gap: 12px;
+}
+
+.label {
+  display: grid;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--app-soft);
+}
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--app-faint);
+  font-weight: 400;
+}
+
+.error {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--app-err);
+}
+
+.negative {
+  color: var(--app-err);
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.checks legend {
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--app-soft);
+}
+
+.checkItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--app-ink);
+}
+
+.checkItem input {
+  accent-color: var(--app-check);
+}
+
+.logoRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.logoBox {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--app-line);
+  border-radius: 10px;
+}
+
+.logoPreview {
+  display: grid;
+  place-items: center;
+  height: 96px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.logoPreview img {
+  max-width: 100%;
+  max-height: 76px;
+  object-fit: contain;
+}
+
+.logoEmpty {
+  color: #4b5753;
+  font-size: 12.5px;
+}
+
+/* Vista previa de la ficha: la misma tarjeta del directorio (fondo oscuro del sitio) */
+.preview {
+  display: grid;
+  grid-template-columns: 156px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  padding: 18px;
+  border-radius: 14px;
+  background: #0c1014;
+  color: #f0f4f2;
+}
+
+.previewLogo {
+  display: grid;
+  place-items: center;
+  width: 156px;
+  height: 104px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.previewLogo img {
+  width: 100%;
+  height: auto;
+  max-height: 78px;
+  object-fit: contain;
+}
+
+.previewName {
+  margin: 0;
+  font-family: var(--app-font-display);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.previewMeta {
+  margin: 4px 0 8px;
+  color: #25d366;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.previewDesc {
+  margin: 0 0 10px;
+  color: #c7d0cc;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.previewFacts {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.previewFacts dt {
+  display: inline;
+  color: #8a9692;
+}
+
+.previewFacts dd {
+  display: inline;
+  margin: 0 0 0 6px;
+}
+
+.langSwitch {
+  display: inline-flex;
+  gap: 4px;
+}
+
+@media (max-width: 720px) {
+  .logoRow,
+  .preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.preWrap {
+  white-space: pre-wrap;
+}
+
+/* Título (y acción) de una tarjeta sin relleno que lleva tabla */
+.flushHead {
+  align-items: center;
+  padding: 14px 18px 0;
+}
+
+.flushPad {
+  margin: 0;
+  padding: 0 18px;
+}

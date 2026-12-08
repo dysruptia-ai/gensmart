@@ -12,6 +12,7 @@ import multer from 'multer';
 import path from 'path';
 import { detectImageMime } from '../services/image-sniff';
 import { unlinkInside } from '../services/upload-paths';
+import { readKnowledgeText } from '../services/knowledge-text';
 import { assertSafeUrl } from '../services/safe-url';
 import fs from 'fs';
 import { requireAuth } from '../middleware/auth';
@@ -20,6 +21,7 @@ import { requireActiveSubscription } from '../middleware/suspension';
 import { validate } from '../middleware/validate';
 import { validateUUID } from '../middleware/validateUUID';
 import { checkAgentLimit, checkKnowledgeLimit } from '../middleware/planLimits';
+import { resolveDemoCreation } from '../services/partner-demo.service';
 import * as agentService from '../services/agent.service';
 import { serverUrlMatchesProfile } from '../services/mcp-provider-url';
 import * as mcpOAuth from '../services/mcp-oauth.service';
@@ -37,9 +39,12 @@ import {
   type DropiSalesBinding,
 } from '../services/dropi-sales/tools';
 import { env } from '../config/env';
-import { agentCreateSchema, agentUpdateSchema, PLAN_LIMITS, injectConfigVariablesDeep } from '@gensmart/shared';
+import { agentCreateSchema, agentUpdateSchema, injectConfigVariablesDeep, limitsForAgent, type PlanLimitValues } from '@gensmart/shared';
+import type { ChatParams, ChatResponse } from '../services/llm.service';
 import { ragQueue, scrapingQueue } from '../config/queues';
 import { query } from '../config/database';
+import { AppError } from '../middleware/errorHandler';
+import { getIO } from '../config/websocket';
 import { connectAndListTools, executeMCPTool, sanitizeName } from '../services/mcp-client.service';
 import type { MCPToolInfo } from '../services/mcp-client.service';
 import {
@@ -57,15 +62,61 @@ import {
   type EmailNotificationToolConfig,
 } from '../services/send-email-notification.service';
 import { redis } from '../config/redis';
+import { widgetConfigCacheKey } from '../services/widget-config';
 import { stripAndExtractToolCallArtifacts } from '../utils/text';
 import { mentionsShippingCost, correctShippingHallucination, isEmptyShippingZonesResult } from '../services/shipping-guard.service';
 import { randomUUID } from 'crypto';
+import { requireRole } from '../middleware/requireRole';
+import { AGENT_ADMIN_ROLES } from '../services/access-rules';
 
 const router = Router();
 
 router.use(requireAuth, orgContext, requireActiveSubscription());
 
-type PlanKey = keyof typeof PLAN_LIMITS;
+/**
+ * web-65: límites que aplican a este agente (`limitsForAgent`): los del plan de la organización o, si es
+ * el agente de demo de un socio, los de Pro. Un agente de otra organización da los del plan.
+ */
+async function agentLimits(req: Request, agentId: string): Promise<PlanLimitValues> {
+  const r = await query<{ partner_demo_of: string | null }>(
+    'SELECT partner_demo_of FROM agents WHERE id = $1 AND organization_id = $2',
+    [agentId, req.org!.id]
+  );
+  return limitsForAgent(req.org!.plan, r.rows[0] ?? null);
+}
+
+/** web-50b: el modelo tiene que estar en el plan (guardar un modelo nuevo y el chat de prueba). */
+function assertModelAllowed(limits: PlanLimitValues, model: string): void {
+  if (!limits.allowedModels.includes(model)) {
+    throw new AppError(400, 'This model is not available on your plan', 'MODEL_NOT_ALLOWED');
+  }
+}
+
+/** Recorte a los límites del plan, igual para PUT /:id y el chat de prueba. */
+function clampToPlan(limits: PlanLimitValues, body: Record<string, unknown>): void {
+  if (typeof body['maxTokens'] === 'number') body['maxTokens'] = Math.min(body['maxTokens'], limits.maxTokensPerResponse);
+  if (typeof body['contextWindowMessages'] === 'number') {
+    body['contextWindowMessages'] = Math.min(body['contextWindowMessages'], limits.contextWindowMessages);
+  }
+}
+
+/**
+ * web-50b: lo que el chat de prueba acepta del formulario sin guardar. Mismo esquema que PUT /:id.
+ * Las herramientas, los canales y la espera salen siempre de lo guardado.
+ */
+const previewOverridesSchema = agentUpdateSchema.pick({
+  llmProvider: true,
+  llmModel: true,
+  temperature: true,
+  maxTokens: true,
+  contextWindowMessages: true,
+  variables: true,
+});
+
+/** Se reemplaza en los tests para no llamar al modelo real. */
+export const previewDeps = {
+  chat: async (params: ChatParams): Promise<ChatResponse> => (await import('../services/llm.service')).chat(params),
+};
 
 // ── Multer setup ──────────────────────────────────────────────────────────────
 
@@ -217,6 +268,7 @@ router.get(
 // POST /api/agents/generate-prompt
 router.post(
   '/generate-prompt',
+  requireRole(...AGENT_ADMIN_ROLES),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { description, language = 'en' } = req.body as {
@@ -238,15 +290,39 @@ router.post(
   }
 );
 
+/**
+ * web-65: Crear agente con `?partnerDemo=1` crea el agente de demo del socio (uno, en la organización de
+ * la que es dueño). No cuenta en el límite de agentes del plan. null = un agente normal.
+ */
+async function partnerDemoFor(req: Request): Promise<string | null> {
+  if (req.query['partnerDemo'] !== '1') return null;
+  return resolveDemoCreation(req.user!.userId, req.org!.id);
+}
+
+/** El límite de agentes del plan, salvo para el agente de demo del socio. */
+function checkAgentLimitUnlessDemo() {
+  const check = checkAgentLimit();
+  return (req: Request, res: Response, next: NextFunction): void => {
+    if (req.query['partnerDemo'] === '1') {
+      next();
+      return;
+    }
+    void check(req, res, next);
+  };
+}
+
 // POST /api/agents/from-template/:templateId — must be before /:id routes
 router.post(
   '/from-template/:templateId',
+  requireRole(...AGENT_ADMIN_ROLES),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      const partnerDemoOf = await partnerDemoFor(req);
       const agent = await agentService.createFromTemplate(
         req.org!.id,
         req.org!.plan,
-        String(req.params['templateId'])
+        String(req.params['templateId']),
+        partnerDemoOf ? { partnerDemoOf } : {}
       );
       res.status(201).json({ agent });
     } catch (err) {
@@ -278,11 +354,13 @@ router.get(
 // POST /api/agents
 router.post(
   '/',
-  checkAgentLimit(),
+  requireRole(...AGENT_ADMIN_ROLES),
+  checkAgentLimitUnlessDemo(),
   validate(agentCreateSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const agent = await agentService.createAgent(req.org!.id, req.org!.plan, req.body);
+      const partnerDemoOf = await partnerDemoFor(req);
+      const agent = await agentService.createAgent(req.org!.id, req.org!.plan, req.body, partnerDemoOf ? { partnerDemoOf } : {});
       res.status(201).json({ agent });
     } catch (err) {
       next(err);
@@ -307,13 +385,13 @@ router.get(
 // POST /api/agents/:id/tools — with plan enforcement
 router.post(
   '/:id/tools',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id'),
   validate(toolSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const agentId = String(req.params['id']);
-      const plan = req.org!.plan as PlanKey;
-      const planLimits = PLAN_LIMITS[plan];
+      const planLimits = await agentLimits(req, agentId);
       const toolType: string = req.body.type;
 
       // Enforce plan limits for custom_function
@@ -358,7 +436,7 @@ router.post(
 
       // Enforce plan limits for email_notification
       if (toolType === 'email_notification') {
-        const limit = (planLimits as Record<string, number | boolean | readonly string[]>)['emailNotificationTools'] as number ?? 0;
+        const limit = planLimits.emailNotificationTools;
         if (limit === 0) {
           res.status(403).json({
             error: {
@@ -442,6 +520,7 @@ router.post(
 // POST /api/agents/:id/tools/mcp/test-connection — must be before /:id/tools/:toolId
 router.post(
   '/:id/tools/mcp/test-connection',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id'),
   async (req: Request, res: Response): Promise<void> => {
     try {
@@ -727,6 +806,7 @@ router.get(
 // returns the Tiendanube authorize URL. See tiendanube-connect-session.service.ts.
 router.post(
   '/:id/tools/mcp/tiendanube/connect-session',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -749,6 +829,7 @@ router.post(
 // authorize URL; the provider redirects back to GET /api/oauth/:providerId/callback.
 router.post(
   '/:id/tools/mcp/:providerId/oauth/start',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id'),
   rateLimiter({ windowSeconds: 60, maxRequests: 20, keyPrefix: 'mcp-oauth-start', keyFn: (req) => req.org?.id ?? null }),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -783,6 +864,7 @@ router.post(
 const oauthCompleteSchema = z.object({ ticket: z.string().regex(/^[a-f0-9]{48}$/) });
 router.post(
   '/:id/tools/mcp/:providerId/oauth/complete',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id'),
   rateLimiter({ windowSeconds: 60, maxRequests: 20, keyPrefix: 'mcp-oauth-complete', keyFn: (req) => req.org?.id ?? null }),
   validate(oauthCompleteSchema),
@@ -840,6 +922,7 @@ router.get(
 // PUT /api/agents/:id/tools/:toolId
 router.put(
   '/:id/tools/:toolId',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id', 'toolId'),
   validate(toolUpdateSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -862,22 +945,21 @@ router.put(
         const existingEnabled = existingForPlanCheck.rows[0]?.is_enabled;
         const touchingEnabledState = req.body.isEnabled === true || existingEnabled === true;
         if (touchingEnabledState && existingType) {
-          const plan = req.org!.plan as PlanKey;
-          const planLimits = PLAN_LIMITS[plan] as Record<string, number | boolean | readonly string[]>;
+          const planLimits = await agentLimits(req, agentId);
 
-          if (existingType === 'custom_function' && (planLimits['customFunctions'] as number ?? 0) === 0) {
+          if (existingType === 'custom_function' && planLimits.customFunctions === 0) {
             res.status(403).json({
               error: { message: 'Custom functions are not available in your plan. Upgrade to Starter or above.', code: 'PLAN_LIMIT_REACHED' },
             });
             return;
           }
-          if (existingType === 'mcp' && (planLimits['mcpServers'] as number ?? 0) === 0) {
+          if (existingType === 'mcp' && planLimits.mcpServers === 0) {
             res.status(403).json({
               error: { message: 'MCP servers are not available in your plan. Upgrade to Pro or above.', code: 'PLAN_LIMIT_REACHED' },
             });
             return;
           }
-          if (existingType === 'email_notification' && (planLimits['emailNotificationTools'] as number ?? 0) === 0) {
+          if (existingType === 'email_notification' && planLimits.emailNotificationTools === 0) {
             res.status(403).json({
               error: {
                 message: 'Email notification tools are not available in your plan. Upgrade to Starter or above.',
@@ -999,6 +1081,7 @@ router.put(
 // server with the new value or webhooks will fail HMAC verification.
 router.post(
   '/:id/tools/:toolId/regenerate-webhook-secret',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id', 'toolId'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -1044,6 +1127,7 @@ router.post(
 // DELETE /api/agents/:id/tools/:toolId
 router.delete(
   '/:id/tools/:toolId',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id', 'toolId'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -1082,6 +1166,7 @@ router.get(
 // PUT /api/agents/:id/pricing — batch-update sale-price overrides
 router.put(
   '/:id/pricing',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -1104,6 +1189,7 @@ router.put(
 // POST /api/agents/:id/tools/:toolId/test
 router.post(
   '/:id/tools/:toolId/test',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id', 'toolId'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -1123,6 +1209,7 @@ router.post(
 // POST /api/agents/:id/tools/:toolId/test-email-notification
 router.post(
   '/:id/tools/:toolId/test-email-notification',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id', 'toolId'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -1167,31 +1254,20 @@ router.post(
         }
       }
 
-      const { emailTemplate: emailTmpl, sendEmail: sendEmailFn } = await import('../config/email');
+      const { sendRendered } = await import('../config/email');
+      const { agentNotificationTestEmail, buildFromAddress } = await import('../emails');
+      const { getOrgOwnerLanguage } = await import('../services/email-language.service');
+      const { env } = await import('../config/env');
 
-      const fullHtml = emailTmpl(`
-        <h2 style="margin:0 0 16px;color:#1A1A1A;">${cfg.subject} (TEST)</h2>
-        <div style="background:#fff3cd;border-radius:8px;padding:16px;margin:16px 0;border-left:4px solid #f59e0b;">
-          <p style="margin:0;color:#92400e;font-size:13px;">
-            <strong>This is a test email</strong> sent from the GenSmart dashboard to validate your email notification tool configuration.
-            Real notifications will be triggered by your AI agent during conversations.
-          </p>
-        </div>
-        <p style="color:#6B7280;font-size:14px;">Tool name: <strong>${tool.name}</strong></p>
-        <p style="color:#6B7280;font-size:14px;">Recipient: <strong>${cfg.recipientEmail}</strong></p>
-        <p style="color:#6B7280;font-size:14px;">Dummy parameters: <code>${JSON.stringify(dummyArgs)}</code></p>
-      `);
-
-      const fromAddress = cfg.fromName
-        ? `${cfg.fromName} <${process.env['SMTP_FROM'] ?? 'noreply@gensmart.co'}>`
-        : undefined;
+      const testEmail = agentNotificationTestEmail(
+        { subject: cfg.subject, toolName: tool.name, recipient: cfg.recipientEmail, sampleParams: dummyArgs },
+        await getOrgOwnerLanguage(req.org!.id)
+      );
+      const fromAddress = cfg.fromName ? buildFromAddress(cfg.fromName, env.SMTP_FROM) : undefined;
 
       try {
-        await sendEmailFn({
-          to: cfg.recipientEmail,
+        await sendRendered(cfg.recipientEmail, testEmail, {
           cc: cfg.ccEmails,
-          subject: `[TEST] ${cfg.subject}`,
-          html: fullHtml,
           from: fromAddress,
           replyTo: cfg.replyTo,
         });
@@ -1208,6 +1284,7 @@ router.post(
 // POST /api/agents/:id/duplicate — must be before /:id routes
 router.post(
   '/:id/duplicate',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -1226,6 +1303,7 @@ router.post(
 // POST /api/agents/:id/avatar
 router.post(
   '/:id/avatar',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id'),
   // Ownership first, so multer never writes a file for an agent of another organization.
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -1302,6 +1380,7 @@ router.get(
 // POST /api/agents/:id/knowledge (file upload)
 router.post(
   '/:id/knowledge',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id'),
   checkKnowledgeLimit(),
   // Ownership first, so multer never writes a file for an agent of another organization.
@@ -1321,9 +1400,7 @@ router.post(
     let keepUpload = false;
     try {
       const agentId = String(req.params['id']);
-      const plan = req.org!.plan as PlanKey;
-      const planLimits = PLAN_LIMITS[plan];
-      const fileLimit = planLimits?.knowledgeFiles ?? 1;
+      const fileLimit = (await agentLimits(req, agentId)).knowledgeFiles;
 
       // Check file limit
       const existingFiles = await agentService.getKnowledgeFiles(req.org!.id, agentId);
@@ -1376,6 +1453,7 @@ router.post(
 // POST /api/agents/:id/knowledge/web
 router.post(
   '/:id/knowledge/web',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id'),
   checkKnowledgeLimit(),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -1394,9 +1472,7 @@ router.post(
         return;
       }
 
-      const plan = req.org!.plan as PlanKey;
-      const planLimits = PLAN_LIMITS[plan];
-      const fileLimit = planLimits?.knowledgeFiles ?? 1;
+      const fileLimit = (await agentLimits(req, agentId)).knowledgeFiles;
       const existingFiles = await agentService.getKnowledgeFiles(req.org!.id, agentId);
       if (fileLimit !== Infinity && existingFiles.length >= fileLimit) {
         res.status(403).json({
@@ -1433,6 +1509,7 @@ router.post(
 // POST /api/agents/:id/knowledge/:fileId/reprocess
 router.post(
   '/:id/knowledge/:fileId/reprocess',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id', 'fileId'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -1487,9 +1564,31 @@ router.post(
   }
 );
 
+// GET /api/agents/:id/knowledge/:fileId/text — text of a .md/.txt source (web-53: the wizard's FAQ file)
+router.get(
+  '/:id/knowledge/:fileId/text',
+  requireRole(...AGENT_ADMIN_ROLES),
+  validateUUID('id', 'fileId'),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const file = await agentService.getKnowledgeFileForText(req.org!.id, String(req.params['id']), String(req.params['fileId']));
+      const result = await readKnowledgeText(file, path.join(uploadsDir, 'knowledge'));
+      if (!result.ok) {
+        const status = result.reason === 'missing' ? 404 : 400;
+        res.status(status).json({ error: { message: 'File text not available', code: `FILE_TEXT_${result.reason.toUpperCase()}` } });
+        return;
+      }
+      res.json({ text: result.text });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 // DELETE /api/agents/:id/knowledge/:fileId
 router.delete(
   '/:id/knowledge/:fileId',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id', 'fileId'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -1526,6 +1625,7 @@ router.get(
 // Partial update — validates against the effective schema, then JSONB-merges.
 router.patch(
   '/:id/config-values',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -1551,6 +1651,7 @@ router.patch(
 // Replaces the agent's schema overrides entirely.
 router.put(
   '/:id/config-overrides',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -1584,24 +1685,41 @@ router.get(
 // PUT /api/agents/:id
 router.put(
   '/:id',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id'),
   validate(agentUpdateSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       // Plan enforcement for maxTokens and contextWindowMessages
-      const plan = req.org!.plan as PlanKey;
-      const planLimits = PLAN_LIMITS[plan];
       const body = req.body as Record<string, unknown>;
-
-      if (planLimits && typeof body['maxTokens'] === 'number') {
-        body['maxTokens'] = Math.min(body['maxTokens'] as number, planLimits.maxTokensPerResponse);
-      }
-      if (planLimits && typeof body['contextWindowMessages'] === 'number') {
-        body['contextWindowMessages'] = Math.min(body['contextWindowMessages'] as number, planLimits.contextWindowMessages);
+      const limits = await agentLimits(req, String(req.params['id']));
+      clampToPlan(limits, body);
+      // web-50b: un modelo nuevo tiene que estar en el plan (el que ya tenía guardado se respeta)
+      if (typeof body['llmModel'] === 'string') {
+        const current = await agentService.getAgentById(req.org!.id, String(req.params['id']));
+        if (body['llmModel'] !== current.llmModel) assertModelAllowed(limits, body['llmModel']);
       }
 
       const agent = await agentService.updateAgent(req.org!.id, String(req.params['id']), body);
+      // web-51b: el widget lee su configuración (nombre, canales, chat web) de una caché de 5 min: se
+      // borra al guardar para que el cambio llegue al momento
+      await redis.del(widgetConfigCacheKey(agent.id)).catch(() => undefined);
       res.json({ agent });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// GET /api/agents/:id/delete-impact — web-59: qué se borra y qué se queda al borrar el agente (solo lee).
+router.get(
+  '/:id/delete-impact',
+  requireRole(...AGENT_ADMIN_ROLES),
+  validateUUID('id'),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const impact = await agentService.getAgentDeleteImpact(req.org!.id, String(req.params['id']));
+      res.json({ impact });
     } catch (err) {
       next(err);
     }
@@ -1611,6 +1729,7 @@ router.put(
 // DELETE /api/agents/:id
 router.delete(
   '/:id',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -1625,6 +1744,7 @@ router.delete(
 // POST /api/agents/:id/publish
 router.post(
   '/:id/publish',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -1657,15 +1777,17 @@ router.get(
 // POST /api/agents/:id/rollback/:versionId
 router.post(
   '/:id/rollback/:versionId',
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('id', 'versionId'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const agent = await agentService.rollbackAgent(
+      const result = await agentService.rollbackAgent(
         req.org!.id,
         String(req.params['id']),
-        String(req.params['versionId'])
+        String(req.params['versionId']),
+        req.user!.userId
       );
-      res.json({ agent });
+      res.json(result);
     } catch (err) {
       next(err);
     }
@@ -1691,8 +1813,25 @@ router.post(
         return;
       }
 
+      // web-50b: los valores del formulario sin guardar (todo opcional; no se guarda nada)
+      const rawOverrides: Record<string, unknown> = {};
+      for (const k of ['llmProvider', 'llmModel', 'temperature', 'maxTokens', 'contextWindowMessages', 'variables']) {
+        if ((req.body as Record<string, unknown>)[k] !== undefined) rawOverrides[k] = (req.body as Record<string, unknown>)[k];
+      }
+      const parsedOverrides = previewOverridesSchema.safeParse(rawOverrides);
+      if (!parsedOverrides.success) {
+        res.status(400).json({
+          error: { message: 'Validation error', code: 'VALIDATION_ERROR', details: parsedOverrides.error.errors },
+        });
+        return;
+      }
+      const overrides = parsedOverrides.data as Record<string, unknown>;
+      const previewLimits = await agentLimits(req, String(req.params['id']));
+      clampToPlan(previewLimits, overrides);
+      if (typeof overrides['llmModel'] === 'string') assertModelAllowed(previewLimits, overrides['llmModel']);
+
       const { redis } = await import('../config/redis');
-      const { chat } = await import('../services/llm.service');
+      const chat = previewDeps.chat;
       const {
         buildVariableCaptureInstructions,
         captureVariableToolDef,
@@ -1704,8 +1843,11 @@ router.post(
       const { executeCustomFunction } = await import('../services/custom-function.service');
       const { revealCustomFunctionConfig } = await import('../services/secret-fields');
 
-      // Fetch agent
-      const agentResult = await agentService.getAgentById(req.org!.id, agentId);
+      // Fetch agent (con los valores del formulario encima, solo para esta respuesta)
+      const agentResult = {
+        ...(await agentService.getAgentById(req.org!.id, agentId)),
+        ...(overrides as Partial<Awaited<ReturnType<typeof agentService.getAgentById>>>),
+      };
 
       const previewKey = `preview:${agentId}:${req.user!.userId}`;
       const previewSessionKey = `preview-session:${agentId}:${req.user!.userId}`;
@@ -2005,7 +2147,7 @@ router.post(
 
       const previewContextWindow = Math.min(
         agentResult.contextWindowMessages,
-        (PLAN_LIMITS[req.org!.plan as PlanKey]?.contextWindowMessages ?? agentResult.contextWindowMessages)
+        limitsForAgent(req.org!.plan, agentResult).contextWindowMessages
       );
       const messages: ChatMessage[] = [
         ...buildHistory(history, previewContextWindow),
@@ -2021,8 +2163,8 @@ router.post(
       // cortaban dejando un texto interino como respuesta final. Mantener en sync
       // con `MAX_TOOL_ITERATIONS` en workers/message.worker.ts.
       const maxIter = MAX_TOOL_ITERATIONS;
-      const planLimits = PLAN_LIMITS[req.org!.plan as PlanKey];
-      const effectiveMaxTokens = Math.min(agentResult.maxTokens, planLimits?.maxTokensPerResponse ?? 512);
+      const planLimits = limitsForAgent(req.org!.plan, agentResult);
+      const effectiveMaxTokens = Math.min(agentResult.maxTokens, planLimits.maxTokensPerResponse);
 
       // Dropi sales tools in preview create REAL Dropi orders (same as Mastershop's create_order in
       // preview): the user is testing end to end. There is no conversations row, so the scope is the
@@ -2406,6 +2548,49 @@ router.post(
         redis.del(`preview-vars:${agentId}:${req.user!.userId}`).catch(() => {}),
       ]);
       res.json({ message: 'Preview history cleared' });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// ── PATCH /api/agents/:id/inbox-pause (web-45) ─────────────────────────────
+// Pausar el agente en la Bandeja: no responde y todo lo nuevo pasa a "Necesitan a alguien". Owner y
+// admin, desde Starter. No toca `status` (sigue publicado).
+router.patch(
+  '/:id/inbox-pause',
+  validateUUID('id'),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const role = req.user!.role;
+      if (role !== 'owner' && role !== 'admin') {
+        throw new AppError(403, 'Only an owner or an admin can pause an agent', 'FORBIDDEN');
+      }
+      const agentId = String(req.params['id']);
+      if (!(await agentLimits(req, agentId)).humanTakeover) {
+        throw new AppError(403, 'Pausing an agent requires the Starter plan or higher', 'PLAN_LIMIT');
+      }
+      const paused = z.object({ paused: z.boolean() }).strict().parse(req.body).paused;
+      const r = await query<{ inbox_paused_at: string | null; inbox_paused_by_name: string | null }>(
+        `WITH upd AS (
+           UPDATE agents
+           SET inbox_paused_at = CASE WHEN $3 THEN COALESCE(inbox_paused_at, NOW()) ELSE NULL END,
+               inbox_paused_by = CASE WHEN $3 THEN COALESCE(inbox_paused_by, $4::uuid) ELSE NULL END
+           WHERE id = $1 AND organization_id = $2
+           RETURNING inbox_paused_at, inbox_paused_by
+         )
+         SELECT upd.inbox_paused_at, u.name AS inbox_paused_by_name FROM upd LEFT JOIN users u ON u.id = upd.inbox_paused_by`,
+        [agentId, req.org!.id, paused, req.user!.userId]
+      );
+      const row = r.rows[0];
+      if (!row) throw new AppError(404, 'Agent not found', 'AGENT_NOT_FOUND');
+      const payload = { agentId, inboxPausedAt: row.inbox_paused_at, inboxPausedByName: row.inbox_paused_by_name };
+      try {
+        getIO().to(`org:${req.org!.id}`).emit('agent:update', payload);
+      } catch {
+        // WebSocket not initialized (tests)
+      }
+      res.json(payload);
     } catch (err) {
       next(err);
     }

@@ -1,0 +1,84 @@
+.setup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.qr {
+  flex-shrink: 0;
+  width: 168px;
+  height: 168px;
+  padding: 8px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-md);
+  background: #fff;
+}
+
+.steps {
+  flex: 1 1 280px;
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  gap: 6px;
+}
+
+.stepTitle {
+  margin: 0;
+  color: var(--app-ink);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.secret {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--app-ink);
+  letter-spacing: 0.05em;
+  overflow-wrap: anywhere;
+}
+
+.codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.codes code {
+  display: block;
+  padding: 8px 10px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-sm);
+  background: var(--app-card-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13.5px;
+  text-align: center;
+  color: var(--app-ink);
+}
+
+.access {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 10px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.access dt {
+  color: var(--app-mute);
+}
+
+.access dd {
+  margin: 0;
+  color: var(--app-ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,273 @@
+/* design/web: .page-hero (interiores) y .is-product .pr-hero */
+.hero {
+  position: relative;
+  overflow: clip;
+  background: var(--gs-ground);
+  color: var(--gs-ink-100);
+  padding-top: clamp(40px, 5vw, 76px);
+  padding-bottom: clamp(26px, 3vw, 52px);
+}
+
+.feature {
+  padding-block: clamp(56px, 7vw, 112px);
+}
+
+.inner {
+  position: relative;
+  z-index: 1;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(28px, 4vw, 64px);
+  align-items: center;
+}
+
+.feature .split {
+  gap: clamp(32px, 5vw, 80px);
+}
+
+.copy {
+  min-width: 0;
+}
+
+.eyebrow {
+  margin: 0 0 var(--gs-sp-3);
+  font: 500 12px/1.4 var(--gs-font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gs-brand-bright);
+}
+
+.title {
+  margin: 0;
+  max-width: 18ch;
+  font-family: var(--gs-font-display);
+  font-size: clamp(2.2rem, 1.5rem + 3.2vw, 3.9rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: var(--gs-ls-h1);
+  text-wrap: balance;
+}
+
+.feature .title {
+  max-width: none;
+  font-size: clamp(2.6rem, 1.3rem + 4.2vw, 4.6rem);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.accent {
+  color: var(--gs-brand-bright);
+}
+
+.lead {
+  margin: var(--gs-sp-4) 0 0;
+  max-width: 56ch;
+  font-size: clamp(18px, 1rem + 0.4vw, 21px);
+  line-height: 1.55;
+  color: var(--gs-ink-300);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: var(--gs-sp-6);
+}
+
+.note {
+  margin: var(--gs-sp-4) 0 0;
+  font-size: var(--gs-fs-sm);
+  color: var(--gs-ink-300);
+}
+
+.aside {
+  min-width: 0;
+}
+
+.below {
+  min-width: 0;
+}
+
+/* Con ilustración debajo (subpáginas): el título no ocupa todo el ancho */
+.stacked .title {
+  max-width: 18ch;
+}
+
+@media (max-width: 980px) {
+  .split,
+  .feature .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .actions > * {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+
+/* ---------- Con foto de fondo (design/web: .page-hero-bg, .hero-ph.is-light, .hero-tone) ---------- */
+.photo {
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+  min-height: min(88vh, 780px);
+  padding-top: clamp(150px, 22vh, 280px);
+  padding-bottom: clamp(44px, 5vw, 76px);
+}
+
+.photoLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.photoImg {
+  object-fit: cover;
+  object-position: 58% 28%;
+  filter: grayscale(1) contrast(1.1) brightness(1.35);
+}
+
+/* Foto oscura: sin el aclarado de las fotos claras (design/web: .hero-ph sin .is-light) */
+.photoDark {
+  filter: grayscale(1) contrast(1.3) brightness(1.02);
+}
+
+/* Duotono: capa aparte, porque el `filter` de la foto se aplica después de sus pseudos */
+.tone {
+  position: absolute;
+  inset: 0;
+  background: #2cc470;
+  mix-blend-mode: multiply;
+  opacity: 0.94;
+}
+
+.tone::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #0a3321;
+  mix-blend-mode: screen;
+}
+
+/* Velo: deja ver la foto arriba y aterriza en el fondo de la página abajo */
+.photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(7, 9, 12, 0.58) 0%,
+      rgba(7, 9, 12, 0.16) 22%,
+      rgba(7, 9, 12, 0.72) 58%,
+      rgba(7, 9, 12, 0.96) 80%,
+      var(--gs-ground) 100%
+    ),
+    linear-gradient(90deg, rgba(7, 9, 12, 0.86) 0%, rgba(7, 9, 12, 0.34) 44%, rgba(7, 9, 12, 0) 72%);
+}
+
+/* Trama de puntos solo donde la foto ya se disolvió en el fondo */
+.photo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(240, 244, 242, 0.26) 1.1px, transparent 1.3px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(180deg, transparent 56%, rgba(0, 0, 0, 0.55) 78%, #000 100%);
+}
+
+.photo .inner {
+  z-index: 2;
+  width: 100%;
+}
+
+.photo .split {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: end;
+}
+
+.photo .title {
+  font-size: clamp(2.3rem, 1.2rem + 3.4vw, 4rem);
+  max-width: 18ch;
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+}
+
+/* Sobre la foto, el lead sube un tono para mantener AA */
+.photo .lead {
+  max-width: 44ch;
+  color: var(--gs-ink-200);
+}
+
+@media (max-width: 900px) {
+  .photo {
+    min-height: 0;
+    padding-top: clamp(190px, 44vh, 300px);
+  }
+
+  .photo::after {
+    background: linear-gradient(
+      180deg,
+      rgba(7, 9, 12, 0.5) 0%,
+      rgba(7, 9, 12, 0.1) 16%,
+      rgba(7, 9, 12, 0.5) 34%,
+      rgba(7, 9, 12, 0.92) 50%,
+      var(--gs-ground) 64%
+    );
+  }
+
+  .photo .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .photo .title {
+    font-size: clamp(2.1rem, 9vw, 2.8rem);
+    max-width: none;
+  }
+}
+
+/* ---------- Subsectores bajo el lead (design/web: .sub-line) ---------- */
+.subs {
+  margin: var(--gs-sp-3) 0 0;
+  max-width: 52ch;
+  font-size: 14px;
+  line-height: 1.7;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gs-fg-soft);
+}
+
+.subs span + span::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 10px;
+  border-radius: 50%;
+  background: var(--gs-brand-bright);
+  vertical-align: 3px;
+  opacity: 0.85;
+}
+
+.photo .subs {
+  color: rgba(240, 244, 242, 0.72);
+}
+
+/* En móvil la línea se comería el hero: quedan los tres primeros */
+@media (max-width: 700px) {
+  .subs span:nth-child(n + 4) {
+    display: none;
+  }
+}

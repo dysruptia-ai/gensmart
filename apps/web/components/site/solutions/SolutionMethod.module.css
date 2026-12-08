@@ -1,0 +1,112 @@
+/* design/web: .method y .m-* */
+.method {
+  list-style: none;
+  margin: var(--gs-sp-6) 0 0;
+  padding: 0;
+}
+
+.method li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: var(--gs-sp-4);
+  padding-bottom: var(--gs-sp-5);
+}
+
+.method li:last-child {
+  padding-bottom: 0;
+}
+
+.method li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 27px;
+  top: 58px;
+  bottom: 2px;
+  width: 2px;
+  background: linear-gradient(var(--gs-brand-bright), rgba(255, 255, 255, 0.12));
+}
+
+.n {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--gs-brand-bright);
+  background: var(--gs-bg-raised);
+  color: var(--gs-brand-bright);
+  font: 700 1.15rem/1 var(--gs-font-display);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--gs-sp-5);
+  align-items: start;
+  padding: var(--gs-sp-4) var(--gs-sp-5);
+  border: 1px solid var(--gs-line);
+  border-radius: var(--gs-r-md);
+  background: var(--gs-bg-raised);
+}
+
+.body p {
+  margin: 0;
+  color: var(--gs-fg-soft);
+  line-height: 1.55;
+}
+
+.h3 {
+  margin: 0 0 var(--gs-sp-2);
+  font-family: var(--gs-font-display);
+  font-size: var(--gs-fs-h3);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--gs-fg);
+}
+
+.body .out {
+  padding-left: var(--gs-sp-4);
+  border-left: 2px solid var(--gs-brand-bright);
+  color: var(--gs-fg);
+}
+
+.out small {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gs-brand-bright);
+}
+
+.close {
+  margin: var(--gs-sp-6) 0 0;
+  max-width: 62ch;
+  font: 600 clamp(1.1rem, 1rem + 0.6vw, 1.4rem) / 1.4 var(--gs-font-display);
+  color: var(--gs-fg);
+}
+
+@media (max-width: 760px) {
+  .method li {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: var(--gs-sp-3);
+  }
+
+  .n {
+    width: 40px;
+    height: 40px;
+    font-size: 1rem;
+  }
+
+  .method li:not(:last-child)::before {
+    left: 19px;
+    top: 42px;
+  }
+
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gs-sp-3);
+    padding: var(--gs-sp-4);
+  }
+}

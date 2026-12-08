@@ -135,6 +135,7 @@ Scoring criteria:
       'ai_summary = $1',
       'ai_score = $2',
       'ai_service = $3',
+      'ai_scored_at = NOW()',
       'updated_at = NOW()',
     ];
     const updateParams: unknown[] = [parsed.summary, parsed.score, parsed.service];

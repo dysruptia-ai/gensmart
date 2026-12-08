@@ -1,32 +1,31 @@
+/* Alert sound button for the shell rail (.gsApp tokens), same as the bell and the theme button. */
 .button {
   position: relative;
+  width: 30px;
+  height: 30px;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  background: none;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border: 0;
+  border-radius: var(--app-r-sm);
+  background: transparent;
+  color: var(--app-soft);
   cursor: pointer;
-  color: var(--color-text-secondary);
-  transition: background 0.1s, color 0.1s, border-color 0.1s;
-  flex-shrink: 0;
 }
 
 .button:hover {
-  background: var(--color-bg-main);
-  color: var(--color-text-primary);
-  border-color: var(--color-primary);
+  background: var(--app-active);
+  color: var(--app-ink);
 }
 
+/* Sound on but blocked by the browser until a click */
 .dot {
   position: absolute;
-  top: -4px;
-  right: -4px;
-  width: 12px;
-  height: 12px;
-  background: var(--color-warning);
+  top: 5px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  border: 2px solid var(--color-bg-card);
+  background: var(--app-warn);
 }

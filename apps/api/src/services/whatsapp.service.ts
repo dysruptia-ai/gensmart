@@ -3,37 +3,98 @@ import { encrypt, decrypt } from '../config/encryption';
 import { toWhatsAppText } from './whatsapp-format';
 
 const META_API_VERSION = 'v22.0';
-const META_BASE_URL = `https://graph.facebook.com/${META_API_VERSION}`;
+export const META_BASE_URL = `https://graph.facebook.com/${META_API_VERSION}`;
+
+/** Lo que devuelve un envío: el `wamid` de Meta (null si Meta no lo devolvió). */
+export interface WhatsAppSendResult {
+  messageId: string | null;
+}
+
+/**
+ * Error de Graph API al enviar (web-48): el código, título y detalle de Meta, legibles sin parsear el texto.
+ * El mensaje conserva el JSON de Meta como antes (lo leen los logs y el respaldo de channelAuthErrorCode).
+ */
+export class WhatsAppSendError extends Error {
+  readonly code: number | null;
+  readonly title: string | null;
+  readonly details: string | null;
+  readonly status: number;
+
+  constructor(label: string, status: number, body: unknown) {
+    super(`${label}: ${JSON.stringify(body)}`);
+    this.name = 'WhatsAppSendError';
+    this.status = status;
+    const err = (body as { error?: { code?: unknown; message?: unknown; error_user_title?: unknown; error_data?: { details?: unknown } } } | null)?.error;
+    this.code = typeof err?.code === 'number' ? err.code : null;
+    this.title =
+      typeof err?.error_user_title === 'string' ? err.error_user_title : typeof err?.message === 'string' ? err.message : null;
+    this.details = typeof err?.error_data?.details === 'string' ? err.error_data.details : null;
+  }
+}
+
+/**
+ * Modo falso para desarrollo (web-48): con WHATSAPP_FAKE_SEND=true y NODE_ENV distinto de production, los
+ * envíos no llaman a Meta y devuelven un wamid falso. En producción se ignora siempre.
+ */
+export function isWhatsAppFakeSend(): boolean {
+  return process.env['WHATSAPP_FAKE_SEND'] === 'true' && process.env['NODE_ENV'] !== 'production';
+}
+
+/** Se llama al arrancar: avisa si alguien dejó el modo falso encendido en producción. */
+export function warnIfFakeSendInProduction(): void {
+  if (process.env['WHATSAPP_FAKE_SEND'] === 'true' && process.env['NODE_ENV'] === 'production') {
+    console.warn('[whatsapp] WHATSAPP_FAKE_SEND=true is ignored in production: messages are sent to Meta');
+  }
+}
+
+/** POST /{phone_number_id}/messages. Lanza WhatsAppSendError si Meta responde con error. */
+async function postWhatsAppMessage(
+  phoneNumberId: string,
+  accessToken: string,
+  payload: Record<string, unknown>,
+  label: string
+): Promise<WhatsAppSendResult> {
+  if (isWhatsAppFakeSend()) {
+    return { messageId: `wamid.FAKE.${crypto.randomUUID()}` };
+  }
+  const response = await fetch(`${META_BASE_URL}/${phoneNumberId}/messages`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new WhatsAppSendError(label, response.status, errorData);
+  }
+  const data = (await response.json().catch(() => ({}))) as { messages?: Array<{ id?: unknown }> };
+  const id = data.messages?.[0]?.id;
+  return { messageId: typeof id === 'string' && id ? id : null };
+}
 
 export async function sendTextMessage(
   phoneNumberId: string,
   accessToken: string,
   to: string,
   text: string
-): Promise<void> {
+): Promise<WhatsAppSendResult> {
   // Meta Cloud API requires phone numbers in format: +1234567890
   const normalizedTo = to.startsWith('+') ? to : `+${to}`;
-
-  const url = `${META_BASE_URL}/${phoneNumberId}/messages`;
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify({
+  return postWhatsAppMessage(
+    phoneNumberId,
+    accessToken,
+    {
       messaging_product: 'whatsapp',
       to: normalizedTo,
       type: 'text',
       // Every text to WhatsApp (all agents and human replies): Markdown → WhatsApp formatting.
       text: { body: toWhatsAppText(text) },
-    }),
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(`WhatsApp API error: ${JSON.stringify(errorData)}`);
-  }
+    },
+    'WhatsApp API error'
+  );
 }
 
 /**
@@ -47,19 +108,15 @@ export async function sendCtaUrlMessage(
   bodyText: string,
   buttonText: string,
   url: string
-): Promise<void> {
+): Promise<WhatsAppSendResult> {
   if (!url.startsWith('https://')) {
     throw new Error('CTA URL must use https');
   }
   const normalizedTo = to.startsWith('+') ? to : `+${to}`;
-
-  const response = await fetch(`${META_BASE_URL}/${phoneNumberId}/messages`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify({
+  return postWhatsAppMessage(
+    phoneNumberId,
+    accessToken,
+    {
       messaging_product: 'whatsapp',
       to: normalizedTo,
       type: 'interactive',
@@ -71,13 +128,46 @@ export async function sendCtaUrlMessage(
           parameters: { display_text: buttonText.slice(0, 20), url },
         },
       },
-    }),
-  });
+    },
+    'WhatsApp send CTA error'
+  );
+}
 
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(`WhatsApp send CTA error: ${JSON.stringify(errorData)}`);
-  }
+export interface TemplateSendInput {
+  name: string;
+  language: string;
+  parameterFormat: 'NAMED' | 'POSITIONAL';
+  /** En NAMED: por nombre. En POSITIONAL: en el orden de las variables ("1", "2"…). */
+  params: Array<{ name: string; value: string }>;
+}
+
+/** El payload de una plantilla con variables solo en el cuerpo (web-48). */
+export function buildTemplatePayload(to: string, input: TemplateSendInput): Record<string, unknown> {
+  const normalizedTo = to.startsWith('+') ? to : `+${to}`;
+  const named = input.parameterFormat === 'NAMED';
+  const parameters = input.params.map((p) =>
+    named ? { type: 'text', parameter_name: p.name, text: p.value } : { type: 'text', text: p.value }
+  );
+  return {
+    messaging_product: 'whatsapp',
+    to: normalizedTo,
+    type: 'template',
+    template: {
+      name: input.name,
+      language: { code: input.language },
+      ...(parameters.length ? { components: [{ type: 'body', parameters }] } : {}),
+    },
+  };
+}
+
+/** Envía una plantilla aprobada (fuera de la ventana de 24 h). */
+export async function sendTemplateMessage(
+  phoneNumberId: string,
+  accessToken: string,
+  to: string,
+  input: TemplateSendInput
+): Promise<WhatsAppSendResult> {
+  return postWhatsAppMessage(phoneNumberId, accessToken, buildTemplatePayload(to, input), 'WhatsApp send template error');
 }
 
 export async function markAsRead(
@@ -393,9 +483,8 @@ export async function sendImageMessage(
   to: string,
   imageUrl: string,
   caption?: string
-): Promise<void> {
+): Promise<WhatsAppSendResult> {
   const normalizedTo = to.startsWith('+') ? to : `+${to}`;
-  const url = `${META_BASE_URL}/${phoneNumberId}/messages`;
 
   const payload: Record<string, unknown> = {
     messaging_product: 'whatsapp',
@@ -407,19 +496,7 @@ export async function sendImageMessage(
     },
   };
 
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify(payload),
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(`WhatsApp send image error: ${JSON.stringify(errorData)}`);
-  }
+  return postWhatsAppMessage(phoneNumberId, accessToken, payload, 'WhatsApp send image error');
 }
 
 /**
@@ -432,9 +509,8 @@ export async function sendDocumentMessage(
   documentUrl: string,
   filename?: string,
   caption?: string
-): Promise<void> {
+): Promise<WhatsAppSendResult> {
   const normalizedTo = to.startsWith('+') ? to : `+${to}`;
-  const url = `${META_BASE_URL}/${phoneNumberId}/messages`;
 
   const payload: Record<string, unknown> = {
     messaging_product: 'whatsapp',
@@ -447,19 +523,7 @@ export async function sendDocumentMessage(
     },
   };
 
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify(payload),
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(`WhatsApp send document error: ${JSON.stringify(errorData)}`);
-  }
+  return postWhatsAppMessage(phoneNumberId, accessToken, payload, 'WhatsApp send document error');
 }
 
 /**
@@ -471,9 +535,8 @@ export async function sendVideoMessage(
   to: string,
   videoUrl: string,
   caption?: string
-): Promise<void> {
+): Promise<WhatsAppSendResult> {
   const normalizedTo = to.startsWith('+') ? to : `+${to}`;
-  const url = `${META_BASE_URL}/${phoneNumberId}/messages`;
 
   const payload: Record<string, unknown> = {
     messaging_product: 'whatsapp',
@@ -485,19 +548,7 @@ export async function sendVideoMessage(
     },
   };
 
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify(payload),
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(`WhatsApp send video error: ${JSON.stringify(errorData)}`);
-  }
+  return postWhatsAppMessage(phoneNumberId, accessToken, payload, 'WhatsApp send video error');
 }
 
 export function encryptAccessToken(token: string): string {

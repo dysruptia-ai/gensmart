@@ -7,6 +7,7 @@ import { validate } from '../middleware/validate';
 import { query } from '../config/database';
 import { updateContactStage } from '../services/contact.service';
 import { AppError } from '../middleware/errorHandler';
+import { getFunnelPage, isFunnelStage, parseFunnelCursor, parseFunnelLimit } from '../services/funnel.service';
 
 const router = Router();
 router.use(requireAuth, orgContext, requireActiveSubscription());
@@ -24,6 +25,28 @@ router.get(
     try {
       const orgId = req.org!.id;
       const { agentId } = req.query as Record<string, string>;
+
+      // web-56: con `limit`, por páginas (cada etapa sus primeros N y un cursor para "Ver más")
+      if (req.query['limit'] !== undefined) {
+        const limit = parseFunnelLimit(req.query['limit']);
+        const stage = req.query['stage'];
+        const cursor = req.query['cursor'] !== undefined ? parseFunnelCursor(req.query['cursor']) : null;
+        if (
+          limit === null ||
+          (stage !== undefined && !isFunnelStage(stage)) ||
+          (req.query['cursor'] !== undefined && (!cursor || stage === undefined))
+        ) {
+          throw new AppError(400, 'Invalid limit, stage or cursor', 'VALIDATION_ERROR');
+        }
+        const page = await getFunnelPage(orgId, {
+          agentId: agentId || undefined,
+          limit,
+          stage: isFunnelStage(stage) ? stage : undefined,
+          cursor,
+        });
+        res.json({ ...page, limit });
+        return;
+      }
 
       const aliasedConditions: string[] = ['c.organization_id = $1'];
       const params: unknown[] = [orgId];

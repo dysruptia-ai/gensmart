@@ -1,0 +1,20 @@
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: var(--gs-sp-3) 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--gs-ink-300);
+}
+
+.icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--gs-brand-bright);
+}
+
+.tag {
+  font-weight: 700;
+  color: var(--gs-ink-100, #fff);
+}

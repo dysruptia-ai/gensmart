@@ -1,0 +1,81 @@
+.hero {
+  position: relative;
+  overflow: clip;
+  background: var(--gs-ground);
+  color: var(--gs-ink-100);
+  text-align: center;
+  padding-top: clamp(56px, 6vw, 86px);
+  padding-bottom: clamp(72px, 8vw, 115px);
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: var(--gs-gutter);
+}
+
+/* design/web .hero-eyebrow */
+.eyebrow {
+  margin: 0 auto var(--gs-sp-5);
+  font: 600 13px/1.4 var(--gs-font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gs-brand-bright);
+  text-wrap: balance;
+}
+
+.title {
+  /* design/web .hero-c .h1: el título largo pide una escala menor que --gs-fs-h1 */
+  max-width: 22ch;
+  margin: 0 auto 24px;
+  font-family: var(--gs-font-display);
+  font-weight: 700;
+  font-size: clamp(2.3rem, 1rem + 3.9vw, 4.3rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.accent {
+  color: var(--gs-brand-bright);
+}
+
+.lead {
+  margin: 24px auto 0;
+  max-width: 42em;
+  font-size: clamp(1.0625rem, 1rem + 0.4vw, 1.3rem);
+  line-height: 1.5;
+  color: var(--gs-ink-200);
+}
+
+.actions {
+  /* Tokens que SiteButton espera de una Section */
+  --gs-fg: var(--gs-ink-100);
+  --gs-bg-raised: var(--gs-panel);
+  --gs-line-strong: rgba(240, 244, 242, 0.16);
+  --gs-btn-bg: var(--gs-brand-bright);
+  --gs-btn-fg: var(--gs-brand-ink);
+
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 40px;
+}
+
+.content > .channels {
+  margin-top: 42px;
+}
+
+@media (max-width: 480px) {
+  .actions {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .action {
+    width: min(100%, 340px);
+  }
+}

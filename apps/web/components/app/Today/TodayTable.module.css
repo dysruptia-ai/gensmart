@@ -1,0 +1,128 @@
+/* Las dos tablas de Hoy (Tus agentes y Leads recientes): AgentsCard y RecentLeadsCard. */
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th {
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--app-soft);
+}
+
+.table td {
+  padding: 9px 8px;
+  border-top: 1px solid var(--app-line-soft);
+  color: var(--app-ink);
+  vertical-align: middle;
+}
+
+.num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.avatar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--app-avatar);
+  color: var(--app-avatar-ink);
+  font-size: 10px;
+  font-weight: 600;
+  object-fit: cover;
+}
+
+.name {
+  overflow: hidden;
+  font-weight: 500;
+  color: var(--app-ink);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name:hover {
+  text-decoration: underline;
+}
+
+.name:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--app-faint);
+}
+
+.tag {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: var(--app-r-pill);
+  background: var(--app-line-soft);
+  color: var(--app-soft);
+  font-size: 11.5px;
+}
+
+.muted {
+  color: var(--app-faint);
+}
+
+.high {
+  font-weight: 600;
+  color: var(--app-ok);
+}
+
+.mid {
+  font-weight: 600;
+  color: var(--app-warn);
+}
+
+.low {
+  font-weight: 600;
+  color: var(--app-err);
+}
+
+.none {
+  color: var(--app-faint);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 24px 8px;
+  font-size: 13.5px;
+  text-align: center;
+  color: var(--app-soft);
+}
+
+.empty a {
+  font-weight: 600;
+  color: var(--app-link);
+}

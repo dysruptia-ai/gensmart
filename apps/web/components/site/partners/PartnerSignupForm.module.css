@@ -1,0 +1,238 @@
+/* web-65: formulario de socio en /partners (mismo lenguaje visual que el de Contacto) */
+.form {
+  position: relative;
+  display: grid;
+  gap: var(--gs-sp-4);
+  min-width: 0;
+  padding: clamp(20px, 4vw, 32px);
+  border-radius: var(--gs-r-lg);
+  background: var(--gs-bg-raised);
+  box-shadow: inset 0 0 0 1px var(--gs-line);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--gs-font-display);
+  font-size: var(--gs-fs-h4, 22px);
+  font-weight: 600;
+  color: var(--gs-fg);
+}
+
+.lead,
+.note,
+.legal,
+.help {
+  margin: 0;
+  font-size: var(--gs-fs-sm);
+  line-height: 1.5;
+  color: var(--gs-fg-soft);
+}
+
+.lead {
+  font-size: 16px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gs-sp-4);
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  align-content: start;
+}
+
+.label {
+  font-size: var(--gs-fs-sm);
+  font-weight: 600;
+  color: var(--gs-fg);
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--gs-fg-soft);
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  padding: 13px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--gs-ink-800);
+  box-shadow: inset 0 0 0 1px var(--gs-line-strong);
+  color: var(--gs-fg);
+  font: 500 16px/1.4 var(--gs-font-sans);
+  resize: vertical;
+}
+
+.input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--gs-brand-bright);
+}
+
+.input[aria-invalid='true'],
+.input[aria-invalid='true']:focus {
+  box-shadow: inset 0 0 0 2px #ff8a80;
+}
+
+.fieldError {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--gs-fs-sm);
+  line-height: 1.4;
+  color: #ff8a80;
+}
+
+.fieldError svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: var(--gs-fs-sm);
+  line-height: 1.5;
+  color: var(--gs-fg);
+}
+
+.check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--gs-brand-bright);
+}
+
+.check input:focus-visible {
+  outline: 2px solid var(--gs-brand-bright);
+  outline-offset: 2px;
+}
+
+.legalLink {
+  color: var(--gs-fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.legalLink:focus-visible,
+.submit:focus-visible,
+.google:focus-visible {
+  outline: 2px solid var(--gs-brand-bright);
+  outline-offset: 2px;
+}
+
+.google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--gs-r-sm);
+  background: #ffffff;
+  color: #1f1f1f;
+  font: 600 15px/1 var(--gs-font-sans);
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--gs-line-strong);
+}
+
+.google:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: var(--gs-fs-sm);
+  color: var(--gs-fg-soft);
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--gs-line);
+}
+
+.captcha:empty {
+  display: none;
+}
+
+.live:empty {
+  display: none;
+}
+
+.error {
+  margin: 0;
+  font-size: 15px;
+  color: #ff8a80;
+}
+
+.submit {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 22px;
+  border: 1px solid transparent;
+  border-radius: var(--gs-r-sm);
+  background: var(--gs-btn-bg, var(--gs-brand-bright));
+  color: var(--gs-btn-fg, var(--gs-brand-ink));
+  font: 600 16px/1 var(--gs-font-sans);
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+  transition: background-color var(--gs-t-fast) var(--gs-ease);
+}
+
+.submit:hover {
+  background: var(--gs-brand-soft);
+}
+
+.submit:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.success,
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--gs-r-sm);
+  background: var(--gs-brand-tint, rgba(37, 211, 102, 0.12));
+  color: var(--gs-fg);
+  font-weight: 600;
+}
+
+.success svg,
+.notice svg {
+  flex: none;
+  color: var(--gs-brand-bright);
+}
+
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .submit {
+    justify-self: stretch;
+  }
+}

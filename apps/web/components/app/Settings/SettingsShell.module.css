@@ -1,0 +1,136 @@
+.page {
+  min-width: 0;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  padding: 20px 28px 32px;
+}
+
+.nav {
+  position: sticky;
+  top: 16px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.li {
+  min-width: 0;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: var(--app-r-sm);
+  color: var(--app-soft);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background var(--app-t-fast) var(--app-ease);
+}
+
+.item:hover {
+  background: var(--app-card-2);
+  color: var(--app-ink);
+}
+
+.item:focus-visible,
+.upsell:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.active,
+.active:hover {
+  background: var(--app-active);
+  color: var(--app-ink);
+  font-weight: 600;
+}
+
+.upsell {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 12px;
+  color: var(--app-mute);
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.upsell:hover {
+  color: var(--app-link);
+}
+
+.upsell svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.content {
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+}
+
+/* Teléfono y tableta: el menú pasa arriba como pestañas con su propio scroll horizontal */
+@media (max-width: 899.98px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 12px 14px 28px;
+  }
+
+  .nav {
+    position: static;
+    gap: 8px;
+  }
+
+  .list {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--app-line);
+    padding-bottom: 6px;
+  }
+
+  .list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .li {
+    flex: 0 0 auto;
+  }
+
+  /* Áreas de toque de 44 px en el teléfono (web-58b) */
+  .item {
+    min-height: 44px;
+  }
+
+  .upsell {
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .upsell svg {
+    margin-top: 0;
+  }
+}

@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import path from 'path';
-import { query, getClient } from '../config/database';
+import type { PoolClient } from 'pg';
+import { query, getClient, pool } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { resolveCalendarIds } from './calendar.service';
 import { unlinkInside } from './upload-paths';
@@ -14,13 +15,16 @@ import {
 import { safeFetch, UnsafeUrlError } from './safe-url';
 import { revokeToolOAuthBeforeDelete } from './mcp-oauth-revoke.service';
 import { loadAgentConfigForDeepInject } from './agent-config.service';
+import { billingFamily } from './billing-family.service';
 import {
   protectCustomFunctionConfig,
   revealCustomFunctionConfig,
   maskCustomFunctionConfig,
 } from './secret-fields';
 import {
-  PLAN_LIMITS,
+  planLimitsOf,
+  limitsForAgent,
+  PARTNER_PROGRAM,
   injectConfigVariablesDeep,
   findMissingRequiredConfigVariables,
   initialConfigVariableValues,
@@ -33,7 +37,6 @@ import {
   type ConfigVariableValues,
 } from '@gensmart/shared';
 
-type PlanKey = keyof typeof PLAN_LIMITS;
 
 interface AgentRow {
   id: string;
@@ -41,6 +44,10 @@ interface AgentRow {
   name: string;
   description: string | null;
   avatar_url: string | null;
+  inbox_paused_at?: string | null;
+  inbox_paused_by_name?: string | null;
+  partner_demo_of?: string | null;
+  demo_reset_at?: string | null;
   avatar_initials: string | null;
   system_prompt: string;
   llm_provider: string;
@@ -79,6 +86,7 @@ interface VersionRow {
   published_by: string | null;
   published_at: string;
   publisher_name: string | null;
+  restored_from_version: number | null;
 }
 
 interface ToolRow {
@@ -188,6 +196,9 @@ function formatAgent(row: AgentRow) {
       connected: !!row.facebook_config?.['connected'],
     },
     handoffConfig: resolveHandoffConfig(row.handoff_config),
+    /** web-53b: el traspaso se guardó alguna vez (encendido o apagado); `{}` = nunca se configuró. */
+    handoffConfigured:
+      !!row.handoff_config && typeof row.handoff_config === 'object' && typeof (row.handoff_config as { enabled?: unknown }).enabled === 'boolean',
     templateId: row.template_id,
     configVariablesValues:
       row.config_variables_values && typeof row.config_variables_values === 'object'
@@ -197,6 +208,12 @@ function formatAgent(row: AgentRow) {
       ? (row.config_variables_schema_overrides as unknown[])
       : [],
     publishedAt: row.published_at,
+    // Bandeja (web-45): pausado en la Bandeja (sigue publicado)
+    inboxPausedAt: row.inbox_paused_at ?? null,
+    inboxPausedByName: row.inbox_paused_by_name ?? null,
+    // web-65: agente de demo de un socio (id del socio) y última vez que se limpiaron sus datos
+    partnerDemoOf: row.partner_demo_of ?? null,
+    demoResetAt: row.demo_reset_at ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -240,7 +257,9 @@ export async function getAgents(
 
   params.push(limit, offset);
   const result = await query<AgentRow>(
-    `SELECT * FROM agents a WHERE ${whereClause}
+    `SELECT a.*, pu.name AS inbox_paused_by_name
+     FROM agents a LEFT JOIN users pu ON pu.id = a.inbox_paused_by
+     WHERE ${whereClause}
      ORDER BY a.updated_at DESC
      LIMIT $${params.length - 1} OFFSET $${params.length}`,
     params
@@ -285,13 +304,19 @@ export async function createAgent(
     channels?: string[];
     messageBufferSeconds?: number;
     variables?: unknown[];
-  }
+  },
+  /** web-65: el agente de demo de este socio (no cuenta en el límite de agentes del plan). */
+  options: { partnerDemoOf?: string } = {}
 ) {
-  const planLimits = PLAN_LIMITS[plan as PlanKey];
-  if (planLimits) {
+  const partnerDemoOf = options.partnerDemoOf ?? null;
+  if (!partnerDemoOf) {
+    const planLimits = planLimitsOf(plan);
+    // web-60: los agentes de toda la familia (madre + subcuentas) contra el plan de la madre.
+    // web-65: el agente de demo no cuenta (misma consulta que checkAgentLimit).
+    const { orgIds } = await billingFamily(orgId);
     const countResult = await query<{ count: string }>(
-      'SELECT COUNT(*) as count FROM agents WHERE organization_id = $1',
-      [orgId]
+      'SELECT COUNT(*) as count FROM agents WHERE organization_id = ANY($1::uuid[]) AND partner_demo_of IS NULL',
+      [orgIds]
     );
     const currentCount = parseInt(countResult.rows[0]?.count ?? '0', 10);
     const agentLimit = planLimits.agents;
@@ -309,8 +334,8 @@ export async function createAgent(
     `INSERT INTO agents (
       organization_id, name, description, avatar_initials, system_prompt,
       llm_provider, llm_model, temperature, max_tokens, context_window_messages,
-      status, channels, message_buffer_seconds, variables, created_at, updated_at
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'draft',$11,$12,$13,NOW(),NOW())
+      status, channels, message_buffer_seconds, variables, partner_demo_of, created_at, updated_at
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'draft',$11,$12,$13,$14,NOW(),NOW())
     RETURNING *`,
     [
       orgId,
@@ -326,8 +351,23 @@ export async function createAgent(
       JSON.stringify(data.channels ?? []),
       data.messageBufferSeconds ?? 5,
       JSON.stringify(data.variables ?? []),
+      partnerDemoOf,
     ]
-  );
+  ).catch((err: { code?: string; constraint?: string }) => {
+    // web-65: dos pedidos a la vez para el mismo socio: el índice único deja uno solo
+    if (err.code === '23505' && err.constraint === 'agents_partner_demo_of_key') {
+      throw new AppError(409, 'You already have a demo agent', 'DEMO_AGENT_EXISTS');
+    }
+    throw err;
+  });
+  if (partnerDemoOf) {
+    // "Funciona con GenSmart" siempre encendido en el agente de demo
+    await query(
+      `UPDATE agents SET web_config = COALESCE(web_config, '{}'::jsonb) || '{"show_powered_by": true}'::jsonb WHERE id = $1`,
+      [result.rows[0]!.id]
+    );
+    result.rows[0]!.web_config = { ...(result.rows[0]!.web_config ?? {}), show_powered_by: true };
+  }
   return formatAgent(result.rows[0]!);
 }
 
@@ -335,7 +375,12 @@ export async function createAgent(
  * Merges a partial handoffConfig update into the stored one and enforces the rules that
  * Zod cannot (plan, calendar ownership, at least one contact when enabled).
  */
-async function prepareHandoffConfig(orgId: string, storedRaw: unknown, partialRaw: unknown): Promise<HandoffConfig> {
+async function prepareHandoffConfig(
+  orgId: string,
+  storedRaw: unknown,
+  partialRaw: unknown,
+  agent: { partner_demo_of?: string | null }
+): Promise<HandoffConfig> {
   const partial = (partialRaw && typeof partialRaw === 'object' ? partialRaw : {}) as Partial<HandoffConfig> & {
     contacts?: Array<Partial<HandoffContact>>;
   };
@@ -360,7 +405,8 @@ async function prepareHandoffConfig(orgId: string, storedRaw: unknown, partialRa
 
   if (partial.enabled === true) {
     const org = await query<{ plan: string }>('SELECT plan FROM organizations WHERE id = $1', [orgId]);
-    if ((org.rows[0]?.plan ?? 'solo') === 'solo') {
+    // web-65: el traspaso sale de los límites del agente (el de demo tiene los de Pro)
+    if (!limitsForAgent(org.rows[0]?.plan, agent).humanTakeover) {
       throw new AppError(403, 'Human handoff requires Starter plan or higher', 'PLAN_LIMIT');
     }
   }
@@ -400,6 +446,7 @@ export async function updateAgent(
     name: 'name',
     description: 'description',
     avatarUrl: 'avatar_url',
+    avatarInitials: 'avatar_initials',
     systemPrompt: 'system_prompt',
     llmProvider: 'llm_provider',
     llmModel: 'llm_model',
@@ -415,10 +462,16 @@ export async function updateAgent(
     status: 'status',
   };
 
+  // web-65: en el agente de demo "Funciona con GenSmart" va siempre encendido
+  if ('webConfig' in data && existing.rows[0]!.partner_demo_of && PARTNER_PROGRAM.demoAgent.poweredByLocked) {
+    const wc = data['webConfig'];
+    data = { ...data, webConfig: { ...(wc && typeof wc === 'object' ? (wc as Record<string, unknown>) : {}), show_powered_by: true } };
+  }
+
   if ('handoffConfig' in data) {
     data = {
       ...data,
-      handoffConfig: await prepareHandoffConfig(orgId, existing.rows[0]!.handoff_config, data['handoffConfig']),
+      handoffConfig: await prepareHandoffConfig(orgId, existing.rows[0]!.handoff_config, data['handoffConfig'], existing.rows[0]!),
     };
   }
 
@@ -445,12 +498,76 @@ export async function updateAgent(
   return formatAgent(result.rows[0]!);
 }
 
-export async function deleteAgent(orgId: string, agentId: string) {
+export interface AgentDeleteImpact {
+  /** Calendarios del agente que nadie más usa: se borran con sus citas (calendars.agent_id ON DELETE CASCADE). */
+  deletedCalendars: Array<{ id: string; name: string; appointments: number }>;
+  /** Calendarios del agente que otro agente de la organización usa en su herramienta Agenda: quedan con agent_id NULL. */
+  keptCalendars: Array<{ id: string; name: string; usedBy: Array<{ id: string; name: string }> }>;
+  /** Conversaciones del agente (se borran en cascada). */
+  conversations: number;
+}
+
+type Queryable = Pick<PoolClient, 'query'>;
+
+/**
+ * web-59: qué pasa al borrar el agente. Un calendario "lo usa otro agente" si aparece en la
+ * herramienta Agenda (type 'scheduling', activa o no) de otro agente de la misma organización,
+ * por `calendar_ids` o por el `calendar_id` heredado (`resolveCalendarIds`).
+ */
+async function computeDeleteImpact(db: Queryable, orgId: string, agentId: string): Promise<AgentDeleteImpact> {
+  const cals = await db.query<{ id: string; name: string; appointments: string }>(
+    `SELECT c.id, c.name, (SELECT COUNT(*) FROM appointments a WHERE a.calendar_id = c.id) AS appointments
+     FROM calendars c WHERE c.agent_id = $1 AND c.organization_id = $2 ORDER BY c.name`,
+    [agentId, orgId]
+  );
+  const tools = await db.query<{ agent_id: string; agent_name: string; config: Record<string, unknown> | null }>(
+    `SELECT t.agent_id, a.name AS agent_name, t.config
+     FROM agent_tools t JOIN agents a ON a.id = t.agent_id
+     WHERE a.organization_id = $1 AND t.agent_id <> $2 AND t.type = 'scheduling'
+     ORDER BY a.name`,
+    [orgId, agentId]
+  );
+  const usedBy = new Map<string, Array<{ id: string; name: string }>>();
+  for (const t of tools.rows) {
+    for (const calId of resolveCalendarIds(t.config ?? {})) {
+      const list = usedBy.get(calId) ?? [];
+      if (!list.some((u) => u.id === t.agent_id)) list.push({ id: t.agent_id, name: t.agent_name });
+      usedBy.set(calId, list);
+    }
+  }
+  const convs = await db.query<{ count: string }>(
+    'SELECT COUNT(*) AS count FROM conversations WHERE agent_id = $1 AND organization_id = $2',
+    [agentId, orgId]
+  );
+  const impact: AgentDeleteImpact = {
+    deletedCalendars: [],
+    keptCalendars: [],
+    conversations: parseInt(convs.rows[0]?.count ?? '0', 10),
+  };
+  for (const c of cals.rows) {
+    const users = usedBy.get(c.id);
+    if (users?.length) impact.keptCalendars.push({ id: c.id, name: c.name, usedBy: users });
+    else impact.deletedCalendars.push({ id: c.id, name: c.name, appointments: parseInt(c.appointments, 10) });
+  }
+  return impact;
+}
+
+async function assertAgentInOrgForDelete(orgId: string, agentId: string): Promise<void> {
   const existing = await query<{ id: string }>(
     'SELECT id FROM agents WHERE id = $1 AND organization_id = $2',
     [agentId, orgId]
   );
   if (!existing.rows[0]) throw new AppError(404, 'Agent not found', 'AGENT_NOT_FOUND');
+}
+
+/** web-59: GET /api/agents/:id/delete-impact. Solo lee. */
+export async function getAgentDeleteImpact(orgId: string, agentId: string): Promise<AgentDeleteImpact> {
+  await assertAgentInOrgForDelete(orgId, agentId);
+  return computeDeleteImpact(pool, orgId, agentId);
+}
+
+export async function deleteAgent(orgId: string, agentId: string) {
+  await assertAgentInOrgForDelete(orgId, agentId);
 
   const activeConvs = await query<{ count: string }>(
     `SELECT COUNT(*) as count FROM conversations
@@ -465,16 +582,62 @@ export async function deleteAgent(orgId: string, agentId: string) {
     );
   }
 
-  await query('DELETE FROM agents WHERE id = $1 AND organization_id = $2', [agentId, orgId]);
+  // web-59: los calendarios que otro agente usa se quedan (agent_id NULL) con sus citas; los demás
+  // se borran como antes (CASCADE). En una transacción para que el cálculo y el borrado vayan juntos.
+  const client = await getClient();
+  try {
+    await client.query('BEGIN');
+    const impact = await computeDeleteImpact(client, orgId, agentId);
+    const keep = impact.keptCalendars.map((c) => c.id);
+    if (keep.length > 0) {
+      await client.query(
+        'UPDATE calendars SET agent_id = NULL, updated_at = NOW() WHERE id = ANY($1::uuid[]) AND organization_id = $2',
+        [keep, orgId]
+      );
+    }
+    await client.query('DELETE FROM agents WHERE id = $1 AND organization_id = $2', [agentId, orgId]);
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
-export async function publishAgent(orgId: string, agentId: string, userId: string) {
+/**
+ * Publica el agente: guarda lo que tiene ahora como una versión nueva (vN+1).
+ * web-50b: con `restoreVersionId`, antes copia esa versión al agente en la misma transacción y la
+ * versión nueva queda con `restored_from_version` (volver a una versión = publicar de nuevo).
+ */
+export async function publishAgent(
+  orgId: string,
+  agentId: string,
+  userId: string,
+  opts: { restoreVersionId?: string } = {}
+) {
   const agentResult = await query<AgentRow>(
     'SELECT * FROM agents WHERE id = $1 AND organization_id = $2',
     [agentId, orgId]
   );
-  const agent = agentResult.rows[0];
-  if (!agent) throw new AppError(404, 'Agent not found', 'AGENT_NOT_FOUND');
+  if (!agentResult.rows[0]) throw new AppError(404, 'Agent not found', 'AGENT_NOT_FOUND');
+  // web-65: el agente de demo solo se publica mientras el socio esté aprobado (suspendido: queda en pausa)
+  if (agentResult.rows[0].partner_demo_of) {
+    const p = await query<{ status: string }>('SELECT status FROM partners WHERE id = $1', [agentResult.rows[0].partner_demo_of]);
+    if (p.rows[0]?.status !== 'approved') {
+      throw new AppError(403, 'The demo agent is paused while your partner account is not active', 'DEMO_AGENT_PAUSED');
+    }
+  }
+
+  let restored: VersionRow | null = null;
+  if (opts.restoreVersionId) {
+    const v = await query<VersionRow>('SELECT * FROM agent_versions WHERE id = $1 AND agent_id = $2', [
+      opts.restoreVersionId,
+      agentId,
+    ]);
+    restored = v.rows[0] ?? null;
+    if (!restored) throw new AppError(404, 'Version not found', 'VERSION_NOT_FOUND');
+  }
 
   // Day 21: block publish when required config variables are empty. The
   // frontend turns this into a modal pointing the user to the Configuration
@@ -489,12 +652,6 @@ export async function publishAgent(orgId: string, agentId: string, userId: strin
     );
   }
 
-  const versionResult = await query<{ max_version: number | null }>(
-    'SELECT MAX(version) as max_version FROM agent_versions WHERE agent_id = $1',
-    [agentId]
-  );
-  const nextVersion = (versionResult.rows[0]?.max_version ?? 0) + 1;
-
   const toolsResult = await query<ToolRow>(
     'SELECT * FROM agent_tools WHERE agent_id = $1',
     [agentId]
@@ -504,12 +661,45 @@ export async function publishAgent(orgId: string, agentId: string, userId: strin
   try {
     await client.query('BEGIN');
 
+    if (restored) {
+      await client.query(
+        `UPDATE agents SET
+          system_prompt = $1, llm_provider = $2, llm_model = $3,
+          temperature = $4, max_tokens = $5, context_window_messages = $6,
+          variables = $7, updated_at = NOW()
+         WHERE id = $8 AND organization_id = $9`,
+        [
+          restored.system_prompt,
+          restored.llm_provider,
+          restored.llm_model,
+          restored.temperature,
+          restored.max_tokens,
+          restored.context_window_messages,
+          JSON.stringify(restored.variables ?? []),
+          agentId,
+          orgId,
+        ]
+      );
+    }
+
+    // La fila bloqueada evita dos publicaciones con el mismo número
+    const locked = await client.query<AgentRow>(
+      'SELECT * FROM agents WHERE id = $1 AND organization_id = $2 FOR UPDATE',
+      [agentId, orgId]
+    );
+    const agent = locked.rows[0]!;
+    const versionResult = await client.query<{ max_version: number | null }>(
+      'SELECT MAX(version) as max_version FROM agent_versions WHERE agent_id = $1',
+      [agentId]
+    );
+    const nextVersion = (versionResult.rows[0]?.max_version ?? 0) + 1;
+
     await client.query(
       `INSERT INTO agent_versions (
         agent_id, version, system_prompt, llm_provider, llm_model,
         temperature, max_tokens, context_window_messages, variables, tools,
-        published_by, published_at
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NOW())`,
+        published_by, published_at, restored_from_version
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NOW(),$12)`,
       [
         agentId,
         nextVersion,
@@ -530,6 +720,7 @@ export async function publishAgent(orgId: string, agentId: string, userId: strin
           })
         ),
         userId,
+        restored ? restored.version : null,
       ]
     );
 
@@ -540,7 +731,11 @@ export async function publishAgent(orgId: string, agentId: string, userId: strin
     );
 
     await client.query('COMMIT');
-    return { agent: formatAgent(updated.rows[0]!), version: nextVersion };
+    return {
+      agent: formatAgent(updated.rows[0]!),
+      version: nextVersion,
+      restoredFromVersion: restored ? restored.version : null,
+    };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
@@ -578,36 +773,10 @@ export async function getVersions(orgId: string, agentId: string) {
   }));
 }
 
-export async function rollbackAgent(orgId: string, agentId: string, versionId: string) {
+/** web-50b: volver a una versión publica una versión nueva con su contenido (ver publishAgent). */
+export async function rollbackAgent(orgId: string, agentId: string, versionId: string, userId: string) {
   await verifyAgentOwnership(orgId, agentId);
-
-  const versionResult = await query<VersionRow>(
-    'SELECT * FROM agent_versions WHERE id = $1 AND agent_id = $2',
-    [versionId, agentId]
-  );
-  const version = versionResult.rows[0];
-  if (!version) throw new AppError(404, 'Version not found', 'VERSION_NOT_FOUND');
-
-  const result = await query<AgentRow>(
-    `UPDATE agents SET
-      system_prompt = $1, llm_provider = $2, llm_model = $3,
-      temperature = $4, max_tokens = $5, context_window_messages = $6,
-      variables = $7, updated_at = NOW()
-     WHERE id = $8 AND organization_id = $9
-     RETURNING *`,
-    [
-      version.system_prompt,
-      version.llm_provider,
-      version.llm_model,
-      version.temperature,
-      version.max_tokens,
-      version.context_window_messages,
-      JSON.stringify(version.variables ?? []),
-      agentId,
-      orgId,
-    ]
-  );
-  return formatAgent(result.rows[0]!);
+  return publishAgent(orgId, agentId, userId, { restoreVersionId: versionId });
 }
 
 export async function getTemplates(orgId: string) {
@@ -618,7 +787,7 @@ export async function getTemplates(orgId: string) {
   return result.rows.map(toPublicTemplate);
 }
 
-export async function createFromTemplate(orgId: string, plan: string, templateId: string) {
+export async function createFromTemplate(orgId: string, plan: string, templateId: string, options: { partnerDemoOf?: string } = {}) {
   // A template hidden by the beta gating answers exactly like a nonexistent one (same 404).
   const templateResult = await query<TemplateRow>(
     `SELECT * FROM agent_templates WHERE id = $2 AND is_active = true AND ${TEMPLATE_VISIBLE_TO_ORG_SQL}`,
@@ -637,7 +806,7 @@ export async function createFromTemplate(orgId: string, plan: string, templateId
     llmProvider: template.default_llm_provider ?? 'openai',
     llmModel: template.default_llm_model ?? 'gpt-4o-mini',
     variables: template.variables as unknown[],
-  });
+  }, options);
 
   const templateSchema: ConfigVariableSchema[] = Array.isArray(template.config_variables_schema)
     ? (template.config_variables_schema as ConfigVariableSchema[])
@@ -1092,6 +1261,18 @@ export async function getKnowledgeFiles(orgId: string, agentId: string) {
     [agentId]
   );
   return result.rows.map(formatKnowledgeFile);
+}
+
+/** The stored file of one knowledge source (path and type), only for an agent of this organization. */
+export async function getKnowledgeFileForText(orgId: string, agentId: string, fileId: string) {
+  await verifyAgentOwnership(orgId, agentId);
+  const result = await query<Pick<KnowledgeFileRow, 'file_type' | 'file_path'>>(
+    'SELECT file_type, file_path FROM knowledge_files WHERE id = $1 AND agent_id = $2',
+    [fileId, agentId]
+  );
+  const row = result.rows[0];
+  if (!row) throw new AppError(404, 'File not found', 'FILE_NOT_FOUND');
+  return row;
 }
 
 export async function createKnowledgeFile(

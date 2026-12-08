@@ -1,0 +1,28 @@
+{
+  "region": "Aviso de cookies",
+  "title": "Cookies en GenSmart",
+  "body": "Usamos cookies necesarias para que GenSmart funcione. Si nos das permiso, también usamos cookies de analítica de Google para saber cómo se usa el sitio y, cuando las activemos, de publicidad para medir nuestras campañas. Puedes cambiar de opinión cuando quieras desde «Preferencias de cookies».",
+  "policy": "Política de cookies",
+  "acceptAll": "Aceptar todo",
+  "reject": "Rechazar",
+  "configure": "Configurar",
+  "close": "Cerrar sin aceptar",
+  "settingsTitle": "Preferencias de cookies",
+  "settingsIntro": "Elige qué cookies aceptas. Las necesarias siempre están activas.",
+  "save": "Guardar preferencias",
+  "alwaysOn": "Siempre activas",
+  "categories": {
+    "necessary": {
+      "name": "Necesarias",
+      "desc": "Mantienen tu sesión iniciada, guardan esta elección y recuerdan el enlace de socio con el que llegaste. Sin ellas, GenSmart no funciona."
+    },
+    "analytics": {
+      "name": "Analítica",
+      "desc": "Google Analytics, a través de Google Tag Manager: cuántas personas visitan cada página y qué pasos completan. Nunca enviamos tu correo, tu nombre ni lo que escribes."
+    },
+    "ads": {
+      "name": "Publicidad",
+      "desc": "Hoy no usamos ninguna. Si las activamos, servirán para medir si nuestros anuncios en Google funcionan, y las agregaremos antes a la política."
+    }
+  }
+}

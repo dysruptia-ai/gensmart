@@ -1,8 +1,11 @@
 import crypto from 'crypto';
+import { insertPartnerApplication, resolveReferralPartner } from './partner.service';
+import { partnerSessionInfo, type PartnerSessionInfo } from './partner-plan.service';
 import bcrypt from 'bcryptjs';
 import speakeasy from 'speakeasy';
 import qrcode from 'qrcode';
 import { query, getClient } from '../config/database';
+import { syncSubAccountsFromParent } from './billing-family.service';
 import { redis } from '../config/redis';
 import { encrypt, decrypt } from '../config/encryption';
 import {
@@ -19,8 +22,13 @@ import {
   sendOrgAccessEmail,
 } from '../config/email';
 import { AppError } from '../middleware/errorHandler';
+import { CHRISTMAS_PROMO, TERMS_VERSION, acceptPromoCode, type PartnerApplicationInput } from '@gensmart/shared';
+import { env } from '../config/env';
 import { pickSessionMembership } from './access-rules';
+import { resolveEffectiveRole } from '../middleware/effective-role';
 import { getSettingValue } from './platform-settings.service';
+import { resolveWelcomeStatus, WELCOME_SURVEY_COLUMNS, type WelcomeSurveyFlagsRow } from './welcome-survey.service';
+import type { WelcomeSurveyStatus } from '@gensmart/shared';
 import {
   ATTEMPT_LIMITS,
   buildAttemptKey,
@@ -45,10 +53,11 @@ export interface AuthTokens {
     orgTrialEndsAt: string | null;
     totpEnabled: boolean;
     language: string;
-    onboardingCompleted: boolean;
-    onboardingStep: number;
-    editorTourCompleted: boolean;
     isSuperAdmin: boolean;
+    /** Cuestionario de bienvenida (web-37): la web decide con esto si manda a /welcome al ingresar. */
+    welcomeSurvey: WelcomeSurveyStatus;
+    /** web-65: socio (destino al entrar y aviso tranquilo). null si no pidió unirse. */
+    partner: PartnerSessionInfo | null;
   };
 }
 
@@ -57,7 +66,7 @@ export interface TwoFactorRequired {
   tempToken: string;
 }
 
-interface UserRow {
+export interface UserRow {
   id: string;
   email: string;
   name: string;
@@ -68,19 +77,18 @@ interface UserRow {
   totp_secret_encrypted: string | null;
   last_login_at: string | null;
   language: string;
-  onboarding_completed: boolean;
-  onboarding_step: number;
-  editor_tour_completed: boolean;
   is_super_admin: boolean;
   email_verified: boolean;
 }
 
-interface OrgRow {
+export interface OrgRow extends Partial<WelcomeSurveyFlagsRow> {
   id: string;
   name: string;
   is_suspended: boolean;
   trial_ends_at: string | null;
 }
+
+export const SESSION_ORG_SQL = `SELECT id, name, is_suspended, trial_ends_at, ${WELCOME_SURVEY_COLUMNS} FROM organizations WHERE id = $1`;
 
 interface RefreshTokenRow {
   id: string;
@@ -195,10 +203,17 @@ async function buildAuthTokens(user: UserRow, org: OrgRow): Promise<AuthTokens> 
       orgTrialEndsAt: org.trial_ends_at,
       totpEnabled: user.totp_enabled,
       language: user.language ?? 'en',
-      onboardingCompleted: user.onboarding_completed ?? false,
-      onboardingStep: user.onboarding_step ?? 0,
-      editorTourCompleted: user.editor_tour_completed ?? false,
       isSuperAdmin: user.is_super_admin || false,
+      welcomeSurvey: resolveWelcomeStatus(
+        {
+          onboarding_survey_eligible: org.onboarding_survey_eligible ?? false,
+          onboarding_completed_at: org.onboarding_completed_at ?? null,
+          onboarding_skipped_at: org.onboarding_skipped_at ?? null,
+        },
+        user.role,
+        user.is_super_admin || false
+      ),
+      partner: await partnerSessionInfo(user.id, org.id).catch(() => null),
     },
   };
 }
@@ -252,55 +267,103 @@ function resolveRegistrationPlan(requested: string | undefined): string {
   return requested && SELF_SERVICE_PLANS.has(requested) ? requested : 'solo';
 }
 
-export async function register(input: {
+/** Datos comunes para crear un usuario dueño con su organización (registro con contraseña o con un proveedor). */
+export interface CreateAccountInput {
   email: string;
-  password: string;
   name: string;
   organizationName: string;
+  passwordHash: string;
+  /** FALSE si el hash es de una contraseña aleatoria (registro con un proveedor). */
+  passwordSet: boolean;
+  emailVerified: boolean;
   promoCode?: string;
   plan?: string;
-}): Promise<RegisterResult> {
-  const existing = await query<{ id: string }>(
-    'SELECT id FROM users WHERE email = $1',
-    [input.email.toLowerCase()]
-  );
+  ref?: string;
+  /** web-66b: `?promo=` de la barra de anuncio (código de Stripe). Se guarda solo si es el configurado y está vigente. */
+  checkoutPromo?: string;
+  language: 'es' | 'en';
+  /** Vínculo con el proveedor externo, si la cuenta nace de él. */
+  googleSub?: string;
+  /**
+   * web-65: registro de socio en un solo paso (/partners). La solicitud `applied` se crea en la misma
+   * transacción; la prueba empieza en `PARTNER_SIGNUP_TRIAL_PLAN` y sin el cuestionario de bienvenida.
+   */
+  partnerApplication?: PartnerApplicationInput;
+}
+
+/**
+ * web-65 (decisión de GenSmart, 3 dic.): la organización creada desde el formulario de socio empieza su
+ * prueba en Pro, con la duración de siempre (`trial_duration_days`). Solo este flujo: el registro normal
+ * sigue con `resolveRegistrationPlan`.
+ */
+export const PARTNER_SIGNUP_TRIAL_PLAN = 'pro';
+
+export interface CreatedAccount {
+  user: UserRow;
+  org: OrgRow;
+  /** web-65: la solicitud de socio creada con la cuenta. */
+  partnerCode?: string;
+  /** El código promocional era válido al crear la cuenta. */
+  promoValid: boolean;
+  /** La prueba de la promoción ya quedó aplicada (solo si la cuenta nace verificada). */
+  promoTrialApplied: boolean;
+}
+
+/**
+ * Crea la organización, el usuario dueño y su membresía en una transacción. La misma lógica para el
+ * registro con contraseña y con un proveedor: plan autoservicio, `ref`, Términos, idioma y la prueba.
+ * Si la cuenta nace sin verificar, la prueba de la promoción se aplica al verificar el correo
+ * (consumeEmailVerificationToken); si nace verificada, se aplica aquí mismo.
+ */
+export async function createAccount(input: CreateAccountInput): Promise<CreatedAccount> {
+  const email = input.email.toLowerCase();
+  const existing = await query<{ id: string }>('SELECT id FROM users WHERE email = $1', [email]);
   if (existing.rows.length > 0) {
     throw new AppError(409, 'Email already registered', 'EMAIL_TAKEN');
   }
 
-  const passwordHash = await bcrypt.hash(input.password, 12);
   const client = await getClient();
-
   try {
     await client.query('BEGIN');
 
     // Checked before the org INSERT so a default trial can be set in the same statement when no
-    // (valid) promo code was given — the promo's own trial, if any, is still applied later on email
-    // verification (consumeEmailVerificationToken), re-validated at that point.
-    let promoApplied = false;
-    if (input.promoCode) {
-      promoApplied = (await findValidPromo(client, input.promoCode)) !== null;
-      // If code is invalid, silently ignore — user still registers with the default trial below
-    }
-    const trialEndsAt = promoApplied
+    // (valid) promo code was given.
+    const promoValid = input.promoCode ? (await findValidPromo(client, input.promoCode)) !== null : false;
+    // If code is invalid, silently ignore — user still registers with the default trial below
+    const trialEndsAt = promoValid
       ? null
       : new Date(Date.now() + (await getTrialDurationDays()) * 24 * 60 * 60 * 1000);
-    const plan = resolveRegistrationPlan(input.plan);
+    const plan = input.partnerApplication ? PARTNER_SIGNUP_TRIAL_PLAN : resolveRegistrationPlan(input.plan);
+
+    // web-64: `ref` (enlace o cookie `gs_ref`) de un socio APROBADO y que no sea autorreferido → la
+    // organización queda atada a ese socio para siempre. `signup_ref_code` sigue guardando el código tal cual.
+    const referredBy = await resolveReferralPartner(client, input.ref, email);
 
     const orgSlug = slugify(input.organizationName);
     const orgResult = await client.query<OrgRow>(
-      `INSERT INTO organizations (id, name, slug, plan, subscription_status, trial_ends_at, created_at, updated_at)
-       VALUES (gen_random_uuid(), $1, $2, $3, 'active', $4, NOW(), NOW())
-       RETURNING id, name`,
-      [input.organizationName, orgSlug, plan, trialEndsAt?.toISOString() ?? null]
+      `INSERT INTO organizations (id, name, slug, plan, subscription_status, trial_ends_at, onboarding_survey_eligible, signup_ref_code,
+                                  referred_by_partner_id, referred_at, created_at, updated_at)
+       VALUES (gen_random_uuid(), $1, $2, $3, 'active', $4, $7, $5, $6, CASE WHEN $6::uuid IS NULL THEN NULL ELSE NOW() END, NOW(), NOW())
+       RETURNING id, name, is_suspended, trial_ends_at`,
+      // web-65: quien se registra como socio va directo a Socios, sin el cuestionario de bienvenida
+      [input.organizationName, orgSlug, plan, trialEndsAt?.toISOString() ?? null, input.ref ?? null, referredBy, !input.partnerApplication]
     );
     const org = orgResult.rows[0];
 
+    // web-66b: el código de la barra queda en la organización hasta el fin de la promoción (el checkout lo aplica)
+    const checkoutPromo = acceptPromoCode(input.checkoutPromo, env.CHRISTMAS_PROMO_CODE);
+    if (checkoutPromo) {
+      await client.query(
+        'UPDATE organizations SET checkout_promo_code = $2, checkout_promo_expires_at = $3 WHERE id = $1',
+        [org.id, checkoutPromo, CHRISTMAS_PROMO.endsAt]
+      );
+    }
+
     const userResult = await client.query<UserRow>(
-      `INSERT INTO users (id, organization_id, email, name, password_hash, role, email_verified, created_at, updated_at)
-       VALUES (gen_random_uuid(), $1, $2, $3, $4, 'owner', false, NOW(), NOW())
-       RETURNING id, email, name, role, organization_id, password_hash, totp_enabled, totp_secret_encrypted, last_login_at, language, is_super_admin`,
-      [org.id, input.email.toLowerCase(), input.name, passwordHash]
+      `INSERT INTO users (id, organization_id, email, name, password_hash, password_set, role, email_verified, google_sub, google_linked_at, terms_accepted_at, terms_version, language, created_at, updated_at)
+       VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, 'owner', $6, $7, CASE WHEN $7::text IS NULL THEN NULL ELSE NOW() END, NOW(), $8, $9, NOW(), NOW())
+       RETURNING id, email, name, role, organization_id, password_hash, totp_enabled, totp_secret_encrypted, last_login_at, language, is_super_admin, email_verified`,
+      [org.id, email, input.name, input.passwordHash, input.passwordSet, input.emailVerified, input.googleSub ?? null, TERMS_VERSION, input.language]
     );
     const user = userResult.rows[0];
 
@@ -311,32 +374,106 @@ export async function register(input: {
       [user.id, org.id]
     );
 
-    await client.query('COMMIT');
+    // web-65: la solicitud de socio, en la misma transacción (si falla, no queda la cuenta a medias)
+    const partner = input.partnerApplication
+      ? await insertPartnerApplication(client, user.id, input.partnerApplication, { signupFromPartners: true })
+      : null;
 
-    // Ask the address owner to confirm before sending anything else (the welcome email goes out on
-    // confirmation). Async, don't block registration.
-    generateEmailVerificationToken(user.id, promoApplied ? input.promoCode : undefined)
-      .then(token => sendVerificationEmail({ name: user.name, email: user.email }, token))
-      .catch(err => console.error('[Email] Failed to send verification email:', err));
+    // Lo que el registro con contraseña hace al verificar el correo, para la cuenta que ya nace verificada
+    const promoTrialApplied =
+      input.emailVerified && promoValid && input.promoCode
+        ? await applyVerifiedPromoTrial(client, org.id, input.promoCode)
+        : false;
+
+    await client.query('COMMIT');
 
     // Create Stripe customer async (don't block registration)
     import('../services/stripe.service').then(({ createCustomer }) =>
-      createCustomer(org.id, input.email.toLowerCase(), input.name).catch(err =>
+      createCustomer(org.id, email, input.name).catch(err =>
         console.error('[Stripe] Failed to create customer on register:', err)
       )
     ).catch(() => {/* ignore import error */});
 
-    return { email: user.email, name: user.name, promoApplied };
+    return { user, org, promoValid, promoTrialApplied, ...(partner ? { partnerCode: partner.code } : {}) };
   } catch (err) {
-    await client.query('ROLLBACK');
-    // Handle unique constraint violation on org slug
+    await client.query('ROLLBACK').catch(() => undefined);
+    // Handle unique constraint violation on org slug (or a concurrent signup with the same email/sub)
     if (err && typeof err === 'object' && 'code' in err && (err as Record<string, unknown>).code === '23505') {
+      const constraint = String((err as Record<string, unknown>).constraint ?? '');
+      if (constraint.includes('email') || constraint.includes('google_sub')) {
+        throw new AppError(409, 'Email already registered', 'EMAIL_TAKEN');
+      }
       throw new AppError(409, 'Organization name already taken. Please choose a different name.', 'ORG_SLUG_TAKEN');
     }
     throw err;
   } finally {
     client.release();
   }
+}
+
+export async function register(input: {
+  email: string;
+  password: string;
+  name: string;
+  organizationName: string;
+  promoCode?: string;
+  plan?: string;
+  acceptTerms: true;
+  /** `?ref=` del enlace (ya validado por registerSchema): solo atribución. */
+  ref?: string;
+  /** web-66b: `?promo=` de la barra de anuncio. */
+  checkoutPromo?: string;
+  /** Idioma de la pantalla de registro (o de Accept-Language), en users.language. */
+  language: 'es' | 'en';
+}): Promise<RegisterResult> {
+  const { user, promoValid } = await createAccount({
+    email: input.email,
+    name: input.name,
+    organizationName: input.organizationName,
+    passwordHash: await bcrypt.hash(input.password, 12),
+    passwordSet: true,
+    emailVerified: false,
+    promoCode: input.promoCode,
+    plan: input.plan,
+    ref: input.ref,
+    checkoutPromo: input.checkoutPromo,
+    language: input.language,
+  });
+
+  // Ask the address owner to confirm before sending anything else (the welcome email goes out on
+  // confirmation). Async, don't block registration.
+  generateEmailVerificationToken(user.id, promoValid ? input.promoCode : undefined)
+    .then(token => sendVerificationEmail({ name: user.name, email: user.email, language: user.language }, token))
+    .catch(err => console.error('[Email] Failed to send verification email:', err));
+
+  return { email: user.email, name: user.name, promoApplied: promoValid };
+}
+
+/**
+ * Lo que sigue a una credencial válida (contraseña o proveedor): correo verificado, 2FA y sesión en la
+ * organización que toca. Exportada para el ingreso con proveedores (social-auth.service).
+ */
+export async function completeSignIn(user: UserRow): Promise<AuthTokens | TwoFactorRequired> {
+  if (!user.email_verified) {
+    throw new AppError(403, 'Please verify your email before logging in', 'EMAIL_NOT_VERIFIED');
+  }
+
+  if (user.totp_enabled) {
+    const tempToken = generateTempToken({ userId: user.id, purpose: '2fa' });
+    return { requires2FA: true, tempToken };
+  }
+
+  const membership = await resolveSessionMembership(user);
+  const sessionUser: UserRow = { ...user, organization_id: membership.organization_id, role: membership.role };
+  const orgResult = await query<OrgRow>(
+    SESSION_ORG_SQL,
+    [sessionUser.organization_id]
+  );
+  const org = orgResult.rows[0];
+
+  await query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [user.id]);
+
+  return buildAuthTokens(sessionUser, org);
 }
 
 export async function login(input: {
@@ -375,7 +512,7 @@ export async function login(input: {
   const result = await query<UserRow>(
     `SELECT u.id, u.email, u.name, u.role, u.organization_id, u.password_hash,
             u.totp_enabled, u.totp_secret_encrypted, u.last_login_at, u.language,
-            u.onboarding_completed, u.onboarding_step, u.editor_tour_completed, u.is_super_admin,
+            u.is_super_admin,
             u.email_verified
      FROM users u
      WHERE u.email = $1`,
@@ -396,26 +533,7 @@ export async function login(input: {
   }
   await clearFailures(pairKey).catch(() => undefined);
 
-  if (!user.email_verified) {
-    throw new AppError(403, 'Please verify your email before logging in', 'EMAIL_NOT_VERIFIED');
-  }
-
-  if (user.totp_enabled) {
-    const tempToken = generateTempToken({ userId: user.id, purpose: '2fa' });
-    return { requires2FA: true, tempToken };
-  }
-
-  const membership = await resolveSessionMembership(user);
-  const sessionUser: UserRow = { ...user, organization_id: membership.organization_id, role: membership.role };
-  const orgResult = await query<OrgRow>(
-    'SELECT id, name, is_suspended, trial_ends_at FROM organizations WHERE id = $1',
-    [sessionUser.organization_id]
-  );
-  const org = orgResult.rows[0];
-
-  await query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [user.id]);
-
-  return buildAuthTokens(sessionUser, org);
+  return completeSignIn(user);
 }
 
 export async function verify2FA(input: {
@@ -444,7 +562,7 @@ export async function verify2FA(input: {
   const result = await query<UserRow>(
     `SELECT u.id, u.email, u.name, u.role, u.organization_id, u.password_hash,
             u.totp_enabled, u.totp_secret_encrypted, u.last_login_at, u.language,
-            u.onboarding_completed, u.onboarding_step, u.editor_tour_completed, u.is_super_admin
+            u.is_super_admin
      FROM users u WHERE u.id = $1`,
     [payload.userId]
   );
@@ -490,7 +608,7 @@ export async function verify2FA(input: {
   }
   const sessionUser: UserRow = { ...user, organization_id: membership.organization_id, role: membership.role };
   const orgResult = await query<OrgRow>(
-    'SELECT id, name, is_suspended, trial_ends_at FROM organizations WHERE id = $1',
+    SESSION_ORG_SQL,
     [sessionUser.organization_id]
   );
   const org = orgResult.rows[0];
@@ -566,6 +684,47 @@ export async function verifySession(currentRefreshToken: string): Promise<{ isSu
   return { isSuperAdmin: user.is_super_admin || false };
 }
 
+/**
+ * web-58: the user's role in the organization itself and, when it is a sub-account, in its parent
+ * (the same two values orgContext reads). Feed them to resolveEffectiveRole.
+ */
+async function sessionRoles(userId: string, orgId: string): Promise<[string | null, string | null]> {
+  const r = await query<{ member_role: string | null; parent_role: string | null }>(
+    `SELECT (SELECT uo.role FROM user_organizations uo
+              WHERE uo.user_id = $1 AND uo.organization_id = $2) AS member_role,
+            (SELECT po.role FROM sub_accounts sa
+               JOIN user_organizations po
+                 ON po.organization_id = sa.parent_organization_id AND po.user_id = $1
+              WHERE sa.child_organization_id = $2
+              ORDER BY CASE po.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END
+              LIMIT 1) AS parent_role`,
+    [userId, orgId]
+  );
+  return [r.rows[0]?.member_role ?? null, r.rows[0]?.parent_role ?? null];
+}
+
+/**
+ * web-58: a full session (access + refresh, same as login) in `orgId` for a user who is already signed in.
+ * Used to enter a sub-account and to go back to its parent. The caller checks the user may go there;
+ * here the effective role is read again and a user without one gets 403 NOT_A_MEMBER.
+ */
+export async function issueSessionForOrg(userId: string, orgId: string): Promise<AuthTokens> {
+  const userResult = await query<UserRow>(
+    `SELECT u.id, u.email, u.name, u.role, u.organization_id, u.password_hash,
+            u.totp_enabled, u.totp_secret_encrypted, u.last_login_at, u.language,
+            u.is_super_admin
+     FROM users u WHERE u.id = $1`,
+    [userId]
+  );
+  const user = userResult.rows[0];
+  if (!user) throw new AppError(401, 'User not found', 'USER_NOT_FOUND');
+  const role = resolveEffectiveRole(...(await sessionRoles(userId, orgId)));
+  if (!role) throw new AppError(403, 'Not a member of this organization', 'NOT_A_MEMBER');
+  const org = (await query<OrgRow>(SESSION_ORG_SQL, [orgId])).rows[0];
+  if (!org) throw new AppError(404, 'Organization not found', 'ORG_NOT_FOUND');
+  return buildAuthTokens({ ...user, organization_id: orgId, role }, org);
+}
+
 export async function refreshToken(currentRefreshToken: string): Promise<AuthTokens> {
   const tokenHash = hashToken(currentRefreshToken);
 
@@ -621,7 +780,7 @@ export async function refreshToken(currentRefreshToken: string): Promise<AuthTok
   const userResult = await query<UserRow>(
     `SELECT u.id, u.email, u.name, u.role, u.organization_id, u.password_hash,
             u.totp_enabled, u.totp_secret_encrypted, u.last_login_at, u.language,
-            u.onboarding_completed, u.onboarding_step, u.editor_tour_completed, u.is_super_admin
+            u.is_super_admin
      FROM users u WHERE u.id = $1`,
     [storedToken.user_id]
   );
@@ -630,17 +789,15 @@ export async function refreshToken(currentRefreshToken: string): Promise<AuthTok
     throw new AppError(401, 'User not found', 'USER_NOT_FOUND');
   }
 
-  const membershipResult = await query<{ role: string }>(
-    'SELECT role FROM user_organizations WHERE user_id = $1 AND organization_id = $2',
-    [payload.userId, payload.orgId]
-  );
-  const membership = membershipResult.rows[0];
-  if (!membership) {
+  // web-58: a sub-account session has no membership row of its own; its role comes from the parent
+  // (same rule as orgContext: resolveEffectiveRole, only owner/admin of the parent).
+  const role = resolveEffectiveRole(...(await sessionRoles(payload.userId, payload.orgId)));
+  if (!role) {
     throw new AppError(403, 'User is no longer a member of this organization', 'NOT_A_MEMBER');
   }
 
   const orgResult = await query<OrgRow>(
-    'SELECT id, name, is_suspended, trial_ends_at FROM organizations WHERE id = $1',
+    SESSION_ORG_SQL,
     [payload.orgId]
   );
   const org = orgResult.rows[0];
@@ -648,7 +805,7 @@ export async function refreshToken(currentRefreshToken: string): Promise<AuthTok
     throw new AppError(404, 'Organization not found', 'ORG_NOT_FOUND');
   }
 
-  const targetUser: UserRow = { ...user, organization_id: payload.orgId, role: membership.role };
+  const targetUser: UserRow = { ...user, organization_id: payload.orgId, role };
   return buildAuthTokens(targetUser, org);
 }
 
@@ -671,11 +828,66 @@ export async function generateEmailVerificationToken(userId: string, promoCode?:
   return token;
 }
 
+type DbClient = Awaited<ReturnType<typeof getClient>>;
+
+/**
+ * Prueba de la promoción para una cuenta ya verificada, re-validada en este momento (puede haber
+ * vencido o agotado). Devuelve si quedó aplicada.
+ */
+async function applyVerifiedPromoTrial(client: DbClient, organizationId: string, promoCode: string): Promise<boolean> {
+  const promo = await findValidPromo(client, promoCode);
+  if (!promo) return false;
+  // Guarded increment: never goes past max_uses even with concurrent verifications
+  const bumped = await client.query(
+    `UPDATE promo_codes SET used_count = used_count + 1
+     WHERE id = $1 AND (max_uses IS NULL OR used_count < max_uses)`,
+    [promo.id]
+  );
+  if ((bumped.rowCount ?? 0) === 0) return false;
+  const trialEndsAt = new Date();
+  trialEndsAt.setDate(trialEndsAt.getDate() + promo.duration_days);
+  await client.query(
+    `UPDATE organizations
+     SET plan = $1, trial_ends_at = $2, promo_code_id = $3, updated_at = NOW()
+     WHERE id = $4`,
+    [promo.plan, trialEndsAt.toISOString(), promo.id, organizationId]
+  );
+  // web-60: si tuviera subcuentas, reflejan el plan (una cuenta recién verificada no las tiene)
+  await syncSubAccountsFromParent(organizationId, client);
+  return true;
+}
+
+/**
+ * Lo que pasa con la organización al verificar el correo: la promoción elegida al registrarse (si
+ * sigue válida) o, si no, la prueba por defecto. Exportada para el vínculo con un proveedor, que
+ * también verifica el correo.
+ */
+export async function applyPromoOnVerification(
+  client: DbClient,
+  organizationId: string,
+  promoCode: string | null
+): Promise<void> {
+  const promoTrialApplied = promoCode ? await applyVerifiedPromoTrial(client, organizationId, promoCode) : false;
+
+  // Safety net for the race window between registration and verification: a promo code that was
+  // valid at registration (so register() skipped the default trial) can expire or be exhausted by
+  // the time the email is confirmed. If so, trial_ends_at is still NULL here — fall back to the
+  // same default trial register() would have set had no promo code been given at all.
+  if (!promoTrialApplied) {
+    const trialEndsAt = new Date(Date.now() + (await getTrialDurationDays()) * 24 * 60 * 60 * 1000);
+    await client.query(
+      `UPDATE organizations SET trial_ends_at = $1, updated_at = NOW()
+       WHERE id = $2 AND trial_ends_at IS NULL`,
+      [trialEndsAt.toISOString(), organizationId]
+    );
+  }
+}
+
 export async function consumeEmailVerificationToken(token: string): Promise<void> {
   const tokenHash = hashToken(token);
 
   const client = await getClient();
-  let user: { email: string; name: string; organization_id: string } | undefined;
+  let user: { email: string; name: string; organization_id: string; language: string | null } | undefined;
   try {
     await client.query('BEGIN');
 
@@ -691,50 +903,14 @@ export async function consumeEmailVerificationToken(token: string): Promise<void
       throw new AppError(400, 'Invalid or expired verification token', 'INVALID_VERIFICATION_TOKEN');
     }
 
-    const updated = await client.query<{ email: string; name: string; organization_id: string }>(
-      'UPDATE users SET email_verified = true, updated_at = NOW() WHERE id = $1 RETURNING email, name, organization_id',
+    const updated = await client.query<{ email: string; name: string; organization_id: string; language: string | null }>(
+      'UPDATE users SET email_verified = true, updated_at = NOW() WHERE id = $1 RETURNING email, name, organization_id, language',
       [row.user_id]
     );
     user = updated.rows[0];
 
-    // Apply the promo code chosen at registration, re-validated now: it may have expired or been
-    // exhausted by others since. If so the account is still verified and simply stays on the
-    // default trial already set at registration.
-    let promoTrialApplied = false;
-    if (row.promo_code && user) {
-      const promo = await findValidPromo(client, row.promo_code);
-      if (promo) {
-        // Guarded increment: never goes past max_uses even with concurrent verifications
-        const bumped = await client.query(
-          `UPDATE promo_codes SET used_count = used_count + 1
-           WHERE id = $1 AND (max_uses IS NULL OR used_count < max_uses)`,
-          [promo.id]
-        );
-        if ((bumped.rowCount ?? 0) > 0) {
-          const trialEndsAt = new Date();
-          trialEndsAt.setDate(trialEndsAt.getDate() + promo.duration_days);
-          await client.query(
-            `UPDATE organizations
-             SET plan = $1, trial_ends_at = $2, promo_code_id = $3, updated_at = NOW()
-             WHERE id = $4`,
-            [promo.plan, trialEndsAt.toISOString(), promo.id, user.organization_id]
-          );
-          promoTrialApplied = true;
-        }
-      }
-    }
-
-    // Safety net for the race window between registration and verification: a promo code that was
-    // valid at registration (so register() skipped the default trial) can expire or be exhausted by
-    // the time the email is confirmed. If so, trial_ends_at is still NULL here — fall back to the
-    // same default trial register() would have set had no promo code been given at all.
-    if (!promoTrialApplied && user) {
-      const trialEndsAt = new Date(Date.now() + (await getTrialDurationDays()) * 24 * 60 * 60 * 1000);
-      await client.query(
-        `UPDATE organizations SET trial_ends_at = $1, updated_at = NOW()
-         WHERE id = $2 AND trial_ends_at IS NULL`,
-        [trialEndsAt.toISOString(), user.organization_id]
-      );
+    if (user) {
+      await applyPromoOnVerification(client, user.organization_id, row.promo_code);
     }
 
     await client.query('COMMIT');
@@ -746,9 +922,17 @@ export async function consumeEmailVerificationToken(token: string): Promise<void
   }
 
   if (user) {
-    sendWelcomeEmail({ name: user.name, email: user.email }).catch(err =>
-      console.error('[Email] Failed to send welcome email:', err)
-    );
+    const welcomed = user;
+    query<{ name: string }>('SELECT name FROM organizations WHERE id = $1', [welcomed.organization_id])
+      .then((org) =>
+        sendWelcomeEmail({
+          name: welcomed.name,
+          email: welcomed.email,
+          language: welcomed.language,
+          organizationName: org.rows[0]?.name,
+        })
+      )
+      .catch(err => console.error('[Email] Failed to send welcome email:', err));
   }
 }
 
@@ -765,8 +949,8 @@ export async function resendVerificationEmail(email: string): Promise<void> {
     console.warn('[auth] Resend-verification limiter unavailable (Redis error): request allowed');
   }
 
-  const result = await query<{ id: string; email: string; name: string; email_verified: boolean }>(
-    'SELECT id, email, name, email_verified FROM users WHERE email = $1',
+  const result = await query<{ id: string; email: string; name: string; email_verified: boolean; language: string | null }>(
+    'SELECT id, email, name, email_verified, language FROM users WHERE email = $1',
     [email.toLowerCase()]
   );
   const user = result.rows[0];
@@ -782,7 +966,7 @@ export async function resendVerificationEmail(email: string): Promise<void> {
     [user.id]
   );
   const token = await generateEmailVerificationToken(user.id, previous.rows[0]?.promo_code);
-  sendVerificationEmail({ name: user.name, email: user.email }, token).catch(err =>
+  sendVerificationEmail({ name: user.name, email: user.email, language: user.language }, token).catch(err =>
     console.error('[Email] Failed to resend verification email:', err)
   );
 }
@@ -800,8 +984,8 @@ export async function forgotPassword(email: string): Promise<void> {
     console.warn('[auth] Forgot-password limiter unavailable (Redis error): request allowed');
   }
 
-  const result = await query<UserRow>(
-    'SELECT id, email, name FROM users WHERE email = $1',
+  const result = await query<Pick<UserRow, 'id' | 'email' | 'name' | 'language'>>(
+    'SELECT id, email, name, language FROM users WHERE email = $1',
     [email.toLowerCase()]
   );
   const user = result.rows[0];
@@ -819,7 +1003,7 @@ export async function forgotPassword(email: string): Promise<void> {
     [user.id, tokenHash, expiresAt.toISOString()]
   );
 
-  sendPasswordResetEmail({ name: user.name, email: user.email }, token).catch(err =>
+  sendPasswordResetEmail({ name: user.name, email: user.email, language: user.language }, token).catch(err =>
     console.error('[Email] Failed to send password reset email:', err)
   );
 }
@@ -827,6 +1011,8 @@ export async function forgotPassword(email: string): Promise<void> {
 export async function resetPassword(input: {
   token: string;
   password: string;
+  /** Idioma de la pantalla. Solo se guarda si la cuenta nunca ingresó (aceptar una invitación). */
+  language?: 'es' | 'en';
 }): Promise<void> {
   const tokenHash = hashToken(input.token);
 
@@ -854,6 +1040,13 @@ export async function resetPassword(input: {
       'UPDATE users SET password_hash = $1, email_verified = true, updated_at = NOW() WHERE id = $2',
       [passwordHash, row.user_id]
     );
+    // Aceptar una invitación (cuenta que nunca ingresó): el idioma de la pantalla pasa a ser el suyo
+    if (input.language) {
+      await client.query(
+        'UPDATE users SET language = $1 WHERE id = $2 AND last_login_at IS NULL',
+        [input.language, row.user_id]
+      );
+    }
     // Invalidate all refresh tokens
     await client.query('UPDATE refresh_tokens SET used = true WHERE user_id = $1', [row.user_id]);
 
@@ -939,6 +1132,8 @@ export async function provisionOrganization(input: {
   plan: string;
   billingSource: string;
   externalSubscriptionId: string;
+  /** Sin pantalla: Accept-Language de la llamada. Se corrige al aceptar en /org-access. */
+  language: 'es' | 'en';
 }): Promise<{ userId: string; organizationId: string; isNewUser: boolean }> {
   const email = input.email.toLowerCase();
   const client = await getClient();
@@ -967,10 +1162,10 @@ export async function provisionOrganization(input: {
     if (isNewUser) {
       const tempPasswordHash = await bcrypt.hash(crypto.randomBytes(16).toString('hex'), 10);
       const userResult = await client.query<{ id: string }>(
-        `INSERT INTO users (id, organization_id, email, name, password_hash, role, email_verified, onboarding_completed, created_at, updated_at)
-         VALUES (gen_random_uuid(), $1, $2, $3, $4, 'owner', false, true, NOW(), NOW())
+        `INSERT INTO users (id, organization_id, email, name, password_hash, role, email_verified, language, created_at, updated_at)
+         VALUES (gen_random_uuid(), $1, $2, $3, $4, 'owner', false, $5, NOW(), NOW())
          RETURNING id`,
-        [organizationId, email, input.name, tempPasswordHash]
+        [organizationId, email, input.name, tempPasswordHash, input.language]
       );
       userId = userResult.rows[0]!.id;
     } else {
@@ -1027,8 +1222,8 @@ export async function sendOrgAccessLinkEmail(
   organizationId: string,
   storeName: string
 ): Promise<void> {
-  const userResult = await query<{ email: string; name: string }>(
-    'SELECT email, name FROM users WHERE id = $1',
+  const userResult = await query<{ email: string; name: string; language: string | null }>(
+    'SELECT email, name, language FROM users WHERE id = $1',
     [userId]
   );
   const user = userResult.rows[0];
@@ -1039,7 +1234,7 @@ export async function sendOrgAccessLinkEmail(
   // Fire-and-forget, matching sendWelcomeEmail/forgotPassword: a transient
   // SMTP failure must not roll back provisioning (org/agent/MCP already
   // exist by the time this runs) or block the caller's response.
-  sendOrgAccessEmail({ name: user.name, email: user.email }, storeName, token).catch((err) =>
+  sendOrgAccessEmail({ name: user.name, email: user.email, language: user.language }, storeName, token).catch((err) =>
     console.error('[Email] Failed to send org access email:', err)
   );
 }
@@ -1050,7 +1245,10 @@ export async function sendOrgAccessLinkEmail(
  * from the user's `users.organization_id` (their other, primary org). Reads
  * the effective role from `user_organizations` for that specific org.
  */
-export async function consumeOrgAccessToken(token: string): Promise<AuthTokens | TwoFactorRequired> {
+export async function consumeOrgAccessToken(
+  token: string,
+  language?: 'es' | 'en'
+): Promise<AuthTokens | TwoFactorRequired> {
   const tokenHash = hashToken(token);
 
   // Atomic gate: the first request to flip used from false to true gets the token
@@ -1074,10 +1272,15 @@ export async function consumeOrgAccessToken(token: string): Promise<AuthTokens |
     throw new AppError(403, 'User is not a member of this organization', 'NOT_A_MEMBER');
   }
 
+  // Primer ingreso por el enlace (Tiendanube): el idioma de la pantalla pasa a ser el suyo
+  if (language) {
+    await query('UPDATE users SET language = $1 WHERE id = $2 AND last_login_at IS NULL', [language, tokenRow.user_id]);
+  }
+
   const userResult = await query<UserRow>(
     `SELECT u.id, u.email, u.name, u.role, u.organization_id, u.password_hash,
             u.totp_enabled, u.totp_secret_encrypted, u.last_login_at, u.language,
-            u.onboarding_completed, u.onboarding_step, u.editor_tour_completed, u.is_super_admin
+            u.is_super_admin
      FROM users u WHERE u.id = $1`,
     [tokenRow.user_id]
   );
@@ -1085,7 +1288,7 @@ export async function consumeOrgAccessToken(token: string): Promise<AuthTokens |
   if (!user) throw new AppError(404, 'User not found', 'USER_NOT_FOUND');
 
   const orgResult = await query<OrgRow>(
-    'SELECT id, name, is_suspended, trial_ends_at FROM organizations WHERE id = $1',
+    SESSION_ORG_SQL,
     [tokenRow.organization_id]
   );
   const org = orgResult.rows[0];

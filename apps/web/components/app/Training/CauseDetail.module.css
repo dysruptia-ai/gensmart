@@ -1,0 +1,273 @@
+.det {
+  min-width: 0;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
+  overflow: hidden;
+}
+
+.loading {
+  min-height: 320px;
+  background: var(--app-card-2);
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 20px;
+  font-size: 14px;
+  color: var(--app-soft);
+  text-align: center;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 18px 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--app-soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.back:hover {
+  color: var(--app-ink);
+}
+
+.back:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--app-line-soft);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--app-ink);
+}
+
+.title:focus {
+  outline: none;
+}
+
+.main {
+  padding: 18px 20px 20px;
+}
+
+.h3 {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--app-mute);
+}
+
+.pat {
+  margin: 0 0 22px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--app-soft);
+}
+
+.ex {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+}
+
+.ex a {
+  display: block;
+  padding: 11px 13px;
+  border: 1px solid var(--app-line-soft);
+  border-radius: var(--app-r-sm);
+  background: var(--app-bg);
+  color: var(--app-ink);
+  text-decoration: none;
+  transition: border-color var(--app-t-fast) var(--app-ease);
+}
+
+.ex a:hover {
+  border-color: var(--app-rail-line);
+}
+
+.ex a:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.ex q {
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.ex em {
+  display: block;
+  margin-top: 5px;
+  font-size: 11.5px;
+  font-style: normal;
+  color: var(--app-mute);
+}
+
+.effect {
+  display: inline-block;
+  margin: 0 0 20px;
+  padding: 3px 10px;
+  border-radius: var(--app-r-pill);
+  background: var(--app-ok-bg);
+  color: var(--app-ok);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fix {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--app-line-soft);
+  border-radius: var(--app-r-md);
+  background: var(--app-bg);
+}
+
+.textarea {
+  width: 100%;
+  min-height: 118px;
+  padding: 11px 12px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-sm);
+  background: var(--app-card);
+  color: var(--app-ink);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.textarea:focus {
+  outline: none;
+  border-color: var(--app-go);
+  box-shadow: 0 0 0 1px var(--app-go);
+}
+
+.textarea[readonly] {
+  background: var(--app-card-2);
+}
+
+.hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--app-mute);
+}
+
+.hint svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.noticeLink {
+  color: var(--app-link);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* "Probar en el chat": el chat de prueba del editor como panel lateral (inferior en el teléfono) */
+.sheet {
+  position: fixed;
+  z-index: 250;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, 100%);
+  border-left: 1px solid var(--app-line);
+  background: var(--app-card);
+  box-shadow: var(--app-shadow-dialog);
+}
+
+.sheetNote {
+  margin: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--app-line-soft);
+  background: var(--app-info-bg);
+  color: var(--app-info);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.sheetChat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sheetChat > * {
+  flex: 1;
+  min-height: 0;
+}
+
+.scrim {
+  position: fixed;
+  z-index: 240;
+  inset: 0;
+  background: var(--app-scrim);
+}
+
+@media (max-width: 640px) {
+  .sheet {
+    top: auto;
+    left: 0;
+    width: 100%;
+    height: min(86dvh, 680px);
+    border-left: 0;
+    border-top: 1px solid var(--app-line);
+    border-radius: var(--app-r-xl) var(--app-r-xl) 0 0;
+    overflow: hidden;
+  }
+
+  .main {
+    padding: 16px;
+  }
+}
+
+.dialogText {
+  display: grid;
+  gap: 10px;
+}
+
+.dialogText p {
+  margin: 0;
+}

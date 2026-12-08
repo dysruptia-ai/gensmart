@@ -1,0 +1,26 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--app-r-pill);
+  background: var(--app-line-soft);
+  color: var(--app-soft);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.lead {
+  background: var(--app-info-bg);
+  color: var(--app-info);
+}
+
+.opportunity {
+  background: var(--app-warn-bg);
+  color: var(--app-warn);
+}
+
+.customer {
+  background: var(--app-ok-bg);
+  color: var(--app-ok);
+}

@@ -5,16 +5,15 @@ import { orgContext } from '../middleware/orgContext';
 import { requireRole } from '../middleware/requireRole';
 import { validate } from '../middleware/validate';
 import { query } from '../config/database';
-import { redis } from '../config/redis';
 import { env } from '../config/env';
-import { PLAN_LIMITS } from '@gensmart/shared';
+import { acceptPromoCode, canBuyMessageAddons, isPromoPlan, planLimitsOf } from '@gensmart/shared';
 import * as stripeService from '../services/stripe.service';
-import { getMessageCount } from '../services/usage.service';
+import { getFamilyMessageUsage } from '../services/usage.service';
+import { billingFamily } from '../services/billing-family.service';
 import { stripe } from '../config/stripe';
-import { runCreateCheckout } from '../services/billing-checkout';
+import { checkoutPromoCandidate, listInvoices, runCreateCheckout } from '../services/billing-checkout';
 import { visibleTrialEndsAt } from '../services/trial-banner';
 
-type PlanKey = keyof typeof PLAN_LIMITS;
 
 const router = Router();
 
@@ -29,6 +28,8 @@ const createCheckoutSchema = z.object({
   interval: z.enum(['monthly', 'quarterly', 'yearly']),
   successUrl: z.string().url().optional(),
   cancelUrl: z.string().url().optional(),
+  /** web-66b: `?promo=` que trae Facturación; un valor inválido se ignora (checkout sin descuento). */
+  promo: z.string().max(100).optional().catch(undefined),
 });
 
 const addonSchema = z.object({
@@ -37,23 +38,45 @@ const addonSchema = z.object({
   cancelUrl: z.string().url().optional(),
 });
 
+// web-60: una subcuenta usa el plan de su madre y no paga nada
+async function rejectSubAccount(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { billingOrgId } = await billingFamily(req.user!.orgId);
+    if (billingOrgId !== req.user!.orgId) {
+      res.status(409).json({
+        error: {
+          message: 'This sub-account uses the plan of its parent account. Billing is managed there.',
+          code: 'SUB_ACCOUNT_USES_PARENT_PLAN',
+        },
+      });
+      return;
+    }
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
+
 // ── POST /api/billing/create-checkout ─────────────────────────────────────
 
 router.post(
   '/create-checkout',
   requireRole('owner', 'admin'),
+  rejectSubAccount,
   validate(createCheckoutSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const { plan, interval, successUrl, cancelUrl } = req.body as z.infer<typeof createCheckoutSchema>;
+      const { plan, interval, successUrl, cancelUrl, promo } = req.body as z.infer<typeof createCheckoutSchema>;
 
       const orgResult = await query<{
         name: string;
         stripe_customer_id: string | null;
         stripe_subscription_id: string | null;
         trial_ends_at: Date | null;
+        checkout_promo_code: string | null;
+        checkout_promo_expires_at: Date | null;
       }>(
-        'SELECT name, stripe_customer_id, stripe_subscription_id, trial_ends_at FROM organizations WHERE id = $1',
+        'SELECT name, stripe_customer_id, stripe_subscription_id, trial_ends_at, checkout_promo_code, checkout_promo_expires_at FROM organizations WHERE id = $1',
         [req.user!.orgId]
       );
       const org = orgResult.rows[0];
@@ -73,7 +96,23 @@ router.post(
         return;
       }
 
-      const defaultSuccess = `${env.FRONTEND_URL}/dashboard/billing?success=1&plan=${plan}`;
+      // web-66b: la promo es para el primer pago: no para quien ya tuvo una suscripción (cliente que vuelve).
+      // No se usa `first_time_transaction` de Stripe: también bloquearía a quien compró un paquete de mensajes en la prueba.
+      const hadSubscription = isPromoPlan(plan)
+        ? (await query<{ had: boolean }>(
+            `SELECT EXISTS (
+               SELECT 1 FROM billing_events
+                WHERE organization_id = $1
+                  AND (event_type LIKE 'customer.subscription.%'
+                       OR (event_type = 'checkout.session.completed' AND metadata ? 'plan'))
+             ) AS had`,
+            [req.user!.orgId]
+          )).rows[0]?.had === true
+        : true;
+
+      // web-67: `interval` y `session_id` para el evento `purchase` de la web. `{CHECKOUT_SESSION_ID}` lo
+      // reemplaza Stripe al redirigir (va sin codificar: https://docs.stripe.com/payments/checkout/custom-success-page)
+      const defaultSuccess = `${env.FRONTEND_URL}/dashboard/billing?success=1&plan=${plan}&interval=${interval}&session_id={CHECKOUT_SESSION_ID}`;
       const defaultCancel = `${env.FRONTEND_URL}/dashboard/billing?cancelled=1`;
 
       // Existing subscription → price + metadata update. Otherwise Checkout; during the GenSmart
@@ -88,6 +127,14 @@ router.post(
         cancelUrl: cancelUrl ?? defaultCancel,
         getCustomerId: () => stripeService.getOrCreateCustomer(req.user!.orgId, req.user!.email, org.name),
         now: new Date(),
+        // web-66b: el de esta petición o el guardado al registrarse, si es el configurado y sigue vigente
+        // Solo planes de autoservicio (Enterprise se contrata con ventas) y sin suscripción previa
+        promoCode: hadSubscription ? null : checkoutPromoCandidate(
+          promo,
+          { code: org.checkout_promo_code, expiresAt: org.checkout_promo_expires_at },
+          (raw) => acceptPromoCode(raw, env.CHRISTMAS_PROMO_CODE),
+          new Date()
+        ),
       });
 
       if (result.kind === 'updated') {
@@ -106,6 +153,7 @@ router.post(
 router.post(
   '/create-portal',
   requireRole('owner', 'admin'),
+  rejectSubAccount,
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const orgResult = await query<{ stripe_customer_id: string | null }>(
@@ -217,22 +265,7 @@ router.get(
         return;
       }
 
-      const invoices = await stripeService.getInvoices(customerId, 20);
-      res.json({
-        invoices: invoices.map((inv) => ({
-          id: inv.id,
-          number: inv.number,
-          amount: inv.amount_paid,
-          currency: inv.currency,
-          status: inv.status,
-          description: inv.description,
-          created: inv.created,
-          periodStart: inv.period_start,
-          periodEnd: inv.period_end,
-          pdfUrl: inv.invoice_pdf,
-          hostedUrl: inv.hosted_invoice_url,
-        })),
-      });
+      res.json({ invoices: await listInvoices(stripe, customerId, 20) });
     } catch (err) {
       next(err);
     }
@@ -246,45 +279,66 @@ router.get(
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const orgId = req.user!.orgId;
-      const plan = req.org!.plan as PlanKey;
-      const limits = PLAN_LIMITS[plan];
+      // web-60: el uso de la familia (madre + subcuentas) contra el plan de la madre. Las
+      // subcuentas reflejan ese plan; sin subcuentas, la familia es solo esta organización.
+      const family = await billingFamily(orgId);
+      const usage = await getFamilyMessageUsage(orgId, req.org!.plan);
+      const limits = planLimitsOf(usage.plan);
 
-      // Messages (Redis)
-      const messagesUsed = await getMessageCount(orgId);
-      const now = new Date();
-      const yearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      const addonKey = `usage:${orgId}:${yearMonth}:addon_messages`;
-      const addonMessages = parseInt((await redis.get(addonKey)) ?? '0', 10);
-      const messagesLimit = limits.messagesPerMonth + addonMessages;
+      const messagesUsed = usage.used;
+      const addonMessages = usage.addonMessages;
+      const messagesLimit = usage.limit;
       const messagesPercent = messagesLimit === Infinity
         ? 0
         : Math.round((messagesUsed / messagesLimit) * 100);
 
-      // Agents count
-      const agentsResult = await query<{ count: string }>(
-        'SELECT COUNT(*) as count FROM agents WHERE organization_id = $1 AND status != $2',
-        [orgId, 'deleted']
-      );
-      const agentsUsed = parseInt(agentsResult.rows[0]?.count ?? '0', 10);
+      // Agents, contacts and knowledge files of the family, by organization
+      const [agentsResult, contactsResult, filesResult] = await Promise.all([
+        query<{ organization_id: string; count: string }>(
+          `SELECT organization_id, COUNT(*) as count FROM agents
+            WHERE organization_id = ANY($1::uuid[]) AND partner_demo_of IS NULL GROUP BY organization_id`,
+          [family.orgIds]
+        ),
+        query<{ organization_id: string; count: string }>(
+          `SELECT c.organization_id, COUNT(*) as count FROM contacts c
+            WHERE c.organization_id = ANY($1::uuid[])
+              AND NOT EXISTS (SELECT 1 FROM agents a WHERE a.id = c.agent_id AND a.partner_demo_of IS NOT NULL)
+            GROUP BY c.organization_id`,
+          [family.orgIds]
+        ),
+        query<{ count: string }>(
+          `SELECT COUNT(*) as count FROM knowledge_files kf
+           JOIN agents a ON kf.agent_id = a.id
+           WHERE a.organization_id = ANY($1::uuid[]) AND a.partner_demo_of IS NULL`,
+          [family.orgIds]
+        ),
+      ]);
+      const byOrg = (rows: Array<{ organization_id: string; count: string }>): Map<string, number> =>
+        new Map(rows.map((r) => [r.organization_id, parseInt(r.count, 10) || 0]));
+      const agentsByOrg = byOrg(agentsResult.rows);
+      const contactsByOrg = byOrg(contactsResult.rows);
+      const sum = (m: Map<string, number>): number => [...m.values()].reduce((a, b) => a + b, 0);
+
+      const agentsUsed = sum(agentsByOrg);
       const agentsLimit = limits.agents;
-
-      // Contacts count
-      const contactsResult = await query<{ count: string }>(
-        'SELECT COUNT(*) as count FROM contacts WHERE organization_id = $1',
-        [orgId]
-      );
-      const contactsUsed = parseInt(contactsResult.rows[0]?.count ?? '0', 10);
+      const contactsUsed = sum(contactsByOrg);
       const contactsLimit = limits.contacts;
-
-      // Knowledge files count
-      const filesResult = await query<{ count: string }>(
-        `SELECT COUNT(*) as count FROM knowledge_files kf
-         JOIN agents a ON kf.agent_id = a.id
-         WHERE a.organization_id = $1`,
-        [orgId]
-      );
       const filesUsed = parseInt(filesResult.rows[0]?.count ?? '0', 10);
       const filesLimit = limits.knowledgeFiles;
+
+      // Names only when there is a family to show
+      const isSub = family.billingOrgId !== orgId;
+      const hasFamily = family.orgIds.length > 1;
+      const names = hasFamily
+        ? new Map(
+            (
+              await query<{ id: string; name: string }>('SELECT id, name FROM organizations WHERE id = ANY($1::uuid[])', [
+                family.orgIds,
+              ])
+            ).rows.map((r) => [r.id, r.name])
+          )
+        : new Map<string, string>();
+      const messagesByOrg = new Map(usage.perOrg.map((p) => [p.orgId, p.messages]));
 
       res.json({
         messages: {
@@ -308,6 +362,30 @@ router.get(
           limit: filesLimit === Infinity ? null : filesLimit,
           percent: filesLimit === Infinity ? 0 : Math.round((filesUsed / filesLimit) * 100),
         },
+        // web-60, aditivo: en una subcuenta, de quién es el plan y lo que gastó ella
+        ...(isSub
+          ? {
+              plan: usage.plan,
+              parentName: names.get(family.billingOrgId) ?? '',
+              ownUsage: {
+                messages: messagesByOrg.get(orgId) ?? 0,
+                agents: agentsByOrg.get(orgId) ?? 0,
+                contacts: contactsByOrg.get(orgId) ?? 0,
+              },
+            }
+          : {}),
+        // web-60, aditivo: en una madre con subcuentas, el desglose (la madre primero)
+        ...(!isSub && hasFamily
+          ? {
+              breakdown: family.orgIds.map((id) => ({
+                orgId: id,
+                name: names.get(id) ?? '',
+                messages: messagesByOrg.get(id) ?? 0,
+                agents: agentsByOrg.get(id) ?? 0,
+                contacts: contactsByOrg.get(id) ?? 0,
+              })),
+            }
+          : {}),
       });
     } catch (err) {
       next(err);
@@ -320,9 +398,17 @@ router.get(
 router.post(
   '/addon',
   requireRole('owner', 'admin'),
+  rejectSubAccount,
   validate(addonSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      // web-65: con el plan interno `partner` no se venden paquetes (no tiene mensajes propios)
+      if (!canBuyMessageAddons(req.org?.plan)) {
+        res.status(403).json({
+          error: { message: 'Message packs are not available on the partner plan. Choose a plan first.', code: 'ADDONS_NOT_AVAILABLE' },
+        });
+        return;
+      }
       const { addon, successUrl, cancelUrl } = req.body as z.infer<typeof addonSchema>;
 
       const orgResult = await query<{ name: string; stripe_customer_id: string | null }>(

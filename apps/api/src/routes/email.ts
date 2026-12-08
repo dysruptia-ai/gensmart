@@ -33,7 +33,9 @@ import type { EmailConfig, ResendReceivedEvent } from '../services/email.service
 import { buildReferences, classifyFormFields, detectFormSubmission, extractFormFields } from '../services/email-parsing';
 import { pushToBuffer } from '../services/message-buffer.service';
 import type { BufferItem } from '../services/message-buffer.service';
-import { PLAN_LIMITS } from '@gensmart/shared';
+import { limitsForAgent } from '@gensmart/shared';
+import { requireRole } from '../middleware/requireRole';
+import { AGENT_ADMIN_ROLES } from '../services/access-rules';
 
 const router = Router();
 
@@ -99,9 +101,12 @@ async function processEmail(agent: EmailAgentRow, event: ResendReceivedEvent): P
     return;
   }
 
-  const orgResult = await query<{ plan: string }>('SELECT plan FROM organizations WHERE id = $1', [agent.organization_id]);
-  const plan = (orgResult.rows[0]?.plan ?? 'solo') as keyof typeof PLAN_LIMITS;
-  const planLimits = PLAN_LIMITS[plan] ?? PLAN_LIMITS.solo;
+  // web-65: límites del agente (el de demo de un socio tiene los de Pro sin importar el plan)
+  const orgResult = await query<{ plan: string; partner_demo_of: string | null }>(
+    'SELECT o.plan, (SELECT a.partner_demo_of FROM agents a WHERE a.id = $2) AS partner_demo_of FROM organizations o WHERE o.id = $1',
+    [agent.organization_id, agent.id]
+  );
+  const planLimits = limitsForAgent(orgResult.rows[0]?.plan, orgResult.rows[0]);
 
   // Attachments: images (vision plans only) and PDFs (text extracted)
   let messageText = received.text;
@@ -362,6 +367,7 @@ router.post(
   '/connect',
   requireAuth,
   orgContext,
+  requireRole(...AGENT_ADMIN_ROLES),
   checkChannelAccess('email'),
   validate(connectSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -418,6 +424,7 @@ router.post(
   '/disconnect',
   requireAuth,
   orgContext,
+  requireRole(...AGENT_ADMIN_ROLES),
   validate(disconnectSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {

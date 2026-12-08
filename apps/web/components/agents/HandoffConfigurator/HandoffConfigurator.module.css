@@ -1,243 +1,195 @@
-.wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  margin-top: 1.5rem;
-  padding: 1.25rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-bg-card);
-  max-width: 720px;
-}
-
-.header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.headerText {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.title {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: var(--font-base);
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.description,
-.hint {
-  font-size: var(--font-xs);
-  color: var(--color-text-secondary);
-  line-height: 1.5;
-}
-
+/* Pasar a una persona (web-50, `Ajustes.dc.html`): tokens --app-*. */
 .planNotice {
-  font-size: var(--font-sm);
-  color: var(--color-text-secondary);
-  padding: 0.75rem 1rem;
-  background: var(--color-bg-sidebar);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-md);
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: var(--app-r-md);
+  background: var(--app-info-bg);
+  color: var(--app-ink);
+  font-size: 13px;
 }
 
-.link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  font-size: var(--font-xs);
-  color: var(--color-primary-dark);
-  text-decoration: none;
+.buttonText {
+  max-width: 320px;
 }
 
-.link:hover {
-  text-decoration: underline;
+.small {
+  font-size: 12.5px;
 }
 
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+.tableWrap {
+  container-type: inline-size;
+  overflow-x: auto;
+  border: 1px solid var(--app-line-soft);
+  border-radius: var(--app-r-md);
 }
 
-.sectionHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--color-border);
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
 }
 
-.sectionTitle {
-  font-size: var(--font-sm);
+.table th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--app-line);
+  background: var(--app-card-2);
+  color: var(--app-mute);
+  font-size: 12px;
   font-weight: 600;
-  color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  text-align: left;
+  white-space: nowrap;
 }
 
-.contactCard {
+.table td {
+  padding: 8px 10px;
+  vertical-align: top;
+  color: var(--app-ink);
+}
+
+.table tbody tr + tr td {
+  border-top: 1px solid var(--app-line-soft);
+}
+
+.table td .input,
+.table td input {
+  min-width: 140px;
+}
+
+.availability {
   display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 0.875rem;
-  background: var(--color-bg-main);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.contactRow {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  gap: 0.75rem;
-  align-items: start;
-}
-
-.removeBtn {
-  margin-top: 1.5rem;
-  display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+}
+
+.actionsCell {
+  width: 1%;
+}
+
+.iconBtn {
   width: 32px;
   height: 32px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-card);
-  color: var(--color-danger);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--app-r-sm);
+  background: transparent;
+  color: var(--app-soft);
   cursor: pointer;
 }
 
-.removeBtn:hover {
-  border-color: var(--color-danger);
+.iconBtn:hover,
+.iconBtn[aria-expanded='true'] {
+  background: var(--app-active);
+  color: var(--app-ink);
 }
 
-.calendarBlock {
+.calendarsRow td {
+  background: var(--app-bg);
+}
+
+.calendars {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
 }
 
-.calendarLabel {
-  font-size: var(--font-sm);
-  font-weight: 500;
-  color: var(--color-text-primary);
-}
-
-.calendarList {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+.calendars legend {
+  margin-bottom: 4px;
+  padding: 0;
 }
 
 .calendarOption {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0.375rem 0.5rem;
-  border-radius: var(--radius-md);
+  align-items: center;
+  gap: 4px 8px;
   cursor: pointer;
-  font-size: var(--font-sm);
 }
 
-.calendarOption:hover {
-  background: var(--color-bg-card);
-}
-
-.calendarOptionDisabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.checkbox {
-  accent-color: var(--color-primary);
+.calendarOption input {
+  accent-color: var(--app-go);
 }
 
 .calendarName {
-  color: var(--color-text-primary);
-  font-weight: 500;
-}
-
-.calendarSummary {
-  color: var(--color-text-secondary);
-  font-size: var(--font-xs);
+  font-weight: 600;
 }
 
 .linkBtn {
-  align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 5px;
   padding: 0;
-  border: none;
+  border: 0;
   background: none;
-  font-family: inherit;
-  font-size: var(--font-xs);
-  color: var(--color-primary-dark);
+  color: var(--app-link);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
-}
-
-.linkBtn:hover {
-  text-decoration: underline;
 }
 
 .addRow {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 10px;
 }
 
-.error {
-  font-size: var(--font-xs);
-  color: var(--color-danger);
-}
-
-.advancedToggle {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0;
-  border: none;
-  background: none;
-  font-family: inherit;
-  font-size: var(--font-sm);
-  font-weight: 500;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-}
-
-.advancedToggle:hover {
-  color: var(--color-text-primary);
-}
-
-.advancedBody {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-}
-
-.footer {
-  display: flex;
-  justify-content: flex-end;
-}
-
-@media (max-width: 640px) {
-  .contactRow,
-  .advancedBody {
-    grid-template-columns: 1fr;
+/* web-53b: en un contenedor angosto (teléfono), cada contacto es una tarjeta con sus campos uno debajo del otro */
+@container (max-width: 560px) {
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+    width: 100%;
   }
-
-  .removeBtn {
-    margin-top: 0;
-    justify-self: end;
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .table tbody tr + tr td {
+    border-top: 0;
+  }
+  .table tbody tr:not(.calendarsRow) + tr:not(.calendarsRow) {
+    border-top: 1px solid var(--app-line);
+  }
+  .table tr:not(.calendarsRow) {
+    position: relative;
+    padding: 6px 0;
+  }
+  .table td {
+    padding: 6px 12px;
+  }
+  .table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--app-mute);
+  }
+  .table td .input,
+  .table td input {
+    min-width: 0;
+  }
+  .table td.actionsCell {
+    position: absolute;
+    top: 6px;
+    right: 4px;
+    width: auto;
+    padding: 0;
+  }
+  .table tr:not(.calendarsRow) td:first-child {
+    padding-right: 48px;
   }
 }

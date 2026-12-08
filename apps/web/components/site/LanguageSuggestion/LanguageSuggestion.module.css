@@ -1,0 +1,90 @@
+/*
+ * web-66c: aviso flotante abajo a la izquierda. `position: fixed` no ocupa espacio en el flujo (CLS 0).
+ * Deja libre la esquina derecha, donde va el botón del chat (60 px a 24 px del borde; en escritorio su
+ * texto llega a 96 px). Entra con opacity/transform, sin animar el tamaño.
+ */
+.wrap {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: var(--gs-sp-3);
+  max-width: min(460px, calc(100vw - 24px - 112px));
+  padding: 10px 10px 10px 16px;
+  background: var(--gs-panel);
+  border: 1px solid var(--gs-panel-line);
+  border-radius: var(--gs-r-md);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  color: var(--gs-ink-200);
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 180ms ease-out,
+    transform 180ms ease-out;
+}
+
+.open {
+  opacity: 1;
+  transform: none;
+}
+
+.text {
+  margin: 0;
+  font: 400 14px/1.45 var(--gs-font-sans);
+}
+
+.link {
+  color: var(--gs-brand-bright);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.link:focus-visible,
+.close:focus-visible {
+  outline: 2px solid var(--gs-brand-bright);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  color: var(--gs-ink-200);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--gs-panel-2);
+  color: var(--gs-ink-100);
+}
+
+@media (max-width: 520px) {
+  .wrap {
+    left: 12px;
+    bottom: 16px;
+    max-width: calc(100vw - 12px - 96px);
+  }
+
+  .text {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrap {
+    transition: none;
+    transform: none;
+  }
+}

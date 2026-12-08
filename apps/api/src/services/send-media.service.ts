@@ -15,6 +15,7 @@ import {
   sendTelegramDocument,
   sendTelegramVideo,
 } from './telegram.service';
+import { recordSendOutcome } from './whatsapp-delivery.service';
 import { query } from '../config/database';
 import { redis } from '../config/redis';
 import { env } from '../config/env';
@@ -160,6 +161,8 @@ export async function handleSendMedia(
   const effectiveUrl = validation.needsConversion ? proxiedUrl : url;
 
   // 5. Send via channel
+  // web-48: el wamid de WhatsApp, para seguir si se entregó
+  let waMessageId: string | null = null;
   try {
     if (context.channel === 'whatsapp') {
       if (!context.phoneNumberId || !context.accessToken || !context.contactPhone) {
@@ -170,11 +173,11 @@ export async function handleSendMedia(
         // Route through our proxy so Meta sees image/jpeg or image/png even
         // when the upstream CDN serves the file as application/octet-stream
         // (or when the source is WebP and needs transcoding to JPEG).
-        await sendImageMessage(context.phoneNumberId, context.accessToken, context.contactPhone, proxiedUrl, caption);
+        waMessageId = (await sendImageMessage(context.phoneNumberId, context.accessToken, context.contactPhone, proxiedUrl, caption)).messageId;
       } else if (type === 'document') {
-        await sendDocumentMessage(context.phoneNumberId, context.accessToken, context.contactPhone, url, undefined, caption);
+        waMessageId = (await sendDocumentMessage(context.phoneNumberId, context.accessToken, context.contactPhone, url, undefined, caption)).messageId;
       } else if (type === 'video') {
-        await sendVideoMessage(context.phoneNumberId, context.accessToken, context.contactPhone, url, caption);
+        waMessageId = (await sendVideoMessage(context.phoneNumberId, context.accessToken, context.contactPhone, url, caption)).messageId;
       }
     } else if (context.channel === 'facebook') {
       if (!context.pageAccessToken || !context.recipientPsid) {
@@ -221,6 +224,10 @@ export async function handleSendMedia(
         }),
       ]
     );
+
+    if (context.channel === 'whatsapp' && msgResult.rows[0]) {
+      await recordSendOutcome(msgResult.rows[0].id, { ok: true, externalId: waMessageId });
+    }
 
     // 7. Update conversation last_message_at
     await query(

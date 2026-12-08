@@ -3,13 +3,27 @@ import { z } from 'zod';
 import { requireAuth } from '../middleware/auth';
 import { requireSuperAdmin } from '../middleware/superAdmin';
 import { validate } from '../middleware/validate';
-import { query } from '../config/database';
+import { query, getClient } from '../config/database';
+import { emitToFamily, isSubAccount, syncSubAccountsFromParent } from '../services/billing-family.service';
 import * as platformSettings from '../services/platform-settings.service';
 import * as mcpProviders from '../services/mcp-providers.service';
 import { assertNoSubAccounts, performAccountDeletion } from '../services/account-deletion.service';
 import { AppError } from '../middleware/errorHandler';
 import { requireUuidParam } from '../middleware/uuidParam';
-import { getIO } from '../config/websocket';
+import { env } from '../config/env';
+import adminNewsletterRouter from './admin-newsletter';
+import adminPartnersRouter from './admin-partners';
+import {
+  countByStatus,
+  getOrganizationSummary,
+  listSubAccounts,
+  monthlyMessages,
+  isMemberOf,
+  listMembers,
+  listOrganizations,
+  listQuerySchema,
+  SQL_ORG_STATUS,
+} from '../services/admin-orgs.service';
 import {
   ADMIN_PLANS,
   SQL_ASSIGN_DEFINITIVE_PLAN,
@@ -27,6 +41,12 @@ router.use(requireSuperAdmin);
 // Organization ids are UUIDs: anything else is a 404 before it reaches the database (GET, PUT plan,
 // DELETE, reset-2fa). Scoped to /organizations/:id because /mcp-providers/:id uses slugs.
 router.use('/organizations/:id', requireUuidParam('id', 'Organization not found'));
+
+// Newsletter del blog (web-63): suscriptores y campañas
+router.use('/newsletter', adminNewsletterRouter);
+
+// Socios (web-65): solicitudes, condiciones, comisiones, pagos y directorio
+router.use('/partners', adminPartnersRouter);
 
 // ─── Platform Settings ───────────────────────────────────────
 
@@ -84,6 +104,18 @@ router.put(
   validate(updateSettingSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      const key = String(req.params['key']);
+      // web-61: la prueba gratis es un número de días (el registro usa parseInt y cae a 15 si no es > 0)
+      if (key === 'trial_duration_days' && !/^\d+$/.test(req.body.value.trim())) {
+        throw new AppError(400, 'Trial days must be a whole number between 1 and 90', 'VALIDATION_ERROR');
+      }
+      if (key === 'trial_duration_days') {
+        const days = parseInt(req.body.value, 10);
+        if (days < 1 || days > 90) {
+          throw new AppError(400, 'Trial days must be a whole number between 1 and 90', 'VALIDATION_ERROR');
+        }
+        req.body.value = String(days);
+      }
       await platformSettings.setSettingValue(
         String(req.params['key']),
         req.body.value,
@@ -117,88 +149,17 @@ router.post(
 // ─── Organizations Management ────────────────────────────────
 
 // GET /api/admin/organizations — List all orgs
+// web-61: filtros `plan`, `status` y `sort` (zod), estado con una sola regla (admin-orgs.service),
+// mensajes del mes desde Redis y personas desde user_organizations.
 router.get(
   '/organizations',
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const search = (req.query['search'] as string) || '';
-      const page = parseInt(req.query['page'] as string) || 1;
-      const limit = Math.min(parseInt(req.query['limit'] as string) || 20, 100);
-      const offset = (page - 1) * limit;
-
-      let whereClause = '';
-      const params: unknown[] = [];
-      let paramIdx = 1;
-
-      if (search) {
-        whereClause = `WHERE o.name ILIKE $${paramIdx} OR EXISTS (
-          SELECT 1 FROM users u2 WHERE u2.organization_id = o.id AND u2.email ILIKE $${paramIdx}
-        )`;
-        params.push(`%${search}%`);
-        paramIdx++;
+      const parsed = listQuerySchema.safeParse(req.query);
+      if (!parsed.success) {
+        throw new AppError(400, parsed.error.issues[0]?.message ?? 'Invalid query', 'VALIDATION_ERROR');
       }
-
-      const countResult = await query<{ count: string }>(
-        `SELECT COUNT(DISTINCT o.id) as count FROM organizations o ${whereClause}`,
-        params
-      );
-      const total = parseInt(countResult.rows[0]?.count || '0');
-
-      const orgsResult = await query<{
-        id: string;
-        name: string;
-        slug: string;
-        plan: string;
-        subscription_status: string;
-        created_at: string;
-        agents_count: string;
-        users_count: string;
-        trial_ends_at: string | null;
-      }>(
-        `SELECT
-          o.id, o.name, o.slug, o.plan, o.subscription_status, o.created_at, o.trial_ends_at,
-          (SELECT COUNT(*) FROM agents a WHERE a.organization_id = o.id)::text as agents_count,
-          (SELECT COUNT(*) FROM users u WHERE u.organization_id = o.id)::text as users_count
-        FROM organizations o
-        ${whereClause}
-        ORDER BY o.created_at DESC
-        LIMIT $${paramIdx} OFFSET $${paramIdx + 1}`,
-        [...params, limit, offset]
-      );
-
-      // Get current month message usage for each org
-      const now = new Date();
-      const period = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      const orgIds = orgsResult.rows.map((o) => o.id);
-
-      let usageMap: Record<string, number> = {};
-      if (orgIds.length > 0) {
-        const usageResult = await query<{ organization_id: string; total: string }>(
-          `SELECT organization_id, SUM(value)::text as total
-           FROM usage_logs
-           WHERE organization_id = ANY($1) AND metric = 'messages' AND period >= $2::date
-           GROUP BY organization_id`,
-          [orgIds, `${period}-01`]
-        );
-        usageMap = Object.fromEntries(
-          usageResult.rows.map((r) => [r.organization_id, parseInt(r.total)])
-        );
-      }
-
-      const orgs = orgsResult.rows.map((o) => ({
-        id: o.id,
-        name: o.name,
-        slug: o.slug,
-        plan: o.plan,
-        subscriptionStatus: o.subscription_status,
-        trialEndsAt: o.trial_ends_at,
-        agentsCount: parseInt(o.agents_count),
-        usersCount: parseInt(o.users_count),
-        messagesUsed: usageMap[o.id] || 0,
-        createdAt: o.created_at,
-      }));
-
-      res.json({ organizations: orgs, total, page, limit });
+      res.json(await listOrganizations(parsed.data));
     } catch (err) {
       next(err);
     }
@@ -241,20 +202,12 @@ router.get(
 
       const org = orgResult.rows[0]!;
 
-      // Users
-      const usersResult = await query<{
-        id: string;
-        email: string;
-        name: string;
-        role: string;
-        totp_enabled: boolean;
-        last_login_at: string | null;
-        created_at: string;
-      }>(
-        `SELECT id, email, name, role, totp_enabled, last_login_at, created_at
-         FROM users WHERE organization_id = $1 ORDER BY created_at`,
-        [orgId]
-      );
+      // web-61: las personas son los miembros (user_organizations), no users.organization_id
+      const [members, summary, children] = await Promise.all([
+        listMembers(orgId),
+        getOrganizationSummary(orgId),
+        listSubAccounts(orgId),
+      ]);
 
       // Agents
       const agentsResult = await query<{
@@ -264,9 +217,11 @@ router.get(
         llm_provider: string;
         llm_model: string;
         channels: unknown;
+        inbox_paused_at: string | null;
+        partner_demo_of: string | null;
         created_at: string;
       }>(
-        `SELECT id, name, status, llm_provider, llm_model, channels, created_at
+        `SELECT id, name, status, llm_provider, llm_model, channels, inbox_paused_at, partner_demo_of, created_at
          FROM agents WHERE organization_id = $1 ORDER BY created_at DESC`,
         [orgId]
       );
@@ -281,16 +236,19 @@ router.get(
           currentPeriodEnd: org.current_period_end,
           trialEndsAt: org.trial_ends_at,
           isSuspended: org.is_suspended,
+          status: summary?.status ?? 'assigned',
+          firstChargeAt: summary?.firstChargeAt ?? null,
+          parent: summary?.parent ?? null,
+          // web-61b: nombre, plan heredado y mensajes del mes de cada subcuenta
+          subAccounts: children.map((c) => ({ id: c.id, name: c.name, plan: c.plan, messagesUsed: c.messagesUsed })),
+          deletionScheduledAt: summary?.deletionScheduledAt ?? null,
+          messagesUsed: summary?.messagesUsed ?? 0,
+          familyMessagesUsed: summary?.familyMessagesUsed ?? null,
+          stripeDashboardBase: env.STRIPE_SECRET_KEY.startsWith('sk_test_')
+            ? 'https://dashboard.stripe.com/test'
+            : 'https://dashboard.stripe.com',
         },
-        users: usersResult.rows.map((u) => ({
-          id: u.id,
-          email: u.email,
-          name: u.name,
-          role: u.role,
-          totpEnabled: u.totp_enabled,
-          lastLoginAt: u.last_login_at,
-          createdAt: u.created_at,
-        })),
+        users: members,
         agents: agentsResult.rows.map((a) => ({
           id: a.id,
           name: a.name,
@@ -298,6 +256,10 @@ router.get(
           llmProvider: a.llm_provider,
           llmModel: a.llm_model,
           channels: a.channels,
+          // web-61b: pausado en la Bandeja (web-45), como lo ve el cliente en Agentes
+          inboxPausedAt: a.inbox_paused_at,
+          // web-65: agente de demo de un socio (etiqueta "Demo")
+          partnerDemoOf: a.partner_demo_of,
           createdAt: a.created_at,
         })),
       });
@@ -314,12 +276,24 @@ const changePlanSchema = z.object({
 });
 
 const adminPlanDeps: AdminPlanDeps = {
+  // web-60: el plan y la reactivación llegan a sus subcuentas en la misma transacción
   assign: async (plan, orgId, adminUserId) => {
-    const r = await query<AssignPlanRow>(SQL_ASSIGN_DEFINITIVE_PLAN, [plan, orgId, adminUserId]);
-    return r.rows[0] ?? null;
+    const client = await getClient();
+    try {
+      await client.query('BEGIN');
+      const r = await client.query<AssignPlanRow>(SQL_ASSIGN_DEFINITIVE_PLAN, [plan, orgId, adminUserId]);
+      if (r.rows[0]) await syncSubAccountsFromParent(orgId, client);
+      await client.query('COMMIT');
+      return r.rows[0] ?? null;
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
   },
   emitReactivated: (orgId) => {
-    try { getIO().to(`org:${orgId}`).emit('org:reactivated', {}); } catch { /* ignore */ }
+    void emitToFamily(orgId, 'org:reactivated', {});
   },
   log: { info: (msg) => console.info(msg) },
 };
@@ -330,6 +304,11 @@ router.put(
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { plan } = req.body as z.infer<typeof changePlanSchema>;
+      // web-60: una subcuenta usa el plan de su madre; se cambia en la madre
+      const targetId = String(req.params['id']);
+      if (/^[0-9a-f-]{36}$/i.test(targetId) && (await isSubAccount(targetId))) {
+        throw new AppError(409, 'This sub-account uses the plan of its parent account', 'SUB_ACCOUNT_USES_PARENT_PLAN');
+      }
       const outcome = await assignDefinitivePlan(
         { orgId: String(req.params['id']), plan, adminUserId: req.user!.userId },
         adminPlanDeps
@@ -401,12 +380,8 @@ router.post(
       const orgId = String(req.params['id']);
 
       // Verify user belongs to this org
-      const userCheck = await query<{ id: string }>(
-        'SELECT id FROM users WHERE id = $1 AND organization_id = $2',
-        [userId, orgId]
-      );
-
-      if (userCheck.rows.length === 0) {
+      // web-61: cualquier persona con acceso (miembro), como la lista de Personas
+      if (!(await isMemberOf(userId, orgId))) {
         res.status(404).json({ error: { message: 'User not found in this organization', code: 'NOT_FOUND' } });
         return;
       }
@@ -462,6 +437,20 @@ router.get(
         [today]
       );
 
+      // web-61b: lo que cuenta contra el plan (contadores de Redis de todas las organizaciones, un MGET).
+      // messagesToday/ThisMonth son todos los mensajes intercambiados (cliente, IA, equipo y sistema).
+      const allOrgIds = (await query<{ id: string }>('SELECT id FROM organizations')).rows.map((r) => r.id);
+      const planCounts = await monthlyMessages(allOrgIds);
+      let messagesCountedThisMonth = 0;
+      for (const n of planCounts.values()) messagesCountedThisMonth += n;
+
+      // web-61: estados (la misma regla de la lista), personas con acceso y altas de la semana
+      const [statusCounts, members, newThisWeek] = await Promise.all([
+        countByStatus(),
+        query<{ count: string }>('SELECT COUNT(DISTINCT user_id) AS count FROM user_organizations'),
+        query<{ count: string }>("SELECT COUNT(*) AS count FROM organizations WHERE created_at >= NOW() - INTERVAL '7 days'"),
+      ]);
+
       // Plans breakdown
       const planBreakdown = await query<{ plan: string; count: string }>(
         `SELECT plan, COUNT(*) as count FROM organizations GROUP BY plan ORDER BY count DESC`
@@ -474,11 +463,15 @@ router.get(
         totalUsers: parseInt(usersCount.rows[0]?.count || '0'),
         messagesToday: parseInt(msgsToday.rows[0]?.count || '0'),
         messagesThisMonth: parseInt(msgsMonth.rows[0]?.count || '0'),
+        messagesCountedThisMonth,
         conversationsToday: parseInt(convsToday.rows[0]?.count || '0'),
         planBreakdown: planBreakdown.rows.map((r) => ({
           plan: r.plan,
           count: parseInt(r.count),
         })),
+        statusCounts,
+        usersWithAccess: parseInt(members.rows[0]?.count || '0'),
+        organizationsThisWeek: parseInt(newThisWeek.rows[0]?.count || '0'),
       });
     } catch (err) {
       next(err);
@@ -495,7 +488,8 @@ router.get(
       const safeDays = Math.min(days, 90);
 
       const result = await query<{ date: string; count: string }>(
-        `SELECT DATE(created_at) as date, COUNT(*) as count
+        // web-61: la fecha como texto (AAAA-MM-DD) para que no se corra un día con la zona del servidor
+        `SELECT DATE(created_at)::text as date, COUNT(*) as count
          FROM messages
          WHERE created_at >= NOW() - $1::integer * INTERVAL '1 day'
          GROUP BY DATE(created_at)
@@ -525,8 +519,11 @@ router.get(
         name: string;
         plan: string;
         created_at: string;
+        status: string;
+        trial_ends_at: string | null;
       }>(
-        'SELECT id, name, plan, created_at FROM organizations ORDER BY created_at DESC LIMIT 10'
+        `SELECT o.id, o.name, o.plan, o.created_at, o.trial_ends_at, ${SQL_ORG_STATUS} AS status
+           FROM organizations o ORDER BY o.created_at DESC LIMIT 10`
       );
       res.json(result.rows);
     } catch (err) {

@@ -1,4 +1,12 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import { clearChannelHealth } from '../services/channel-health.service';
+import { applyWhatsAppStatus, type WhatsAppStatusUpdate } from '../services/whatsapp-delivery.service';
+import {
+  handleTemplateStatusUpdate,
+  phoneIdentityConfig,
+  resolvePhoneIdentity,
+  type TemplateStatusValue,
+} from '../services/whatsapp-templates.service';
 import crypto from 'crypto';
 import { requireAuth } from '../middleware/auth';
 import { orgContext } from '../middleware/orgContext';
@@ -22,10 +30,12 @@ import { createSignupSession, loadSignupSession, deleteSignupSession } from '../
 import { pushToBuffer } from '../services/message-buffer.service';
 import { whatsappWebhookSignaturePolicy } from '../services/whatsapp-webhook-policy';
 import type { BufferItem } from '../services/message-buffer.service';
-import { PLAN_LIMITS } from '@gensmart/shared';
+import { limitsForAgent } from '@gensmart/shared';
 import { checkContactLimit } from '../services/contact.service';
 import { notifyContactLimitReached } from '../services/usage.service';
 import { findPhoneInPages, safeEqual, tokensForWaba } from '../services/waba-phones';
+import { requireRole } from '../middleware/requireRole';
+import { AGENT_ADMIN_ROLES } from '../services/access-rules';
 
 const router = Router();
 
@@ -91,6 +101,386 @@ router.get('/webhook', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
+/** Value de un change `messages` del webhook de WhatsApp. */
+type WaInboundValue = {
+  metadata?: { phone_number_id?: string };
+  messages?: Array<{
+    id: string;
+    from: string;
+    type: string;
+    text?: { body: string };
+    image?: {
+      id: string;
+      mime_type: string;
+      sha256: string;
+      caption?: string;
+    };
+    audio?: {
+      id: string;
+      mime_type: string;
+    };
+    referral?: {
+      source_url?: string;
+      source_type?: string;
+      source_id?: string;
+      headline?: string;
+      body?: string;
+      media_type?: string;
+      image_url?: string;
+      video_url?: string;
+      thumbnail_url?: string;
+    };
+    context?: {
+      referred_product?: Record<string, unknown>;
+    };
+    timestamp: string;
+  }>;
+  statuses?: WhatsAppStatusUpdate[];
+};
+
+/** Flujo de siempre para un mensaje entrante (el primero del change), sin cambios desde antes de web-48. */
+async function processInboundValue(value: WaInboundValue): Promise<void> {
+  if (!value.messages?.length) return;
+  const message = value.messages[0];
+  const phoneNumberId = value.metadata?.phone_number_id;
+
+  // Handle text and image messages
+  if (message.type !== 'text' && message.type !== 'image' && message.type !== 'audio') {
+    console.log(`[whatsapp] Skipping unsupported message type: ${message.type}`);
+    return;
+  }
+
+  const fromPhone = message.from;
+  const messageId = message.id;
+
+  if (!fromPhone || !phoneNumberId) return;
+
+  // Capture Meta Ads referral if present (Click-to-WhatsApp Ads)
+  const referral = message.referral ?? null;
+  const referredProduct = message.context?.referred_product ?? null;
+
+  // Extract content based on message type
+  let messageText = '';
+  let imageMediaId: string | null = null;
+  let imageCaption = '';
+  let audioMediaId: string | null = null;
+
+  if (message.type === 'text') {
+    messageText = message.text?.body ?? '';
+    if (!messageText) return;
+  } else if (message.type === 'image') {
+    imageCaption = message.image?.caption ?? '';
+    imageMediaId = message.image?.id ?? null;
+
+    if (!imageMediaId) {
+      console.log('[whatsapp] Image message missing media ID');
+      return;
+    }
+
+    messageText = imageCaption || '[Image]';
+  } else if (message.type === 'audio') {
+    audioMediaId = message.audio?.id ?? null;
+    if (!audioMediaId) {
+      console.log('[whatsapp] Audio message missing media ID');
+      return;
+    }
+    messageText = '[Voice message]';
+  }
+
+  // Find active agent by phone_number_id
+  const agentResult = await query<{
+    id: string;
+    organization_id: string;
+    message_buffer_seconds: number;
+    whatsapp_config: Record<string, unknown>;
+    status: string;
+  }>(
+    `SELECT id, organization_id, message_buffer_seconds, whatsapp_config, status
+     FROM agents
+     WHERE (whatsapp_config->>'phone_number_id') = $1
+       AND (whatsapp_config->>'connected')::boolean = true
+       AND status = 'active'
+     LIMIT 1`,
+    [phoneNumberId]
+  );
+
+  const agent = agentResult.rows[0];
+  if (!agent) {
+    console.log(`[whatsapp] No active agent for phone_number_id: ${phoneNumberId}`);
+    return;
+  }
+
+  // web-65: límites del agente (el de demo de un socio tiene los de Pro sin importar el plan)
+  const orgResult = await query<{ plan: string; partner_demo_of: string | null }>(
+    'SELECT o.plan, (SELECT a.partner_demo_of FROM agents a WHERE a.id = $2) AS partner_demo_of FROM organizations o WHERE o.id = $1',
+    [agent.organization_id, agent.id]
+  );
+  const plan = orgResult.rows[0]?.plan ?? 'solo';
+  const planLimits = limitsForAgent(orgResult.rows[0]?.plan, orgResult.rows[0]);
+
+  // Download image if this is an image message (gate by plan)
+  let imageBufferItem: BufferItem | null = null;
+  if (imageMediaId) {
+    if (!planLimits.imageVision) {
+      // Plan doesn't support image analysis — skip download, notify via buffer
+      console.log(`[whatsapp] Org ${agent.organization_id} on ${plan} plan — image vision not available`);
+      imageMediaId = null;
+      messageText = imageCaption
+        ? `${imageCaption}\n\n[The user also sent an image, but image analysis is not available on your current plan. Let them know they can upgrade to Pro for image analysis.]`
+        : '[The user sent an image, but image analysis is not available on your current plan. Please let them know they can upgrade to Pro for image analysis.]';
+    } else {
+      const waConfig = agent.whatsapp_config;
+      try {
+        const accessToken = await resolveAccessToken(waConfig);
+        const media = await downloadMedia(imageMediaId, accessToken);
+        imageBufferItem = {
+          type: 'image',
+          content: imageCaption,
+          mimeType: media.mimeType,
+          data: media.data,
+        };
+        console.log(`[whatsapp] Downloaded image: ${media.mimeType}, ${Math.round(media.data.length * 0.75 / 1024)}KB`);
+      } catch (err) {
+        console.error('[whatsapp] Failed to download image:', (err as Error).message);
+        // Continue without image — treat as text-only with caption
+      }
+    }
+  }
+
+  // Download and transcribe audio if this is an audio message (gate by plan)
+  let audioTranscription: string | null = null;
+  if (audioMediaId) {
+    if (!planLimits.voiceMessages) {
+      // Plan doesn't support voice messages — skip download, notify via buffer
+      console.log(`[whatsapp] Org ${agent.organization_id} on ${plan} plan — voice messages not available`);
+      audioMediaId = null;
+      messageText = '[The user sent a voice message, but voice messages are not available on your current plan. Please let them know they can type their message instead.]';
+    } else {
+      const waConfigAudio = agent.whatsapp_config;
+      try {
+        const accessToken = await resolveAccessToken(waConfigAudio);
+        const audio = await downloadAudio(audioMediaId, accessToken);
+          console.log(`[whatsapp] Downloaded audio: ${audio.mimeType}, ${Math.round(audio.buffer.length / 1024)}KB`);
+
+          const transcription = await transcribeAudio(audio.buffer, audio.mimeType);
+          if (transcription.trim()) {
+            audioTranscription = transcription.trim();
+            messageText = audioTranscription;
+            console.log(`[whatsapp] Audio transcribed: "${audioTranscription.slice(0, 100)}${audioTranscription.length > 100 ? '...' : ''}"`);
+          } else {
+            console.warn('[whatsapp] Whisper returned empty transcription');
+            messageText = '[Voice message — could not transcribe]';
+          }
+        } catch (err) {
+          console.error('[whatsapp] Failed to download/transcribe audio:', (err as Error).message);
+          messageText = '[Voice message — transcription failed]';
+        }
+    }
+  }
+
+  // Find or create contact by phone
+  const existingContact = await query<{ id: string }>(
+    'SELECT id FROM contacts WHERE organization_id = $1 AND phone = $2 LIMIT 1',
+    [agent.organization_id, fromPhone]
+  );
+
+  let contactId: string;
+  if (existingContact.rows[0]) {
+    contactId = existingContact.rows[0].id;
+    // Also set agent_id if missing
+    await query(
+      'UPDATE contacts SET agent_id = COALESCE(agent_id, $1), updated_at = NOW() WHERE id = $2',
+      [agent.id, contactId]
+    );
+  } else {
+    const newContact = await query<{ id: string }>(
+      `INSERT INTO contacts (organization_id, agent_id, phone, source_channel, created_at, updated_at)
+       VALUES ($1, $2, $3, 'whatsapp', NOW(), NOW())
+       RETURNING id`,
+      [agent.organization_id, agent.id, fromPhone]
+    );
+    contactId = newContact.rows[0]!.id;
+    checkContactLimit(agent.organization_id, agent.id)
+      .then((res) => {
+        if (!res.allowed) {
+          notifyContactLimitReached(agent.organization_id, res.current, res.limit, res.demoAgentId).catch((err) =>
+            console.error('[contacts] Failed to notify over-limit:', err)
+          );
+        }
+      })
+      .catch((err) => console.error('[contacts] Failed to check contact limit:', err));
+  }
+
+  // Find or create active conversation.
+  // channel_metadata.wa_from is the conversation's immutable sender identity: fromPhone comes from
+  // Meta's signed webhook body (message.from), never from the customer's text or the LLM. A
+  // conversation is never reused for a different sender, even when the phone-based contact
+  // lookup above merged two numbers into one contact (contacts.phone can be overwritten).
+  const existingConv = await query<{ id: string; status: string }>(
+    `SELECT id, status FROM conversations
+     WHERE agent_id = $1 AND contact_id = $2 AND channel = 'whatsapp' AND status != 'closed'
+       AND (channel_metadata->>'wa_from' IS NULL OR channel_metadata->>'wa_from' = $3)
+     ORDER BY created_at DESC
+     LIMIT 1`,
+    [agent.id, contactId, fromPhone]
+  );
+
+  let convId: string;
+  let convStatus: string;
+
+  if (existingConv.rows[0]) {
+    convId = existingConv.rows[0].id;
+    convStatus = existingConv.rows[0].status;
+
+    // Backfill wa_from on conversations created before it existed (or by other paths): only if
+    // missing, never overwritten.
+    await query(
+      `UPDATE conversations
+          SET channel_metadata = COALESCE(channel_metadata, '{}'::jsonb) || jsonb_build_object('wa_from', $1::text)
+        WHERE id = $2 AND (channel_metadata->>'wa_from') IS NULL`,
+      [fromPhone, convId]
+    );
+
+    // If this is the first message with a referral on an existing conv, update channel_metadata
+    if (referral) {
+      await query(
+        `UPDATE conversations SET channel_metadata = COALESCE(channel_metadata, '{}'::jsonb) || $1::jsonb, updated_at = NOW() WHERE id = $2`,
+        [JSON.stringify({ referral, referredProduct }), convId]
+      );
+    }
+  } else {
+    const channelMeta: Record<string, unknown> = { wa_from: fromPhone };
+    if (referral) {
+      channelMeta['referral'] = referral;
+      if (referredProduct) channelMeta['referredProduct'] = referredProduct;
+    }
+
+    const newConv = await query<{ id: string; status: string }>(
+      `INSERT INTO conversations (organization_id, agent_id, contact_id, channel, status, channel_metadata, created_at, updated_at)
+       VALUES ($1, $2, $3, 'whatsapp', 'active', $4::jsonb, NOW(), NOW())
+       RETURNING id, status`,
+      [agent.organization_id, agent.id, contactId, JSON.stringify(channelMeta)]
+    );
+    convId = newConv.rows[0]!.id;
+    convStatus = newConv.rows[0]!.status;
+  }
+
+  // Mark message as read (fire and forget) — always, regardless of takeover status
+  const waConfig = agent.whatsapp_config;
+  try {
+    const accessToken = await resolveAccessToken(waConfig);
+    markAsRead(phoneNumberId, accessToken, messageId).catch(() => {});
+  } catch {
+    // Ignore token errors for mark-as-read — non-critical
+  }
+
+  // During human takeover — save message + notify dashboard, skip LLM
+  if (convStatus === 'human_takeover') {
+    console.log(`[whatsapp] Conversation ${convId} in human takeover — saving message, skipping LLM`);
+
+    const userMsgMeta: Record<string, unknown> = {};
+    if (imageBufferItem?.data) {
+      userMsgMeta['hasImages'] = true;
+      userMsgMeta['imageCount'] = 1;
+      userMsgMeta['images'] = [{ mimeType: imageBufferItem.mimeType, hasCaption: !!imageBufferItem.content }];
+    }
+    if (audioTranscription) {
+      userMsgMeta['isVoiceMessage'] = true;
+    }
+
+    const msgResult = await query<{ id: string; created_at: string }>(
+      `INSERT INTO messages (conversation_id, role, content, metadata, created_at)
+       VALUES ($1, 'user', $2, $3, NOW())
+       RETURNING id, created_at`,
+      [convId, messageText, JSON.stringify(userMsgMeta)]
+    );
+
+    await query(
+      `UPDATE conversations SET last_message_at = NOW(), message_count = message_count + 1, updated_at = NOW() WHERE id = $1`,
+      [convId]
+    );
+
+    try {
+      const { getIO } = await import('../config/websocket');
+      const io = getIO();
+      io.to(`org:${agent.organization_id}`).emit('message:new', {
+        conversationId: convId,
+        messages: [{
+          id: msgResult.rows[0]!.id,
+          role: 'user',
+          content: messageText,
+          metadata: userMsgMeta,
+          createdAt: msgResult.rows[0]!.created_at,
+        }],
+      });
+      io.to(`org:${agent.organization_id}`).emit('conversation:update', {
+        conversationId: convId,
+        lastMessage: messageText.slice(0, 100),
+        updatedAt: new Date().toISOString(),
+      });
+    } catch {
+      // WebSocket not initialized
+    }
+
+    return;
+  }
+
+  // Receipt time = when the buyer sent it (Meta's signed message.timestamp, seconds → ms), not
+  // when the download / transcription finished; pushToBuffer clamps it to now. Missing → now.
+  const metaTs = Number(message.timestamp);
+  const sentAtMs = Number.isFinite(metaTs) && metaTs > 0 ? metaTs * 1000 : undefined;
+
+  // Push to message buffer — image, voice transcription, or text
+  if (imageBufferItem?.data) {
+    await pushToBuffer(convId, agent.id, agent.organization_id, imageBufferItem, agent.message_buffer_seconds, sentAtMs);
+  } else if (audioTranscription) {
+    const voiceItem: BufferItem = {
+      type: 'text',
+      content: audioTranscription,
+      mimeType: 'audio/voice-transcription',
+    };
+    await pushToBuffer(convId, agent.id, agent.organization_id, voiceItem, agent.message_buffer_seconds, sentAtMs);
+  } else {
+    await pushToBuffer(convId, agent.id, agent.organization_id, messageText, agent.message_buffer_seconds, sentAtMs);
+  }
+}
+
+/**
+ * web-48: reparte un webhook ya verificado. Todas las entry y changes (antes solo [0][0]), por campo:
+ * `messages` con mensajes (flujo de siempre) o con statuses (entregas), y `message_template_status_update`.
+ */
+export async function dispatchWhatsAppWebhook(parsedBody: Record<string, unknown>): Promise<void> {
+  const body = parsedBody as {
+    entry?: Array<{
+      id?: string;
+      changes?: Array<{ field?: string; value?: unknown }>;
+    }>;
+  };
+
+  // web-48: todas las entry y changes (antes solo [0][0]), separadas por campo
+  for (const entry of body?.entry ?? []) {
+    for (const change of entry?.changes ?? []) {
+      const field = change?.field ?? 'messages';
+      try {
+        if (field === 'message_template_status_update') {
+          if (entry.id) await handleTemplateStatusUpdate(entry.id, (change.value ?? {}) as TemplateStatusValue);
+          continue;
+        }
+        if (field !== 'messages') continue;
+        const value = (change.value ?? {}) as WaInboundValue;
+        if (value.statuses?.length) {
+          for (const status of value.statuses) {
+            await applyWhatsAppStatus(value.metadata?.phone_number_id, status);
+          }
+        }
+        if (value.messages?.length) await processInboundValue(value);
+      } catch (err) {
+        console.error('[whatsapp] Webhook change processing error:', err);
+      }
+    }
+  }
+}
+
 // ── POST /api/whatsapp/webhook ────────────────────────────────────────────────
 // Handle incoming WhatsApp messages from Meta Cloud API
 // Must respond 200 immediately — Meta requires fast acknowledgment
@@ -134,356 +524,7 @@ router.post(
         return;
       }
 
-      const body = parsedBody as {
-        entry?: Array<{
-          changes?: Array<{
-            value?: {
-              metadata?: { phone_number_id?: string };
-              messages?: Array<{
-                id: string;
-                from: string;
-                type: string;
-                text?: { body: string };
-                image?: {
-                  id: string;
-                  mime_type: string;
-                  sha256: string;
-                  caption?: string;
-                };
-                audio?: {
-                  id: string;
-                  mime_type: string;
-                };
-                referral?: {
-                  source_url?: string;
-                  source_type?: string;
-                  source_id?: string;
-                  headline?: string;
-                  body?: string;
-                  media_type?: string;
-                  image_url?: string;
-                  video_url?: string;
-                  thumbnail_url?: string;
-                };
-                context?: {
-                  referred_product?: Record<string, unknown>;
-                };
-                timestamp: string;
-              }>;
-              statuses?: unknown[];
-            };
-          }>;
-        }>;
-      };
-
-      const entry = body?.entry?.[0];
-      const value = entry?.changes?.[0]?.value;
-
-      // Skip status updates
-      if (!value?.messages?.length) return;
-
-      const message = value.messages[0];
-      const phoneNumberId = value.metadata?.phone_number_id;
-
-      // Handle text and image messages
-      if (message.type !== 'text' && message.type !== 'image' && message.type !== 'audio') {
-        console.log(`[whatsapp] Skipping unsupported message type: ${message.type}`);
-        return;
-      }
-
-      const fromPhone = message.from;
-      const messageId = message.id;
-
-      if (!fromPhone || !phoneNumberId) return;
-
-      // Capture Meta Ads referral if present (Click-to-WhatsApp Ads)
-      const referral = message.referral ?? null;
-      const referredProduct = message.context?.referred_product ?? null;
-
-      // Extract content based on message type
-      let messageText = '';
-      let imageMediaId: string | null = null;
-      let imageCaption = '';
-      let audioMediaId: string | null = null;
-
-      if (message.type === 'text') {
-        messageText = message.text?.body ?? '';
-        if (!messageText) return;
-      } else if (message.type === 'image') {
-        imageCaption = message.image?.caption ?? '';
-        imageMediaId = message.image?.id ?? null;
-
-        if (!imageMediaId) {
-          console.log('[whatsapp] Image message missing media ID');
-          return;
-        }
-
-        messageText = imageCaption || '[Image]';
-      } else if (message.type === 'audio') {
-        audioMediaId = message.audio?.id ?? null;
-        if (!audioMediaId) {
-          console.log('[whatsapp] Audio message missing media ID');
-          return;
-        }
-        messageText = '[Voice message]';
-      }
-
-      // Find active agent by phone_number_id
-      const agentResult = await query<{
-        id: string;
-        organization_id: string;
-        message_buffer_seconds: number;
-        whatsapp_config: Record<string, unknown>;
-        status: string;
-      }>(
-        `SELECT id, organization_id, message_buffer_seconds, whatsapp_config, status
-         FROM agents
-         WHERE (whatsapp_config->>'phone_number_id') = $1
-           AND (whatsapp_config->>'connected')::boolean = true
-           AND status = 'active'
-         LIMIT 1`,
-        [phoneNumberId]
-      );
-
-      const agent = agentResult.rows[0];
-      if (!agent) {
-        console.log(`[whatsapp] No active agent for phone_number_id: ${phoneNumberId}`);
-        return;
-      }
-
-      const orgResult = await query<{ plan: string }>(
-        'SELECT plan FROM organizations WHERE id = $1',
-        [agent.organization_id]
-      );
-      const plan = (orgResult.rows[0]?.plan ?? 'solo') as keyof typeof PLAN_LIMITS;
-
-      const planLimits = PLAN_LIMITS[plan] ?? PLAN_LIMITS.solo;
-
-      // Download image if this is an image message (gate by plan)
-      let imageBufferItem: BufferItem | null = null;
-      if (imageMediaId) {
-        if (!planLimits.imageVision) {
-          // Plan doesn't support image analysis — skip download, notify via buffer
-          console.log(`[whatsapp] Org ${agent.organization_id} on ${plan} plan — image vision not available`);
-          imageMediaId = null;
-          messageText = imageCaption
-            ? `${imageCaption}\n\n[The user also sent an image, but image analysis is not available on your current plan. Let them know they can upgrade to Pro for image analysis.]`
-            : '[The user sent an image, but image analysis is not available on your current plan. Please let them know they can upgrade to Pro for image analysis.]';
-        } else {
-          const waConfig = agent.whatsapp_config;
-          try {
-            const accessToken = await resolveAccessToken(waConfig);
-            const media = await downloadMedia(imageMediaId, accessToken);
-            imageBufferItem = {
-              type: 'image',
-              content: imageCaption,
-              mimeType: media.mimeType,
-              data: media.data,
-            };
-            console.log(`[whatsapp] Downloaded image: ${media.mimeType}, ${Math.round(media.data.length * 0.75 / 1024)}KB`);
-          } catch (err) {
-            console.error('[whatsapp] Failed to download image:', (err as Error).message);
-            // Continue without image — treat as text-only with caption
-          }
-        }
-      }
-
-      // Download and transcribe audio if this is an audio message (gate by plan)
-      let audioTranscription: string | null = null;
-      if (audioMediaId) {
-        if (!planLimits.voiceMessages) {
-          // Plan doesn't support voice messages — skip download, notify via buffer
-          console.log(`[whatsapp] Org ${agent.organization_id} on ${plan} plan — voice messages not available`);
-          audioMediaId = null;
-          messageText = '[The user sent a voice message, but voice messages are not available on your current plan. Please let them know they can type their message instead.]';
-        } else {
-          const waConfigAudio = agent.whatsapp_config;
-          try {
-            const accessToken = await resolveAccessToken(waConfigAudio);
-            const audio = await downloadAudio(audioMediaId, accessToken);
-              console.log(`[whatsapp] Downloaded audio: ${audio.mimeType}, ${Math.round(audio.buffer.length / 1024)}KB`);
-
-              const transcription = await transcribeAudio(audio.buffer, audio.mimeType);
-              if (transcription.trim()) {
-                audioTranscription = transcription.trim();
-                messageText = audioTranscription;
-                console.log(`[whatsapp] Audio transcribed: "${audioTranscription.slice(0, 100)}${audioTranscription.length > 100 ? '...' : ''}"`);
-              } else {
-                console.warn('[whatsapp] Whisper returned empty transcription');
-                messageText = '[Voice message — could not transcribe]';
-              }
-            } catch (err) {
-              console.error('[whatsapp] Failed to download/transcribe audio:', (err as Error).message);
-              messageText = '[Voice message — transcription failed]';
-            }
-        }
-      }
-
-      // Find or create contact by phone
-      const existingContact = await query<{ id: string }>(
-        'SELECT id FROM contacts WHERE organization_id = $1 AND phone = $2 LIMIT 1',
-        [agent.organization_id, fromPhone]
-      );
-
-      let contactId: string;
-      if (existingContact.rows[0]) {
-        contactId = existingContact.rows[0].id;
-        // Also set agent_id if missing
-        await query(
-          'UPDATE contacts SET agent_id = COALESCE(agent_id, $1), updated_at = NOW() WHERE id = $2',
-          [agent.id, contactId]
-        );
-      } else {
-        const newContact = await query<{ id: string }>(
-          `INSERT INTO contacts (organization_id, agent_id, phone, source_channel, created_at, updated_at)
-           VALUES ($1, $2, $3, 'whatsapp', NOW(), NOW())
-           RETURNING id`,
-          [agent.organization_id, agent.id, fromPhone]
-        );
-        contactId = newContact.rows[0]!.id;
-        checkContactLimit(agent.organization_id)
-          .then((res) => {
-            if (!res.allowed) {
-              notifyContactLimitReached(agent.organization_id, res.current, res.limit).catch((err) =>
-                console.error('[contacts] Failed to notify over-limit:', err)
-              );
-            }
-          })
-          .catch((err) => console.error('[contacts] Failed to check contact limit:', err));
-      }
-
-      // Find or create active conversation.
-      // channel_metadata.wa_from is the conversation's immutable sender identity: fromPhone comes from
-      // Meta's signed webhook body (message.from), never from the customer's text or the LLM. A
-      // conversation is never reused for a different sender, even when the phone-based contact
-      // lookup above merged two numbers into one contact (contacts.phone can be overwritten).
-      const existingConv = await query<{ id: string; status: string }>(
-        `SELECT id, status FROM conversations
-         WHERE agent_id = $1 AND contact_id = $2 AND channel = 'whatsapp' AND status != 'closed'
-           AND (channel_metadata->>'wa_from' IS NULL OR channel_metadata->>'wa_from' = $3)
-         ORDER BY created_at DESC
-         LIMIT 1`,
-        [agent.id, contactId, fromPhone]
-      );
-
-      let convId: string;
-      let convStatus: string;
-
-      if (existingConv.rows[0]) {
-        convId = existingConv.rows[0].id;
-        convStatus = existingConv.rows[0].status;
-
-        // Backfill wa_from on conversations created before it existed (or by other paths): only if
-        // missing, never overwritten.
-        await query(
-          `UPDATE conversations
-              SET channel_metadata = COALESCE(channel_metadata, '{}'::jsonb) || jsonb_build_object('wa_from', $1::text)
-            WHERE id = $2 AND (channel_metadata->>'wa_from') IS NULL`,
-          [fromPhone, convId]
-        );
-
-        // If this is the first message with a referral on an existing conv, update channel_metadata
-        if (referral) {
-          await query(
-            `UPDATE conversations SET channel_metadata = COALESCE(channel_metadata, '{}'::jsonb) || $1::jsonb, updated_at = NOW() WHERE id = $2`,
-            [JSON.stringify({ referral, referredProduct }), convId]
-          );
-        }
-      } else {
-        const channelMeta: Record<string, unknown> = { wa_from: fromPhone };
-        if (referral) {
-          channelMeta['referral'] = referral;
-          if (referredProduct) channelMeta['referredProduct'] = referredProduct;
-        }
-
-        const newConv = await query<{ id: string; status: string }>(
-          `INSERT INTO conversations (organization_id, agent_id, contact_id, channel, status, channel_metadata, created_at, updated_at)
-           VALUES ($1, $2, $3, 'whatsapp', 'active', $4::jsonb, NOW(), NOW())
-           RETURNING id, status`,
-          [agent.organization_id, agent.id, contactId, JSON.stringify(channelMeta)]
-        );
-        convId = newConv.rows[0]!.id;
-        convStatus = newConv.rows[0]!.status;
-      }
-
-      // Mark message as read (fire and forget) — always, regardless of takeover status
-      const waConfig = agent.whatsapp_config;
-      try {
-        const accessToken = await resolveAccessToken(waConfig);
-        markAsRead(phoneNumberId, accessToken, messageId).catch(() => {});
-      } catch {
-        // Ignore token errors for mark-as-read — non-critical
-      }
-
-      // During human takeover — save message + notify dashboard, skip LLM
-      if (convStatus === 'human_takeover') {
-        console.log(`[whatsapp] Conversation ${convId} in human takeover — saving message, skipping LLM`);
-
-        const userMsgMeta: Record<string, unknown> = {};
-        if (imageBufferItem?.data) {
-          userMsgMeta['hasImages'] = true;
-          userMsgMeta['imageCount'] = 1;
-          userMsgMeta['images'] = [{ mimeType: imageBufferItem.mimeType, hasCaption: !!imageBufferItem.content }];
-        }
-        if (audioTranscription) {
-          userMsgMeta['isVoiceMessage'] = true;
-        }
-
-        const msgResult = await query<{ id: string; created_at: string }>(
-          `INSERT INTO messages (conversation_id, role, content, metadata, created_at)
-           VALUES ($1, 'user', $2, $3, NOW())
-           RETURNING id, created_at`,
-          [convId, messageText, JSON.stringify(userMsgMeta)]
-        );
-
-        await query(
-          `UPDATE conversations SET last_message_at = NOW(), message_count = message_count + 1, updated_at = NOW() WHERE id = $1`,
-          [convId]
-        );
-
-        try {
-          const { getIO } = await import('../config/websocket');
-          const io = getIO();
-          io.to(`org:${agent.organization_id}`).emit('message:new', {
-            conversationId: convId,
-            messages: [{
-              id: msgResult.rows[0]!.id,
-              role: 'user',
-              content: messageText,
-              metadata: userMsgMeta,
-              createdAt: msgResult.rows[0]!.created_at,
-            }],
-          });
-          io.to(`org:${agent.organization_id}`).emit('conversation:update', {
-            conversationId: convId,
-            lastMessage: messageText.slice(0, 100),
-            updatedAt: new Date().toISOString(),
-          });
-        } catch {
-          // WebSocket not initialized
-        }
-
-        return;
-      }
-
-      // Receipt time = when the buyer sent it (Meta's signed message.timestamp, seconds → ms), not
-      // when the download / transcription finished; pushToBuffer clamps it to now. Missing → now.
-      const metaTs = Number(message.timestamp);
-      const sentAtMs = Number.isFinite(metaTs) && metaTs > 0 ? metaTs * 1000 : undefined;
-
-      // Push to message buffer — image, voice transcription, or text
-      if (imageBufferItem?.data) {
-        await pushToBuffer(convId, agent.id, agent.organization_id, imageBufferItem, agent.message_buffer_seconds, sentAtMs);
-      } else if (audioTranscription) {
-        const voiceItem: BufferItem = {
-          type: 'text',
-          content: audioTranscription,
-          mimeType: 'audio/voice-transcription',
-        };
-        await pushToBuffer(convId, agent.id, agent.organization_id, voiceItem, agent.message_buffer_seconds, sentAtMs);
-      } else {
-        await pushToBuffer(convId, agent.id, agent.organization_id, messageText, agent.message_buffer_seconds, sentAtMs);
-      }
+      await dispatchWhatsAppWebhook(parsedBody);
     } catch (err) {
       console.error('[whatsapp] Webhook processing error:', err);
     }
@@ -495,6 +536,7 @@ router.post(
   '/connect',
   requireAuth,
   orgContext,
+  requireRole(...AGENT_ADMIN_ROLES),
   checkChannelAccess('whatsapp'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -552,9 +594,11 @@ router.post(
 
       // Validate access token by calling Meta API
       let phoneDisplay = phoneNumberId;
+      let verifiedName: string | null = null;
       try {
         const info = await getPhoneNumberInfo(phoneNumberId, finalAccessToken);
         phoneDisplay = info.display_phone_number;
+        verifiedName = info.verified_name || null;
       } catch {
         throw new AppError(400, 'Invalid access token or phone number ID. Please check your credentials.', 'INVALID_CREDENTIALS');
       }
@@ -615,6 +659,8 @@ router.post(
               access_token_encrypted: encryptedToken,
               verify_token: agentVerifyToken,
               connected: true,
+              // web-51: el número visible y el nombre verificado, para no preguntarle a Meta cada vez
+              ...phoneIdentityConfig(phoneDisplay !== phoneNumberId ? phoneDisplay : null, verifiedName),
             }),
             agentId,
           ]
@@ -635,6 +681,8 @@ router.post(
         [agentId]
       );
 
+      // web-45: reconectar limpia el aviso de canal desconectado
+      void clearChannelHealth(agentId, 'whatsapp').catch(() => undefined);
       res.json({
         verifyToken: agentVerifyToken,
         webhookUrl: `${env.API_URL}/api/whatsapp/webhook`,
@@ -651,6 +699,7 @@ router.post(
   '/embedded-signup',
   requireAuth,
   orgContext,
+  requireRole(...AGENT_ADMIN_ROLES),
   checkChannelAccess('whatsapp'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -705,6 +754,7 @@ router.post(
   '/embedded-signup-complete',
   requireAuth,
   orgContext,
+  requireRole(...AGENT_ADMIN_ROLES),
   checkChannelAccess('whatsapp'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -1292,9 +1342,11 @@ router.post(
 
       // 8. Validate the customer's business token can access this phone number
       let verifiedPhoneDisplay = displayPhone;
+      let verifiedName: string | null = null;
       try {
         const info = await getPhoneNumberInfo(phoneNumberId, fbAccessToken);
         verifiedPhoneDisplay = info.display_phone_number || displayPhone;
+        verifiedName = info.verified_name || null;
       } catch {
         console.warn(`[embedded-signup] Customer business token cannot access phone ${phoneNumberId} — using display number from WABA discovery`);
       }
@@ -1325,6 +1377,7 @@ router.post(
               token_expires_at: tokenExpiresAt,
               token_type: tokenType,
               token_checked_at: new Date().toISOString(),
+              ...phoneIdentityConfig(verifiedPhoneDisplay || null, verifiedName),
             }),
             agentId,
           ]
@@ -1351,6 +1404,8 @@ router.post(
 
       console.log(`[embedded-signup] Agent ${agentId} connected to WhatsApp: ${verifiedPhoneDisplay}`);
 
+      // web-45: reconectar limpia el aviso de canal desconectado
+      void clearChannelHealth(agentId, 'whatsapp').catch(() => undefined);
       res.json({
         success: true,
         phoneNumber: verifiedPhoneDisplay,
@@ -1389,8 +1444,13 @@ router.get(
       }
 
       const cfg = agent.whatsapp_config ?? {};
+      const connected = !!cfg['connected'];
+      // web-51: lo guardado al conectar; si falta (conexiones viejas), se pregunta a Meta una vez
+      const identity = connected ? await resolvePhoneIdentity(agentId, cfg) : { displayPhone: null, verifiedName: null };
       res.json({
-        connected: !!(cfg['connected']),
+        connected,
+        displayPhone: identity.displayPhone,
+        verifiedName: identity.verifiedName,
         phoneNumberId: cfg['phone_number_id'] ?? null,
         wabaId: cfg['waba_id'] ?? null,
         verifyToken: cfg['verify_token'] ?? null,
@@ -1408,6 +1468,7 @@ router.delete(
   '/disconnect/:agentId',
   requireAuth,
   orgContext,
+  requireRole(...AGENT_ADMIN_ROLES),
   validateUUID('agentId'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {

@@ -1,10 +1,11 @@
 import { Worker, Job } from 'bullmq';
 import { createBullConnection } from '../config/queues';
 import { query } from '../config/database';
-import { PLAN_LIMITS, injectConfigVariablesDeep, getMinimumPlanForChannel, getMinimumPlanForTool, isChannelAllowedOnPlan } from '@gensmart/shared';
+import { injectConfigVariablesDeep, getMinimumPlanForChannel, getMinimumPlanForTool, limitsForAgent } from '@gensmart/shared';
 import { chat, ChatMessage, ToolDefinition, ToolCall, type ContentPart, supportsVision } from '../services/llm.service';
 import { flushBuffer } from '../services/message-buffer.service';
-import { checkLimit, incrementMessages, incrementWhatsAppMessages } from '../services/usage.service';
+import { incrementDemoMessages, incrementMessages, incrementWhatsAppMessages } from '../services/usage.service';
+import { replyGate, SQL_REPLY_GATE_ORG, SQL_REPLY_GATE_PROVIDER } from '../services/reply-gate';
 import {
   buildVariableCaptureInstructions,
   captureVariableToolDef,
@@ -93,7 +94,6 @@ import {
   type CTWAReferral,
 } from '../services/agent-config.service';
 import { createAppointment } from '../services/appointment.service';
-import { escapeHtml, escapeHtmlWithBreaks, stripLineBreaks } from '../utils/html';
 import {
   BOOKING_LIMITS,
   bookingCalendarKey,
@@ -102,12 +102,17 @@ import {
   isOverLimit,
 } from '../utils/booking-limits';
 import { stripAndExtractToolCallArtifacts } from '../utils/text';
+import { HANDOFF_ACTIVE_SQL } from '../services/inbox-query.service';
+import { getOrgTimezone, markHandoffRequested } from '../services/conversation-events.service';
+import { getInboxSettings } from '../services/inbox-settings.service';
+import { buildOutOfHoursPromptBlock } from '../services/inbox-hours.service';
+import { observeSend } from '../services/channel-health.service';
+import { deliveryErrorFrom, recordSendOutcome, type SendOutcome } from '../services/whatsapp-delivery.service';
 import { mentionsShippingCost, correctShippingHallucination, isEmptyShippingZonesResult } from '../services/shipping-guard.service';
 
 // MCP cache TTL: 1 hour
 const MCP_TOOLS_CACHE_TTL = 3600;
 
-type PlanKey = keyof typeof PLAN_LIMITS;
 
 interface MessageJobData {
   conversationId: string;
@@ -227,10 +232,11 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     return;
   }
 
-  // Step 3: If human takeover — save user message + notify dashboard, skip LLM
-  if (conv.status === 'human_takeover') {
-    console.log(`[msg-worker] Human takeover — saving user message, skipping LLM`);
-
+  // web-62: save the buffered user message without answering (no LLM, no usage, nothing sent to the
+  // channel), with the same socket events so it shows up live in the Bandeja. Used by step 3 (human
+  // takeover / agent paused) and by step 4 (suspended org / message limit reached). The buffer was
+  // flushed atomically in step 1, so a retried job finds it empty and never saves it twice.
+  const saveUserMessageWithoutReply = async (): Promise<void> => {
     const takeoverUserMeta: Record<string, unknown> = {};
     if (imageItems.length > 0) {
       takeoverUserMeta['hasImages'] = true;
@@ -273,23 +279,65 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     } catch {
       // WebSocket might not be initialized
     }
+  };
+
+  // Step 3: If human takeover — save user message + notify dashboard, skip LLM.
+  // Bandeja (web-45): an agent paused in the inbox takes the same path (no LLM, no tools, no usage, no
+  // scoring) and leaves a help request so the conversation shows up in "Needs someone".
+  const pausedResult = await query<{ inbox_paused_at: string | null }>('SELECT inbox_paused_at FROM agents WHERE id = $1', [
+    conv.agent_id,
+  ]);
+  const agentPaused = !!pausedResult.rows[0]?.inbox_paused_at && conv.status !== 'human_takeover';
+  if (conv.status === 'human_takeover' || agentPaused) {
+    console.log(
+      agentPaused
+        ? `[msg-worker] Agent paused in the inbox — saving user message, skipping LLM`
+        : `[msg-worker] Human takeover — saving user message, skipping LLM`
+    );
+
+    await saveUserMessageWithoutReply();
+
+    if (agentPaused) {
+      try {
+        const active = await query<{ active: boolean }>(
+          `SELECT ${HANDOFF_ACTIVE_SQL} AS active FROM conversations c LEFT JOIN agents a ON a.id = c.agent_id WHERE c.id = $1`,
+          [conversationId]
+        );
+        if (!active.rows[0]?.active) {
+          await markHandoffRequested(conversationId, { organizationId, reason: 'agent_paused' });
+        }
+      } catch (err) {
+        console.error('[msg-worker] Failed to mark help request for paused agent:', (err as Error).message);
+      }
+    }
 
     return;
   }
 
   // Step 4: Fetch org plan and check usage limit
-  const orgResult = await query<OrgRow>(
-    'SELECT plan, is_suspended, byo_openai_key_encrypted, byo_anthropic_key_encrypted FROM organizations WHERE id = $1',
-    [organizationId]
-  );
+  const orgResult = await query<OrgRow>(SQL_REPLY_GATE_ORG, [organizationId]);
   const org = orgResult.rows[0];
-  const plan = (org?.plan ?? 'solo') as PlanKey;
-  const planLimits = PLAN_LIMITS[plan];
+  const plan = org?.plan ?? 'solo';
+
+  // web-59: the BYO key only covers its own provider — read the agent's provider (Step 5 still
+  // loads the full agent). web-62: suspension and the usage limit are decided by replyGate, the same
+  // rule POST /api/widget/:agentId/message uses to tell the visitor `deferred: true`.
+  const agentProviderResult = await query<{ llm_provider: string; partner_demo_of: string | null }>(
+    SQL_REPLY_GATE_PROVIDER, [agentId, organizationId]
+  );
+  // web-65: el agente de demo de un socio tiene sus propios límites (funciones de Pro, tope de mensajes propio)
+  const isDemoAgent = !!agentProviderResult.rows[0]?.partner_demo_of;
+  const planLimits = limitsForAgent(plan, agentProviderResult.rows[0]);
+  const gate = await replyGate(organizationId, org, agentProviderResult.rows[0]?.llm_provider, undefined, {
+    agentId: isDemoAgent ? agentId : null,
+  });
 
   // Suspension is a stronger gate than channel/usage limits — a suspended org is blocked outright,
-  // regardless of which channel or how much quota remains.
-  if (org?.is_suspended) {
-    console.log(`[msg-worker] Org ${organizationId} is suspended — skipping message`);
+  // regardless of which channel or how much quota remains. web-62: the message is saved first (before
+  // the refactor it was lost).
+  if (gate.kind === 'suspended') {
+    console.log(`[msg-worker] Org ${organizationId} is suspended — saving user message, skipping LLM`);
+    await saveUserMessageWithoutReply();
     try {
       getIO().to(`org:${organizationId}`).emit('org:suspended', { reason: 'active_check' });
     } catch {
@@ -300,7 +348,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
 
   // Centralized channel gate for all 6 channels — defense in depth, runs before the usage check
   // so a disallowed channel is rejected even if the org still has message quota left.
-  const channelAllowed = conv.channel === 'web' || isChannelAllowedOnPlan(plan, conv.channel);
+  const channelAllowed = conv.channel === 'web' || planLimits.channels.includes(conv.channel);
   if (!channelAllowed) {
     console.log(`[msg-worker] Channel '${conv.channel}' not allowed on plan '${plan}' for org ${organizationId} — skipping`);
     try {
@@ -328,20 +376,17 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     void byoApiKey; // resolved per provider below
   }
 
-  // If BYO key active, skip message limit check
-  const hasByoKey = plan === 'enterprise' && (org?.byo_openai_key_encrypted || org?.byo_anthropic_key_encrypted);
-  const usageCheck = hasByoKey
-    ? { allowed: true, current: 0, limit: 0 }
-    : await checkLimit(organizationId, plan);
+  const hasByoKey = gate.kind === 'ok' && gate.byoCovered;
 
-  if (!usageCheck.allowed) {
-    console.log(`[msg-worker] Usage limit reached for org ${organizationId}`);
+  if (gate.kind === 'usage_limit') {
+    console.log(`[msg-worker] Usage limit reached for org ${organizationId} — saving user message, skipping LLM`);
+    await saveUserMessageWithoutReply();
     // Notify via WebSocket
     try {
       getIO().to(`org:${organizationId}`).emit('usage:limit_reached', {
         conversationId,
-        current: usageCheck.current,
-        limit: usageCheck.limit,
+        current: gate.current,
+        limit: gate.limit,
       });
     } catch {
       // WebSocket might not be initialized in test
@@ -378,7 +423,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   const agentTools = toolsResult.rows.filter((tool) => {
     const limitField = TOOL_TYPE_LIMIT_FIELD[tool.type];
     if (!limitField) return true;
-    const limit = (planLimits as Record<string, number | boolean | readonly string[]>)[limitField] as number;
+    const limit = (planLimits as unknown as Record<string, number>)[limitField] ?? 0;
     if (limit === 0) {
       restrictedToolTypes.add(tool.type);
       return false;
@@ -503,6 +548,17 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     console.log(`[human-handoff] Prompt block added for conversation ${conversationId} name_known=${knownCustomerName !== null}`);
   }
 
+  // Bandeja (web-45): outside business hours, the agent says when the team is back (once, only if asked)
+  try {
+    const inboxSettings = await getInboxSettings(organizationId);
+    if (inboxSettings.outOfHoursNotice && inboxSettings.businessHours !== null) {
+      const offHoursBlock = buildOutOfHoursPromptBlock(inboxSettings, (await getOrgTimezone(organizationId)) ?? 'UTC');
+      if (offHoursBlock) fullSystemPrompt += '\n\n' + offHoursBlock;
+    }
+  } catch (err) {
+    console.warn('[msg-worker] Business hours check skipped:', (err as Error).message);
+  }
+
   // add_to_cart_widget / remove_from_cart_widget: SOLO los puede ejecutar el widget storefront de Tiendanube (nube.send("cart:add")
   // corre en el Web Worker de NubeSDK). El canal 'web' es genérico (lo reusa cualquier widget de GenSmart:
   // WooCommerce, Mastershop, etc.), así que además exigimos que ESTE agente tenga la tool MCP de Tiendanube activa.
@@ -581,6 +637,11 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
               service: { type: 'string', description: 'Service or appointment type' },
               name: { type: 'string', description: 'Customer name' },
               phone: { type: 'string', description: 'Customer phone number' },
+              customer_language: {
+                type: 'string',
+                enum: ['es', 'en'],
+                description: 'Language the customer is writing in: "es" (Spanish) or "en" (English). Used for the confirmation email sent to the customer.',
+              },
               ...(hasMultipleCalendars ? {
                 calendar_id: { type: 'string', description: 'ID of the specific calendar to book on. Determine the correct calendar based on the conversation context and your instructions.' },
               } : {}),
@@ -818,6 +879,13 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   let currentMessages = [...messages];
   // Intermediate texts already delivered to the channel (before their tools ran).
   const deliveredIntermediates: string[] = [];
+  // web-48: resultado del envío de cada texto que ya salió, por texto (los intermedios se reordenan abajo)
+  const sentOutcomes = new Map<string, SendOutcome[]>();
+  const rememberOutcome = (text: string, outcome: SendOutcome | null) => {
+    if (!outcome) return;
+    sentOutcomes.set(text, [...(sentOutcomes.get(text) ?? []), outcome]);
+  };
+  const takeOutcome = (text: string): SendOutcome | null => sentOutcomes.get(text)?.shift() ?? null;
   let toolTrace: TraceIteration[] = [];
   let finalAlreadyDelivered = false;
 
@@ -870,7 +938,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
         deliveredIntermediates.push(text);
         // Email replies are one message: intermediates are folded into it at send time.
         if (conv.channel !== 'email') {
-          await sendToChannel(conv, conversationId, agentId, text);
+          rememberOutcome(text, await sendToChannel(conv, conversationId, agentId, text));
         }
       },
       onLeakedCaptures: recoverLeakedCaptures,
@@ -1018,8 +1086,11 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   // Step 11: Update conversation stats
   await updateConversation(conversationId, bufferedItems.length + 1 + deliveredIntermediates.length);
 
-  // Step 12: Increment usage counter (skip for Enterprise BYO key users)
-  if (!hasByoKey) {
+  // Step 12: Increment usage counter (skip when the Enterprise BYO key covers the agent's provider)
+  // web-65: los del agente de demo van a su propio contador, nunca al del plan
+  if (isDemoAgent) {
+    await incrementDemoMessages(agentId);
+  } else if (!hasByoKey) {
     await incrementMessages(organizationId);
   }
 
@@ -1035,6 +1106,17 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   const { toolTrace: _omitTrace, ...wsMetadata } = msgMetadata;
   void _omitTrace;
   notifyClients(organizationId, conversationId, userMessageText, finalResponse, savedMessages, wsMetadata, deliveredIntermediates);
+
+  // web-48: los textos que ya salieron guardan su wamid (o la falla) ahora que tienen fila
+  for (let i = 0; i < deliveredIntermediates.length; i++) {
+    const outcome = takeOutcome(deliveredIntermediates[i]!);
+    const row = savedMessages.intermediates[i];
+    if (outcome && row) await recordSendOutcome(row.id, outcome);
+  }
+  if (finalAlreadyDelivered) {
+    const outcome = takeOutcome(finalResponse);
+    if (outcome) await recordSendOutcome(savedMessages.assistantMsgId, outcome);
+  }
 
   // Step 14b: Trigger AI scoring after enough messages (threshold: 6)
   const updatedMessageCount = (conv.message_count ?? 0) + bufferedItems.length + 1 + deliveredIntermediates.length;
@@ -1060,7 +1142,8 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   // Step 14: Send via channel
   if (!finalAlreadyDelivered) {
     const sendText = conv.channel === 'email' ? [...deliveredIntermediates, finalResponse].join('\n\n') : finalResponse;
-    await sendToChannel(conv, conversationId, agentId, sendText);
+    const outcome = await sendToChannel(conv, conversationId, agentId, sendText);
+    if (outcome) await recordSendOutcome(savedMessages.assistantMsgId, outcome);
   }
 }
 
@@ -1074,7 +1157,9 @@ async function sendToChannel(
   conversationId: string,
   agentId: string,
   text: string
-): Promise<void> {
+): Promise<SendOutcome | null> {
+  // web-48: solo WhatsApp devuelve el resultado (wamid o razón de la falla); null = sin estado que guardar
+  let outcome: SendOutcome | null = null;
   if (conv.channel === 'whatsapp') {
     try {
       const agentWaResult = await query<{ whatsapp_config: Record<string, unknown> }>(
@@ -1092,7 +1177,9 @@ async function sendToChannel(
 
         if (phone) {
           const accessToken = await resolveAccessToken(waConfig);
-          await sendTextMessage(String(waConfig.phone_number_id), accessToken, phone, text);
+          const sent = await sendTextMessage(String(waConfig.phone_number_id), accessToken, phone, text);
+          outcome = { ok: true, externalId: sent.messageId };
+          observeSend(agentId, 'whatsapp', null);
           console.log(`[msg-worker] WhatsApp message sent to ${phone.slice(0, 4)}*** conv: ${conversationId}`);
         } else {
           console.warn(`[msg-worker] No phone for contact — conv: ${conversationId}`);
@@ -1101,6 +1188,8 @@ async function sendToChannel(
         console.warn(`[msg-worker] WhatsApp not configured for agent ${agentId}`);
       }
     } catch (err) {
+      outcome = { ok: false, error: deliveryErrorFrom(err, 'whatsapp') };
+      observeSend(agentId, 'whatsapp', err);
       console.error(`[msg-worker] WhatsApp send error for conv ${conversationId}:`, (err as Error).message);
     }
   } else if (conv.channel === 'facebook') {
@@ -1121,6 +1210,7 @@ async function sendToChannel(
         if (psid) {
           const pageToken = resolveMessengerAccessToken(fbConfig);
           await sendMessengerTextMessage(pageToken, psid, text);
+          observeSend(agentId, 'facebook', null);
           console.log(`[msg-worker] Messenger message sent to ${psid.slice(0, 4)}*** conv: ${conversationId}`);
         } else {
           console.warn(`[msg-worker] No PSID for contact — conv: ${conversationId}`);
@@ -1129,6 +1219,7 @@ async function sendToChannel(
         console.warn(`[msg-worker] Messenger not configured for agent ${agentId}`);
       }
     } catch (err) {
+      observeSend(agentId, 'facebook', err);
       console.error(`[msg-worker] Messenger send error for conv ${conversationId}:`, (err as Error).message);
     }
   } else if (conv.channel === 'instagram') {
@@ -1153,6 +1244,7 @@ async function sendToChannel(
             igsid,
             text
           );
+          observeSend(agentId, 'instagram', null);
           console.log(`[msg-worker] Instagram message sent to ${igsid.slice(0, 4)}*** conv: ${conversationId}`);
         } else {
           console.warn(`[msg-worker] No IGSID for contact — conv: ${conversationId}`);
@@ -1164,6 +1256,7 @@ async function sendToChannel(
       if (err instanceof InstagramMessagingDisabledError) {
         console.warn(`[msg-worker] Instagram: cliente no activó "Permitir acceso a mensajes" — conv: ${conversationId}`);
       } else {
+        observeSend(agentId, 'instagram', err);
         console.error(`[msg-worker] Instagram send error for conv ${conversationId}:`, (err as Error).message);
       }
     }
@@ -1184,6 +1277,7 @@ async function sendToChannel(
 
         if (chatId) {
           await sendTelegramMessage(resolveTelegramBotToken(tgConfig), chatId, text);
+          observeSend(agentId, 'telegram', null);
           console.log(`[msg-worker] Telegram message sent to ${chatId.slice(0, 4)}*** conv: ${conversationId}`);
         } else {
           console.warn(`[msg-worker] No chat_id for contact — conv: ${conversationId}`);
@@ -1192,6 +1286,7 @@ async function sendToChannel(
         console.warn(`[msg-worker] Telegram not configured for agent ${agentId}`);
       }
     } catch (err) {
+      observeSend(agentId, 'telegram', err);
       console.error(`[msg-worker] Telegram send error for conv ${conversationId}:`, (err as Error).message);
     }
   } else if (conv.channel === 'email') {
@@ -1213,6 +1308,7 @@ async function sendToChannel(
       // WebSocket might not be initialized
     }
   }
+  return outcome;
 }
 
 async function executeTool(
@@ -1552,6 +1648,13 @@ async function executeTool(
         endTime,
       });
 
+      // Emails: the new-appointment notice goes in the owner's language; the confirmation in the
+      // customer's (customer_language from the model), or the owner's when it is missing
+      const { getOrgOwnerLanguage } = await import('../services/email-language.service');
+      const ownerLanguage = await getOrgOwnerLanguage(organizationId);
+      const customerLanguage =
+        args['customer_language'] === 'es' || args['customer_language'] === 'en' ? args['customer_language'] : ownerLanguage;
+
       // Send email notification to calendar owner
       try {
         const calNotifResult = await query<{ notification_email: string | null; name: string }>(
@@ -1561,21 +1664,22 @@ async function executeTool(
         const notifEmail = calNotifResult.rows[0]?.notification_email;
         const calName = calNotifResult.rows[0]?.name || 'Calendar';
         if (notifEmail) {
-          const { sendEmail, emailTemplate, getFrontendUrl } = await import('../config/email');
-          await sendEmail({
-            to: notifEmail,
-            subject: stripLineBreaks(`New Appointment: ${personName} — ${date} at ${time}`),
-            html: emailTemplate(
-              `<h2 style="margin:0 0 16px">New Appointment Booked</h2>
-               <p><strong>Calendar:</strong> ${escapeHtml(calName)}</p>
-               <p><strong>Client:</strong> ${escapeHtml(personName)}</p>
-               <p><strong>Date:</strong> ${escapeHtml(date)}</p>
-               <p><strong>Time:</strong> ${escapeHtml(time)}</p>
-               <p><strong>Phone:</strong> ${escapeHtml(String(args['phone'] ?? 'Not provided'))}</p>
-               ${meetingSummary ? `<p style="margin-top:12px;padding:12px;background:#f0fdf4;border-radius:8px;border-left:3px solid #25D366;font-size:14px;color:#1A1A1A;line-height:1.5;"><strong>Meeting topic:</strong><br/>${escapeHtmlWithBreaks(meetingSummary)}</p>` : ''}
-               <p style="margin-top:16px"><a href="${getFrontendUrl()}/dashboard/calendar" style="background:#25D366;color:white;padding:10px 20px;border-radius:8px;text-decoration:none;display:inline-block">View Calendar</a></p>`
-            ),
-          });
+          const { sendRendered } = await import('../config/email');
+          const { appointmentNewEmail } = await import('../emails');
+          await sendRendered(
+            notifEmail,
+            appointmentNewEmail(
+              {
+                personName,
+                date,
+                time,
+                calendarName: calName,
+                phone: args['phone'] ? String(args['phone']) : null,
+                summary: meetingSummary || null,
+              },
+              ownerLanguage
+            )
+          );
         }
       } catch (emailErr) {
         console.error('[worker] Failed to send appointment notification email:', emailErr);
@@ -1603,55 +1707,34 @@ async function executeTool(
         }
 
         if (contactEmail && sendConfirmation) {
-          const { sendEmail, emailTemplate } = await import('../config/email');
+          const { sendRendered } = await import('../config/email');
+          const { appointmentConfirmedEmail } = await import('../emails');
 
-          const calNameResult = await query<{ name: string }>(
-            'SELECT name FROM calendars WHERE id = $1 AND organization_id = $2',
+          const namesResult = await query<{ calendar_name: string | null; org_name: string | null }>(
+            `SELECT c.name AS calendar_name, o.name AS org_name
+             FROM calendars c JOIN organizations o ON o.id = c.organization_id
+             WHERE c.id = $1 AND c.organization_id = $2`,
             [calendarId, organizationId]
           );
-          const calName = calNameResult.rows[0]?.name || 'Calendar';
-          const summaryText = meetingSummary || 'Your appointment has been scheduled successfully.';
+          const calName = namesResult.rows[0]?.calendar_name || 'Calendar';
+          const businessName = namesResult.rows[0]?.org_name || calName;
 
-          // Generate Google Calendar link
-          const gcalStart = new Date(startTime).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-          const gcalEnd = new Date(endTime).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-          const gcalTitle = encodeURIComponent(`Appointment — ${contactName}`);
-          const gcalDetails = encodeURIComponent(summaryText);
-          const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${gcalTitle}&dates=${gcalStart}/${gcalEnd}&details=${gcalDetails}`;
-
-          await sendEmail({
-            to: contactEmail,
-            subject: stripLineBreaks(`Your Appointment is Confirmed — ${date} at ${time}`),
-            html: emailTemplate(
-              `<h2 style="margin:0 0 16px;color:#1A1A1A;">Your Appointment is Confirmed! ✓</h2>
-               <p style="color:#6B7280;font-size:15px;line-height:1.6;">Hi ${escapeHtml(contactName)}, your appointment has been booked. Here are the details:</p>
-               <div style="background:#FFFFFF;border:1px solid #E5E0DB;border-radius:8px;padding:20px;margin:20px 0;">
-                 <table style="width:100%;border-collapse:collapse;">
-                   <tr><td style="color:#6B7280;font-size:14px;padding:6px 0;width:80px;">Date</td><td style="color:#1A1A1A;font-weight:600;padding:6px 0;">${escapeHtml(date)}</td></tr>
-                   <tr><td style="color:#6B7280;font-size:14px;padding:6px 0;">Time</td><td style="color:#1A1A1A;font-weight:600;padding:6px 0;">${escapeHtml(time)}</td></tr>
-                   <tr><td style="color:#6B7280;font-size:14px;padding:6px 0;">Calendar</td><td style="color:#1A1A1A;padding:6px 0;">${escapeHtml(calName)}</td></tr>
-                 </table>
-               </div>
-               <div style="text-align:center;margin:20px 0;">
-                 <a href="${gcalUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#25D366;color:#ffffff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">
-                   &#128197; Add to Google Calendar
-                 </a>
-               </div>
-               <div style="background:#f0fdf4;border-radius:8px;padding:16px;margin:16px 0;border-left:3px solid #25D366;">
-                 <p style="margin:0 0 8px;font-weight:600;color:#1A1A1A;font-size:14px;">What we'll discuss:</p>
-                 <p style="margin:0;color:#374151;font-size:14px;line-height:1.5;">${escapeHtmlWithBreaks(summaryText)}</p>
-               </div>
-               <div style="background:#FAF8F5;border-radius:8px;padding:16px;margin:16px 0;">
-                 <p style="margin:0 0 10px;font-weight:600;color:#1A1A1A;font-size:14px;">Before your appointment:</p>
-                 <table style="border-collapse:collapse;">
-                   <tr><td style="padding:4px 8px 4px 0;color:#25D366;font-size:16px;">✓</td><td style="padding:4px 0;color:#374151;font-size:14px;">Note down any questions you want to ask</td></tr>
-                   <tr><td style="padding:4px 8px 4px 0;color:#25D366;font-size:16px;">✓</td><td style="padding:4px 0;color:#374151;font-size:14px;">Have relevant documents or information ready</td></tr>
-                   <tr><td style="padding:4px 8px 4px 0;color:#25D366;font-size:16px;">✓</td><td style="padding:4px 0;color:#374151;font-size:14px;">Be available a few minutes before the scheduled time</td></tr>
-                 </table>
-               </div>
-               <p style="color:#9CA3AF;font-size:12px;margin-top:20px;">If you need to reschedule, please contact us directly.</p>`
-            ),
-          });
+          await sendRendered(
+            contactEmail,
+            appointmentConfirmedEmail(
+              {
+                contactName,
+                businessName,
+                calendarName: calName,
+                date,
+                time,
+                startTime: new Date(startTime).toISOString(),
+                endTime: new Date(endTime).toISOString(),
+                summary: meetingSummary || null,
+              },
+              customerLanguage
+            )
+          );
           console.log('[worker] Confirmation email sent to end user');
         }
       } catch (userEmailErr) {
@@ -1836,3 +1919,6 @@ export function startMessageWorker(): Worker<MessageJobData> {
 
   return worker;
 }
+
+/** Solo para los tests :db (web-45): procesar un trabajo sin levantar el Worker de BullMQ. */
+export const processMessageForTests = processMessage;

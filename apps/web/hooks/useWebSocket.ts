@@ -63,6 +63,18 @@ export function disconnectSharedSocket(): void {
   }
 }
 
+/** web-52b: si el socket compartido ya está conectado (sin crearlo). */
+export function isSocketConnected(): boolean {
+  return !!sharedSocket?.connected;
+}
+
+// web-52b: «Actualizar» en la Bandeja vuelve a intentar la conexión
+/** Vuelve a intentar la conexión (después de agotar los reintentos automáticos, socket.io se detiene). */
+export function reconnectSocket(): void {
+  const socket = getOrCreateSocket();
+  if (socket && !socket.connected) socket.connect();
+}
+
 function getOrCreateSocket(): Socket | null {
   const token = getAccessToken();
   if (!token) {
@@ -148,12 +160,71 @@ function waitForSocket(): void {
   }, 1000);
 }
 
+/** Evento del historial de la Bandeja (`conversation_events`, web-42/43). */
+export interface InboxEventPayload {
+  id: string;
+  type: 'handoff_requested' | 'taken' | 'released' | 'transferred' | 'snoozed' | 'unsnoozed' | 'closed' | 'reopened' | 'note_deleted';
+  actorUserId: string | null;
+  actorName: string | null;
+  targetUserId: string | null;
+  targetName: string | null;
+  data: Record<string, unknown>;
+  createdAt: string;
+}
+
 export interface WebSocketEvents {
+  /** Eventos propios de Socket.IO: la Bandeja los usa para la franja "Sin conexión". */
+  connect: () => void;
+  disconnect: (reason: string) => void;
+  /** web-52b: la primera conexión (o un reintento) falló. */
+  connect_error: (err: Error) => void;
   'conversation:update': (data: {
     conversationId: string;
     lastMessage?: string;
     status?: string;
     updatedAt: string;
+    /** Bandeja (web-42): quién la tiene, posponer, cierre con resultado y el evento nuevo del historial. */
+    takenOverBy?: string | null;
+    takeoverUserName?: string | null;
+    snoozedUntil?: string | null;
+    snoozedBy?: string | null;
+    snoozedByName?: string | null;
+    followUpAt?: string | null;
+    closedOutcome?: 'sold' | 'resolved' | 'no_response' | 'spam' | null;
+    closedAt?: string | null;
+    closedBy?: string | null;
+    closedByName?: string | null;
+    /** web-43: etiquetas de la conversación en orden alfabético. */
+    labels?: Array<{ id: string; name: string }>;
+    /** web-45: pedido de ayuda nuevo (agente pausado o traspaso). */
+    handedOffAt?: string | null;
+    handoffActive?: boolean;
+    event?: InboxEventPayload;
+    /** web-46: el resumen con IA del pedido de ayuda, cuando termina de generarse. */
+    aiSummary?: { text: string; createdAt: string; eventId: string };
+  }) => void;
+  /** web-43: nota interna nueva (solo la Bandeja; el agente nunca la lee). */
+  'conversation:note': (data: {
+    conversationId: string;
+    note: { id: string; body: string; authorUserId: string | null; authorName: string | null; createdAt: string; canDelete: boolean };
+  }) => void;
+  'conversation:note-deleted': (data: { conversationId: string; noteId: string; event?: InboxEventPayload | null }) => void;
+  /** web-43: se renombró o borró una etiqueta del catálogo. */
+  'inbox-labels:changed': (data: { action: 'renamed'; label: { id: string; name: string } } | { action: 'deleted'; labelId: string }) => void;
+  /** web-44: leído / no leído de quien mira, desde sus otras pestañas (solo a su sala). */
+  'conversation:read-state': (data: { organizationId: string; conversationId: string; unread: boolean }) => void;
+  /** web-44: cambió alguna de las vistas guardadas de quien mira. */
+  'inbox-views:changed': (data: { organizationId: string }) => void;
+  // web-45: ajustes de la bandeja, presencia del equipo y la pausa de un agente
+  'inbox-settings:changed': (data: { updatedBy: string }) => void;
+  'inbox-presence:changed': (data: { userId: string; online: boolean }) => void;
+  'agent:update': (data: { agentId: string; inboxPausedAt: string | null; inboxPausedByName: string | null }) => void;
+  /** web-48: un mensaje saliente no se entregó (o se entregó por primera vez). */
+  'message:status': (data: {
+    conversationId: string;
+    messageId: string;
+    deliveryStatus: 'sent' | 'delivered' | 'read' | 'failed' | null;
+    deliveryError: { code: number | null; title: string | null; details: string | null; kind: string } | null;
   }) => void;
   'message:new': (data: {
     conversationId: string;
@@ -163,6 +234,8 @@ export interface WebSocketEvents {
       content: string;
       metadata?: Record<string, unknown>;
       createdAt?: string;
+      deliveryStatus?: 'sent' | 'delivered' | 'read' | 'failed' | null;
+      deliveryError?: { code: number | null; title: string | null; details: string | null; kind: string } | null;
     }>;
     role?: string;
     content?: string;
@@ -185,6 +258,9 @@ export interface WebSocketEvents {
     status: string;
     userId: string | null;
     userName?: string;
+    /** Nombre de quien la tomó (web-41); `userName` sigue siendo el correo. */
+    userDisplayName?: string | null;
+    takenOverAt?: string;
   }) => void;
   'usage:limit_reached': (data: {
     conversationId: string;
@@ -205,6 +281,10 @@ export interface WebSocketEvents {
   }) => void;
   'org:suspended': (data: { reason: string }) => void;
   'org:reactivated': (data: Record<string, never>) => void;
+  /** stripe.service.ts: el webhook cambió el plan o el estado de la suscripción. */
+  'billing:subscription_updated': (data: { plan?: string; status: string }) => void;
+  /** stripe.service.ts: se acreditó un paquete de mensajes extra. */
+  'billing:addon_applied': (data: { addon: string; messageCount: number }) => void;
   'notification:new': (data: {
     id: string;
     type: string;

@@ -1,6 +1,11 @@
 import { z } from 'zod';
+import { signupRefSchema } from '../welcome-survey';
 
-const passwordSchema = z
+/** Idiomas de la plataforma (users.language). */
+export const userLanguageSchema = z.enum(['es', 'en']);
+export type UserLanguage = z.infer<typeof userLanguageSchema>;
+
+export const passwordSchema = z
   .string()
   .min(8, 'Password must be at least 8 characters')
   .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
@@ -14,6 +19,16 @@ export const registerSchema = z.object({
   promoCode: z.string().max(100).optional(),
   plan: z.enum(['solo', 'starter', 'pro']).optional(),
   turnstileToken: z.string().min(1, 'Captcha verification is required'),
+  /** `?ref=` del enlace de registro, solo para atribución (organizations.signup_ref_code). */
+  ref: signupRefSchema.optional(),
+  /** web-66b: `?promo=` (código de Stripe de la barra). Un formato inválido se ignora, no bloquea el registro. */
+  checkoutPromo: z.string().max(100).optional().catch(undefined),
+  /** Idioma activo de la pantalla de registro; si no llega, la API usa Accept-Language. */
+  language: userLanguageSchema.optional(),
+  /** The Terms of Service and the Privacy Policy must be accepted to create an account. */
+  acceptTerms: z.literal(true, {
+    errorMap: () => ({ message: 'You must accept the Terms of Service and the Privacy Policy' }),
+  }),
 });
 
 export const loginSchema = z.object({
@@ -74,6 +89,8 @@ export const handoffConfigUpdateSchema = z
 
 export const agentUpdateSchema = agentCreateSchema.partial().extend({
   handoffConfig: handoffConfigUpdateSchema.optional(),
+  /** web-53b: el asistente Crear agente manda las iniciales del nombre nuevo (el editor no las cambia). */
+  avatarInitials: z.string().trim().min(1).max(4).optional(),
 });
 
 export const contactUpdateSchema = z.object({

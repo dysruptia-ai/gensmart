@@ -58,7 +58,9 @@
     xhr.send();
   }
 
-  function createStyles(primaryColor, position) {
+  // web-62: colors computed by the API with packages/shared widgetBrandColors (the same function the
+  // chat page uses): icon on the brand color, and the bubble text on white (brand color or dark).
+  function createStyles(primaryColor, position, bubbleTextColor) {
     var isRight = position !== 'bottom-left';
     var side = isRight ? 'right' : 'left';
     var textSide = isRight ? 'right:96px' : 'left:96px';
@@ -66,15 +68,18 @@
     style.textContent =
       '#gensmart-bubble{position:fixed;bottom:24px;' + side + ':24px;width:60px;height:60px;border-radius:50%;background:' + primaryColor + ';cursor:pointer;z-index:999999;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(0,0,0,.2);transition:transform .2s,box-shadow .2s,opacity .4s;opacity:0;transform:scale(0);}' +
       '#gensmart-bubble:hover{transform:scale(1.08)!important;box-shadow:0 6px 28px rgba(0,0,0,.28);}' +
-      '#gensmart-bubble-text{position:fixed;bottom:32px;' + textSide + ';background:#fff;color:' + primaryColor + ';border-radius:20px;padding:8px 16px;font-size:14px;font-weight:500;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.12);z-index:999999;opacity:0;transition:opacity .4s;pointer-events:none;}' +
+      '#gensmart-bubble-text{position:fixed;bottom:32px;' + textSide + ';background:#fff;color:' + bubbleTextColor + ';border-radius:20px;padding:8px 16px;font-size:14px;font-weight:500;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.12);z-index:999999;opacity:0;transition:opacity .4s;pointer-events:none;}' +
       '#gensmart-container{position:fixed;bottom:100px;' + side + ':24px;width:380px;height:520px;border-radius:16px;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.15);z-index:999998;display:none;opacity:0;transform:translateY(20px);transition:opacity .25s,transform .25s;}' +
       '#gensmart-container iframe{width:100%;height:100%;border:0;display:block;}' +
+      '@media(prefers-reduced-motion:reduce){#gensmart-bubble,#gensmart-bubble-text,#gensmart-container{transition:none!important;}#gensmart-bubble:hover{transform:none!important;}}' +
       '@media(max-width:767px){#gensmart-container{bottom:0;' + side + ':0;width:100vw;width:100dvw;height:100vh;height:100dvh;border-radius:0;}#gensmart-bubble-text{display:none!important;}}';
     document.head.appendChild(style);
   }
 
-  var CHAT_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>';
-  var CLOSE_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+  // Icons use currentColor: the bubble's `color` is config.on_primary (white or dark)
+  var CHAT_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>';
+  var CLOSE_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+  var iframeEl = null;
 
   function openChat() {
     if (isOpen) return;
@@ -85,6 +90,11 @@
     requestAnimationFrame(function () {
       containerEl.style.opacity = '1';
       containerEl.style.transform = 'translateY(0)';
+      // web-62: the chat focuses its input when it opens
+      try {
+        iframeEl.focus();
+        iframeEl.contentWindow.postMessage({ type: 'gensmart:open' }, baseUrl);
+      } catch (e) { /* the chat still works */ }
     });
   }
 
@@ -104,8 +114,10 @@
     var primaryColor = config.primary_color || '#25D366';
     var position = config.position || 'bottom-right';
     var iframeUrl = baseUrl + '/widget/' + agentId;
+    var onPrimary = config.on_primary || '#ffffff';
+    var bubbleTextColor = config.bubble_text_color || primaryColor;
 
-    createStyles(primaryColor, position);
+    createStyles(primaryColor, position, bubbleTextColor);
 
     // Create bubble
     bubbleEl = document.createElement('div');
@@ -114,6 +126,7 @@
     bubbleEl.setAttribute('aria-label', 'Open chat');
     bubbleEl.setAttribute('tabindex', '0');
     bubbleEl.innerHTML = CHAT_ICON;
+    bubbleEl.style.color = onPrimary;
     bubbleEl.addEventListener('click', function () { isOpen ? closeChat() : openChat(); });
     bubbleEl.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' || e.key === ' ') { isOpen ? closeChat() : openChat(); }
@@ -124,6 +137,7 @@
     containerEl.id = 'gensmart-container';
 
     var iframe = document.createElement('iframe');
+    iframeEl = iframe;
     iframe.src = iframeUrl;
     iframe.setAttribute('title', config.name + ' Chat');
     iframe.setAttribute('allow', 'microphone');

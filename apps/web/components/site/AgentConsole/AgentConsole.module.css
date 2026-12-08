@@ -1,0 +1,442 @@
+.frame {
+  margin-top: 64px;
+  position: relative;
+  border-radius: var(--gs-r-lg);
+  background: var(--gs-panel);
+  border: 1px solid var(--gs-panel-line);
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(240, 244, 242, 0.055),
+    0 50px 110px -30px rgba(0, 0, 0, 0.85);
+  container-type: inline-size;
+}
+
+.frame::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gs-brand-line), transparent);
+  z-index: 3;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 11px 16px;
+  background: var(--gs-panel-2);
+  border-bottom: 1px solid var(--gs-line);
+}
+
+.dots {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+}
+
+.dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gs-ink-700);
+}
+
+.url {
+  font-size: 13px;
+  color: var(--gs-fg-soft);
+  background: var(--gs-ground);
+  border: 1px solid var(--gs-line);
+  border-radius: 999px;
+  padding: 4px 14px;
+  /* En angosto la URL cede espacio (elipsis) para que "Agente activo" se vea completo */
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.live {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--gs-brand-bright);
+  white-space: nowrap;
+  flex: none;
+}
+
+.live::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gs-brand-bright);
+  box-shadow: 0 0 0 3px var(--gs-brand-tint);
+}
+
+.cols {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 270px;
+  min-height: 380px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.h6 {
+  margin: 14px 8px 6px;
+  font: 600 11px/1.2 var(--gs-font-sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gs-fg-soft);
+}
+
+/* ---------- Riel ---------- */
+.rail {
+  background: var(--gs-panel-2);
+  border-right: 1px solid var(--gs-line);
+  padding: 14px 10px;
+}
+
+.rail .h6:first-child {
+  margin-top: 2px;
+}
+
+.railList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.railList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--gs-ink-200);
+}
+
+.railList li.on {
+  background: var(--gs-ink-700);
+  color: var(--gs-ink-100);
+}
+
+.railList em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--gs-ink-700);
+  color: var(--gs-ink-200);
+}
+
+.agentDot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.green {
+  background: var(--gs-brand-bright);
+}
+
+.blue {
+  background: var(--gs-accent-blue);
+}
+
+.amber {
+  background: var(--gs-accent-amber);
+}
+
+/* ---------- Hilo ---------- */
+.thread {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--gs-ground);
+}
+
+.threadTop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--gs-line);
+}
+
+.threadTop b {
+  display: block;
+  font-size: 14px;
+}
+
+.threadTop small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--gs-fg-soft);
+}
+
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--gs-panel);
+  box-shadow: inset 0 0 0 1px var(--gs-line);
+  font: 600 12px/1 var(--gs-font-display);
+}
+
+.summary {
+  margin: 0;
+  padding: 9px 20px;
+  background: linear-gradient(90deg, var(--gs-brand-tint), transparent);
+  border-bottom: 1px solid var(--gs-line);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--gs-ink-200);
+}
+
+.summary span {
+  margin-right: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--gs-brand-bright);
+}
+
+.msgs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  flex: 1;
+}
+
+.msgs .bubble {
+  max-width: 78%;
+  font-size: 14px;
+}
+
+/* Tarjeta de producto enviada por el agente (design/web: .ibx-msgs .m.pcard) */
+.msgs .card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 320px;
+  padding: 8px 14px 8px 8px;
+}
+
+.cardImg {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #f4f4f4;
+}
+
+.cardBody {
+  display: grid;
+  gap: 2px;
+}
+
+.cardBody b {
+  font-weight: 700;
+}
+
+.cardBody span {
+  font-size: 0.82em;
+  opacity: 0.7;
+}
+
+.cardBody strong {
+  font-size: 0.92em;
+  font-weight: 700;
+}
+
+.composer {
+  margin: 0 20px 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--gs-line);
+  border-radius: 12px;
+  background: var(--gs-panel);
+  font-size: 12.5px;
+  color: var(--gs-fg-soft);
+}
+
+/* ---------- Contexto ---------- */
+.ctx {
+  background: var(--gs-panel-2);
+  border-left: 1px solid var(--gs-line);
+  padding: 16px;
+}
+
+.ctx .h6 {
+  margin: 0 0 8px;
+}
+
+.ctxDid {
+  margin-top: 18px;
+}
+
+.score {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.score strong {
+  font: 600 30px/1 var(--gs-font-display);
+  letter-spacing: -0.02em;
+}
+
+.bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--gs-ink-700);
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--gs-brand-bright);
+  border-radius: 3px;
+}
+
+.data {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  margin: 0;
+  border: 1px solid var(--gs-line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.data dt,
+.data dd {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  border-bottom: 1px solid var(--gs-line);
+}
+
+.data dt {
+  color: var(--gs-fg-soft);
+}
+
+.data dd {
+  text-align: right;
+  font-weight: 600;
+}
+
+.data dt:last-of-type,
+.data dd:last-of-type {
+  border-bottom: 0;
+}
+
+.did {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 7px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--gs-ink-200);
+}
+
+@media (max-width: 980px) {
+  .cols {
+    grid-template-columns: minmax(0, 1fr) 250px;
+  }
+
+  .rail {
+    display: none;
+  }
+}
+
+/* Corrección al diseño: en vez de ocultar el contexto (puntaje y pasos), se apila bajo el hilo */
+@media (max-width: 700px) {
+  .cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ctx {
+    border-left: 0;
+    border-top: 1px solid var(--gs-line);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px 24px;
+  }
+
+  .ctxDid {
+    margin-top: 0;
+  }
+
+  .msgs .bubble {
+    max-width: 90%;
+  }
+}
+
+@media (max-width: 640px) {
+  .frame {
+    margin-top: 40px;
+  }
+}
+
+@media (max-width: 480px) {
+  .top {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .url {
+    padding: 4px 10px;
+  }
+}
+
+/* Variables capturadas: una columna, el nombre en estilo de código (design/web: .ibx-vars) */
+.vars {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.vars dt {
+  padding: 8px 10px 0;
+  border-bottom: 0;
+}
+
+.vars dt code {
+  font: 600 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--gs-fg-soft);
+}
+
+.vars dd {
+  padding: 2px 10px 8px;
+  text-align: left;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.vars dt:last-of-type {
+  border-bottom: 0;
+}

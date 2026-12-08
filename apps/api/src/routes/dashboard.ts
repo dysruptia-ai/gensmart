@@ -3,22 +3,54 @@ import { z } from 'zod';
 import { requireAuth } from '../middleware/auth';
 import { orgContext } from '../middleware/orgContext';
 import { query } from '../config/database';
-import { redis } from '../config/redis';
-import { PLAN_LIMITS } from '@gensmart/shared';
+import { getFamilyMessageUsage } from '../services/usage.service';
 
-type PlanKey = keyof typeof PLAN_LIMITS;
+import { getOrgTimezone } from '../services/conversation-events.service';
+
 
 const router = Router();
+
+/** Puntaje desde el que un lead es "caliente" en Hoy (web-55). */
+export const HOT_LEAD_SCORE = 8;
+
+/**
+ * "Para hoy" (web-55), en la zona de la organización: las citas de hoy (sin las canceladas) con la próxima
+ * que falta, y los leads calientes puntuados hoy (`ai_scored_at`, migración 088).
+ */
+export async function getForToday(orgId: string, timeZone: string) {
+  const [appts, hot] = await Promise.all([
+    query<{ count: string; next_at: string | null }>(
+      `WITH day AS (
+         SELECT (date_trunc('day', NOW() AT TIME ZONE $2) AT TIME ZONE $2) AS start
+       )
+       SELECT COUNT(*) AS count,
+              MIN(a.start_time) FILTER (WHERE a.start_time >= NOW()) AS next_at
+       FROM appointments a, day
+       WHERE a.organization_id = $1 AND a.status <> 'cancelled'
+         AND a.start_time >= day.start AND a.start_time < day.start + INTERVAL '1 day'`,
+      [orgId, timeZone]
+    ),
+    query<{ count: string }>(
+      `SELECT COUNT(*) AS count FROM contacts
+       WHERE organization_id = $1 AND ai_score >= $3
+         AND ai_scored_at >= (date_trunc('day', NOW() AT TIME ZONE $2) AT TIME ZONE $2)`,
+      [orgId, timeZone, HOT_LEAD_SCORE]
+    ),
+  ]);
+  const nextAt = appts.rows[0]?.next_at;
+  return {
+    timeZone,
+    appointments: {
+      count: parseInt(appts.rows[0]?.count ?? '0', 10),
+      nextAt: nextAt ? new Date(nextAt).toISOString() : null,
+    },
+    hotLeads: { count: parseInt(hot.rows[0]?.count ?? '0', 10), minScore: HOT_LEAD_SCORE },
+  };
+}
 
 function pctChange(current: number, previous: number): number {
   if (previous === 0) return current > 0 ? 100 : 0;
   return Math.round(((current - previous) / previous) * 100);
-}
-
-function getMonthKey(orgId: string): string {
-  const now = new Date();
-  const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  return `usage:${orgId}:${ym}:messages`;
 }
 
 // GET /api/dashboard/stats
@@ -29,7 +61,7 @@ router.get(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const orgId = req.user!.orgId;
-      const plan = req.org!.plan as PlanKey;
+      const plan = req.org!.plan;
 
       const [
         todayRes,
@@ -100,21 +132,22 @@ router.get(
 
       // Messages usage
       const now = new Date();
-      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      const addonKey = `usage:${orgId}:${ym}:addon_messages`;
-      const [usedStr, addonStr] = await Promise.all([
-        redis.get(getMonthKey(orgId)),
-        redis.get(addonKey),
-      ]);
-      const messagesUsed = parseInt(usedStr ?? '0', 10);
-      const addonMessages = parseInt(addonStr ?? '0', 10);
-      const planLimit = PLAN_LIMITS[plan]?.messagesPerMonth ?? 50;
-      const effectiveLimit = planLimit + addonMessages;
+      // web-60: en una subcuenta, los mensajes de la familia contra el plan de la madre (como Plan)
+      const familyUsage = await getFamilyMessageUsage(orgId, plan);
+      const messagesUsed = familyUsage.used;
+      const effectiveLimit = familyUsage.limit;
       const messagesPercent = effectiveLimit > 0
         ? Math.min(100, Math.round((messagesUsed / effectiveLimit) * 100))
         : 0;
 
+      const forToday = await getForToday(orgId, (await getOrgTimezone(orgId)) ?? 'UTC');
+
+      // web-55b: el contador usa la clave AAAA-MM con la hora del servidor (usage.service), así que se
+      // reinicia el día 1 del mes siguiente a medianoche del servidor.
+      const resetsOn = `${now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear()}-${String(((now.getMonth() + 1) % 12) + 1).padStart(2, '0')}-01`;
+
       res.json({
+        forToday,
         leads: {
           today,
           todayChange: pctChange(today, yesterday),
@@ -129,6 +162,7 @@ router.get(
           used: messagesUsed,
           limit: effectiveLimit,
           percent: messagesPercent,
+          resetsOn,
         },
       });
     } catch (err) {

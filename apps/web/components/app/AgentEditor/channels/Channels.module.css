@@ -1,0 +1,484 @@
+/* Pestaña Canales (web-51). Tokens --app-*, los dos temas. */
+
+.wrap {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 1180px;
+}
+
+.intro {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--app-mute);
+}
+
+.introLink {
+  color: var(--app-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.grid {
+  display: grid;
+  /* Las columnas salen del ancho disponible (con el chat de prueba abierto quedan dos), no de la ventana */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
+  scroll-margin-top: 80px;
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+
+.dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.cardTitle {
+  /* El nombre del canal nunca se corta: el chip y el interruptor pasan abajo si no caben */
+  flex: 1 0 auto;
+  white-space: nowrap;
+  margin: 0;
+  font-family: var(--app-font-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.chip {
+  flex: none;
+  padding: 2px 9px;
+  border-radius: var(--app-r-pill);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.chipOn {
+  background: var(--app-ok-bg);
+  color: var(--app-ok);
+}
+
+.chipConnected {
+  background: var(--app-info-bg);
+  color: var(--app-info);
+}
+
+.chipOff {
+  background: var(--app-card-2);
+  color: var(--app-mute);
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--app-mute);
+}
+
+.strong {
+  color: var(--app-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.issue {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--app-r-sm);
+  background: var(--app-warn-bg);
+  color: var(--app-warn);
+  font-size: 12.5px;
+}
+
+.issueBad {
+  background: var(--app-err-bg);
+  color: var(--app-err);
+}
+
+.small {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--app-mute);
+}
+
+.link {
+  color: var(--app-link);
+  font-weight: 600;
+}
+
+.inlineRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.inlineRow > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.disclosure > summary {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--app-ink);
+  cursor: pointer;
+}
+
+.disclosure > summary:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+  border-radius: var(--app-r-sm);
+}
+
+.disclosureBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--app-mute);
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--app-line);
+  border-top-color: var(--app-go);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 11px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-sm);
+  background: var(--app-bg);
+  color: var(--app-ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.option:hover {
+  border-color: var(--app-soft);
+}
+
+.option:focus-visible {
+  outline: 2px solid var(--app-focus);
+}
+
+.optionMeta {
+  font-size: 11.5px;
+  color: var(--app-mute);
+}
+
+.code {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-sm);
+  background: var(--app-bg);
+  color: var(--app-ink);
+  font: 12px ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Chat web ── */
+.web {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 18px;
+  padding: 16px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
+}
+
+.webMain {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--app-line);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.swatch[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--app-card),
+    0 0 0 4px var(--app-ink);
+}
+
+.swatch:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 4px;
+}
+
+.colorInput {
+  width: 34px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-sm);
+  background: transparent;
+  cursor: pointer;
+}
+
+.segmented {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-sm);
+  background: var(--app-bg);
+}
+
+.segment {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: calc(var(--app-r-sm) - 2px);
+  background: transparent;
+  color: var(--app-mute);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.segment[aria-checked='true'] {
+  background: var(--app-active);
+  color: var(--app-ink);
+  font-weight: 600;
+}
+
+.segment:focus-visible {
+  outline: 2px solid var(--app-focus);
+}
+
+.preview {
+  position: relative;
+  min-height: 300px;
+  border-radius: var(--app-r-lg);
+  background: #f2f5f4;
+  overflow: hidden;
+}
+
+.previewLines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+}
+
+.previewLines span {
+  height: 10px;
+  border-radius: 6px;
+  background: #dde5e2;
+}
+
+.previewLines span:nth-child(1) {
+  width: 60%;
+}
+
+.previewLines span:nth-child(2) {
+  width: 85%;
+}
+
+.previewLines span:nth-child(3) {
+  width: 40%;
+}
+
+.previewStack {
+  position: absolute;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: calc(100% - 28px);
+}
+
+.previewRight {
+  right: 14px;
+  align-items: flex-end;
+}
+
+.previewLeft {
+  left: 14px;
+  align-items: flex-start;
+}
+
+.previewWindow {
+  width: 230px;
+  max-width: 100%;
+  border-radius: 12px;
+  background: #fff;
+  color: #14201b;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.12);
+  overflow: hidden;
+  font-size: 12.5px;
+}
+
+.previewNotice {
+  margin: 8px 10px 0;
+  padding: 4px 8px;
+  border: 1px solid #dde5e2;
+  border-radius: 6px;
+  font-size: 10px;
+  line-height: 1.35;
+  color: #4a5753;
+}
+
+.previewMsg {
+  margin: 10px 12px 6px;
+  overflow-wrap: anywhere;
+}
+
+.previewInput {
+  margin: 0 10px 6px;
+  padding: 7px 10px;
+  border: 1px solid #dde5e2;
+  border-radius: 999px;
+  color: #5d6b66;
+}
+
+.previewPowered {
+  margin: 0 0 8px;
+  text-align: center;
+  font-size: 10.5px;
+  color: #5d6b66;
+}
+
+.previewBubble {
+  padding: 10px 14px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* La tarjeta del chat web: la vista previa pasa debajo cuando el panel es angosto */
+@container (max-width: 860px) {
+  .web {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.issueLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.issueLink:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+/* web-52b: los dos usos del correo */
+.useCases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.useCase {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-md);
+  background: var(--app-card-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--app-mute);
+}

@@ -8,7 +8,15 @@ import React, {
   useCallback,
   useRef,
 } from 'react';
-import { api, setAccessToken, ApiError } from '@/lib/api';
+import {
+  api,
+  setAccessToken,
+  ApiError,
+  refreshSession,
+  isTransientRefreshError,
+  refreshRetryDelay,
+} from '@/lib/api';
+import type { WelcomeSurveyStatus } from '@gensmart/shared';
 import { disconnectSharedSocket, useWebSocket, type WebSocketEvents } from '@/hooks/useWebSocket';
 
 export interface AuthUser {
@@ -22,15 +30,34 @@ export interface AuthUser {
   orgTrialEndsAt: string | null;
   totpEnabled: boolean;
   language: string;
-  onboardingCompleted: boolean;
-  onboardingStep: number;
-  editorTourCompleted: boolean;
   isSuperAdmin: boolean;
+  /** Cuestionario de bienvenida (web-37): `pending` = el ingreso manda a /welcome. No es el tour guiado. */
+  welcomeSurvey: WelcomeSurveyStatus;
+  /** web-65: socio (destino al entrar y aviso tranquilo). null si no pidió unirse. */
+  partner?: AuthPartner | null;
+}
+
+export interface AuthPartner {
+  status: 'applied' | 'approved' | 'rejected' | 'suspended';
+  /** Entra directo a Socios. */
+  home: boolean;
+  /** En vez de los avisos de suspensión, el aviso tranquilo de socio. */
+  calmNotice: boolean;
+}
+
+export interface OAuthSignupOptions {
+  token: string;
+  name: string;
+  organizationName: string;
+  acceptTerms: boolean;
+  promoCode?: string;
+  language?: 'es' | 'en';
 }
 
 interface LoginResult {
   requires2FA?: boolean;
   tempToken?: string;
+  user?: AuthUser;
 }
 
 interface RegisterResult {
@@ -46,6 +73,14 @@ interface RegisterOptions {
   turnstileToken: string;
   promoCode?: string;
   plan?: string;
+  /** Casilla de Términos y Privacidad: la API exige `true`. */
+  acceptTerms: boolean;
+  /** Idioma activo de la pantalla: queda en users.language. */
+  language?: 'es' | 'en';
+  /** `?ref=` del enlace (atribución de socios), ya filtrado por `signupRefSchema`. */
+  ref?: string;
+  /** web-66b: `?promo=` de la barra de Navidad (código de Stripe); la API lo valida y lo guarda en la organización. */
+  checkoutPromo?: string;
 }
 
 interface AuthContextValue {
@@ -55,11 +90,12 @@ interface AuthContextValue {
   /** Convenience alias for user?.orgIsSuspended ?? false — gates mutation buttons across the dashboard. */
   isSuspended: boolean;
   login: (email: string, password: string) => Promise<LoginResult>;
-  verify2FA: (tempToken: string, code: string) => Promise<void>;
+  verify2FA: (tempToken: string, code: string) => Promise<AuthUser>;
+  /** Completa el registro con un proveedor (web-38): crea la cuenta y deja la sesión abierta. */
+  completeOAuthSignup: (options: OAuthSignupOptions) => Promise<{ user: AuthUser; from: string }>;
   register: (options: RegisterOptions) => Promise<RegisterResult>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
-  updateOnboarding: (step?: number, completed?: boolean, editorTourCompleted?: boolean) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -69,6 +105,11 @@ interface AuthResponse {
   user: AuthUser;
   requires2FA?: boolean;
   tempToken?: string;
+}
+
+/** Single-flight refresh from lib/api.ts (it sets or keeps the access token itself); typed with this file's AuthUser. */
+async function renewSession(): Promise<AuthResponse> {
+  return (await refreshSession()) as AuthResponse;
 }
 
 // How many ms before expiry to refresh (1 min = 60_000ms; access token is 15min)
@@ -103,48 +144,60 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [on, off]);
 
-  const scheduleRefresh = useCallback(() => {
-    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
-    refreshTimerRef.current = setTimeout(async () => {
-      try {
-        const data = await api.post<AuthResponse>('/api/auth/refresh');
-        setAccessToken(data.accessToken);
-        setUser(data.user);
-        scheduleRefresh();
-      } catch {
-        setUser(null);
-        setAccessToken(null);
-        disconnectSharedSocket();
-      }
-    }, ACCESS_TOKEN_LIFETIME_MS - REFRESH_BEFORE_EXPIRY_MS);
+  const closeSession = useCallback(() => {
+    setUser(null);
+    setAccessToken(null);
+    disconnectSharedSocket();
   }, []);
 
-  // Silent refresh on mount to restore session
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const data = await api.post<AuthResponse>('/api/auth/refresh');
-        if (!cancelled) {
-          setAccessToken(data.accessToken);
+  // Renews the session; on 429/5xx/network (web-61b) it keeps user and token and tries again with
+  // growing waits (5 s, 15 s, 60 s...). Only the 401s that close a session today close it here.
+  const scheduleRefresh = useCallback(
+    (delayMs: number = ACCESS_TOKEN_LIFETIME_MS - REFRESH_BEFORE_EXPIRY_MS, attempt = 0) => {
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = setTimeout(async () => {
+        try {
+          const data = await renewSession();
           setUser(data.user);
           scheduleRefresh();
+        } catch (err) {
+          if (isTransientRefreshError(err)) scheduleRefresh(refreshRetryDelay(attempt), attempt + 1);
+          else closeSession();
         }
-      } catch {
-        if (!cancelled) {
-          setUser(null);
-          setAccessToken(null);
-          disconnectSharedSocket();
+      }, delayMs);
+    },
+    [closeSession]
+  );
+
+  // Silent refresh on mount to restore session. A transient failure keeps the loading state and
+  // retries instead of sending the user to /login.
+  useEffect(() => {
+    let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    const attemptRestore = async (attempt: number): Promise<void> => {
+      try {
+        const data = await renewSession();
+        if (cancelled) return;
+        setUser(data.user);
+        scheduleRefresh();
+        setIsLoading(false);
+      } catch (err) {
+        if (cancelled) return;
+        if (isTransientRefreshError(err)) {
+          retryTimer = setTimeout(() => void attemptRestore(attempt + 1), refreshRetryDelay(attempt));
+          return;
         }
-      } finally {
-        if (!cancelled) setIsLoading(false);
+        closeSession();
+        setIsLoading(false);
       }
-    })();
+    };
+    void attemptRestore(0);
     return () => {
       cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
       if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     };
-  }, [scheduleRefresh]);
+  }, [scheduleRefresh, closeSession]);
 
   const login = useCallback(
     async (email: string, password: string): Promise<LoginResult> => {
@@ -155,24 +208,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAccessToken(data.accessToken);
       setUser(data.user);
       scheduleRefresh();
-      return {};
+      return { user: data.user };
     },
     [scheduleRefresh]
   );
 
   const verify2FA = useCallback(
-    async (tempToken: string, code: string): Promise<void> => {
+    async (tempToken: string, code: string): Promise<AuthUser> => {
       const data = await api.post<AuthResponse>('/api/auth/2fa/verify', { tempToken, code });
       setAccessToken(data.accessToken);
       setUser(data.user);
       scheduleRefresh();
+      return data.user;
+    },
+    [scheduleRefresh]
+  );
+
+  const completeOAuthSignup = useCallback(
+    async (options: OAuthSignupOptions): Promise<{ user: AuthUser; from: string }> => {
+      const data = await api.post<AuthResponse & { from: string }>('/api/auth/oauth/complete', {
+        token: options.token,
+        name: options.name,
+        organizationName: options.organizationName,
+        acceptTerms: options.acceptTerms,
+        ...(options.promoCode ? { promoCode: options.promoCode } : {}),
+        ...(options.language ? { language: options.language } : {}),
+      });
+      setAccessToken(data.accessToken);
+      setUser(data.user);
+      scheduleRefresh();
+      return { user: data.user, from: data.from };
     },
     [scheduleRefresh]
   );
 
   const register = useCallback(
     async (options: RegisterOptions): Promise<RegisterResult> => {
-      const { email, password, name, organizationName, turnstileToken, promoCode, plan } = options;
+      const { email, password, name, organizationName, turnstileToken, promoCode, plan, acceptTerms, ref, language, checkoutPromo } = options;
       // No session is created: the account becomes usable once the emailed link is confirmed
       const data = await api.post<{ message: string; email: string; promoApplied: boolean }>('/api/auth/register', {
         email,
@@ -180,8 +252,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         name,
         organizationName,
         turnstileToken,
+        acceptTerms,
+        ...(language ? { language } : {}),
         ...(promoCode ? { promoCode } : {}),
         ...(plan ? { plan } : {}),
+        ...(ref ? { ref } : {}),
+        ...(checkoutPromo ? { checkoutPromo } : {}),
       });
       return { email: data.email, promoApplied: data.promoApplied };
     },
@@ -203,23 +279,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshUser = useCallback(async (): Promise<void> => {
-    const data = await api.post<AuthResponse>('/api/auth/refresh');
-    setAccessToken(data.accessToken);
+    const data = await renewSession();
     setUser(data.user);
   }, []);
 
-  const updateOnboarding = useCallback(async (step?: number, completed?: boolean, editorTourCompleted?: boolean): Promise<void> => {
-    await api.put('/api/auth/onboarding', { step, completed, editorTourCompleted });
-    setUser((prev) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        onboardingCompleted: completed === true ? true : (completed === false ? false : prev.onboardingCompleted),
-        onboardingStep: completed === true ? 0 : (step !== undefined ? step : prev.onboardingStep),
-        editorTourCompleted: editorTourCompleted !== undefined ? editorTourCompleted : prev.editorTourCompleted,
-      };
-    });
-  }, []);
 
   return (
     <AuthContext.Provider
@@ -230,10 +293,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isSuspended: user?.orgIsSuspended ?? false,
         login,
         verify2FA,
+        completeOAuthSignup,
         register,
         logout,
         refreshUser,
-        updateOnboarding,
       }}
     >
       {children}

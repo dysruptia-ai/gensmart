@@ -19,14 +19,16 @@ import { env } from './config/env';
 import router from './routes/index';
 import { handleWebhookEvent } from './services/stripe.service';
 import { errorHandler } from './middleware/errorHandler';
-import { initWebSocket, getIO } from './config/websocket';
+import { initWebSocket } from './config/websocket';
 import { createNotification } from './services/notification.service';
 import { startMessageWorker } from './workers/message.worker';
+import { warnIfFakeSendInProduction } from './services/whatsapp.service';
 import { startRagWorker } from './workers/rag.worker';
 import { startScrapingWorker } from './workers/scraping.worker';
 import { startScoringWorker } from './workers/scoring.worker';
 import { startReminderWorker } from './workers/reminder.worker';
 import { startExportWorker } from './workers/export.worker';
+import { startNewsletterWorker } from './workers/newsletter.worker';
 import { startMcpWebhookWorker } from './workers/mcp-webhook.worker';
 import { mcpWebhookQueue } from './config/queues';
 import {
@@ -295,6 +297,9 @@ const httpServer = http.createServer(app);
 // Initialize WebSocket
 initWebSocket(httpServer);
 
+// web-48: WHATSAPP_FAKE_SEND nunca aplica en producción
+warnIfFakeSendInProduction();
+
 // Start BullMQ workers
 startMessageWorker();
 startRagWorker();
@@ -303,18 +308,30 @@ startScoringWorker();
 startReminderWorker();
 startExportWorker();
 startMcpWebhookWorker();
+startNewsletterWorker();
 
 // Trial expiration check — runs every hour. Suspends the org (is_suspended = true) instead of
 // downgrading its plan: there is no free tier to fall back to, and `plan`/`subscription_status` are
 // left untouched so reactivation restores exactly what the org was paying for.
 import { query as dbQuery } from './config/database';
+import { emitToFamily, syncSubAccountsFromParent } from './services/billing-family.service';
+import { releaseDueSnoozes } from './services/conversation-events.service';
+import { assignPendingAll } from './services/inbox-assignment.service';
+import { sendDueWaitAlerts } from './services/inbox-wait-alert.service';
+import { moveExpiredPartnerTrials } from './services/partner-plan.service';
 async function expireTrials(): Promise<void> {
   try {
+    // web-65: si el dueño es socio aprobado, la prueba vencida pasa al plan interno `partner` (activo,
+    // sin cobro) en lugar de suspenderse. Va antes de suspender las demás.
+    await moveExpiredPartnerTrials();
+
     const result = await dbQuery<{ id: string; name: string }>(
       `UPDATE organizations
        SET is_suspended = true, trial_ends_at = NULL, updated_at = NOW()
        WHERE trial_ends_at IS NOT NULL AND trial_ends_at < NOW() AND is_suspended = false
          AND NOT (stripe_subscription_id IS NOT NULL AND subscription_status IN ('active', 'trialing'))
+         -- web-60: una subcuenta no tiene prueba propia; sigue a la madre
+         AND NOT EXISTS (SELECT 1 FROM sub_accounts sa WHERE sa.child_organization_id = organizations.id)
        RETURNING id, name`
     );
     if (result.rows.length > 0) {
@@ -322,10 +339,12 @@ async function expireTrials(): Promise<void> {
       console.log(`[trial-cron] Suspended ${result.rows.length} orgs with expired trials:`,
         result.rows.map(r => r.id).join(', '));
       for (const org of result.rows) {
+        // web-60: sus subcuentas quedan suspendidas con ella y su web lo nota
         try {
-          getIO().to(`org:${org.id}`).emit('org:suspended', { reason: 'trial_expired' });
-        } catch {
-          // WebSocket might not be initialized in tests
+          const childIds = await syncSubAccountsFromParent(org.id);
+          await emitToFamily(org.id, 'org:suspended', { reason: 'trial_expired' }, childIds);
+        } catch (err) {
+          console.error(`[trial-cron] Failed to sync sub-accounts of org ${org.id}:`, err);
         }
         try {
           await createNotification({
@@ -348,6 +367,50 @@ async function expireTrials(): Promise<void> {
 
 setInterval(() => {
   void expireTrials();
+}, 60 * 60 * 1000);
+
+// Bandeja (web-42): every minute, snoozed conversations whose time has come go back to the inbox
+// (follow_up_at, `unsnoozed` event, conversation:update and an in-app notification to whoever snoozed it).
+let snoozeRunning = false;
+setInterval(() => {
+  if (snoozeRunning) return;
+  snoozeRunning = true;
+  releaseDueSnoozes()
+    .then((n) => {
+      if (n > 0) console.log(`[snooze-cron] ${n} conversation(s) back from snooze`);
+    })
+    .catch((err: unknown) => console.error('[snooze-cron] Error:', (err as Error).message))
+    // web-45: the automatic assignment of what is still waiting, and the response goal email
+    .then(() => assignPendingAll())
+    .then((n) => {
+      if (n && n > 0) console.log(`[assign-cron] ${n} conversation(s) assigned`);
+    })
+    .catch((err: unknown) => console.error('[assign-cron] Error:', (err as Error).message))
+    .then(() => sendDueWaitAlerts())
+    .then((n) => {
+      if (n && n > 0) console.log(`[wait-alert-cron] ${n} alert(s) sent`);
+    })
+    .catch((err: unknown) => console.error('[wait-alert-cron] Error:', (err as Error).message))
+    .finally(() => {
+      snoozeRunning = false;
+    });
+}, 60 * 1000);
+
+// Entrenamiento (web-54): every hour, the daily analysis of help requests for the agents that are due
+// (Starter+, new requests, last run over 24 h ago). Platform OpenAI key; never charges plan messages.
+let trainingRunning = false;
+setInterval(() => {
+  if (trainingRunning) return;
+  trainingRunning = true;
+  import('./services/training.service')
+    .then(({ runTrainingRound }) => runTrainingRound())
+    .then((n) => {
+      if (n > 0) console.log(`[training-cron] ${n} agent(s) analyzed`);
+    })
+    .catch((err: unknown) => console.error('[training-cron] Error:', (err as Error).message))
+    .finally(() => {
+      trainingRunning = false;
+    });
 }, 60 * 60 * 1000);
 
 // Start server

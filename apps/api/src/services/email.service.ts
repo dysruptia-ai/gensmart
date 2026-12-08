@@ -380,10 +380,10 @@ export async function findOrCreateEmailContact(
     }
     await db.query('COMMIT');
     if (createdNew) {
-      checkContactLimit(agent.organization_id)
+      checkContactLimit(agent.organization_id, agent.id)
         .then((res) => {
           if (!res.allowed) {
-            notifyContactLimitReached(agent.organization_id, res.current, res.limit).catch((err) =>
+            notifyContactLimitReached(agent.organization_id, res.current, res.limit, res.demoAgentId).catch((err) =>
               console.error('[contacts] Failed to notify over-limit:', err)
             );
           }

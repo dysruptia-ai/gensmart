@@ -7,7 +7,8 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import type Stripe from 'stripe';
 import { TRIAL_DEFERRED_CHARGE_MIN_HOURS } from '@gensmart/shared';
-import { checkoutTrialEnd, runCreateCheckout, type CheckoutStripeClient } from './billing-checkout';
+import { CHRISTMAS_PROMO, acceptPromoCode } from '@gensmart/shared';
+import { checkoutPromoCandidate, checkoutTrialEnd, listInvoices, runCreateCheckout, type CheckoutStripeClient, type InvoicesStripeClient } from './billing-checkout';
 
 const NOW = new Date('2026-11-28T12:00:00.000Z');
 const H = 60 * 60 * 1000;
@@ -36,8 +37,16 @@ interface Calls {
   updates: Array<{ id: string; params: Stripe.SubscriptionUpdateParams }>;
 }
 
-function fakeStripe(): { client: CheckoutStripeClient; calls: Calls; metadata: Record<string, string> } {
+function fakeStripe(opts: {
+  /** Active promotion codes in Stripe: code → id. */
+  promos?: Record<string, string>;
+  /** Stripe rejects the session when it carries `discounts` (restrictions). */
+  rejectDiscounts?: boolean;
+  /** promotionCodes.list fails (network). */
+  listFails?: boolean;
+} = {}): { client: CheckoutStripeClient; calls: Calls; metadata: Record<string, string>; lists: Stripe.PromotionCodeListParams[] } {
   const calls: Calls = { sessions: [], updates: [] };
+  const lists: Stripe.PromotionCodeListParams[] = [];
   const metadata: Record<string, string> = { orgId: 'org-1', plan: 'starter', interval: 'monthly' };
   const sub = (): Stripe.Subscription =>
     ({ id: 'sub_1', status: 'active', metadata: { ...metadata }, items: { data: [{ id: 'si_1' }] } }) as unknown as Stripe.Subscription;
@@ -54,12 +63,21 @@ function fakeStripe(): { client: CheckoutStripeClient; calls: Calls; metadata: R
       sessions: {
         create: async (params) => {
           calls.sessions.push(params);
+          if (opts.rejectDiscounts && params.discounts) throw new Error('This promotion code cannot be redeemed');
           return { url: 'https://checkout.test/s' } as unknown as Stripe.Checkout.Session;
         },
       },
     },
+    promotionCodes: {
+      list: async (params) => {
+        lists.push(params);
+        if (opts.listFails) throw new Error('network');
+        const id = params.code && params.active ? opts.promos?.[params.code] : undefined;
+        return { data: id ? [{ id, active: true, code: params.code } as unknown as Stripe.PromotionCode] : [] };
+      },
+    },
   };
-  return { client, calls, metadata };
+  return { client, calls, metadata, lists };
 }
 
 const base = {
@@ -122,5 +140,140 @@ describe('create-checkout (simulated Stripe)', () => {
     await runCreateCheckout(client, { ...base, plan: 'starter', org: { stripe_subscription_id: null, trial_ends_at: null } });
     assert.equal(calls.sessions.length, 1);
     assert.equal(calls.sessions[0]!.subscription_data?.metadata?.['plan'], 'starter');
+  });
+});
+
+describe('listInvoices (web-57: amountDue)', () => {
+  const inv = (over: Partial<Stripe.Invoice>): Stripe.Invoice =>
+    ({
+      id: 'in_1',
+      number: 'GS-0001',
+      amount_paid: 7900,
+      amount_due: 7900,
+      currency: 'usd',
+      status: 'paid',
+      description: null,
+      created: 1764000000,
+      period_start: 1764000000,
+      period_end: 1766600000,
+      invoice_pdf: 'https://pdf.test/1',
+      hosted_invoice_url: 'https://hosted.test/1',
+      ...over,
+    }) as unknown as Stripe.Invoice;
+
+  test('paid and open invoices carry amount and amountDue; the list asks for the customer and limit', async () => {
+    const calls: Stripe.InvoiceListParams[] = [];
+    const client: InvoicesStripeClient = {
+      invoices: {
+        list: async (params) => {
+          calls.push(params);
+          return { data: [inv({}), inv({ id: 'in_2', status: 'open', amount_paid: 0, amount_due: 21330 })] };
+        },
+      },
+    };
+    const out = await listInvoices(client, 'cus_1', 20);
+    assert.equal(calls[0]?.customer, 'cus_1');
+    assert.equal(calls[0]?.limit, 20);
+    assert.equal(out.length, 2);
+    assert.equal(out[0]?.amount, 7900);
+    assert.equal(out[0]?.amountDue, 7900);
+    assert.equal(out[1]?.status, 'open');
+    assert.equal(out[1]?.amount, 0, 'amount stays amount_paid (unchanged shape)');
+    assert.equal(out[1]?.amountDue, 21330);
+    assert.equal(out[1]?.pdfUrl, 'https://pdf.test/1');
+  });
+});
+
+// ── web-66b: código de promoción de la barra ──────────────────────────────
+
+describe('create-checkout with a promotion code (web-66b)', () => {
+  const trialOrg = { stripe_subscription_id: null, trial_ends_at: at(10 * 24 * H) };
+
+  test('without a code: the customer may type one (allow_promotion_codes), also with trial_end', async () => {
+    const { client, calls, lists } = fakeStripe();
+    await runCreateCheckout(client, { ...base, org: trialOrg });
+    assert.equal(calls.sessions[0]!.allow_promotion_codes, true);
+    assert.ok(calls.sessions[0]!.subscription_data?.trial_end);
+    assert.equal(calls.sessions[0]!.discounts, undefined);
+    assert.equal(lists.length, 0);
+  });
+
+  test('active code in Stripe → discounts with its id, no allow_promotion_codes, trial_end kept', async () => {
+    const { client, calls, lists } = fakeStripe({ promos: { NAVIDAD25: 'promo_123' } });
+    await runCreateCheckout(client, { ...base, org: trialOrg, promoCode: 'NAVIDAD25' });
+    assert.deepEqual(lists[0], { code: 'NAVIDAD25', active: true, limit: 1 });
+    assert.deepEqual(calls.sessions[0]!.discounts, [{ promotion_code: 'promo_123' }]);
+    assert.equal(calls.sessions[0]!.allow_promotion_codes, undefined);
+    assert.ok(calls.sessions[0]!.subscription_data?.trial_end);
+  });
+
+  test('code not active in Stripe → checkout without discount, no error', async () => {
+    const { client, calls } = fakeStripe({ promos: {} });
+    const r = await runCreateCheckout(client, { ...base, org: trialOrg, promoCode: 'NAVIDAD25' });
+    assert.equal(r.kind, 'checkout');
+    assert.equal(calls.sessions.length, 1);
+    assert.equal(calls.sessions[0]!.discounts, undefined);
+    assert.equal(calls.sessions[0]!.allow_promotion_codes, true);
+  });
+
+  test('Stripe lookup fails → checkout without discount, no error', async () => {
+    const { client, calls } = fakeStripe({ listFails: true });
+    const r = await runCreateCheckout(client, { ...base, org: trialOrg, promoCode: 'NAVIDAD25' });
+    assert.deepEqual(r, { kind: 'checkout', url: 'https://checkout.test/s' });
+    assert.equal(calls.sessions[0]!.allow_promotion_codes, true);
+  });
+
+  test('Stripe rejects the session with the code → retried once without it', async () => {
+    const { client, calls } = fakeStripe({ promos: { NAVIDAD25: 'promo_123' }, rejectDiscounts: true });
+    const r = await runCreateCheckout(client, { ...base, org: trialOrg, promoCode: 'NAVIDAD25' });
+    assert.deepEqual(r, { kind: 'checkout', url: 'https://checkout.test/s' });
+    assert.equal(calls.sessions.length, 2);
+    assert.equal(calls.sessions[1]!.discounts, undefined);
+    assert.equal(calls.sessions[1]!.allow_promotion_codes, true);
+  });
+
+  test('existing subscription → price change, the code is not looked up', async () => {
+    const { client, calls, lists } = fakeStripe({ promos: { NAVIDAD25: 'promo_123' } });
+    const r = await runCreateCheckout(client, { ...base, org: { stripe_subscription_id: 'sub_1', trial_ends_at: null }, promoCode: 'NAVIDAD25' });
+    assert.equal(r.kind, 'updated');
+    assert.equal(calls.sessions.length, 0);
+    assert.equal(lists.length, 0);
+  });
+});
+
+describe('checkoutPromoCandidate + acceptPromoCode (web-66b)', () => {
+  const W = { startsAt: '2026-12-10T00:00:00-05:00', endsAt: '2027-01-16T00:00:00-05:00' };
+  const accept = (now: Date) => (raw: string | null | undefined) => acceptPromoCode(raw, 'NAVIDAD25', W, now.getTime());
+  const dec = new Date('2026-12-20T12:00:00Z');
+
+  test('dates are the ones GenSmart set (Dec 10, 2026 00:00 → Jan 15, 2027 23:59 Bogotá)', () => {
+    assert.equal(CHRISTMAS_PROMO.startsAt, W.startsAt);
+    assert.equal(CHRISTMAS_PROMO.endsAt, W.endsAt);
+    assert.equal(Date.parse(W.endsAt), Date.parse('2027-01-16T04:59:59Z') + 1000, 'same instant as the Stripe expires_at (2027-01-16 04:59 UTC) + 1 min');
+  });
+
+  test('only the configured code, any case; nothing configured → nothing', () => {
+    assert.equal(acceptPromoCode('navidad25', 'NAVIDAD25', W, dec.getTime()), 'NAVIDAD25');
+    assert.equal(acceptPromoCode('OTRO', 'NAVIDAD25', W, dec.getTime()), null);
+    assert.equal(acceptPromoCode('NAVIDAD25', '', W, dec.getTime()), null);
+    assert.equal(acceptPromoCode('NAV IDAD;--', 'NAVIDAD25', W, dec.getTime()), null);
+  });
+
+  test('before the start, inside and after the end', () => {
+    assert.equal(acceptPromoCode('NAVIDAD25', 'NAVIDAD25', W, Date.parse('2026-12-09T23:59:59-05:00')), null);
+    assert.equal(acceptPromoCode('NAVIDAD25', 'NAVIDAD25', W, Date.parse('2026-12-10T00:00:00-05:00')), 'NAVIDAD25');
+    assert.equal(acceptPromoCode('NAVIDAD25', 'NAVIDAD25', W, Date.parse('2027-01-15T23:59:00-05:00')), 'NAVIDAD25');
+    assert.equal(acceptPromoCode('NAVIDAD25', 'NAVIDAD25', W, Date.parse('2027-01-16T00:00:00-05:00')), null);
+  });
+
+  test('request code first; else the saved one while not expired; nothing before the start', () => {
+    const saved = { code: 'NAVIDAD25', expiresAt: W.endsAt };
+    assert.equal(checkoutPromoCandidate('navidad25', { code: null, expiresAt: null }, accept(dec), dec), 'NAVIDAD25');
+    assert.equal(checkoutPromoCandidate(undefined, saved, accept(dec), dec), 'NAVIDAD25');
+    assert.equal(checkoutPromoCandidate('basura', saved, accept(dec), dec), 'NAVIDAD25');
+    const jan17 = new Date('2027-01-17T12:00:00Z');
+    assert.equal(checkoutPromoCandidate(undefined, saved, accept(jan17), jan17), null);
+    const dec5 = new Date('2026-12-05T12:00:00Z');
+    assert.equal(checkoutPromoCandidate('NAVIDAD25', { code: null, expiresAt: null }, accept(dec5), dec5), null);
   });
 });

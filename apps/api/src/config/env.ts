@@ -44,11 +44,15 @@ export const env = {
   ENCRYPTION_KEY: optionalEnv('ENCRYPTION_KEY', ZERO_ENCRYPTION_KEY),
   FRONTEND_URL: optionalEnv('FRONTEND_URL', 'http://localhost:3000'),
   API_URL: optionalEnv('API_URL', 'http://localhost:4000'),
+  /** De dónde cargan los correos sus imágenes (el logo). Producción por defecto: Gmail no carga `localhost`. */
+  EMAIL_ASSETS_URL: optionalEnv('EMAIL_ASSETS_URL', 'https://www.gensmart.co'),
   OPENAI_API_KEY: process.env['OPENAI_API_KEY'] ?? '',
   ANTHROPIC_API_KEY: process.env['ANTHROPIC_API_KEY'] ?? '',
   STRIPE_SECRET_KEY: process.env['STRIPE_SECRET_KEY'] ?? '',
   STRIPE_PUBLISHABLE_KEY: process.env['STRIPE_PUBLISHABLE_KEY'] ?? '',
   STRIPE_WEBHOOK_SECRET: process.env['STRIPE_WEBHOOK_SECRET'] ?? '',
+  /** web-66b: código de promoción de Stripe de la barra de Navidad (vacío = no se acepta ninguno). */
+  CHRISTMAS_PROMO_CODE: process.env['CHRISTMAS_PROMO_CODE'] ?? '',
   STRIPE_PRICE_SOLO_MONTHLY: process.env['STRIPE_PRICE_SOLO_MONTHLY'] ?? '',
   STRIPE_PRICE_SOLO_QUARTERLY: process.env['STRIPE_PRICE_SOLO_QUARTERLY'] ?? '',
   STRIPE_PRICE_SOLO_YEARLY: process.env['STRIPE_PRICE_SOLO_YEARLY'] ?? '',
@@ -75,6 +79,11 @@ export const env = {
   // Facebook Embedded Signup
   FACEBOOK_APP_ID: process.env['FACEBOOK_APP_ID'] ?? '',
   FACEBOOK_APP_SECRET: process.env['FACEBOOK_APP_SECRET'] ?? '',
+  // Ingreso con Google (web-38). Sin GOOGLE_CLIENT_ID el inicio responde "no disponible".
+  GOOGLE_CLIENT_ID: process.env['GOOGLE_CLIENT_ID'] ?? '',
+  GOOGLE_CLIENT_SECRET: process.env['GOOGLE_CLIENT_SECRET'] ?? '',
+  // Opcional: por defecto `${API_URL}/api/auth/google/callback`
+  GOOGLE_REDIRECT_URI: process.env['GOOGLE_REDIRECT_URI'] ?? '',
   // Cloudflare Turnstile (captcha on /register). Empty = registration is refused (verification fails closed)
   TURNSTILE_SECRET_KEY: process.env['TURNSTILE_SECRET_KEY'] ?? '',
   SMTP_HOST: process.env['SMTP_HOST'] ?? '',
@@ -82,6 +91,12 @@ export const env = {
   SMTP_USER: process.env['SMTP_USER'] ?? '',
   SMTP_PASS: process.env['SMTP_PASS'] ?? '',
   SMTP_FROM: optionalEnv('SMTP_FROM', 'noreply@gensmart.co'),
+  // Newsletter del blog (web-63). Remitente propio (si falta, SMTP_FROM), respuesta opcional,
+  // buzón opcional para el mailto de List-Unsubscribe y ritmo de envío (Resend: 2/s por defecto).
+  NEWSLETTER_FROM: process.env['NEWSLETTER_FROM'] ?? '',
+  NEWSLETTER_REPLY_TO: process.env['NEWSLETTER_REPLY_TO'] ?? '',
+  NEWSLETTER_UNSUBSCRIBE_MAILTO: process.env['NEWSLETTER_UNSUBSCRIBE_MAILTO'] ?? '',
+  NEWSLETTER_RATE_PER_SECOND: Math.max(1, parseInt(optionalEnv('NEWSLETTER_RATE_PER_SECOND', '2'), 10) || 2),
   // Email channel (Resend Inbound + API). The API key falls back to SMTP_PASS when SMTP is Resend's relay,
   // since that password IS the Resend key. It needs full access (receiving.get is not a sending-only scope).
   RESEND_API_KEY: process.env['RESEND_API_KEY'] ?? (process.env['SMTP_HOST'] === 'smtp.resend.com' ? process.env['SMTP_PASS'] ?? '' : ''),

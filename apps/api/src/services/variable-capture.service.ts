@@ -211,10 +211,10 @@ async function syncVariableToContact(
       ]
     );
     const newContactId = result.rows[0]?.id;
-    checkContactLimit(orgId)
+    checkContactLimit(orgId, agentId)
       .then((res) => {
         if (!res.allowed) {
-          notifyContactLimitReached(orgId, res.current, res.limit).catch((err) =>
+          notifyContactLimitReached(orgId, res.current, res.limit, res.demoAgentId).catch((err) =>
             console.error('[contacts] Failed to notify over-limit:', err)
           );
         }

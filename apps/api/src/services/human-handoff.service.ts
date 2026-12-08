@@ -1,10 +1,12 @@
-import type { HandoffConfig, HandoffContact } from '@gensmart/shared';
+import { HANDOFF_REASONS, type HandoffConfig, type HandoffContact, type HandoffReason } from '@gensmart/shared';
 import { ToolDefinition } from './llm.service';
 import { sendCtaUrlMessage } from './whatsapp.service';
+import { recordSendOutcome } from './whatsapp-delivery.service';
 import { sendButtonMessage as sendMessengerButtonMessage } from './messenger.service';
 import { createNotification } from './notification.service';
 import { query } from '../config/database';
 import { redis } from '../config/redis';
+import { markHandoffRequested } from './conversation-events.service';
 
 export const HANDOFF_CUSTOMER_MESSAGE_MAX = 300;
 export const HANDOFF_PREFILL_MAX = 300;
@@ -34,6 +36,12 @@ export const requestHumanHandoffToolDef: ToolDefinition = {
       team_summary: {
         type: 'string',
         description: `Factual summary for the team (internal, the customer never sees it), in third person and in the language the agent works in according to its prompt; never default to English and never copy wording from these instructions (max ${HANDOFF_TEAM_SUMMARY_MAX} characters): who the customer is (name and business if known), what they ask for and what they were answered. Only facts from the conversation; do not invent or judge.`,
+      },
+      reason: {
+        type: 'string',
+        enum: ['customer_asked', 'could_not_solve', 'out_of_scope', 'other'],
+        description:
+          'Why you are handing off: customer_asked = the customer asked for a person; could_not_solve = you tried twice and could not solve it; out_of_scope = the topic is outside what you can do; other = anything else.',
       },
       customer_name: {
         type: 'string',
@@ -305,6 +313,12 @@ export interface HumanHandoffResult {
   message: string; // What the LLM sees as tool result
 }
 
+/** Causa que manda el modelo: si no es una de las conocidas, 'other'. Sin causa, null. */
+export function parseHandoffReason(raw: unknown): HandoffReason | null {
+  if (raw === undefined || raw === null || raw === '') return null;
+  return typeof raw === 'string' && (HANDOFF_REASONS as readonly string[]).includes(raw) ? (raw as HandoffReason) : 'other';
+}
+
 const cooldownKey = (conversationId: string) => `handoff:cooldown:${conversationId}`;
 const stickyKey = (conversationId: string) => `handoff:contact:${conversationId}`;
 const nameAskedKey = (conversationId: string) => `handoff:name-asked:${conversationId}`;
@@ -315,6 +329,7 @@ export async function handleHumanHandoff(
     customer_message?: unknown;
     prefill_text?: unknown;
     team_summary?: unknown;
+    reason?: unknown;
     customer_name?: unknown;
     name_already_requested?: unknown;
   },
@@ -469,12 +484,13 @@ export async function handleHumanHandoff(
     const buttonText = handoffConfig.buttonText;
 
     // 6. Send
+    let waMessageId: string | null = null;
     try {
       if (context.channel === 'whatsapp') {
         if (!context.phoneNumberId || !context.accessToken || !context.contactPhone) {
           throw new Error('WhatsApp context missing (phoneNumberId, accessToken, or contactPhone)');
         }
-        await sendCtaUrlMessage(context.phoneNumberId, context.accessToken, context.contactPhone, body, buttonText, url);
+        waMessageId = (await sendCtaUrlMessage(context.phoneNumberId, context.accessToken, context.contactPhone, body, buttonText, url)).messageId;
       } else if (context.channel === 'facebook') {
         if (!context.pageAccessToken || !context.recipientPsid) {
           throw new Error('Messenger context missing (pageAccessToken or recipientPsid)');
@@ -504,6 +520,9 @@ export async function handleHumanHandoff(
          RETURNING id, created_at`,
         [context.conversationId, content, JSON.stringify(metadata)]
       );
+      if (context.channel === 'whatsapp' && msgResult.rows[0]) {
+        await recordSendOutcome(msgResult.rows[0].id, { ok: true, externalId: waMessageId });
+      }
       await query(
         `UPDATE conversations
          SET last_message_at = NOW(), message_count = message_count + 1, updated_at = NOW()
@@ -527,9 +546,13 @@ export async function handleHumanHandoff(
       console.error('[human-handoff] Failed to persist handoff message:', (persistErr as Error).message);
     }
 
-    // 8. Mark the conversation as handed off and remember the chosen contact
+    // 8. Mark the conversation as handed off (event + automatic assignment) and remember the chosen contact
     try {
-      await query('UPDATE conversations SET handed_off_at = NOW() WHERE id = $1', [context.conversationId]);
+      await markHandoffRequested(context.conversationId, {
+        organizationId: context.organizationId,
+        reason: parseHandoffReason(args.reason) ?? undefined,
+        teamSummary,
+      });
       await redis.set(
         stickyKey(context.conversationId),
         contact.id,

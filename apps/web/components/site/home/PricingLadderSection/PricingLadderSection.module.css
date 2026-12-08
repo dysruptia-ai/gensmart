@@ -1,0 +1,128 @@
+section.pricing {
+  padding-top: calc(var(--gs-y-s) * 0.62);
+  padding-bottom: var(--gs-y-s);
+}
+
+.ladder {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cell {
+  display: flex;
+}
+
+.plan {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+  border-radius: var(--gs-r-md);
+  background: var(--gs-panel);
+  border: 1px solid var(--gs-panel-line);
+}
+
+/* design/web: .ladder .prow.feat (plan recomendado) */
+.featured {
+  background: color-mix(in oklab, var(--gs-brand) 14%, var(--gs-panel));
+  border-color: var(--gs-brand-bright);
+  box-shadow:
+    0 0 0 1px var(--gs-brand-bright),
+    0 18px 48px -18px color-mix(in oklab, var(--gs-brand) 55%, transparent);
+}
+
+/* Nombre y badge en fila: en el diseño el badge va en absoluto y choca con el nombre en tarjetas angostas */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+/* design/web: .pill.badge.rec */
+.badge {
+  padding: 7px 14px;
+  border-radius: var(--gs-r-pill);
+  background: var(--gs-brand-tint);
+  border: 1px solid var(--gs-brand-line);
+  color: var(--gs-brand-bright);
+  font: 500 0.875rem/1 var(--gs-font-sans);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* design/web: .ladder .prow .prow-cta */
+.planCta {
+  margin-top: auto;
+  align-self: stretch;
+  /* Red de seguridad: el breakpoint de 4 columnas ya deja ancho para una línea */
+  white-space: nowrap;
+  text-align: center;
+}
+
+.name {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gs-brand-bright);
+  line-height: 1.55;
+}
+
+.price {
+  display: flex;
+  align-items: baseline;
+  font-family: var(--gs-font-display);
+  font-size: 38px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  color: var(--gs-ink-100);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gs-brand-bright);
+  margin-right: 8px;
+  align-self: center;
+}
+
+.price small {
+  margin-left: 8px;
+  font-family: var(--gs-font-sans);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--gs-fg-soft);
+}
+
+.desc {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--gs-fg-soft);
+}
+
+.cta {
+  margin-top: 40px;
+}
+
+/* 4 columnas solo desde 1200px: por debajo "Prueba 15 días gratis" no cabe en una línea */
+@media (max-width: 1199px) {
+  .ladder {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Una columna hasta 560px: en 2 columnas más angostas "Prueba 15 días gratis" (nowrap)
+   ensancha la tarjeta y aparece scroll horizontal */
+@media (max-width: 560px) {
+  .ladder {
+    grid-template-columns: 1fr;
+  }
+}

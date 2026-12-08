@@ -1,64 +1,318 @@
 # GenSmart
 
-> No-code AI agent builder for WhatsApp & Web. The best WhatsApp chatbot platform for businesses that want to deploy AI chatbots in minutes — with built-in CRM, AI lead scoring, sales funnel automation, and appointment scheduling.
+> GenSmart is a multichannel agentic platform for creating AI agents that answer, sell and book appointments in your customers' conversations. It is built for small and medium businesses, freelancers and agencies, and is available in Spanish and English.
 
-## About
+## What it does
 
-GenSmart is a SaaS platform by Dysruptia LLC that enables businesses, freelancers, and automation agencies to build and deploy AI conversational agents on WhatsApp and Web channels — without complex tools like N8N, Zapier, or custom code. Deploy an AI chatbot in minutes, not weeks.
+- Six channels: WhatsApp, Instagram, Messenger, Telegram, email and your website.
+- Unified inbox for every conversation, across channels.
+- CRM with a sales funnel (lead, opportunity, customer). The agent scores each lead from 0 to 10 once a conversation reaches 6 messages; a score of 7 or higher moves the contact to customer.
+- Appointment booking: the agent checks calendar availability and books during the conversation.
+- Knowledge base for each agent, built from files and web pages.
+- Handoff to a person with a summary and the full history (Starter plan and up).
+- Integrations through API calls (custom functions) and MCP servers, including webhook-triggered integrations.
+- Voice notes (Starter and up) and image understanding (Pro and up).
 
-GenSmart is a no-code AI agent builder designed for small and medium businesses in Latin America and worldwide. It combines WhatsApp AI chatbot capabilities with a smart CRM, AI lead capture, AI-powered lead scoring, visual sales funnel, and an AI appointment scheduling chatbot — all in one platform.
+## What it does not do
 
-## Core Capabilities
-
-- AI Agent Builder (No-Code): Create intelligent WhatsApp and web chatbots with custom prompts, configurable variables, and knowledge base (RAG). No programming required.
-- WhatsApp AI Chatbot for Business: Deploy AI agents on WhatsApp Business API via Meta Embedded Signup. One-click connection.
-- Web Chat Widget: Embeddable, customizable chat widget for any website. Copy-paste snippet deployment.
-- WhatsApp CRM with AI Scoring: AI-powered lead scoring (0-10) analyzes conversation intent, urgency, and fit. Automatic contact management.
-- AI Lead Capture on WhatsApp: Smart variable capture extracts names, emails, phone numbers, and custom data from conversations automatically.
-- AI Sales Funnel Automation: Visual Kanban board (Lead → Opportunity → Customer) with automatic stage movement based on AI score.
-- AI Appointment Scheduling Chatbot: Agents check calendar availability and book appointments during conversations. Multi-calendar support.
-- Human Takeover: Seamlessly transfer conversations from AI to human agents with full context preservation.
-- Knowledge Base (RAG): Upload PDFs, documents, and URLs. Retrieval-Augmented Generation provides contextual answers.
-- Custom Functions: Connect agents to external APIs for real-time data retrieval (e.g., check order status, query databases).
-- MCP Integration: Connect to Model Context Protocol servers for extended tool capabilities.
-- Multi-LLM Support: GPT-4o, GPT-4o-mini, Claude Sonnet, Claude Haiku. Model access gated by plan.
-- Image Vision: Agents analyze images sent via WhatsApp and web widget (GPT-4o, Claude Sonnet).
-- Voice Messages: Whisper STT transcribes voice notes to text for AI processing.
-- AI Customer Service Automation: 24/7 automated responses, lead qualification, and intelligent routing.
+GenSmart does not send WhatsApp templates or bulk messages. The agent replies to people who wrote first, within WhatsApp's 24-hour window.
 
 ## Plans
 
-- Solo: 1 agent, 200 messages/month, web + WhatsApp — $20/mo
-- Starter: 3 agents, 1,000 messages/month, WhatsApp + web, voice messages — $29/mo
-- Pro: 10 agents, 5,000 messages/month, all AI models, voice + image analysis — $79/mo
-- Enterprise: Unlimited agents, 25,000 messages/month, BYO API key, voice + image analysis — $199/mo
-- Quarterly: 10% discount on all paid plans
-- Yearly: 20% discount on all paid plans
+Solo, Starter and Pro include a 15-day free trial; Enterprise is arranged with sales. Prices in USD per month.
 
-## Use Cases
+- Solo: 1 agent, 200 messages/month, 150 contacts, all six channels. $20/month.
+- Starter: 3 agents, 1,000 messages/month, 500 contacts, all six channels. $29/month.
+- Pro: 10 agents, 5,000 messages/month, 2,000 contacts, all six channels. $79/month.
+- Enterprise: unlimited agents, 25,000 messages/month, unlimited contacts, all six channels. $199/month.
+- Quarterly billing: 10% off. Yearly billing: 20% off.
 
-- Lead capture and qualification for SMBs via WhatsApp
-- Automated customer support for clinics, real estate, e-commerce, and SaaS
-- Appointment scheduling for healthcare providers and service businesses
-- Sales pipeline automation with AI-powered CRM
-- No-code WhatsApp chatbot builder for agencies and freelancers
+## Key pages
 
-## Technical Stack
+- [Home (Spanish)](https://www.gensmart.co/): overview of the platform.
+- [Home (English)](https://www.gensmart.co/en): overview of the platform.
+- [Pricing](https://www.gensmart.co/en/pricing): plans, limits and add-ons.
+- [Pricing (Spanish)](https://www.gensmart.co/precios): planes, límites y paquetes de mensajes.
+- [Product](https://www.gensmart.co/en/product): AI agents, unified inbox, CRM, scheduling and integrations, and how they work together.
+- [Product (Spanish)](https://www.gensmart.co/producto): agentes de IA, bandeja, CRM, agenda e integraciones.
+- [AI agents](https://www.gensmart.co/en/product/ai-agents): how to create an agent from a template or from scratch, train it with a knowledge base, custom functions and MCP servers, and deploy it to the six channels.
+- [Unified inbox](https://www.gensmart.co/en/product/inbox): every conversation from the six channels in one inbox, with statuses (active, human control, closed), search, filters and handoff to a person.
+- [CRM and pipeline](https://www.gensmart.co/en/product/crm): contacts created from conversations, captured variables, AI score from 0 to 10, summary and the three-stage funnel.
+- [Appointment booking](https://www.gensmart.co/en/product/scheduling): calendar rules, available slots and how the agent books appointments inside the conversation.
+- [Integrations](https://www.gensmart.co/en/integrations): the three ways to connect tools (ready integrations, custom functions, MCP servers), limits by plan and the tool directory.
+- [Integrations (Spanish)](https://www.gensmart.co/integraciones): formas de conectar tus herramientas, límites por plan y directorio.
+- [Blog](https://www.gensmart.co/en/blog): guides on AI agents, WhatsApp, sales, marketing and customer support (full list under "Blog" below).
+- [Contact](https://www.gensmart.co/en/contact): book a demo or talk to the team; a consultant reviews your case.
+- [Contact (Spanish)](https://www.gensmart.co/contacto): agenda una demo o habla con el equipo.
+- [Brand guidelines](https://www.gensmart.co/en/brand): GenSmart's logo, GS monogram, colors (GenSmart green #25D366, ink #0A0D0B, paper #F4F5F2), Geist typography, partner badges and the downloadable brand kit (SVG, PNG and zip).
+- [Guías de marca y logotipo (Spanish)](https://www.gensmart.co/marca): logotipo, isotipo, color y tipografía de GenSmart; descarga el kit de marca.
+- [Terms of service](https://www.gensmart.co/en/legal/terms-of-service)
+- [Términos del servicio (Spanish)](https://www.gensmart.co/legal/terminos-del-servicio)
+- [Privacy policy](https://www.gensmart.co/en/legal/privacy-policy)
+- [Política de privacidad (Spanish)](https://www.gensmart.co/legal/politica-de-privacidad)
+- [Cookie policy](https://www.gensmart.co/en/legal/cookie-policy)
+- [Política de cookies (Spanish)](https://www.gensmart.co/legal/politica-de-cookies)
 
-- Frontend: Next.js 16 (App Router)
-- Backend: Express.js 5 (REST API)
-- Database: PostgreSQL 16 + pgvector
-- AI Providers: OpenAI (GPT-4o, GPT-4o-mini, Whisper) + Anthropic (Claude Sonnet, Claude Haiku)
-- WhatsApp: Meta Cloud API with Embedded Signup
-- Billing: Stripe (subscriptions + customer portal)
+## Solutions
 
-## Links
+- [Solutions](https://www.gensmart.co/en/solutions): index of the 12 industry pages and the 6 team pages, with an example conversation per business type.
+- [Soluciones (Spanish)](https://www.gensmart.co/soluciones): índice de las 12 páginas por industria y las 6 por equipo.
+- [AI sales agent for online stores](https://www.gensmart.co/en/solutions/ecommerce): sales agent for online stores: platforms (Tiendanube, Shopify, WooCommerce, Venndelo, Dropi, Dropea, Mastershop), pricing and a calculator. For chat-first selling and dropshipping, see the e-commerce industry page below.
+- [Agente comercial para tiendas online (Spanish)](https://www.gensmart.co/soluciones/ecommerce): agente comercial para tiendas online: plataformas, precios y calculadora. Distinta de la industria E-commerce y dropshipping (atención por chat).
+- [Use cases](https://www.gensmart.co/en/solutions/use-cases): the agent's 6 jobs (sell, qualify, book, query systems, clear up payments and stay always on) and what is left in the team's hands.
+- [Casos de uso (Spanish)](https://www.gensmart.co/soluciones/casos-de-uso): los 6 trabajos del agente (vender, calificar, agendar, consultar sistemas, aclarar cobros y atender siempre) y lo que queda en manos del equipo.
 
-- Website: https://www.gensmart.co
-- Pricing: https://www.gensmart.co/pricing
-- Blog: https://www.gensmart.co/blog
-- Contact: hello@gensmart.co
+## Solutions by industry
 
-## Keywords
+- [E-commerce and dropshipping](https://www.gensmart.co/en/solutions/industries/ecommerce): Answers product, stock and shipping questions, and takes the customer to checkout.
+- [E-commerce y dropshipping (Spanish)](https://www.gensmart.co/soluciones/industrias/ecommerce): Responde por producto, stock y envío, y lleva al cliente al checkout.
+- [Clinics and health](https://www.gensmart.co/en/solutions/industries/clinics): Answers questions, books the appointment and confirms it by email, without overloading reception.
+- [Clínicas y salud (Spanish)](https://www.gensmart.co/soluciones/industrias/clinicas): Responde dudas, agenda la cita y la confirma por correo, sin saturar a tu recepción.
+- [Real estate and developers](https://www.gensmart.co/en/solutions/industries/real-estate): Answers about each property, qualifies the lead and books the viewing with your advisor.
+- [Inmobiliarias y constructoras (Spanish)](https://www.gensmart.co/soluciones/industrias/inmobiliarias): Responde por cada inmueble, califica al interesado y agenda la visita con tu asesor.
+- [Field services and contractors](https://www.gensmart.co/en/solutions/industries/field-services): Takes each request in full and books your crew's visit.
+- [Servicios en campo y contratistas (Spanish)](https://www.gensmart.co/soluciones/industrias/servicios-en-campo): Recibe cada solicitud completa y agenda la visita de tu cuadrilla.
+- [Education and training](https://www.gensmart.co/en/solutions/industries/education): Handles every applicant, scores them and books the call with admissions.
+- [Educación y formación (Spanish)](https://www.gensmart.co/soluciones/industrias/educacion): Atiende a cada aspirante, lo califica y agenda la llamada con admisiones.
+- [Restaurants and hospitality](https://www.gensmart.co/en/solutions/industries/restaurants): Handles bookings, orders and event quotes across all your channels and locations.
+- [Restaurantes y hospitalidad (Spanish)](https://www.gensmart.co/soluciones/industrias/restaurantes): Atiende reservas, pedidos y cotizaciones de eventos en todos tus canales y sedes.
+- [Automotive](https://www.gensmart.co/en/solutions/industries/automotive): Answers quotes, books test drives and workshop visits across all your locations.
+- [Automotriz (Spanish)](https://www.gensmart.co/soluciones/industrias/automotriz): Responde cotizaciones, agenda pruebas de manejo y citas de taller en todas tus sedes.
+- [Beauty and wellness](https://www.gensmart.co/en/solutions/industries/beauty-and-wellness): Answers prices, scores and books across all your locations.
+- [Belleza y bienestar (Spanish)](https://www.gensmart.co/soluciones/industrias/belleza-y-bienestar): Responde precios, califica y agenda en todas tus sedes.
+- [Finance and insurance](https://www.gensmart.co/en/solutions/industries/finance-and-insurance): Gathers the details of each inquiry and books with your advisor.
+- [Finanzas y seguros (Spanish)](https://www.gensmart.co/soluciones/industrias/finanzas-y-seguros): Reúne los datos de cada consulta y agenda con tu asesor.
+- [Travel and tourism](https://www.gensmart.co/en/solutions/industries/travel-and-tourism): Serves each traveler in their language and books the call with your advisor.
+- [Turismo y viajes (Spanish)](https://www.gensmart.co/soluciones/industrias/turismo-y-viajes): Atiende a cada viajero en su idioma y agenda la llamada con tu asesor.
+- [Professional services](https://www.gensmart.co/en/solutions/industries/professional-services): Answers whoever asks about your services and books the meeting with the professional.
+- [Servicios profesionales (Spanish)](https://www.gensmart.co/soluciones/industrias/servicios-profesionales): Responde a quien pregunta por tus servicios y agenda la reunión con el profesional.
+- [B2B, industrial and SaaS](https://www.gensmart.co/en/solutions/industries/b2b-and-saas): Answers the company asking about your products and books the demo or visit.
+- [B2B, industria y SaaS (Spanish)](https://www.gensmart.co/soluciones/industrias/b2b-y-saas): Responde a la empresa que pregunta por tus productos y agenda la demo o la visita.
 
-WhatsApp AI chatbot for business, AI agent builder no-code, deploy AI chatbot in minutes, AI lead capture WhatsApp, AI customer service automation, WhatsApp CRM with AI scoring, no-code chatbot builder WhatsApp, AI appointment scheduling chatbot, best WhatsApp chatbot platform 2026, AI sales funnel automation
+## Solutions by team
+
+- [Sales](https://www.gensmart.co/en/solutions/teams/sales): Answers every lead in seconds, qualifies and books.
+- [Ventas (Spanish)](https://www.gensmart.co/soluciones/equipos/ventas): Responde a cada prospecto en segundos, califica y agenda.
+- [Customer support](https://www.gensmart.co/en/solutions/teams/customer-support): Resolves repeated questions and leaves the cases that matter to your team.
+- [Atención al cliente (Spanish)](https://www.gensmart.co/soluciones/equipos/atencion-al-cliente): Resuelve las preguntas repetidas y deja a tu equipo los casos que importan.
+- [Marketing](https://www.gensmart.co/en/solutions/teams/marketing): Looks after anyone who replies to your campaigns and hands them to sales qualified, with their source channel.
+- [Marketing (Spanish)](https://www.gensmart.co/soluciones/equipos/marketing): Atiende a quien responde a tus campañas y lo entrega a ventas calificado, con su canal de origen.
+- [Operations and bookings](https://www.gensmart.co/en/solutions/teams/operations-and-bookings): Fill your calendar without anyone answering: the agent books the appointment in the conversation.
+- [Operaciones y reservas (Spanish)](https://www.gensmart.co/soluciones/equipos/operaciones-y-reservas): Llena tu agenda sin que nadie conteste: el agente reserva la cita en la conversación.
+- [Human resources](https://www.gensmart.co/en/solutions/teams/human-resources): Looks after everyone who writes about an opening and books their interview.
+- [Recursos humanos (Spanish)](https://www.gensmart.co/soluciones/equipos/recursos-humanos): Atiende a cada persona que escribe por una vacante y le agenda la entrevista.
+- [Collections](https://www.gensmart.co/en/solutions/teams/collections): Looks after customers who write about a payment, clarifies the balance and shares how to pay.
+- [Cobranzas (Spanish)](https://www.gensmart.co/soluciones/equipos/cobranzas): Atiende a los clientes que escriben por un pago, aclara el saldo y comparte cómo pagar.
+
+## Partners
+- [Partner program](https://www.gensmart.co/en/partners): recommend GenSmart and earn 25% of every payment your client makes for 12 months, plus a 20 USD bonus per client; agency track on request.
+- [Programa de socios (Spanish)](https://www.gensmart.co/partners): recomienda GenSmart y gana el 25 % de cada pago de tu cliente durante 12 meses, más un bono de 20 USD por cliente.
+- [Partner directory](https://www.gensmart.co/en/partners/directory): agencies and implementers who set up GenSmart agents, filterable by country, service and language.
+- [Directorio de partners (Spanish)](https://www.gensmart.co/partners/directorio): agencias e implementadores que montan agentes de GenSmart, con filtro por país, servicio e idioma.
+
+## Resources
+- [Resources](https://www.gensmart.co/en/resources): knowledge base, Academy courses, blog, industry use cases and community, with what each one is for.
+- [Recursos (Spanish)](https://www.gensmart.co/recursos): base de conocimiento, cursos de Academy, blog, casos por industria y comunidad.
+- [Community](https://www.gensmart.co/en/resources/community): a free community to ask setup questions with context and see how other users built their agent; not the account support channel.
+- [Comunidad (Spanish)](https://www.gensmart.co/recursos/comunidad): comunidad gratuita para resolver dudas de configuración y ver cómo otros armaron su agente.
+
+## Knowledge base
+- [Help center](https://www.gensmart.co/en/docs): step-by-step guides to create your agent, connect WhatsApp, load your knowledge base and run the inbox, CRM and scheduling.
+- [What is GenSmart](https://www.gensmart.co/en/docs/what-is-gensmart): In two minutes: what the platform is, what your agent does and how it connects to your business.
+- [Create your first agent](https://www.gensmart.co/en/docs/create-your-first-agent): From the Create agent button to a published agent: template or blank, prompt, your business information, test and channel.
+- [Connect your WhatsApp Business number](https://www.gensmart.co/en/docs/connect-whatsapp): You authorize with Facebook from the browser and GenSmart sets up the account, the webhook and the number for you.
+- [Knowledge base: what your agent knows](https://www.gensmart.co/en/docs/knowledge-base): How to load files and web pages, which formats and limits apply, how to write the content and how to check the agent uses it.
+- [Test your agent before publishing](https://www.gensmart.co/en/docs/test-your-agent-before-publishing): How to use Preview, what to test, what really happens during a test and how to roll back if something goes wrong.
+- [Handoff to a person](https://www.gensmart.co/en/docs/handoff-to-a-person): The two ways a person joins the conversation: the button the agent sends and Take control from the inbox. How to set them up and what your team sees.
+- [Unified inbox](https://www.gensmart.co/en/docs/unified-inbox): Where to see the conversations of all your agents and channels, how to filter them, which ones need attention and what you can do inside each.
+- [CRM and lead score](https://www.gensmart.co/en/docs/crm-and-lead-score): What each contact stores, when and how the AI gives it a score from 0 to 10, how it moves through the pipeline and what to do with hot leads.
+- [Appointment booking](https://www.gensmart.co/en/docs/appointment-booking): How to create your calendars, give your agent the scheduling tool and what happens when a customer books: emails, alerts and how to see the appointments.
+- [The WhatsApp 24-hour window](https://www.gensmart.co/en/docs/24-hour-window): What the 24-hour rule is, how it affects your agent and your team, and what to do when a customer takes long to reply.
+- [Connect your store to your agent](https://www.gensmart.co/en/docs/connect-your-store): How to connect Tiendanube or WooCommerce so your agent searches products, checks shipping and creates orders with a payment link.
+- [Integrations and external tools](https://www.gensmart.co/en/docs/integrations): Which integrations come ready, how to connect your store or system, and when to use a custom function, an MCP server or an email alert.
+
+## Base de conocimiento (Spanish)
+- [Centro de ayuda](https://www.gensmart.co/docs): guías paso a paso para crear tu agente, conectar WhatsApp, cargar tu base de conocimiento y operar la bandeja, el CRM y la agenda.
+- [Qué es GenSmart](https://www.gensmart.co/docs/que-es-gensmart): En dos minutos: qué es la plataforma, qué hace tu agente y cómo se conecta a tu negocio.
+- [Crea tu primer agente](https://www.gensmart.co/docs/crear-tu-primer-agente): Del botón Crear agente al agente publicado: plantilla o cero, prompt, información de tu negocio, prueba y canal.
+- [Conecta tu número de WhatsApp Business](https://www.gensmart.co/docs/conectar-whatsapp): Autorizas con Facebook desde el navegador y GenSmart configura la cuenta, el webhook y el número por ti.
+- [Base de conocimiento: lo que sabe tu agente](https://www.gensmart.co/docs/base-de-conocimiento): Cómo cargar archivos y páginas web, qué formatos y límites hay, cómo escribir el contenido y cómo comprobar que el agente lo usa.
+- [Prueba tu agente antes de publicarlo](https://www.gensmart.co/docs/prueba-tu-agente-antes-de-publicarlo): Cómo usar la Vista previa, qué probar, qué sí ocurre de verdad durante la prueba y cómo volver atrás si algo sale mal.
+- [Traspaso a una persona](https://www.gensmart.co/docs/traspaso-a-una-persona): Las dos formas en que una persona entra a la conversación: el botón que envía el agente y Tomar control desde la bandeja. Cómo configurarlas y qué ve tu equipo.
+- [Bandeja unificada](https://www.gensmart.co/docs/bandeja-unificada): Dónde ver las conversaciones de todos tus agentes y canales, cómo filtrarlas, cuáles piden atención y qué puedes hacer dentro de cada una.
+- [CRM y puntaje de leads](https://www.gensmart.co/docs/crm-y-puntaje-de-leads): Qué guarda cada contacto, cuándo y cómo la IA le pone un puntaje de 0 a 10, cómo se mueve en el embudo y qué hacer con los leads calientes.
+- [Agenda de citas](https://www.gensmart.co/docs/agenda-de-citas): Cómo crear tus calendarios, darle la herramienta de agendamiento a tu agente y qué pasa cuando un cliente reserva: correos, avisos y cómo ver las citas.
+- [La ventana de 24 horas de WhatsApp](https://www.gensmart.co/docs/ventana-de-24-horas): Qué es la regla de las 24 horas, cómo afecta a tu agente y a tu equipo, y qué hacer cuando un cliente tarda en responder.
+- [Conecta tu tienda con tu agente](https://www.gensmart.co/docs/conectar-tu-tienda): Cómo conectar Tiendanube o WooCommerce para que tu agente busque productos, calcule envíos y cree pedidos con link de pago.
+- [Integraciones y herramientas externas](https://www.gensmart.co/docs/integraciones): Qué integraciones ya vienen listas, cómo conectar tu tienda o tu sistema, y cuándo usar una función personalizada, un servidor MCP o un aviso por correo.
+
+## Academy
+- [Academy](https://www.gensmart.co/en/academy): free courses to build, run and sell with your AI agent, organized by product, level and audience. Each lesson is a knowledge base guide, a blog article or a page of the site; progress is saved only in the browser.
+- [Your first agent, from zero to live](https://www.gensmart.co/en/academy/your-first-agent): By the end you have a tested agent, connected to WhatsApp and with handoff rules.
+- [Sell in conversations](https://www.gensmart.co/en/academy/sell-in-conversations): By the end you know who to answer first and whether your sales agent is working.
+- [Understand the lead score](https://www.gensmart.co/en/academy/understand-lead-score): By the end you know what each score means, how a contact moves through the pipeline and who to write to first.
+- [Booking and customer support](https://www.gensmart.co/en/academy/booking-and-support): By the end you have a booking flow with clear rules and a handoff that does not make the customer repeat everything.
+- [Connect your store to your agent](https://www.gensmart.co/en/academy/connect-your-store): By the end your agent searches products, checks shipping and creates orders with your store's payment link.
+- [For agencies that implement](https://www.gensmart.co/en/academy/for-agencies): By the end you have a repeatable implementation process and know how the partner program works.
+
+## Academy (Spanish)
+- [Academy](https://www.gensmart.co/academia): cursos gratuitos para crear, operar y vender con tu agente de IA, organizados por producto, nivel y audiencia.
+- [Tu primer agente, de cero a activo](https://www.gensmart.co/academia/tu-primer-agente): Al terminar tienes un agente probado, conectado a WhatsApp y con reglas de traspaso.
+- [Vender en conversaciones](https://www.gensmart.co/academia/vender-en-conversaciones): Al terminar sabes a quién responder primero y si tu agente de ventas está funcionando.
+- [Entender el puntaje de leads](https://www.gensmart.co/academia/entender-el-puntaje-de-leads): Al terminar sabes qué significa cada puntaje, cómo se mueve un contacto en el embudo y a quién escribirle primero.
+- [Agenda y atención al cliente](https://www.gensmart.co/academia/agenda-y-atencion): Al terminar tienes un flujo de citas con reglas claras y un traspaso que no obliga al cliente a repetir todo.
+- [Conectar tu tienda con tu agente](https://www.gensmart.co/academia/conectar-tu-tienda): Al terminar tu agente busca productos, consulta envíos y crea pedidos con link de pago de tu tienda.
+- [Para agencias que implementan](https://www.gensmart.co/academia/para-agencias): Al terminar tienes un proceso repetible de implementación y sabes cómo funciona el programa de socios.
+
+## Blog
+- [Blog](https://www.gensmart.co/en/blog): Guides on AI agents, WhatsApp, sales, marketing and customer support, with cases by industry. From the GenSmart team. RSS: https://www.gensmart.co/en/blog/rss.xml
+
+### [AI agents](https://www.gensmart.co/en/blog/category/ai-agents)
+What an agentic platform is, how an agent works inside, how to train it and when it beats the alternatives.
+- [Booking appointments on WhatsApp with an AI agent: how to design it for clinics and services](https://www.gensmart.co/en/blog/booking-appointments-on-whatsapp-with-an-ai-agent): A well-booked appointment is a short conversation with clear rules. How to build the flow, which data to ask for and when to hand over to a person.
+- [AI agent or more support staff: when each one makes sense](https://www.gensmart.co/en/blog/ai-agent-or-more-support-staff): It is not an all-or-nothing choice. Four criteria to decide which part of your support an agent covers and which a person does.
+- [Checklist before putting your agent live](https://www.gensmart.co/en/blog/checklist-before-putting-your-agent-live): Fifteen minutes of testing before publishing saves you the most uncomfortable week of the project. This is what we check.
+- [Glossary of AI agents and messaging: 15 terms explained in a few words](https://www.gensmart.co/en/blog/glossary-of-ai-agents-and-messaging): Agent, knowledge base, handoff, funnel, 24-hour window and more. Short definitions so you speak the same language as your team and your vendor.
+- [How to write your agent's knowledge base so it answers with facts, not detours](https://www.gensmart.co/en/blog/how-to-write-your-agents-knowledge-base): An agent's quality depends more on what it knows than on how it is configured. A practical guide to writing what it needs to know.
+- [A guide to starting with conversational AI in a small business: where to begin and what to prepare](https://www.gensmart.co/en/blog/getting-started-with-conversational-ai-in-a-small-business): You do not need a big project. You need one channel, a handful of well-written answers and a person to receive the handoffs.
+- [What an AI agent can and cannot do in your business today](https://www.gensmart.co/en/blog/what-an-ai-agent-can-and-cannot-do): A well-configured agent resolves a lot, but it does not negotiate, close or collect. The real limits, stated plainly.
+- [AI agent or rules-based chatbot: which fits your business](https://www.gensmart.co/en/blog/ai-agent-or-rules-based-chatbot): You do not always need AI. When an options menu is enough and when an agent that understands what people write is worth it.
+- [How an AI agent works on the inside: it understands, looks things up and acts](https://www.gensmart.co/en/blog/how-an-ai-agent-works-inside): Three steps explain an agent: understanding what the customer writes, searching your information and doing something with it.
+- [When an AI agent should hand the conversation to a person](https://www.gensmart.co/en/blog/when-an-ai-agent-should-hand-off-to-a-human): An agent that cannot let go of a conversation loses customers. These are the handoff rules worth defining before you go live.
+- [N8N vs GenSmart: Why a No-Code Agentic Platform Beats DIY for WhatsApp AI Agents](https://www.gensmart.co/en/blog/n8n-vs-gensmart-comparison): Practical comparison of building WhatsApp AI agents with N8N workflows versus GenSmart's no-code AI agent builder. Deploy in minutes, not weeks.
+- [What a multichannel AI agent is and why serving WhatsApp, Instagram and web from one place matters](https://www.gensmart.co/en/blog/what-is-a-multichannel-ai-agent): Your customers write wherever is convenient for them. A multichannel agent serves them on all of them and keeps a single history per person.
+- [What an agentic platform is and how it differs from a chatbot or an assistant](https://www.gensmart.co/en/blog/what-is-an-agentic-platform): An agentic platform lets you create AI agents that do not just answer: they also consult your information and carry out tasks inside the conversation.
+
+### [WhatsApp and channels](https://www.gensmart.co/en/blog/category/whatsapp-and-channels)
+Connect your WhatsApp Business number, its rules and how to serve Instagram and the web with the same agent.
+- [What Meta charges for WhatsApp messages and why](https://www.gensmart.co/en/blog/meta-whatsapp-charges-what-is-billed-and-why): Meta charges per delivered message, by category and country. Here is what is billed, what is free and an example with Colombia's rates, with clear math.
+- [WhatsApp, Instagram or web: which channel handles each type of question best](https://www.gensmart.co/en/blog/whatsapp-instagram-or-web-which-channel-for-each-question): Not every customer writes from the same place or with the same intent. What tends to work best in each channel and how to keep a single history.
+- [The WhatsApp Business 24-hour window: what it is and how not to lose the conversation](https://www.gensmart.co/en/blog/whatsapp-business-24-hour-window): When a day passes without a reply from the customer, WhatsApp changes the rules. Understanding it prevents messages that do not send and conversations that go cold.
+- [Connect WhatsApp to Your AI Agent in 2 Clicks, Not 2 Hours](https://www.gensmart.co/en/blog/connect-whatsapp-one-click): GenSmart's new Embedded Signup lets you connect your WhatsApp Business number to an AI agent instantly. No API keys, no developer needed, no manual setup. Just click, authorize, and go live.
+- [How to handle Instagram direct messages without living glued to your phone](https://www.gensmart.co/en/blog/answering-instagram-direct-messages-with-an-agent): For many businesses the DM is both the storefront and the register. What is worth automating, what is not, and how to keep one conversation with the customer.
+- [How to Deploy a WhatsApp AI Agent for Business in Under 10 Minutes](https://www.gensmart.co/en/blog/how-to-deploy-whatsapp-ai-agent): Step-by-step guide to creating and deploying your first AI agent on WhatsApp with GenSmart, no code needed. You can be live in minutes, not weeks.
+
+### [Marketing](https://www.gensmart.co/en/blog/category/marketing)
+What happens after the click, how to prepare high-volume dates and how to get Google and AI to cite your business (SEO, AEO and GEO).
+- [Commercial calendar: how to prepare your agent for the highest-volume dates in Latin America](https://www.gensmart.co/en/blog/commercial-calendar-preparing-for-high-volume-dates): Mother's Day, Amor y Amistad, Black Friday, Christmas and the start of the year bring more messages and new questions. What to update before they arrive.
+- [How to write content that Google and AI can cite](https://www.gensmart.co/en/blog/how-to-write-content-google-and-ai-can-cite): Direct answer first, questions as subheadings, original verifiable data and an up-to-date business profile. A way of writing that serves people and search engines.
+- [SEO, AEO and GEO: what each one is and how they differ](https://www.gensmart.co/en/blog/seo-aeo-and-geo-what-each-one-is): Ranking in the list, being the direct answer and being cited by an AI are three related but different jobs.
+- [What should happen after the click on an ad: from ad spend to an answered conversation](https://www.gensmart.co/en/blog/what-happens-after-the-click-on-an-ad): Paying for a click and replying late is the most expensive way to lose a customer. General advice so that every person who writes gets an answer.
+- [What GEO is and why your business must be citable in AI answers](https://www.gensmart.co/en/blog/what-is-geo-and-why-your-business-must-be-citable-by-ai): More and more people ask an AI instead of scanning a list of links. GEO is preparing your business to show up in those answers.
+
+### [Sales and CRM](https://www.gensmart.co/en/blog/category/sales-and-crm)
+From the first message to the booked appointment: funnel, lead scoring, pipeline and what each part of the team does.
+- [How to organize your prospects in a pipeline: stages, owners and when a contact moves](https://www.gensmart.co/en/blog/how-to-organize-prospects-in-a-pipeline): A useful pipeline has few stages, one owner per stage and a clear rule for moving each contact. How to design it without overcomplicating it.
+- [From a new contact to a booked appointment in a single conversation](https://www.gensmart.co/en/blog/from-new-contact-to-booked-appointment): When someone writes with interest, every extra message is a chance for them to leave. The short path to the appointment, step by step.
+- [The conversational sales funnel: what the agent does and what your team does at each stage](https://www.gensmart.co/en/blog/conversational-sales-funnel): A funnel that lives inside the conversation needs clear stages and an owner for each one. Here is how the work is split between the agent and your people.
+- [How to measure whether your sales agent works (without drowning in metrics)](https://www.gensmart.co/en/blog/how-to-measure-whether-your-sales-agent-works): Four questions you can answer every week with what you already have in your inbox and your CRM.
+- [Following up with customers who go quiet: when to push and when to stop](https://www.gensmart.co/en/blog/following-up-with-customers-who-go-quiet): Most sales are lost to silence, not rejection. How to follow up without becoming annoying.
+- [AI Lead Scoring: How a WhatsApp CRM with AI Scoring Prioritizes Your Best Prospects](https://www.gensmart.co/en/blog/ai-lead-scoring-explained): Learn how AI-powered lead scoring in GenSmart's WhatsApp CRM automatically captures and prioritizes high-value prospects. AI lead capture on WhatsApp made simple.
+- [Five questions to qualify a prospect in chat without sounding like an interrogation](https://www.gensmart.co/en/blog/questions-to-qualify-a-prospect): Qualifying is not screening people out, it is knowing who to serve first. What to ask, in what order and how to save it in the CRM.
+
+### [Customer support](https://www.gensmart.co/en/blog/category/customer-support)
+FAQs, opening hours, holidays, demand peaks, collections and how to measure whether your support works.
+- [How to measure customer service: the indicators that matter](https://www.gensmart.co/en/blog/how-to-measure-customer-service): Measuring does not require a complicated dashboard. Four simple indicators to know whether your conversations are handled well, and how to read them without fooling yourself.
+- [Support on holidays, weekends and demand peaks without building night shifts](https://www.gensmart.co/en/blog/support-on-holidays-weekends-and-peaks): Customers write when they can, not when your team rests. How to cover low-staff days and what to leave ready for the next business day.
+- [Frequently asked questions: how to turn them into answers the agent does not improvise](https://www.gensmart.co/en/blog/frequent-questions-answers-the-agent-does-not-improvise): Your agent answers as well as you teach it. How to collect the real questions and write answers that are clear, complete and have limits.
+- [Collections on WhatsApp without losing the customer: tone, timing and rules](https://www.gensmart.co/en/blog/collections-on-whatsapp-without-losing-the-customer): A well-written reminder collects more than a pushy one. How to configure a collections agent that protects the relationship.
+- [How to answer messages outside business hours without sounding like an answering machine](https://www.gensmart.co/en/blog/how-to-answer-messages-outside-business-hours): A "we are closed, write us tomorrow" loses sales. What an agent can resolve at night and what it should leave noted for the morning.
+
+### [By industry](https://www.gensmart.co/en/blog/category/by-industry)
+How an AI agent solves the problems of each sector: clinics, real estate, education, retail and more.
+- [B2B sales: from a "need a quote" to a call with context](https://www.gensmart.co/en/blog/b2b-sales-from-a-need-a-quote-to-a-call-with-context): Data sheets, volume, company and city before your sales team speaks. How an AI agent organizes a long sale without quoting or negotiating.
+- [The first meeting with a new client no longer starts from scratch](https://www.gensmart.co/en/blog/first-meeting-with-context-in-professional-firms): For law firms, accountants, consultancies and studios: how an AI agent identifies the service, gathers details and books with the right professional.
+- [A traveler writes in English at dawn and your advisor is asleep](https://www.gensmart.co/en/blog/a-traveler-writes-in-another-language-at-any-hour): Destination, dates and number of travelers before quoting. How an AI agent answers in each traveler's language and gives the advisor a request ready to quote.
+- [Insurance and credit: what details to gather before the advisor speaks](https://www.gensmart.co/en/blog/details-to-gather-before-the-insurance-or-credit-advisor-call): An AI agent explains products and requirements, asks what your team defines and books the call. Advice, quotes and approval belong to a person.
+- [How much is it and what time is there? The two questions of a salon, a spa or a gym](https://www.gensmart.co/en/blog/price-and-time-the-two-questions-of-a-salon): Prices, duration, location and time slots get asked at all hours. How an AI agent answers them, books the appointment or class and leaves payment to your team.
+- [Whoever prices a car writes to several dealerships at once](https://www.gensmart.co/en/blog/car-shoppers-write-to-several-dealerships): Test drive, workshop appointment and trade-in: how an AI agent handles the vehicle shopper and gives the advisor a qualified contact.
+- [Rush hour, unanswered messages and a company event that goes cold](https://www.gensmart.co/en/blog/restaurant-rush-hour-bookings-orders-and-events): When the team is serving, the phone goes unanswered. What an agent handles with bookings, orders and event requests, and what it leaves to your sales team.
+- [Admissions during enrollment season: who calls whom first](https://www.gensmart.co/en/blog/admissions-in-enrollment-season-who-calls-whom): When hundreds of messages arrive in a few days, the order of the calls matters. How an agent answers, suggests a program and scores applicants.
+- [Service, address and time slot: the complete technical request from the first message](https://www.gensmart.co/en/blog/a-complete-service-request-from-the-first-message): Your coordinator should not have to call just to ask the basics. How an agent gathers the request, books the visit and leaves dispatching to a person.
+- [Win the viewing: how an agent handles the lead who wrote to three agencies](https://www.gensmart.co/en/blog/answering-property-leads-before-the-competition): From the first message about an apartment to the viewing booked with your advisor: what the agent does at each moment and where a person steps in.
+- [What a front desk repeats all day and an agent can answer (and what it never should)](https://www.gensmart.co/en/blog/what-an-agent-answers-in-a-clinic-and-what-it-does-not): Services, hours, preparation and appointments yes. Medical advice no. How to split the work between the agent and your front desk in a clinic.
+- [Size, stock and shipping: the three questions that decide a purchase in your store](https://www.gensmart.co/en/blog/size-stock-and-shipping-questions-in-your-store): Whoever asks about a size or shipping already wants to buy. How an AI agent answers from your catalog and takes the customer to the payment link.
+
+### [News](https://www.gensmart.co/en/blog/category/news)
+What is new in GenSmart: integrations and product changes, told from what you see when you use it.
+- [Connect your Dropi account to a GenSmart agent: catalog, cash-on-delivery shipping and orders inside the conversation](https://www.gensmart.co/en/blog/connect-your-dropi-account-to-a-gensmart-agent): If you sell with Dropi in Colombia, a GenSmart agent can show catalog products, quote cash-on-delivery shipping, create the order in your account and tell the customer how it is going. The integration is in beta.
+- [Connect your Venndelo store to a GenSmart agent: catalog with photos, cart, shipping and order inside the conversation](https://www.gensmart.co/en/blog/connect-your-venndelo-store-to-a-gensmart-agent): A GenSmart agent can now serve your Venndelo store customers: it shows the catalog with photos, builds the cart, quotes shipping, creates the cash-on-delivery order and updates them on its status. You connect your store in three steps, with a code you copy from Venndelo and paste into GenSmart, no coding needed.
+- [Connect your Tiendanube store to a GenSmart agent: catalog, cart and payment link inside the conversation](https://www.gensmart.co/en/blog/connect-your-tiendanube-store-to-a-gensmart-agent): A GenSmart agent can now consult your Tiendanube store catalog, show product photos, build the order and hand over the payment link, all inside the conversation.
+
+## Blog (Spanish)
+- [Blog](https://www.gensmart.co/blog): Guías sobre agentes de IA, WhatsApp, ventas, marketing y atención al cliente, con casos por industria. Del equipo de GenSmart. RSS: https://www.gensmart.co/blog/rss.xml
+
+### [Agentes de IA](https://www.gensmart.co/blog/categoria/agentes-de-ia)
+Qué es una plataforma agéntica, cómo funciona un agente por dentro, cómo entrenarlo y cuándo conviene frente a otras opciones.
+- [Agendar citas por WhatsApp con un agente de IA: cómo diseñarlo para clínicas y servicios](https://www.gensmart.co/blog/agendar-citas-por-whatsapp-con-un-agente-de-ia): Una cita bien agendada es una conversación corta con reglas claras. Así se arma el flujo, qué datos pedir y cuándo pasar a una persona.
+- [Agente de IA o más personal de atención: cuándo conviene cada uno](https://www.gensmart.co/blog/agente-de-ia-o-mas-personal-de-atencion): No es una elección de todo o nada. Cuatro criterios para decidir qué parte de tu atención cubre un agente y cuál una persona.
+- [Checklist antes de poner tu agente en vivo](https://www.gensmart.co/blog/checklist-antes-de-poner-tu-agente-en-vivo): Quince minutos de pruebas antes de publicar te ahorran la semana más incómoda del proyecto. Esto es lo que revisamos.
+- [Glosario de agentes de IA y mensajería: 15 términos explicados en pocas palabras](https://www.gensmart.co/blog/glosario-de-agentes-de-ia-y-mensajeria): Agente, base de conocimiento, traspaso, embudo, ventana de 24 horas y más. Definiciones cortas para hablar el mismo idioma con tu equipo y tu proveedor.
+- [Cómo escribir la base de conocimiento de tu agente para que responda con datos, no con rodeos](https://www.gensmart.co/blog/como-escribir-la-base-de-conocimiento-de-tu-agente): La calidad de un agente depende más de lo que sabe que de cómo está configurado. Una guía práctica para escribir lo que necesita saber.
+- [Guía para empezar con IA conversacional en una pyme: por dónde empezar y qué preparar](https://www.gensmart.co/blog/guia-para-empezar-con-ia-conversacional-en-una-pyme): No necesitas un proyecto grande. Necesitas un canal, un puñado de respuestas bien escritas y una persona que reciba los traspasos.
+- [Qué puede y qué no puede hacer hoy un agente de IA en tu negocio](https://www.gensmart.co/blog/que-puede-y-que-no-puede-hacer-un-agente-de-ia): Un agente bien configurado resuelve mucho, pero no negocia, no cierra ni cobra. Los límites reales, dichos sin adornos.
+- [Agente de IA o chatbot de reglas: cuál te conviene según tu negocio](https://www.gensmart.co/blog/agente-de-ia-o-chatbot-de-reglas): No siempre necesitas IA. Cuándo un menú de opciones es suficiente y cuándo un agente que entiende lo que escribe vale la pena.
+- [Cómo funciona un agente de IA por dentro: entiende, consulta y actúa](https://www.gensmart.co/blog/como-funciona-un-agente-de-ia-por-dentro): Tres pasos explican a un agente: entender lo que escribe el cliente, buscar en tu información y hacer algo con ello.
+- [Cuándo un agente de IA debe pasar la conversación a una persona](https://www.gensmart.co/blog/cuando-un-agente-de-ia-debe-pasar-a-un-humano): Un agente que no sabe soltar la conversación pierde clientes. Estas son las reglas de traspaso que conviene definir antes de salir al aire.
+- [N8N vs GenSmart: por qué una plataforma agéntica sin código le gana al hazlo tú mismo en agentes de IA para WhatsApp](https://www.gensmart.co/blog/n8n-vs-gensmart-comparativa): Comparación práctica entre armar agentes de IA para WhatsApp con flujos de N8N y hacerlo con el creador de agentes de IA sin código de GenSmart. Despliega en minutos, no en semanas.
+- [Qué es un agente de IA multicanal y por qué importa atender WhatsApp, Instagram y web desde un solo lugar](https://www.gensmart.co/blog/que-es-un-agente-de-ia-multicanal): Tus clientes escriben por donde les queda cómodo. Un agente multicanal los atiende en todos y guarda una sola historia por persona.
+- [Qué es una plataforma agéntica y en qué se diferencia de un chatbot o de un asistente](https://www.gensmart.co/blog/que-es-una-plataforma-agentica): Una plataforma agéntica te deja crear agentes de IA que no solo contestan: también consultan tu información y hacen tareas dentro de la conversación.
+
+### [WhatsApp y canales](https://www.gensmart.co/blog/categoria/whatsapp-y-canales)
+Conectar tu número de WhatsApp Business, sus reglas y cómo atender también Instagram y la web con el mismo agente.
+- [Qué cobra Meta por los mensajes de WhatsApp y por qué](https://www.gensmart.co/blog/cobros-de-meta-en-whatsapp-que-se-cobra-y-por-que): Meta cobra por mensaje entregado, según su categoría y el país. Esto es lo que se cobra, lo que es gratis y un ejemplo con las tarifas de Colombia, con cuentas claras.
+- [WhatsApp, Instagram o web: qué canal atiende mejor cada tipo de pregunta](https://www.gensmart.co/blog/whatsapp-instagram-o-web-que-canal-para-cada-pregunta): No todos los clientes escriben por el mismo lugar ni con la misma intención. Qué suele resolverse mejor en cada canal y cómo mantener una sola historia.
+- [La ventana de 24 horas de WhatsApp Business: qué es y cómo no perder la conversación](https://www.gensmart.co/blog/ventana-de-24-horas-de-whatsapp-business): Cuando pasa un día sin respuesta del cliente, WhatsApp cambia las reglas. Entenderlo evita mensajes que no salen y conversaciones que se enfrían.
+- [Conecta WhatsApp a tu agente de IA en 2 clics, no en 2 horas](https://www.gensmart.co/blog/conectar-whatsapp-en-dos-clics): El nuevo Embedded Signup de GenSmart te permite conectar tu número de WhatsApp Business a un agente de IA al instante. Sin llaves de API, sin desarrollador, sin configuración manual. Haz clic, autoriza y sal al aire.
+- [Cómo atender los mensajes directos de Instagram sin vivir pegado al teléfono](https://www.gensmart.co/blog/responder-mensajes-directos-de-instagram-con-un-agente): Para muchos negocios el DM es la vitrina y la caja. Qué conviene automatizar, qué no y cómo mantener una sola conversación con el cliente.
+- [Cómo desplegar un agente de IA en WhatsApp para tu negocio en menos de 10 minutos](https://www.gensmart.co/blog/como-desplegar-un-agente-de-ia-en-whatsapp): Guía paso a paso para crear y desplegar tu primer agente de IA en WhatsApp con GenSmart, sin código. Lo dejas funcionando en minutos, no en semanas.
+
+### [Marketing](https://www.gensmart.co/blog/categoria/marketing)
+Qué pasa después del clic, cómo preparar fechas de alto volumen y cómo lograr que Google y la IA citen tu negocio (SEO, AEO y GEO).
+- [Calendario comercial: cómo preparar tu agente para las fechas de mayor volumen en Latinoamérica](https://www.gensmart.co/blog/calendario-comercial-fechas-de-alto-volumen): Día de la Madre, Amor y Amistad, Black Friday, Navidad e inicio de año traen más mensajes y más preguntas nuevas. Qué actualizar antes de que lleguen.
+- [Cómo escribir contenido que Google y las IA puedan citar](https://www.gensmart.co/blog/como-escribir-contenido-que-google-y-la-ia-puedan-citar): Respuesta directa primero, preguntas como subtítulos, datos propios verificables y una ficha de negocio al día. Una forma de escribir que sirve a personas y a buscadores.
+- [SEO, AEO y GEO: qué es cada uno y en qué se diferencian](https://www.gensmart.co/blog/seo-aeo-y-geo-que-es-cada-uno): Posicionarte en la lista, ser la respuesta directa y ser citado por una IA son tres trabajos relacionados pero distintos.
+- [Qué debe pasar después del clic en un anuncio: de la pauta a una conversación atendida](https://www.gensmart.co/blog/que-pasa-despues-del-clic-en-un-anuncio): Pagar por un clic y responder tarde es la forma más cara de perder un cliente. Consejos generales para que cada persona que escribe sea atendida.
+- [Qué es el GEO y por qué tu negocio debe poder ser citado por las respuestas de la IA](https://www.gensmart.co/blog/que-es-geo-y-por-que-tu-negocio-debe-ser-citable-por-la-ia): Cada vez más gente pregunta a una IA en lugar de buscar en una lista de enlaces. El GEO es preparar tu negocio para aparecer en esas respuestas.
+
+### [Ventas y CRM](https://www.gensmart.co/blog/categoria/ventas-y-crm)
+Del primer mensaje a la cita agendada: embudo, puntaje de leads, pipeline y qué hace cada parte del equipo.
+- [Cómo ordenar tus prospectos en un pipeline: etapas, responsables y cuándo se mueve un contacto](https://www.gensmart.co/blog/como-ordenar-prospectos-en-un-pipeline): Un pipeline útil tiene pocas etapas, un dueño por etapa y una regla clara para mover a cada contacto. Cómo diseñarlo sin complicarlo.
+- [De un contacto nuevo a una cita agendada en una sola conversación](https://www.gensmart.co/blog/de-contacto-nuevo-a-cita-agendada): Cuando alguien escribe con interés, cada mensaje de más es una oportunidad de que se vaya. El camino corto hacia la cita, paso a paso.
+- [El embudo de ventas por conversaciones: qué hace el agente y qué hace tu equipo en cada etapa](https://www.gensmart.co/blog/embudo-de-ventas-por-conversaciones): Un embudo que vive dentro de la conversación necesita etapas claras y un responsable en cada una. Así se reparte el trabajo entre el agente y las personas.
+- [Cómo medir si tu agente de ventas funciona (sin perderte en métricas)](https://www.gensmart.co/blog/como-medir-si-tu-agente-de-ventas-funciona): Cuatro preguntas que puedes responder cada semana con lo que ya tienes en tu bandeja y tu CRM.
+- [Seguimiento a clientes que dejaron de responder: cuándo insistir y cuándo parar](https://www.gensmart.co/blog/seguimiento-a-clientes-que-no-responden): La mayoría de las ventas se pierden por silencio, no por rechazo. Cómo hacer seguimiento sin volverse molesto.
+- [Puntaje de leads con IA: cómo un CRM de WhatsApp con puntaje de IA prioriza tus mejores prospectos](https://www.gensmart.co/blog/puntaje-de-leads-con-ia-explicado): Descubre cómo el puntaje de leads con IA del CRM de WhatsApp de GenSmart captura y prioriza automáticamente los prospectos de más valor. Captura de leads con IA en WhatsApp, simple.
+- [Cinco preguntas para calificar a un prospecto en la conversación sin parecer un interrogatorio](https://www.gensmart.co/blog/preguntas-para-calificar-a-un-prospecto): Calificar no es filtrar a la gente, es saber a quién atender primero. Qué preguntar, en qué orden y cómo guardarlo en el CRM.
+
+### [Atención al cliente](https://www.gensmart.co/blog/categoria/atencion-al-cliente)
+Preguntas frecuentes, horarios, festivos, picos de demanda, cobranza y cómo medir si tu atención funciona.
+- [Cómo medir la atención al cliente: los indicadores que sí importan](https://www.gensmart.co/blog/como-medir-la-atencion-al-cliente): Medir no exige un tablero complicado. Cuatro indicadores sencillos para saber si tus conversaciones se atienden bien, y cómo leerlos sin autoengañarte.
+- [Atención en festivos, fines de semana y picos de demanda sin armar turnos de noche](https://www.gensmart.co/blog/atencion-en-festivos-fines-de-semana-y-picos): Los clientes escriben cuando pueden, no cuando tu equipo descansa. Cómo cubrir los días de menos personal y qué dejar listo para el siguiente día hábil.
+- [Preguntas frecuentes: cómo convertirlas en respuestas que el agente no improvise](https://www.gensmart.co/blog/preguntas-frecuentes-respuestas-que-el-agente-no-improvise): Tu agente responde tan bien como le enseñes. Cómo reunir las preguntas reales y escribir respuestas claras, completas y con límites.
+- [Cobranza por WhatsApp sin perder al cliente: tono, momento y reglas](https://www.gensmart.co/blog/cobranza-por-whatsapp-sin-perder-al-cliente): Un recordatorio bien escrito cobra más que uno insistente. Cómo configurar un agente de cobranzas que cuide la relación.
+- [Cómo responder mensajes fuera de horario sin sonar a contestadora](https://www.gensmart.co/blog/como-responder-mensajes-fuera-de-horario): Un "estamos cerrados, escríbenos mañana" pierde ventas. Qué puede resolver un agente de noche y qué debe dejar anotado para la mañana.
+
+### [Por industria](https://www.gensmart.co/blog/categoria/por-industria)
+Cómo resuelve un agente de IA los problemas de cada sector: clínicas, inmobiliarias, educación, comercio y más.
+- [Venta B2B: de un «necesito cotizar» a una llamada con contexto](https://www.gensmart.co/blog/venta-b2b-de-un-necesito-cotizar-a-una-llamada-con-contexto): Fichas, volumen, empresa y ciudad antes de que hable tu equipo comercial. Cómo un agente de IA ordena una venta larga sin cotizar ni negociar.
+- [La primera reunión con un cliente nuevo ya no empieza de cero](https://www.gensmart.co/blog/primera-reunion-con-contexto-en-firmas-profesionales): Para firmas de abogados, contadores, consultoras y estudios: cómo un agente de IA identifica el servicio, reúne datos y agenda con el profesional adecuado.
+- [Un viajero escribe en inglés de madrugada y tu asesor duerme](https://www.gensmart.co/blog/viajero-escribe-en-otro-idioma-a-cualquier-hora): Destino, fechas y número de viajeros antes de cotizar. Cómo un agente de IA atiende en el idioma de cada viajero y entrega al asesor una solicitud lista.
+- [Seguros y créditos: qué datos reunir antes de que hable el asesor](https://www.gensmart.co/blog/datos-antes-de-la-llamada-con-el-asesor-de-seguros-o-credito): Un agente de IA explica productos y requisitos, pregunta lo que tu equipo defina y agenda la llamada. La asesoría, la cotización y la aprobación son de una persona.
+- [¿Cuánto cuesta y a qué hora hay? Las dos preguntas de un salón, un spa o un gimnasio](https://www.gensmart.co/blog/precio-y-hora-las-dos-preguntas-de-un-salon): Precios, duración, sede y horario se preguntan a toda hora. Cómo un agente de IA los responde, agenda la cita o la clase y deja el cobro a tu equipo.
+- [Quien cotiza un carro escribe a varios concesionarios a la vez](https://www.gensmart.co/blog/cotizar-un-vehiculo-escribe-a-varios-concesionarios): Prueba de manejo, cita de taller y retoma: cómo un agente de IA atiende al interesado en un vehículo y entrega al asesor un contacto calificado.
+- [Hora pico, mensajes sin contestar y un evento de empresa que se enfría](https://www.gensmart.co/blog/restaurante-hora-pico-reservas-pedidos-y-eventos): Cuando el equipo está sirviendo, el celular no se atiende. Qué resuelve un agente con reservas, pedidos y solicitudes de eventos, y qué deja a tu equipo comercial.
+- [Admisiones en época de matrículas: quién llama primero a quién](https://www.gensmart.co/blog/admisiones-en-epoca-de-matriculas-quien-llama-a-quien): Cuando llegan cientos de mensajes en pocos días, el orden de las llamadas importa. Cómo un agente responde, sugiere programa y califica aspirantes.
+- [Servicio, dirección y franja: la solicitud técnica completa desde el primer mensaje](https://www.gensmart.co/blog/solicitud-de-servicio-tecnico-completa-desde-el-primer-mensaje): Tu coordinador no debería llamar para preguntar lo básico. Cómo un agente reúne la solicitud, agenda la visita y deja el despacho a una persona.
+- [Gana la visita: así atiende un agente al interesado que escribió a tres inmobiliarias](https://www.gensmart.co/blog/atender-interesados-inmobiliarios-antes-que-la-competencia): Del primer mensaje por un apartamento a la visita agendada con tu asesor: qué hace el agente en cada momento y dónde entra una persona.
+- [Lo que una recepción repite todo el día y un agente puede responder (y lo que nunca debe)](https://www.gensmart.co/blog/que-responde-un-agente-en-una-clinica-y-que-no): Servicios, horarios, preparación y citas sí. Consejo médico no. Cómo repartir el trabajo entre el agente y tu recepción en una clínica.
+- [Talla, stock y envío: las tres preguntas que deciden una compra en tu tienda](https://www.gensmart.co/blog/preguntas-de-talla-stock-y-envio-en-tu-tienda): Quien pregunta por una talla o por el envío ya quiere comprar. Cómo un agente de IA responde con tu catálogo y lleva al cliente al enlace de pago.
+
+### [Novedades](https://www.gensmart.co/blog/categoria/novedades)
+Lo nuevo en GenSmart: integraciones y cambios del producto, contados desde lo que ves al usarlo.
+- [Conecta tu cuenta de Dropi a un agente de GenSmart: catálogo, envío contra entrega y pedidos en la conversación](https://www.gensmart.co/blog/conecta-tu-cuenta-de-dropi-a-un-agente-de-gensmart): Si vendes con Dropi en Colombia, un agente de GenSmart puede mostrar productos del catálogo, cotizar el envío contra entrega, crear el pedido en tu cuenta y contarle al cliente cómo va. La integración está en beta.
+- [Conecta tu tienda Venndelo a un agente de GenSmart: catálogo con fotos, carrito, envío y pedido en la conversación](https://www.gensmart.co/blog/conecta-tu-tienda-venndelo-a-un-agente-de-gensmart): Un agente de GenSmart ya puede atender a los clientes de tu tienda Venndelo: muestra el catálogo con fotos, arma el carrito, cotiza el envío, crea el pedido contraentrega y avisa cómo va. Conectas tu tienda en tres pasos, con un código que copias desde Venndelo y pegas en GenSmart, sin programar.
+- [Conecta tu tienda Tiendanube a un agente de GenSmart: catálogo, carrito y enlace de pago en la conversación](https://www.gensmart.co/blog/conecta-tu-tienda-tiendanube-a-un-agente-de-gensmart): Ahora un agente de GenSmart puede consultar el catálogo de tu tienda Tiendanube, mostrar fotos del producto, armar el pedido y entregar el enlace de pago, todo dentro de la conversación.
+## Company
+
+GenSmart is a product of Dysruptia LLC. Contact: hello@gensmart.co

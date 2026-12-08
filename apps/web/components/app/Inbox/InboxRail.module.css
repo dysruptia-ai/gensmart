@@ -1,0 +1,243 @@
+.rail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  background: var(--app-rail);
+  border-right: 1px solid var(--app-rail-line);
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 10px 18px;
+}
+
+.heading {
+  margin: 0;
+  padding: 16px 9px 6px;
+  font-family: var(--app-font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--app-faint);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  /* web-45b: sin esto la columna crece al ancho del nombre más largo y nada se recorta */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+}
+
+.list > li {
+  min-width: 0;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: var(--app-r-sm);
+  background: transparent;
+  color: var(--app-mute);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--app-t-fast) var(--app-ease),
+    color var(--app-t-fast) var(--app-ease);
+}
+
+.item:hover {
+  background: var(--app-active);
+  color: var(--app-ink);
+}
+
+.item[aria-current='page'] {
+  background: var(--app-card);
+  color: var(--app-ink);
+  font-weight: 600;
+  box-shadow:
+    0 1px 2px rgba(12, 16, 20, 0.08),
+    inset 0 0 0 1px var(--app-line-soft);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--app-faint);
+}
+
+.countUrgent {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--app-r-pill);
+  background: var(--app-warn-bg);
+  color: var(--app-warn);
+  font-weight: 700;
+  text-align: center;
+}
+
+.urgentIcon {
+  color: var(--app-warn);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--brand);
+  margin: 0 4px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 6px 4px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: var(--app-r-pill);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--app-line);
+  color: var(--app-mute);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: var(--app-active);
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--app-card);
+  color: var(--app-ink);
+  box-shadow: inset 0 0 0 1.5px var(--app-soft);
+  font-weight: 600;
+}
+
+.chip b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--app-faint);
+}
+
+.chipDot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    transition: none;
+  }
+}
+
+/* web-43: Ajustes de la bandeja al pie del riel (en el diseño, el engranaje del pie) */
+.foot {
+  flex: none;
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--app-rail-line);
+}
+
+.footLink {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  padding: 6px 9px;
+  border-radius: var(--app-r-sm);
+  color: var(--app-mute);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.footLink:hover {
+  background: var(--app-active);
+  color: var(--app-ink);
+  text-decoration: none;
+}
+
+.footLink[aria-current='page'] {
+  background: var(--app-card);
+  color: var(--app-ink);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--app-line-soft);
+}
+
+/* web-44: "+ Nueva vista" y el aviso del tope */
+.newView {
+  color: var(--app-link);
+}
+
+.newView:disabled {
+  color: var(--app-faint);
+  cursor: not-allowed;
+}
+
+.newView:disabled:hover {
+  background: transparent;
+  color: var(--app-faint);
+}
+
+.note {
+  margin: 2px 9px 4px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--app-mute);
+}
+
+/* web-45: agente pausado (punto gris y la etiqueta, nunca solo el color) */
+.dotPaused {
+  background: var(--app-faint);
+}
+
+.pausedTag {
+  flex: none;
+  white-space: nowrap;
+  padding: 1px 7px;
+  border-radius: var(--app-r-pill);
+  background: var(--app-card-2);
+  color: var(--app-mute);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* web-45: canal con algún agente desconectado */
+.chipOffline {
+  box-shadow: inset 0 0 0 1px var(--app-err);
+}
+
+.chipOfflineText {
+  color: var(--app-err);
+  font-weight: 600;
+}

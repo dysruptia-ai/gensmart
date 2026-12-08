@@ -2,6 +2,12 @@
  * Pure access rules (roles and session membership). No imports on purpose: testable on its own.
  */
 
+/**
+ * web-50: roles que pueden cambiar un agente o lo que usa (editar, publicar, herramientas, Conocimiento,
+ * canales). Los miembros solo leen y usan el chat de prueba.
+ */
+export const AGENT_ADMIN_ROLES = ['owner', 'admin'] as const;
+
 export function isRoleAllowed(role: string | undefined, allowed: readonly string[]): boolean {
   return !!role && allowed.includes(role);
 }
