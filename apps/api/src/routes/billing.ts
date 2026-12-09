@@ -6,12 +6,13 @@ import { requireRole } from '../middleware/requireRole';
 import { validate } from '../middleware/validate';
 import { query } from '../config/database';
 import { env } from '../config/env';
-import { acceptPromoCode, canBuyMessageAddons, isPromoPlan, planLimitsOf } from '@gensmart/shared';
+import { acceptPromoCode, canBuyMessageAddons, gaClientIdSchema, isPromoPlan, planLimitsOf } from '@gensmart/shared';
+import { saveGaClientId } from '../services/ga4-purchase.service';
 import * as stripeService from '../services/stripe.service';
 import { getFamilyMessageUsage } from '../services/usage.service';
 import { billingFamily } from '../services/billing-family.service';
 import { stripe } from '../config/stripe';
-import { checkoutPromoCandidate, listInvoices, runCreateCheckout } from '../services/billing-checkout';
+import { checkoutPromoCandidate, listInvoices, runCreateCheckout, subscriptionBillingView } from '../services/billing-checkout';
 import { visibleTrialEndsAt } from '../services/trial-banner';
 
 
@@ -30,6 +31,8 @@ const createCheckoutSchema = z.object({
   cancelUrl: z.string().url().optional(),
   /** web-66b: `?promo=` que trae Facturación; un valor inválido se ignora (checkout sin descuento). */
   promo: z.string().max(100).optional().catch(undefined),
+  /** web-73: client_id de GA4 (solo con consentimiento de analítica); otro formato se ignora. */
+  gaClientId: gaClientIdSchema,
 });
 
 const addonSchema = z.object({
@@ -66,7 +69,10 @@ router.post(
   validate(createCheckoutSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const { plan, interval, successUrl, cancelUrl, promo } = req.body as z.infer<typeof createCheckoutSchema>;
+      const { plan, interval, successUrl, cancelUrl, promo, gaClientId } = req.body as z.infer<typeof createCheckoutSchema>;
+
+      // web-73: client_id de GA4 de quien inicia el pago (el último gana). Un error aquí no frena el checkout.
+      await saveGaClientId(req.user!.orgId, gaClientId).catch(() => console.warn('[ga4] could not save client_id for checkout'));
 
       const orgResult = await query<{
         name: string;
@@ -207,16 +213,15 @@ router.get(
       let cancelAtPeriodEnd = false;
       let interval: string | null = null;
       let firstChargeAt: string | null = null;
+      let cancelAt: string | null = null;
 
       if (org.stripe_subscription_id) {
         try {
           const sub = await stripeService.getSubscription(org.stripe_subscription_id);
-          cancelAtPeriodEnd = sub.cancel_at_period_end;
+          // Paid during the GenSmart trial: Stripe trial until the first charge (firstChargeAt).
+          // web-73: cancelación programada por `cancel_at_period_end` o `cancel_at`, con la fecha de Stripe.
+          ({ cancelAtPeriodEnd, cancelAt, firstChargeAt } = subscriptionBillingView(sub));
           interval = sub.items.data[0]?.plan?.interval ?? null;
-          // Paid during the GenSmart trial: Stripe trial until the first charge.
-          if (sub.status === 'trialing' && sub.trial_end) {
-            firstChargeAt = new Date(sub.trial_end * 1000).toISOString();
-          }
         } catch {
           // Subscription might not exist in Stripe — ignore
         }
@@ -230,6 +235,8 @@ router.get(
         currentPeriodStart: org.current_period_start,
         currentPeriodEnd: org.current_period_end,
         cancelAtPeriodEnd,
+        /** web-73: fecha en que termina si está cancelada (la misma que muestra Stripe). */
+        cancelAt,
         interval,
         // Same rule as the dashboard trial banner; null once a subscription exists.
         trialEndsAt: org.stripe_subscription_id

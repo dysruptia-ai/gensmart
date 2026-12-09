@@ -457,36 +457,34 @@
 .swA {
   grid-column: span 3;
   grid-row: span 2;
-  background: var(--green);
-  color: var(--ink);
+  background: #3ddc84;
+  color: #04170c;
 }
 
 .swB {
   grid-column: span 3;
-  background: var(--ink);
-  color: #fff;
+  background: #0c1014;
+  color: #f0f4f2;
 }
 
 .swC {
   grid-column: span 3;
-  background: var(--paper);
-  color: var(--ink);
+  background: #f0f4f2;
+  color: #0c1014;
   outline: 3px solid #fff;
   outline-offset: -3px;
 }
 
 .swD {
   grid-column: span 3;
-  background: var(--deep);
-  color: #fff;
+  background: #04170c;
+  color: #3ddc84;
 }
 
 .swE {
   grid-column: span 3;
-  background: #fff;
-  color: var(--ink);
-  outline: 3px solid #e3e6e1;
-  outline-offset: -3px;
+  background: #25d366;
+  color: #04170c;
 }
 
 /* El foco de teclado se ve también sobre el verde (el contorno de la maqueta es verde) */
@@ -508,8 +506,9 @@
 
 .aa {
   grid-column: 1 / 7;
+  font-family: var(--gs-font-display);
   font-size: clamp(160px, 28vw, 460px);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.07em;
   line-height: 0.8;
   color: var(--green);
@@ -527,9 +526,10 @@
 }
 
 .bp .s1 {
+  font-family: var(--gs-font-display);
   font-size: clamp(34px, 4vw, 60px);
-  font-weight: 800;
-  letter-spacing: -0.045em;
+  font-weight: 700;
+  letter-spacing: -0.04em;
   line-height: 1;
 }
 

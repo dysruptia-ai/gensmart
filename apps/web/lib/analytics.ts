@@ -17,13 +17,32 @@ const RULES: Record<Rule, (v: unknown) => boolean> = {
   stripeSession: (v) => typeof v === 'string' && /^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(v),
 };
 
-/** Eventos y sus parámetros permitidos (la tabla del prompt web-67). */
+/**
+ * Eventos y sus parámetros permitidos (tabla de web-67, con `start_trial` desde web-73). Dónde salen:
+ * - sign_up: /register (method email, flow normal), /register/google (method google, flow normal|partner),
+ *   formulario de socios del sitio (method email, flow partner). `promo` yes|no.
+ * - email_verified: /verify-email al confirmar el correo.
+ * - onboarding_completed: último paso del cuestionario de bienvenida.
+ * - begin_checkout: Plan y facturación, al pedir el Checkout de Stripe.
+ * - start_trial: Plan y facturación al volver de Stripe (`?success=1…`), una vez por sesión de Stripe.
+ * - newsletter_subscribe / newsletter_confirmed: banda del blog / página de confirmación.
+ * - partner_apply: formulario de socios del sitio (flow site) o Socios en la plataforma (flow platform).
+ * - promo_banner_click: barra de anuncio del sitio.
+ * - contact_sales: /contacto (type demo|partner|directorio|recomendacion|comunidad) y diálogo de ventas (type sales).
+ * - agent_created: asistente de agentes (`template` = plantilla elegida, si hay).
+ * `purchase` NO sale del navegador: lo manda la API cuando Stripe cobra (Measurement Protocol).
+ */
 export const EVENTS = {
   sign_up: { method: 'slug', flow: 'slug', promo: 'yesno' },
   email_verified: {},
   onboarding_completed: {},
   begin_checkout: { plan: 'slug', interval: 'slug', value: 'number', currency: 'currency' },
-  purchase: { plan: 'slug', interval: 'slug', value: 'number', currency: 'currency', transaction_id: 'stripeSession' },
+  /**
+   * web-73: al volver de Stripe Checkout (empieza la prueba o el plan; el cobro aún no ocurrió). Antes se
+   * llamaba `purchase`: el cobro real lo manda la API como `purchase` por Measurement Protocol
+   * (apps/api/src/services/ga4-purchase.service.ts) cuando Stripe cobra.
+   */
+  start_trial: { plan: 'slug', interval: 'slug', value: 'number', currency: 'currency', transaction_id: 'stripeSession' },
   newsletter_subscribe: { source: 'slug' },
   newsletter_confirmed: {},
   partner_apply: { flow: 'slug' },
@@ -53,14 +72,15 @@ export function track<E extends TrackEvent>(event: E, params?: TrackParams<E>): 
   window.dataLayer.push({ event, ...cleanParams(event, params as Record<string, unknown> | undefined) });
 }
 
+/** Clave de almacenamiento local (el nombre se conserva: la Política de cookies lo lista así). */
 const PURCHASE_KEY = 'gs_purchase_tracked';
 
-/** `purchase` una sola vez por sesión de pago (aunque recargue o vuelva con Atrás). */
-export function trackPurchaseOnce(params: TrackParams<'purchase'> & { transaction_id: string }): boolean {
+/** `start_trial` una sola vez por sesión de Stripe (aunque recargue o vuelva con Atrás). */
+export function trackStartTrialOnce(params: TrackParams<'start_trial'> & { transaction_id: string }): boolean {
   const seen = (storageGet(PURCHASE_KEY) ?? '').split(',').filter(Boolean);
   if (!RULES.stripeSession(params.transaction_id) || seen.includes(params.transaction_id)) return false;
   storageSet(PURCHASE_KEY, [...seen.slice(-9), params.transaction_id].join(','));
-  track('purchase', params);
+  track('start_trial', params);
   return true;
 }
 

@@ -52,15 +52,20 @@ export const ISOS: readonly BrandAsset[] = [
   { key: 'white', file: 'blanco', surface: 'white' },
 ];
 
-export type SwatchKey = 'green' | 'ink' | 'paper' | 'deep' | 'white';
+export type SwatchKey = 'ui' | 'ground' | 'text' | 'buttonText' | 'logo';
 
-/** Muestras de color: valor que se copia y clase de la maqueta (`sw a`…`sw e`). */
+/**
+ * Muestras de color: valor que se copia y clase de la maqueta (`sw a`…`sw e`).
+ * web-73: son los colores del sitio (`--gs-*` de components/site/SiteRoot): verde de interfaz
+ * `--gs-brand-bright`, texto de botón `--gs-brand-ink`, fondo `--gs-ground`, texto `--gs-ink-100`.
+ * #25D366 queda solo para el logotipo.
+ */
 export const SWATCHES: readonly { key: SwatchKey; hex: string }[] = [
-  { key: 'green', hex: '#25D366' },
-  { key: 'ink', hex: '#0A0D0B' },
-  { key: 'paper', hex: '#F4F5F2' },
-  { key: 'deep', hex: '#0E8A43' },
-  { key: 'white', hex: '#FFFFFF' },
+  { key: 'ui', hex: '#3DDC84' },
+  { key: 'ground', hex: '#0C1014' },
+  { key: 'text', hex: '#F0F4F2' },
+  { key: 'buttonText', hex: '#04170C' },
+  { key: 'logo', hex: '#25D366' },
 ];
 
 export const BADGE_TIERS = ['authorized', 'silver', 'gold', 'platinum', 'technology'] as const;

@@ -15,6 +15,7 @@ import {
 import type { SiteT } from '@/lib/site-t';
 import { OG_LOCALE, sitePageMetadata } from '@/lib/site-metadata';
 import { SITE_ORIGIN, absoluteUrl, otherLanguage, publicPath, type SiteLanguage } from '@/lib/site-routes';
+import { ORGANIZATION_SAME_AS } from '@/lib/site-links';
 
 /* ---------- Configuración del diseño (design/web: rutas.mjs y build.mjs) ---------- */
 
@@ -286,6 +287,7 @@ const ORGANIZATION = {
   '@id': `${SITE_ORIGIN}/#organization`,
   name: 'GenSmart',
   url: `${SITE_ORIGIN}/`,
+  sameAs: ORGANIZATION_SAME_AS,
   logo: { '@type': 'ImageObject', url: `${SITE_ORIGIN}/android-chrome-512x512.png`, width: 512, height: 512 },
 };
 

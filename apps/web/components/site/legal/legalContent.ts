@@ -7,13 +7,21 @@ import type { SiteT } from '@/lib/site-t';
 import { sitePageMetadata } from '@/lib/site-metadata';
 import { SITE_ORIGIN, absoluteUrl, publicPath, type SiteLanguage } from '@/lib/site-routes';
 import { breadcrumbJsonLd, type Crumb } from '../Breadcrumbs/crumbs';
+import { ORGANIZATION_SAME_AS } from '@/lib/site-links';
 
-const ORGANIZATION = { '@type': 'Organization', '@id': `${SITE_ORIGIN}/#organization`, name: 'GenSmart' };
+const ORGANIZATION = {
+  '@type': 'Organization',
+  '@id': `${SITE_ORIGIN}/#organization`,
+  name: 'GenSmart',
+  sameAs: ORGANIZATION_SAME_AS,
+};
 
 /** Fecha del sitio: "21 de marzo de 2026" / "March 21, 2026". */
 export function formatLegalDate(iso: string, lang: SiteLanguage): string {
   const locale = lang === 'es' ? 'es' : 'en-US';
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(
+    new Date(`${iso}T00:00:00Z`)
+  );
 }
 
 /**
@@ -59,7 +67,12 @@ export function legalJsonLd(doc: LegalDoc, lang: SiteLanguage, t: SiteT): object
         dateModified: doc.lastUpdated,
         publisher: ORGANIZATION,
         breadcrumb: { '@id': `${url}#breadcrumb` },
-        isPartOf: { '@type': 'WebSite', '@id': `${SITE_ORIGIN}/#website`, url: `${SITE_ORIGIN}/`, name: 'GenSmart' },
+        isPartOf: {
+          '@type': 'WebSite',
+          '@id': `${SITE_ORIGIN}/#website`,
+          url: `${SITE_ORIGIN}/`,
+          name: 'GenSmart',
+        },
       },
     ],
   };

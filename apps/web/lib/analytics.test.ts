@@ -1,6 +1,6 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyticsSlug, cleanParams, track, trackPurchaseOnce } from './analytics';
+import { EVENTS, analyticsSlug, cleanParams, track, trackStartTrialOnce } from './analytics';
 
 const store = new Map<string, string>();
 const fakeWindow = {
@@ -45,14 +45,19 @@ test('track descarta valores con formato inválido aunque la clave sea válida',
   assert.deepEqual(cleanParams('email_verified', { email: 'ana@example.com' }), {});
 });
 
-test('purchase una sola vez por sesión de Stripe (aunque recargue)', () => {
+test('start_trial una sola vez por sesión de Stripe (aunque recargue)', () => {
   const p = { plan: 'pro', interval: 'yearly', value: 758.4, currency: 'USD', transaction_id: 'cs_test_a1B2c3D4e5F6g7' };
-  assert.equal(trackPurchaseOnce(p), true);
-  assert.equal(trackPurchaseOnce(p), false);
+  assert.equal(trackStartTrialOnce(p), true);
+  assert.equal(trackStartTrialOnce(p), false);
   assert.equal(fakeWindow.dataLayer.length, 1);
-  assert.deepEqual(fakeWindow.dataLayer[0], { event: 'purchase', ...p });
-  assert.equal(trackPurchaseOnce({ ...p, transaction_id: 'cus_123' }), false);
-  assert.equal(trackPurchaseOnce({ ...p, transaction_id: 'cs_test_otraSesion12345' }), true);
+  assert.deepEqual(fakeWindow.dataLayer[0], { event: 'start_trial', ...p });
+  assert.equal(trackStartTrialOnce({ ...p, transaction_id: 'cus_123' }), false);
+  assert.equal(trackStartTrialOnce({ ...p, transaction_id: 'cs_test_otraSesion12345' }), true);
+});
+
+test('purchase no sale del navegador (web-73): solo start_trial', () => {
+  assert.equal('purchase' in EVENTS, false);
+  assert.deepEqual(Object.keys(EVENTS.start_trial), ['plan', 'interval', 'value', 'currency', 'transaction_id']);
 });
 
 test('analyticsSlug: minúsculas, sin tildes, con guiones', () => {

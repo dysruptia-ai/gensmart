@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { Facebook, Instagram, Youtube } from 'lucide-react';
 // Excepción documentada: lucide-react no incluye el logo de TikTok.
 // Se usa react-icons/fa6 (el mismo paquete que ya usa el proyecto para logos de marca).
-import { FaTiktok } from 'react-icons/fa6';
+import { FaTiktok, FaXTwitter } from 'react-icons/fa6';
 import type { SiteLinkKey } from '@/lib/site-links';
 import { useSiteTranslation } from '@/hooks/useSiteTranslation';
 import CookiePrefsButton from '@/components/consent/CookiePrefsButton/CookiePrefsButton';
@@ -73,6 +73,7 @@ const SOCIALS: Array<{ to: SiteLinkKey; name: string; icon: React.ReactNode }> =
   { to: 'socialInstagram', name: 'Instagram', icon: <Instagram size={18} aria-hidden="true" /> },
   { to: 'socialTiktok', name: 'TikTok', icon: <FaTiktok size={18} aria-hidden="true" /> },
   { to: 'socialYoutube', name: 'YouTube', icon: <Youtube size={18} aria-hidden="true" /> },
+  { to: 'socialX', name: 'X', icon: <FaXTwitter size={18} aria-hidden="true" /> },
 ];
 
 // Año fijo en SSR para evitar desajuste de hidratación con el reloj del cliente
@@ -95,7 +96,7 @@ export default function SiteFooter() {
             <p className={styles.description}>{t('site.footer.description')}</p>
             <div className={styles.socials}>
               {SOCIALS.map((s) => (
-                <SiteLink key={s.to} to={s.to} className={styles.social} aria-label={s.name}>
+                <SiteLink key={s.to} to={s.to} className={styles.social} aria-label={t('site.footer.socialLabel', { name: s.name })}>
                   {s.icon}
                 </SiteLink>
               ))}

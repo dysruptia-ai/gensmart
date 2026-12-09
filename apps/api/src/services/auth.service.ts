@@ -38,6 +38,7 @@ import {
   isBlocked,
   recordFailure,
 } from './attempt-limiter';
+import { saveGaClientId } from './ga4-purchase.service';
 
 export interface AuthTokens {
   accessToken: string;
@@ -291,6 +292,8 @@ export interface CreateAccountInput {
   partnerApplication?: PartnerApplicationInput;
   /** web-71b: zona horaria del navegador. Solo se guarda si es una zona IANA real (signupTimezone). */
   timezone?: string;
+  /** web-73: client_id de GA4 (cookie `_ga`, con consentimiento de analítica), ya validado. */
+  gaClientId?: string;
 }
 
 /**
@@ -378,6 +381,9 @@ export async function createAccount(input: CreateAccountInput): Promise<CreatedA
       JSON.stringify(orgSettings),
     ]);
 
+    // web-73: client_id de GA4 para el `purchase` del servidor (solo llega con consentimiento de analítica)
+    await saveGaClientId(org.id, input.gaClientId, (text, params) => client.query(text, params));
+
     // web-66b: el código de la barra queda en la organización hasta el fin de la promoción (el checkout lo aplica)
     const checkoutPromo = acceptPromoCode(input.checkoutPromo, env.CHRISTMAS_PROMO_CODE);
     if (checkoutPromo) {
@@ -455,6 +461,8 @@ export async function register(input: {
   language: 'es' | 'en';
   /** web-71b: zona horaria del navegador. */
   timezone?: string;
+  /** web-73: client_id de GA4. */
+  gaClientId?: string;
 }): Promise<RegisterResult> {
   const { user, promoValid } = await createAccount({
     email: input.email,
@@ -469,6 +477,7 @@ export async function register(input: {
     checkoutPromo: input.checkoutPromo,
     language: input.language,
     timezone: input.timezone,
+    gaClientId: input.gaClientId,
   });
 
   // Ask the address owner to confirm before sending anything else (the welcome email goes out on

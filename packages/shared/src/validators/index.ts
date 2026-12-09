@@ -17,6 +17,16 @@ export const passwordSchema = z
  */
 export const signupTimezoneSchema = z.string().max(64).optional().catch(undefined);
 
+/**
+ * web-73: `client_id` de GA4 (`<a>.<b>` de la cookie `_ga`), solo si la persona aceptó la analítica.
+ * Opcional y tolerante: un valor con otro formato se descarta y el registro o el checkout siguen.
+ */
+export const gaClientIdSchema = z
+  .string()
+  .regex(/^\d{1,20}\.\d{1,20}$/)
+  .optional()
+  .catch(undefined);
+
 export const registerSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters').max(100),
   email: z.string().email('Invalid email address'),
@@ -33,6 +43,8 @@ export const registerSchema = z.object({
   language: userLanguageSchema.optional(),
   /** web-71b: zona horaria del navegador (organizations.settings.timezone). */
   timezone: signupTimezoneSchema,
+  /** web-73: client_id de GA4 (organizations.ga_client_id). */
+  gaClientId: gaClientIdSchema,
   /** The Terms of Service and the Privacy Policy must be accepted to create an account. */
   acceptTerms: z.literal(true, {
     errorMap: () => ({ message: 'You must accept the Terms of Service and the Privacy Policy' }),

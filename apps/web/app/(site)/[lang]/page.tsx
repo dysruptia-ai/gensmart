@@ -17,7 +17,7 @@ import FinalCtaSection from '@/components/site/home/FinalCtaSection';
 import SiteChatWidget from '@/components/site/SiteChatWidget';
 import { notFound } from 'next/navigation';
 import { PRICING } from '@gensmart/shared';
-import { SITE_LINKS } from '@/lib/site-links';
+import { ORGANIZATION_SAME_AS } from '@/lib/site-links';
 import {
   SITE_ORIGIN,
   absoluteUrl,
@@ -92,8 +92,6 @@ const OFFER_PLANS = [
   { id: 'enterprise', name: 'Enterprise' },
 ] as const;
 
-const SOCIAL_KEYS = ['socialInstagram', 'socialTiktok', 'socialYoutube', 'socialFacebook'] as const;
-
 function buildJsonLd(lang: SiteLanguage) {
   const url = absoluteUrl(publicPath('home', lang));
   const { description } = homeMeta(lang);
@@ -107,9 +105,7 @@ function buildJsonLd(lang: SiteLanguage) {
         name: 'GenSmart',
         url: `${SITE_ORIGIN}/`,
         logo: `${SITE_ORIGIN}/android-chrome-512x512.png`,
-        sameAs: SOCIAL_KEYS.map((key) => SITE_LINKS[key].href).filter(
-          (href): href is string => href !== null
-        ),
+        sameAs: ORGANIZATION_SAME_AS,
       },
       {
         '@type': 'WebSite',

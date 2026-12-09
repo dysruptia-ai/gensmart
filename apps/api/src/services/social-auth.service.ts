@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { z } from 'zod';
-import { signupTimezoneSchema, userLanguageSchema } from '@gensmart/shared';
+import { gaClientIdSchema, signupTimezoneSchema, userLanguageSchema } from '@gensmart/shared';
 import bcrypt from 'bcryptjs';
 import { query, getClient } from '../config/database';
 import { redis } from '../config/redis';
@@ -380,6 +380,8 @@ export const oauthCompleteSchema = z.object({
   language: userLanguageSchema.optional(),
   /** web-71b: zona horaria del navegador; inválida o ausente no bloquea el registro. */
   timezone: signupTimezoneSchema,
+  /** web-73: client_id de GA4 (solo con consentimiento de analítica). */
+  gaClientId: gaClientIdSchema,
 });
 
 export interface CompleteSignupInput {
@@ -393,6 +395,8 @@ export interface CompleteSignupInput {
   language?: OAuthLang;
   /** web-71b: zona horaria del navegador. */
   timezone?: string;
+  /** web-73: client_id de GA4. */
+  gaClientId?: string;
 }
 
 /**
@@ -419,6 +423,7 @@ export async function completeOAuthSignup(
     language: input.language ?? pending.lang,
     googleSub: pending.provider === 'google' ? pending.sub : undefined,
     timezone: input.timezone,
+    gaClientId: input.gaClientId,
   });
   await store.del(signupKey(input.token)).catch(() => undefined);
 

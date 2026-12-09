@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import type Stripe from 'stripe';
 import { TRIAL_DEFERRED_CHARGE_MIN_HOURS } from '@gensmart/shared';
 import { CHRISTMAS_PROMO, acceptPromoCode } from '@gensmart/shared';
-import { checkoutPromoCandidate, checkoutTrialEnd, listInvoices, runCreateCheckout, type CheckoutStripeClient, type InvoicesStripeClient } from './billing-checkout';
+import { checkoutPromoCandidate, checkoutTrialEnd, listInvoices, runCreateCheckout, subscriptionBillingView, type CheckoutStripeClient, type InvoicesStripeClient } from './billing-checkout';
 
 const NOW = new Date('2026-11-28T12:00:00.000Z');
 const H = 60 * 60 * 1000;
@@ -276,4 +276,51 @@ describe('checkoutPromoCandidate + acceptPromoCode (web-66b)', () => {
     const dec5 = new Date('2026-12-05T12:00:00Z');
     assert.equal(checkoutPromoCandidate('NAVIDAD25', { code: null, expiresAt: null }, accept(dec5), dec5), null);
   });
+});
+
+// ── web-73: cancelación durante la prueba pagada ─────────────────────────────
+const TRIAL_END = Date.UTC(2026, 11, 24, 15, 0, 0) / 1000; // 24 dic. 2026
+const PERIOD_END = Date.UTC(2027, 0, 24, 15, 0, 0) / 1000;
+type ViewSub = Parameters<typeof subscriptionBillingView>[0];
+const viewSub = (over: Partial<Record<keyof ViewSub, unknown>>): ViewSub =>
+  ({
+    status: 'trialing',
+    trial_end: TRIAL_END,
+    cancel_at: null,
+    cancel_at_period_end: false,
+    items: { data: [{ current_period_end: TRIAL_END }] },
+    ...over,
+  }) as unknown as ViewSub;
+
+test('web-73: pagó en la prueba y no canceló → primer cobro', () => {
+  assert.deepEqual(subscriptionBillingView(viewSub({})), {
+    cancelAtPeriodEnd: false,
+    cancelAt: null,
+    firstChargeAt: '2026-12-24T15:00:00.000Z',
+  });
+});
+
+test('web-73: canceló durante la prueba → cancelada con la fecha de Stripe (cancel_at o cancel_at_period_end)', () => {
+  // Portal con `cancel_at_period_end` (Stripe rellena también `cancel_at` con el fin del periodo)
+  const a = subscriptionBillingView(viewSub({ cancel_at_period_end: true, cancel_at: TRIAL_END }));
+  assert.equal(a.cancelAtPeriodEnd, true);
+  assert.equal(a.cancelAt, '2026-12-24T15:00:00.000Z');
+  assert.equal(a.firstChargeAt, a.cancelAt, 'misma fecha que el primer cobro: termina ese día, sin cobro');
+  // Solo `cancel_at_period_end`, sin `cancel_at`
+  assert.equal(subscriptionBillingView(viewSub({ cancel_at_period_end: true })).cancelAt, '2026-12-24T15:00:00.000Z');
+  // Solo `cancel_at` (versiones nuevas del portal)
+  const c = subscriptionBillingView(viewSub({ cancel_at: TRIAL_END }));
+  assert.equal(c.cancelAtPeriodEnd, true);
+  assert.equal(c.cancelAt, '2026-12-24T15:00:00.000Z');
+});
+
+test('web-73: cancelada ya pagando → sin primer cobro, termina al fin del periodo', () => {
+  const v = subscriptionBillingView(
+    viewSub({ status: 'active', trial_end: null, cancel_at_period_end: true, items: { data: [{ current_period_end: PERIOD_END }] } })
+  );
+  assert.deepEqual(v, { cancelAtPeriodEnd: true, cancelAt: '2027-01-24T15:00:00.000Z', firstChargeAt: null });
+});
+
+test('web-73: reactivada en Stripe → vuelve el primer cobro', () => {
+  assert.equal(subscriptionBillingView(viewSub({ cancel_at_period_end: false, cancel_at: null })).cancelAtPeriodEnd, false);
 });
