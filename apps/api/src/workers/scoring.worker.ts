@@ -4,6 +4,7 @@ import { scoreConversation } from '../services/ai-scoring.service';
 import { query } from '../config/database';
 import { getIO } from '../config/websocket';
 import { createNotification } from '../services/notification.service';
+import { highScoreLeadText } from '../services/notification-texts';
 
 interface ScoringJobData {
   conversationId: string;
@@ -58,8 +59,9 @@ async function processScoring(job: Job<ScoringJobData>): Promise<void> {
     createNotification({
       organizationId,
       type: 'high_score_lead',
-      title: `High-Score Lead: ${result.summary?.substring(0, 50) || 'New high-value lead'}`,
-      message: `Contact scored ${result.score}/10. Service: ${result.service}`,
+      ...highScoreLeadText('en', result.score, result.summary, result.service),
+      // web-72: en el idioma de cada persona que la recibe
+      localized: (lang) => highScoreLeadText(lang, result.score, result.summary, result.service),
       data: {
         contactId: contactId ?? undefined,
         conversationId,

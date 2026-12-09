@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Lock, MessageSquareText, Plus, RefreshCw, Send, ShieldAlert, TriangleAlert } from 'lucide-react';
+import { isSuggestedTemplateName } from '@gensmart/shared';
 import { api, ApiError } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from './InboxButton';
@@ -136,7 +137,7 @@ export default function WhatsAppTemplatesSettings({
       if (prev.kind !== 'ready') return prev;
       const others = prev.data.templates.filter((x) => x.id !== tpl.id);
       const templates = [...others, tpl];
-      const suggestedNext = prev.data.suggested?.map((s) => (s.name === tpl.name && s.language === tpl.language ? { ...s, exists: true } : s));
+      const suggestedNext = prev.data.suggested?.map((s) => (isSuggestedTemplateName(tpl.name, s) && s.language === tpl.language ? { ...s, exists: true } : s));
       return { kind: 'ready', data: { ...prev.data, templates, suggested: suggestedNext } };
     });
   }
@@ -152,7 +153,7 @@ export default function WhatsAppTemplatesSettings({
       const known = exampleFor(name, { myName, orgName });
       if (known && name !== 'nombre' && name !== 'first_name') examples[name] = known;
     }
-    setEditor({ draft: { title: s.title, language: s.language, category: s.category, body: s.body, footer: '', examples }, editing: null });
+    setEditor({ draft: { title: s.title, language: s.language, category: s.category, body: s.body, footer: '', examples, suggested: { name: s.name, title: s.title } }, editing: null });
   }
 
   function openFix(tpl: InboxTemplate) {
@@ -395,7 +396,7 @@ export default function WhatsAppTemplatesSettings({
                     data: {
                       ...prev.data,
                       templates: prev.data.templates.filter((x) => x.id !== tpl.id),
-                      suggested: prev.data.suggested?.map((s) => (s.name === tpl.name && s.language === tpl.language ? { ...s, exists: false } : s)),
+                      suggested: prev.data.suggested?.map((s) => (isSuggestedTemplateName(tpl.name, s) && s.language === tpl.language ? { ...s, exists: false } : s)),
                     },
                   }
                 : prev,

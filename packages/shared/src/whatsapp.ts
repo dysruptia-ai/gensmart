@@ -419,6 +419,15 @@ export const WHATSAPP_SUGGESTED_TEMPLATES: readonly SuggestedTemplate[] = [
   },
 ];
 
+/**
+ * web-72: ¿esta plantilla es la sugerida? Cuenta su `name` (`retomar_conversacion`) y el que sale de su
+ * título (`retomar_la_conversacion`, como la creaba "Usar esta" antes), con o sin sufijo `_2`, `_3`…
+ */
+export function isSuggestedTemplateName(name: string, variant: Pick<SuggestedTemplateVariant, 'name' | 'title'>): boolean {
+  const bases = [variant.name, templateNameFromTitle(variant.title)];
+  return bases.some((base) => name === base || new RegExp(`^${base}_\\d+$`).test(name));
+}
+
 /** El idioma de las sugeridas: `es` si la organización está en español (o no dice nada), si no `en`. */
 export function suggestedLanguage(orgLanguage: string | null | undefined): SuggestedTemplateLanguage {
   const base = (orgLanguage ?? '').split(/[_-]/)[0]?.toLowerCase();

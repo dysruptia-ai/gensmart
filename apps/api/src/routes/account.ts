@@ -7,6 +7,8 @@ import { orgContext } from '../middleware/orgContext';
 import { requireRole } from '../middleware/requireRole';
 import { validate } from '../middleware/validate';
 import { query } from '../config/database';
+import { notificationLanguage } from '../services/notification.service';
+import { deletionScheduledText } from '../services/notification-texts';
 import { syncSubAccountsFromParent } from '../services/billing-family.service';
 import { exportQueue } from '../config/queues';
 import { AppError } from '../middleware/errorHandler';
@@ -282,11 +284,12 @@ router.post(
         await query(
           `INSERT INTO notifications (id, organization_id, user_id, type, title, message, created_at)
            VALUES (gen_random_uuid(), $1, $2, 'account_deletion_scheduled', $3, $4, NOW())`,
-          [
-            orgId, userId,
-            'Account Deletion Scheduled',
-            `Your account is scheduled for deletion on ${scheduledAt.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}. You can cancel this from Settings > Data & Privacy.`,
-          ]
+          await (async () => {
+            // web-72: en el idioma de quien pidió el borrado
+            const lang = await query<{ language: string | null }>('SELECT language FROM users WHERE id = $1', [userId]);
+            const text = deletionScheduledText(notificationLanguage(lang.rows[0]?.language), scheduledAt);
+            return [orgId, userId, text.title, text.message];
+          })()
         );
       } catch (notifErr) {
         console.error('[account] Failed to create notification:', (notifErr as Error).message);

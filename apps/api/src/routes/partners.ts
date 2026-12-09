@@ -57,7 +57,7 @@ router.get('/me', requireAuth, async (req: Request, res: Response, next: NextFun
 router.post('/apply', requireAuth, applyLimiter, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const result = await applyToProgram(req.user!.userId, req.body, {
-      sendInternal: (mail) => sendEmail({ to: CONTACT_RECIPIENT, subject: mail.subject, html: wrapInternalHtml(mail.html) }),
+      sendInternal: (mail) => sendEmail({ to: CONTACT_RECIPIENT, subject: mail.subject, html: wrapInternalHtml(mail.html), replyTo: mail.replyTo }),
       sendConfirmation: async (to) => {
         const email = partnerAppliedEmail({ name: to.name }, to.language);
         await sendEmail({ to: to.email, subject: email.subject, html: email.html, text: email.text });

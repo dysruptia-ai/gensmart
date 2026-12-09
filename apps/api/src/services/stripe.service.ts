@@ -5,6 +5,7 @@ import { query } from '../config/database';
 import { redis } from '../config/redis';
 import { getIO } from '../config/websocket';
 import { createNotification } from './notification.service';
+import { subscriptionPausedText } from './notification-texts';
 import { emitToFamily, isSubAccount, syncSubAccountsFromParent } from './billing-family.service';
 import {
   checkoutSessionParams,
@@ -446,8 +447,8 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
         await createNotification({
           organizationId: orgId,
           type: 'org_suspended',
-          title: 'Subscription Paused',
-          message: 'Your subscription was cancelled. Reactivate it to resume service.',
+          ...subscriptionPausedText('en', 'subscription_cancelled'),
+          localized: (lang) => subscriptionPausedText(lang, 'subscription_cancelled'),
           data: { reason: 'subscription_cancelled' },
           sendEmail: true,
         });

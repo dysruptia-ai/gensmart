@@ -18,7 +18,7 @@ import {
   type UsageNoticeId,
 } from '../Billing/billingFormat';
 import { resetDay } from '../Today/todayFormat';
-import TrialNotice from './TrialNotice';
+import TrialNotice, { isPartnerTrial } from './TrialNotice';
 import type { OrgSummary, UsageSummary } from './useShellData';
 import styles from './ShellNotices.module.css';
 
@@ -142,7 +142,13 @@ export default function ShellNotices({ org, usage }: Props) {
           </div>
         </div>
       )}
-      {org?.trialEndsAt && <TrialNotice trialEndsAt={org.trialEndsAt} canPay={canPay} />}
+      {org?.trialEndsAt && (
+        <TrialNotice
+          trialEndsAt={org.trialEndsAt}
+          canPay={canPay}
+          partner={isPartnerTrial(user?.role, user?.partner?.status, org.plan, !!org.parent)}
+        />
+      )}
 
       {isSuspended && parent && (
         <div className={`${styles.notice} ${styles.bad}`} role={suspendedAtLoad ? 'status' : 'alert'}>

@@ -4,6 +4,7 @@ import { sendCtaUrlMessage } from './whatsapp.service';
 import { recordSendOutcome } from './whatsapp-delivery.service';
 import { sendButtonMessage as sendMessengerButtonMessage } from './messenger.service';
 import { createNotification } from './notification.service';
+import { handoffOffHoursText, handoffText } from './notification-texts';
 import { query } from '../config/database';
 import { redis } from '../config/redis';
 import { markHandoffRequested } from './conversation-events.service';
@@ -408,8 +409,8 @@ export async function handleHumanHandoff(
       createNotification({
         organizationId: context.organizationId,
         type: 'human_handoff_offhours',
-        title: 'Human handoff requested outside office hours',
-        message: teamSummary,
+        ...handoffOffHoursText('en', teamSummary),
+        localized: (lang) => handoffOffHoursText(lang, teamSummary),
         data: { conversationId: context.conversationId, agentId: context.agentId, summary: teamSummary },
       }).catch((err) => console.error('[human-handoff] Failed to create notification:', err));
       return {
@@ -567,8 +568,8 @@ export async function handleHumanHandoff(
     createNotification({
       organizationId: context.organizationId,
       type: 'human_handoff',
-      title: `Conversation handed off to ${contact.name}`,
-      message: teamSummary,
+      ...handoffText('en', contact.name, teamSummary),
+      localized: (lang) => handoffText(lang, contact.name, teamSummary),
       data: {
         conversationId: context.conversationId,
         agentId: context.agentId,

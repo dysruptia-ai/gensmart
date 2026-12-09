@@ -858,6 +858,7 @@ export default function InboxThread(props: InboxThreadProps) {
       {templatesFor === c.id && mine && c.channel === 'whatsapp' && (
         <TemplateDialog
           agentId={c.agentId}
+          agentName={c.agentName ?? null}
           prefill={{ contactName: c.contact?.name ?? null, myName: props.myName ?? null, orgName: props.orgName ?? null }}
           conversationLanguage={props.orgLanguage ?? language}
           isManager={manager}

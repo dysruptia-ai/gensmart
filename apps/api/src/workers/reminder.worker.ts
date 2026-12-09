@@ -14,6 +14,8 @@
 import path from 'path';
 import fs from 'fs';
 import { query } from '../config/database';
+import { notificationLanguage } from '../services/notification.service';
+import { deletionNotExecutedText } from '../services/notification-texts';
 import { AppError } from '../middleware/errorHandler';
 import { purgeStalePending } from '../services/newsletter.service';
 import { approveDueCommissions } from '../services/partner-commissions.service';
@@ -92,15 +94,13 @@ async function closeBlockedDeletion(requestId: string, orgId: string, userId: st
       recipient = owner.rows[0]?.user_id ?? null;
     }
     if (recipient) {
+      // web-72: en el idioma de quien la recibe
+      const lang = await query<{ language: string | null }>('SELECT language FROM users WHERE id = $1', [recipient]);
+      const text = deletionNotExecutedText(notificationLanguage(lang.rows[0]?.language));
       await query(
         `INSERT INTO notifications (id, organization_id, user_id, type, title, message, created_at)
          VALUES (gen_random_uuid(), $1, $2, 'account_deletion_cancelled', $3, $4, NOW())`,
-        [
-          orgId,
-          recipient,
-          'Account Deletion Not Executed',
-          'Your scheduled account deletion was not executed: remove your sub-accounts first',
-        ]
+        [orgId, recipient, text.title, text.message]
       );
     }
     console.warn('[cleanup] Scheduled deletion closed: the organization has sub-accounts');

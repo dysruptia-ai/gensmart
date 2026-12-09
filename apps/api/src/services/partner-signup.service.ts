@@ -19,7 +19,7 @@ import { sendApplicationEmails, type ApplyDeps } from './partner.service';
 
 /** Los correos de una solicitud (aviso interno y confirmación), como POST /api/partners/apply. */
 export const applicationMailer: Pick<ApplyDeps, 'sendInternal' | 'sendConfirmation'> = {
-  sendInternal: (mail) => sendEmail({ to: CONTACT_RECIPIENT, subject: mail.subject, html: wrapInternalHtml(mail.html) }),
+  sendInternal: (mail) => sendEmail({ to: CONTACT_RECIPIENT, subject: mail.subject, html: wrapInternalHtml(mail.html), replyTo: mail.replyTo }),
   sendConfirmation: async (to) => {
     const email = partnerAppliedEmail({ name: to.name }, to.language);
     await sendEmail({ to: to.email, subject: email.subject, html: email.html, text: email.text });

@@ -21,6 +21,7 @@ import { handleWebhookEvent } from './services/stripe.service';
 import { errorHandler } from './middleware/errorHandler';
 import { initWebSocket } from './config/websocket';
 import { createNotification } from './services/notification.service';
+import { subscriptionPausedText } from './services/notification-texts';
 import { startMessageWorker } from './workers/message.worker';
 import { warnIfFakeSendInProduction } from './services/whatsapp.service';
 import { startRagWorker } from './workers/rag.worker';
@@ -350,8 +351,8 @@ async function expireTrials(): Promise<void> {
           await createNotification({
             organizationId: org.id,
             type: 'org_suspended',
-            title: 'Subscription Paused',
-            message: 'Your trial period has ended. Reactivate your subscription to resume service.',
+            ...subscriptionPausedText('en', 'trial_expired'),
+            localized: (lang) => subscriptionPausedText(lang, 'trial_expired'),
             data: { reason: 'trial_expired' },
             sendEmail: true,
           });

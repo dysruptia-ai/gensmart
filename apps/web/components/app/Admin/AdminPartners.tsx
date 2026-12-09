@@ -97,7 +97,11 @@ export default function AdminPartners() {
     <>
       <PageHeader
         title={t('admin.partners.title')}
-        subtitle={rows ? t('admin.partners.subtitle', { total: n(rows.length), applied: n(applied) }) : undefined}
+        subtitle={
+          rows
+            ? `${t('admin.partners.subtitleTotal', { count: rows.length, num: n(rows.length) })} · ${t('admin.partners.subtitleApplied', { count: applied, num: n(applied) })}`
+            : undefined
+        }
       />
       <div className={styles.body}>
         <AdminPartnersTabs active="list" />

@@ -20,17 +20,39 @@ export function trialDaysLeft(trialEndsAt: string, now: Date = new Date()): numb
 }
 
 /**
+ * web-72: la clave del texto. `partner` = dueño socio APROBADO con prueba de Pro: al vencer pasa al plan de
+ * socio sin cobro y su agente de demo sigue (partner-plan.service.ts), así que el texto lo dice.
+ */
+export function trialMessageKey(days: number, partner: boolean): string {
+  const base = partner ? 'shell.trial.partner' : 'shell.trial';
+  return days === 0 ? `${base}.today` : days === 1 ? `${base}.one` : `${base}.many`;
+}
+
+/** web-72: ¿la barra de socio? Dueño, socio aprobado, prueba de Pro y no subcuenta. */
+export function isPartnerTrial(role: string | undefined, partnerStatus: string | undefined, plan: string | null | undefined, isSubAccount: boolean): boolean {
+  return role === 'owner' && partnerStatus === 'approved' && plan === 'pro' && !isSubAccount;
+}
+
+/**
  * Franja de la prueba gratis, arriba del contenido. web-57: sin `canPay` (un miembro, que no puede
  * pagar) va el texto sin el botón.
  */
-export default function TrialNotice({ trialEndsAt, canPay = true }: { trialEndsAt: string; canPay?: boolean }) {
+export default function TrialNotice({
+  trialEndsAt,
+  canPay = true,
+  partner = false,
+}: {
+  trialEndsAt: string;
+  canPay?: boolean;
+  /** web-72: el texto del socio aprobado (ver `isPartnerTrial`). */
+  partner?: boolean;
+}) {
   const { t } = useTranslation();
   const pathname = usePathname();
   const router = useRouter();
   const days = trialDaysLeft(trialEndsAt);
   if (days === null) return null;
-  const message =
-    days === 0 ? t('shell.trial.today') : days === 1 ? t('shell.trial.one') : t('shell.trial.many', { n: days });
+  const message = t(trialMessageKey(days, partner), { n: days });
   return (
     <div className={styles.notice} role="status">
       <span>{message}</span>
