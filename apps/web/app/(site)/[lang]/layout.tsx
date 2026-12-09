@@ -12,6 +12,9 @@ import { SITE_LANGUAGES, SITE_ORIGIN, isSiteLanguage } from '@/lib/site-routes';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
+  verification: {
+    other: { 'facebook-domain-verification': 'efxgqkwtwq248n788un7zy8nnzbdv0' },
+  },
 };
 
 export const dynamicParams = false;
