@@ -15,7 +15,7 @@
  * `content/legal/{es,en}` (lo comprueba lib/consent.test.ts): al cambiar la política, cambia aquí y el
  * banner vuelve a salir.
  */
-export const CONSENT_POLICY_VERSION = '2026-12-05';
+export const CONSENT_POLICY_VERSION = '2026-12-10';
 
 export const CONSENT_COOKIE = 'gs_consent';
 export const CONSENT_MAX_AGE_DAYS = 180;
@@ -87,6 +87,24 @@ export function consentUpdate(c: ConsentChoice): Record<'ad_storage' | 'ad_user_
     ad_personalization: ads,
     analytics_storage: c.analytics ? 'granted' : 'denied',
   };
+}
+
+/** Cookies de cada categoría en este sitio, por nombre exacto o prefijo (`_ga_` = `_ga_<id>`). */
+export const ANALYTICS_COOKIE_PREFIXES: readonly string[] = ['_ga', '_ga_'];
+/** `_gcl_` cubre `_gcl_au`, `_gcl_aw` y `_gcl_dc` (Google Ads); `_fbp` y `_fbc` son del píxel de Meta. */
+export const ADS_COOKIE_PREFIXES: readonly string[] = ['_gcl_', '_fbp', '_fbc'];
+
+/** ¿El nombre es uno de la lista? Un elemento que termina en `_` es prefijo; si no, nombre exacto. */
+export function cookieMatches(name: string, prefixes: readonly string[]): boolean {
+  return prefixes.some((p) => (p.endsWith('_') ? name.startsWith(p) : name === p));
+}
+
+/** Qué borrar al guardar: solo lo de la categoría que se retiró (aceptar no borra nada). */
+export function prefixesToClear(prev: ConsentChoice | null, next: ConsentChoice): string[] {
+  const out: string[] = [];
+  if (prev?.analytics && !next.analytics) out.push(...ANALYTICS_COOKIE_PREFIXES);
+  if (prev?.ads && !next.ads) out.push(...ADS_COOKIE_PREFIXES);
+  return out;
 }
 
 /** ¿Se puede cargar GTM? En `advanced` siempre (con lo denegado); en `basic`, solo con algo aceptado. */

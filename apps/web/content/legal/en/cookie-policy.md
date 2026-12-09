@@ -2,15 +2,15 @@
 id: cookies
 slug: cookie-policy
 title: Cookie Policy
-description: "The cookies GenSmart uses (necessary ones and, only with your permission, Google Analytics), what we store in your browser's local storage, and how to change your choice."
-lastUpdated: "2026-12-05"
+description: "The cookies GenSmart uses (necessary ones and, only with your permission, Google Analytics for analytics and Google Ads and Meta for advertising), what we store in your browser's local storage, and how to change your choice."
+lastUpdated: "2026-12-10"
 ---
 
 # Cookie Policy
 
 **Effective Date:** November 25, 2026
 
-**Last Updated:** December 5, 2026
+**Last Updated:** December 10, 2026
 
 This Cookie Policy explains how Dysruptia LLC ("we", "us", "our") uses cookies and similar technologies, such as your browser's local storage, on GenSmart (www.gensmart.co).
 
@@ -20,7 +20,7 @@ Cookies are small text files stored on your device by your web browser. They are
 
 ## Cookies We Use
 
-GenSmart uses **necessary cookies**, without which the website and the platform don't work, and, **only if you accept them**, Google **analytics** cookies. The first time you visit GenSmart we ask what you accept; until you answer, and if you reject them, nothing from Google Analytics is loaded.
+GenSmart uses **necessary cookies**, without which the website and the platform don't work, and, **only if you accept them**, Google **analytics** cookies and Google and Meta **advertising** cookies. The first time you visit GenSmart we ask what you accept; until you answer, and if you reject them, nothing from Google Analytics, Google Ads or Meta is loaded.
 
 ### Necessary (always on)
 
@@ -40,22 +40,42 @@ GenSmart uses **necessary cookies**, without which the website and the platform 
 
 ### Analytics (only with your consent)
 
-We use **Google Analytics 4**, loaded through **Google Tag Manager**, both from Google LLC, to understand how many people visit each page and which steps they complete (for example, creating an account or choosing a plan). We never send them your email, your name, your phone number or anything you type. These cookies are only set after you accept analytics:
+We use **Google Analytics 4**, loaded through **Google Tag Manager**, both from Google LLC, to understand how many people visit each page and which steps they complete (for example, creating an account or choosing a plan). We never send Google Analytics your email, your name, your phone number or anything you type. (Your hashed email and phone number can only go to Google Ads, and only if you accept advertising: see "Advertising".) These cookies are only set after you accept analytics:
 
 | Cookie     | Purpose                                                      | Duration |
 |------------|--------------------------------------------------------------|----------|
 | `_ga`      | Distinguishes one visitor from another (a random identifier) | 2 years  |
 | `_ga_<id>` | Keeps that visitor's session state                           | 2 years  |
 
+If you accepted analytics, when you create your account or start a payment we store the `_ga` cookie identifier in your organization's account (only that random number, nothing else from the cookie). Our servers use it to report plan payments to Google Analytics, including renewals: amount, currency, plan and invoice ID. Never your email, your name or your card details.
+
 Source: [Google Analytics cookie usage on websites](https://support.google.com/analytics/answer/11397207) and [How Google uses cookies](https://policies.google.com/technologies/cookies). Google processes this data under its [privacy policy](https://policies.google.com/privacy).
 
 ### Advertising (only with your consent)
 
-We don't use any advertising cookies today. If we start measuring our Google ads, we will only do so with your consent to advertising, and we will list those cookies here first.
+If you accept advertising cookies, we use:
+
+- **Google Ads** (Google LLC): to measure whether our ads lead to accounts being created or plans being purchased (conversions) and to show GenSmart ads to people who visited our website (remarketing and audiences).
+- **Google Ads enhanced conversions:** if you accept advertising and create an account, Google Ads may receive your email address and, if you provided it, your phone number, **hashed (SHA-256)**, to match the conversion to the ad. Google does not receive your email or phone number in readable text.
+- **Meta Pixel** (Meta Platforms, Inc.): to measure our ads on Facebook and Instagram and, later on, to show GenSmart ads to people who visited our website.
+
+These cookies are only set after you accept advertising:
+
+| Cookie    | Provider | Purpose                                                    | Duration |
+|-----------|----------|------------------------------------------------------------|----------|
+| `_gcl_au` | Google   | Links visits and conversions to our ads                    | 90 days  |
+| `_gcl_aw` | Google   | Stores the ID of a click on a Google ad                    | 90 days  |
+| `_gcl_dc` | Google   | Stores the ID of a click on Google campaigns               | 90 days  |
+| `_fbp`    | Meta     | Tells one browser from another to measure our ads          | 90 days  |
+| `_fbc`    | Meta     | Stores the ID of a click on a Meta ad                      | 90 days  |
+
+Google and Meta may also use their own cookies on their domains (for example, doubleclick.net or facebook.com), under their policies: [Google's privacy policy](https://policies.google.com/privacy) and [Meta's privacy policy](https://www.facebook.com/privacy/policy/).
+
+Source: [Cookies Google uses for advertising](https://business.safety.google/adscookies/), [About Google Ads enhanced conversions](https://support.google.com/google-ads/answer/9888656) and [Meta's `fbp` and `fbc` parameters](https://developers.facebook.com/docs/marketing-api/conversions-api/parameters/fbp-and-fbc/).
 
 ## Changing Your Choice
 
-You can change or withdraw your consent at any time from **"Cookie preferences"**, in the website footer or in your account menu inside the platform. If you withdraw consent to analytics, we stop using Google Analytics and delete its `_ga` cookies from this site.
+You can change or withdraw your consent at any time from **"Cookie preferences"**, in the website footer or in your account menu inside the platform. If you withdraw consent to analytics, we stop using Google Analytics, delete its `_ga` cookies from this site, delete the stored identifier from your account and stop sending your payments. If you withdraw it while signed out, the identifier in your account is deleted the next time you sign in to the platform. If you withdraw consent to advertising, we stop loading Google Ads and the Meta Pixel and delete the `_gcl_au`, `_gcl_aw`, `_gcl_dc`, `_fbp` and `_fbc` cookies from this site. Anything Google or Meta already received remains under their policies.
 
 ## Local Storage on Our Website
 
@@ -78,7 +98,7 @@ The GenSmart web widget (embedded on your customers' websites) uses **localStora
 
 These are stored in the end-user's browser and are not transmitted to any third party.
 
-Before the first message, the widget shows a notice stating that the person is chatting with an artificial intelligence, that the conversation is stored, and that it is processed by third-party providers, with a link to our Privacy Policy and, if the customer has set one, to theirs. This notice does not depend on cookie preferences.
+By default, before the first message, the widget shows a notice stating that the person is chatting with an artificial intelligence, that the conversation is stored, and that it is processed by third-party providers, with a link to our Privacy Policy and, if the customer has set one, to theirs. This notice does not depend on cookie preferences. The customer can turn it off in the widget settings; in that case, it is the customer who must tell you all of this by other means before your first message.
 
 ## Third-Party Content
 
@@ -89,10 +109,9 @@ Some features load content from third parties, which may use their own cookies o
 
 ## What We Do NOT Use
 
-- No analytics cookies without your consent
-- No advertising or retargeting cookies (see "Advertising" above)
-- No social media tracking cookies
-- No third-party cookies, except Google Analytics when you accept it and those that third-party content may set once you choose to load it (see above)
+- No analytics or advertising cookies without your consent
+- No third-party cookies, except Google Analytics, Google Ads and Meta when you accept them and those that third-party content may set once you choose to load it (see above)
+- We do not sell your data
 
 ## Managing Cookies and Local Storage
 

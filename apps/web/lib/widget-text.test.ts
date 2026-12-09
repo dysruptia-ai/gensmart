@@ -4,7 +4,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { poweredByUrl, WIDGET_TEXT, widgetLanguage } from './widget-text';
+import { poweredByUrl, WIDGET_TEXT, widgetLanguage, showAiNotice } from './widget-text';
 
 test('idioma: español solo si el navegador empieza por es', () => {
   assert.equal(widgetLanguage('es-CO'), 'es');
@@ -102,4 +102,11 @@ test('aviso: GenSmart solo aparece en el enlace a su política (excepción del d
       if (/gensmart/i.test(seg.text)) assert.ok(seg.href === GENSMART_PRIVACY_URL[lang], seg.text);
     }
   }
+});
+
+test('web-75: el aviso se oculta solo con show_ai_notice === false; config vieja sin la clave lo muestra', () => {
+  assert.equal(showAiNotice({}), true);
+  assert.equal(showAiNotice({ show_ai_notice: true }), true);
+  assert.equal(showAiNotice({ show_ai_notice: false }), false);
+  assert.equal(showAiNotice({ show_ai_notice: 'false' }), true);
 });

@@ -526,6 +526,14 @@ test('web-65 con la base', { skip: !dbEnabled }, async (t) => {
         { show_powered_by: false }, 'Hola', { plan: 'solo', slug: 'x' });
       assert.equal(cfg.show_powered_by, true);
       assert.deepEqual(cfg.accepts, { images: true, voice: true }, 'Pro en una organización Solo');
+
+      // web-75: el aviso de IA tampoco se puede apagar en el agente de demo
+      const noNotice = await agentService.updateAgent(s.orgId, demo.id, { webConfig: { show_ai_notice: false } }, { userId: s.userId });
+      assert.equal((noNotice.webConfig as Record<string, unknown>)['show_ai_notice'], true);
+      assert.equal('ai_notice_hidden_by' in (noNotice.webConfig as Record<string, unknown>), false);
+      const cfg75 = widgetPublicConfig({ id: demo.id, name: 'Demo', avatar_url: null, avatar_initials: null, partner_demo_of: pid },
+        { show_ai_notice: false }, 'Hola', { plan: 'solo', slug: 'x' });
+      assert.equal(cfg75.show_ai_notice, true);
     });
 
     await t.test('demo: mensajes y contactos con topes propios, fuera del plan', async () => {

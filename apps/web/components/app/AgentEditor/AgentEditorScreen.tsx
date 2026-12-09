@@ -622,6 +622,7 @@ export default function AgentEditorScreen() {
               onWebConfigChange={(webConfig: WebConfig) => patch({ webConfig })}
               notify={notify}
               poweredByLocked={!!agent?.partnerDemoOf && PARTNER_PROGRAM.demoAgent.poweredByLocked}
+              aiNoticeLocked={!!agent?.partnerDemoOf && PARTNER_PROGRAM.demoAgent.aiNoticeLocked}
             />
           )}
           {tab === 'pricing' && <PricingConfigurator agentId={agentId} readOnly={readOnly} />}

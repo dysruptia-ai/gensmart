@@ -2,7 +2,7 @@
  * Version of the Terms of Service the user accepts when registering (stored in users.terms_version).
  * It is the `lastUpdated` date of the Terms (apps/web/content/legal/*): update it whenever the Terms change.
  */
-export const TERMS_VERSION = '2026-12-05';
+export const TERMS_VERSION = '2026-12-10';
 
 export const PLAN_LIMITS = {
   solo: {
@@ -258,6 +258,8 @@ export const PARTNER_PROGRAM = {
     contacts: 500,
     /** "Funciona con GenSmart" siempre encendido en el agente de demo. */
     poweredByLocked: true,
+    /** web-75: el aviso de IA y privacidad del widget también va siempre encendido en el agente de demo. */
+    aiNoticeLocked: true,
   },
 } as const;
 

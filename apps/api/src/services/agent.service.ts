@@ -5,6 +5,7 @@ import { query, getClient, pool } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { resolveCalendarIds } from './calendar.service';
 import { unlinkInside } from './upload-paths';
+import { prepareWebConfigAiNotice } from './widget-config';
 import { TEMPLATE_VISIBLE_TO_ORG_SQL } from './agent-template-visibility';
 import {
   replacePlaceholders,
@@ -434,7 +435,8 @@ async function prepareHandoffConfig(
 export async function updateAgent(
   orgId: string,
   agentId: string,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
+  opts: { userId?: string | null } = {}
 ) {
   const existing = await query<AgentRow>(
     'SELECT * FROM agents WHERE id = $1 AND organization_id = $2',
@@ -466,6 +468,18 @@ export async function updateAgent(
   if ('webConfig' in data && existing.rows[0]!.partner_demo_of && PARTNER_PROGRAM.demoAgent.poweredByLocked) {
     const wc = data['webConfig'];
     data = { ...data, webConfig: { ...(wc && typeof wc === 'object' ? (wc as Record<string, unknown>) : {}), show_powered_by: true } };
+  }
+
+  // web-75: `show_ai_notice` y quién/cuándo lo apagó (solo el servidor escribe `ai_notice_hidden_by/at`)
+  if ('webConfig' in data) {
+    const wc = data['webConfig'];
+    data = {
+      ...data,
+      webConfig: prepareWebConfigAiNotice(existing.rows[0]!.web_config, wc && typeof wc === 'object' ? (wc as Record<string, unknown>) : {}, {
+        userId: opts.userId ?? null,
+        locked: !!existing.rows[0]!.partner_demo_of && PARTNER_PROGRAM.demoAgent.aiNoticeLocked,
+      }),
+    };
   }
 
   if ('handoffConfig' in data) {
