@@ -40,6 +40,16 @@ export interface CreateNotificationParams {
   message: string;
   data?: Record<string, unknown>;
   sendEmail?: boolean;
+  /**
+   * web-72: el título y el mensaje en el idioma de cada persona que la recibe (como las demás de la
+   * organización). Sin esto se guardan `title` y `message` tal cual para todos.
+   */
+  localized?: (language: 'es' | 'en') => { title: string; message: string };
+}
+
+/** El idioma de la campana para una persona: `es` o `en` (lo demás, `en`). */
+export function notificationLanguage(language: string | null | undefined): 'es' | 'en' {
+  return (language ?? '').split(/[_-]/)[0]?.toLowerCase() === 'es' ? 'es' : 'en';
 }
 
 function rowToNotification(row: NotificationRow): Notification {
@@ -71,7 +81,7 @@ async function getOrgUsers(organizationId: string): Promise<UserRow[]> {
 export async function createNotification(
   params: CreateNotificationParams
 ): Promise<Notification> {
-  const { userId, organizationId, type, title, message, data = {}, sendEmail: doSendEmail = false } = params;
+  const { userId, organizationId, type, title, message, data = {}, sendEmail: doSendEmail = false, localized } = params;
 
   let targetUsers: UserRow[];
 
@@ -101,11 +111,12 @@ export async function createNotification(
   let lastNotif: Notification | null = null;
 
   for (const user of targetUsers) {
+    const text = localized ? localized(notificationLanguage(user.language)) : { title, message };
     const result = await query<NotificationRow>(
       `INSERT INTO notifications (user_id, organization_id, type, title, message, data)
        VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING *`,
-      [user.id, organizationId, type, title, message, JSON.stringify(data)]
+      [user.id, organizationId, type, text.title, text.message, JSON.stringify(data)]
     );
     const notif = rowToNotification(result.rows[0]!);
     lastNotif = notif;

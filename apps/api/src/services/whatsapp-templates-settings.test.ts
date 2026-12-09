@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   WHATSAPP_SUGGESTED_TEMPLATES,
+  isSuggestedTemplateName,
   suggestedLanguage,
   templateNameFromTitle,
   templateRejectionCode,
@@ -53,6 +54,31 @@ test('las seis sugeridas pasan validateTemplateDraft', () => {
   assert.equal(suggestedLanguage('en'), 'en');
   assert.equal(suggestedLanguage('en-US'), 'en');
   assert.equal(suggestedLanguage('pt'), 'es');
+});
+
+test('web-72: isSuggestedTemplateName reconoce el name, el del título y el sufijo _N (las tres, ES y EN)', () => {
+  const expected: Record<string, [string, string]> = {
+    'follow_up/es': ['retomar_conversacion', 'retomar_la_conversacion'],
+    'follow_up/en': ['follow_up_conversation', 'follow_up_on_the_conversation'],
+    'quote/es': ['seguimiento_cotizacion', 'seguimiento_de_cotizacion'],
+    'quote/en': ['quote_follow_up', 'quote_follow_up'],
+    'appointment/es': ['recordatorio_cita', 'recordatorio_de_cita'],
+    'appointment/en': ['appointment_reminder', 'appointment_reminder'],
+  };
+  for (const s of WHATSAPP_SUGGESTED_TEMPLATES) {
+    for (const lang of ['es', 'en'] as const) {
+      const v = s[lang];
+      const [name, fromTitle] = expected[`${s.key}/${lang}`]!;
+      assert.equal(v.name, name);
+      assert.equal(templateNameFromTitle(v.title), fromTitle);
+      for (const n of [name, fromTitle, `${name}_2`, `${fromTitle}_2`, `${fromTitle}_13`]) assert.ok(isSuggestedTemplateName(n, v), n);
+      for (const n of [`${name}_`, `${name}_x`, `${name}x`, `x_${name}`, 'pedido_listo']) assert.ok(!isSuggestedTemplateName(n, v), n);
+    }
+  }
+  // Una sugerida no cuenta como otra
+  const [followUp, quote] = WHATSAPP_SUGGESTED_TEMPLATES;
+  assert.ok(!isSuggestedTemplateName('seguimiento_de_cotizacion', followUp!.es));
+  assert.ok(!isSuggestedTemplateName('retomar_la_conversacion', quote!.es));
 });
 
 test('templateRejectionCode lee el código aunque venga con texto libre', () => {
@@ -280,6 +306,24 @@ test('ajustes de plantillas con la base', { skip: !dbEnabled }, async () => {
     assert.deepEqual(again.json, { created: [], skipped: [{ key: 'follow_up', reason: 'exists' }] });
     const lst2 = await fx.call(owner.token, 'GET', `/whatsapp/templates?agentId=${ventas}`);
     assert.deepEqual((lst2.json['suggested'] as Array<{ exists: boolean }>).map((s) => s.exists), [true, false, true]);
+
+    // web-72: una creada antes con el nombre del título ("Usar esta" viejo) también es "Ya la tienes"
+    const byTitle = await fx.call(owner.token, 'POST', '/whatsapp/templates', {
+      agentId: ventas, name: '', title: 'Seguimiento de cotización', language: 'es', category: 'UTILITY',
+      body: WHATSAPP_SUGGESTED_TEMPLATES[1]!.es.body, examples: WHATSAPP_SUGGESTED_TEMPLATES[1]!.es.examples,
+    });
+    assert.equal((byTitle.json['template'] as { name: string }).name, 'seguimiento_de_cotizacion');
+    const lst3 = await fx.call(owner.token, 'GET', `/whatsapp/templates?agentId=${ventas}`);
+    assert.deepEqual((lst3.json['suggested'] as Array<{ exists: boolean }>).map((s) => s.exists), [true, true, true]);
+    const again2 = await fx.call(owner.token, 'POST', '/whatsapp/templates/suggested', { agentId: ventas, keys: ['quote'] });
+    assert.deepEqual(again2.json, { created: [], skipped: [{ key: 'quote', reason: 'exists' }] });
+    // "Usar esta" nuevo: manda el name de la sugerida; si ya se usó (aunque esté borrada) sale con _2
+    await fx.query(`UPDATE whatsapp_templates SET status = 'DELETED' WHERE organization_id = $1 AND name = 'recordatorio_cita' AND waba_id IN (SELECT waba_id FROM whatsapp_templates WHERE name = 'retomar_conversacion' AND organization_id = $1)`, [org]);
+    const reuse = await fx.call(owner.token, 'POST', '/whatsapp/templates', {
+      agentId: ventas, name: 'recordatorio_cita', title: 'Recordatorio de cita', language: 'es', category: 'UTILITY',
+      body: WHATSAPP_SUGGESTED_TEMPLATES[2]!.es.body, examples: WHATSAPP_SUGGESTED_TEMPLATES[2]!.es.examples,
+    });
+    assert.equal((reuse.json['template'] as { name: string }).name, 'recordatorio_cita_2');
 
     // el límite de 20 por hora: con 19 usadas sale una y la otra queda con TEMPLATE_CREATE_LIMIT
     const hourKey = `wa:tpl:create:${org}:${Math.floor(Date.now() / 3_600_000)}`;

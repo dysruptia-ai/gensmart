@@ -13,7 +13,17 @@ export type ContactType = (typeof CONTACT_TYPES)[number];
 export const HONEYPOT_FIELD = 'website';
 
 /** Fixed recipient: unchanged from the original endpoint. */
-export const CONTACT_RECIPIENT = 'dysruptia1000@gmail.com';
+export const CONTACT_RECIPIENT = 'hello@gensmart.co';
+
+/**
+ * web-72: el `Reply-To` de un aviso interno: el correo de la persona, para que "Responder" le llegue a ella.
+ * Sin saltos de línea y solo si es un correo válido; si no, ninguno (se responde al remitente de siempre).
+ */
+export function safeReplyTo(email: string | null | undefined): string | undefined {
+  const clean = stripLineBreaks(email ?? '');
+  if (!clean || /[\s,;<>"]/.test(clean)) return undefined;
+  return z.string().email().max(300).safeParse(clean).success ? clean : undefined;
+}
 
 export const contactSalesSchema = z.object({
   name: z.string().trim().min(1).max(200),
@@ -49,7 +59,7 @@ export interface ContactSalesDeps {
   /** True when the server has TURNSTILE_SECRET_KEY: the token is then mandatory. */
   turnstileConfigured: boolean;
   verifyTurnstile: (token: string, ip?: string) => Promise<boolean>;
-  sendEmail: (mail: { to: string; subject: string; html: string }) => Promise<unknown>;
+  sendEmail: (mail: { to: string; subject: string; html: string; replyTo?: string }) => Promise<unknown>;
   /** Wraps the body in the shared email layout. */
   wrapHtml: (content: string) => string;
 }
@@ -110,6 +120,6 @@ export async function handleContactSales(
   }
 
   const { subject, content } = buildContactEmail(data);
-  await deps.sendEmail({ to: CONTACT_RECIPIENT, subject, html: deps.wrapHtml(content) });
+  await deps.sendEmail({ to: CONTACT_RECIPIENT, subject, html: deps.wrapHtml(content), replyTo: safeReplyTo(data.email) });
   return { status: 200, body: { success: true } };
 }

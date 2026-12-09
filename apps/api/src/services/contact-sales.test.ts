@@ -7,11 +7,13 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CONTACT_RECIPIENT,
+  safeReplyTo,
+  CONTACT_TYPES,
   handleContactSales,
   type ContactSalesDeps,
 } from './contact-sales.service';
 
-interface Sent { to: string; subject: string; html: string }
+interface Sent { to: string; subject: string; html: string; replyTo?: string }
 
 function deps(overrides: Partial<ContactSalesDeps> = {}): { deps: ContactSalesDeps; sent: Sent[]; verified: string[] } {
   const sent: Sent[] = [];
@@ -127,5 +129,20 @@ describe('contact-sales', () => {
     const d = deps();
     await handleContactSales({ ...VALID, name: 'Ana\r\nBcc: x@y.z' }, undefined, d.deps);
     assert.doesNotMatch(d.sent[0]?.subject ?? '', /[\r\n]/);
+  });
+  test('web-72: va a hello@gensmart.co con Reply-To de la persona, en todos los tipos', async () => {
+    assert.equal(CONTACT_RECIPIENT, 'hello@gensmart.co');
+    for (const type of [...CONTACT_TYPES, undefined]) {
+      const d = deps();
+      await handleContactSales(type ? { ...VALID, type } : VALID, undefined, d.deps);
+      if (d.sent.length === 0) continue; // un tipo que el esquema no acepta
+      assert.equal(d.sent[0]?.to, 'hello@gensmart.co');
+      assert.equal(d.sent[0]?.replyTo, 'ana@example.com');
+    }
+    assert.equal(safeReplyTo('ana@example.com'), 'ana@example.com');
+    assert.equal(safeReplyTo(' ana@example.com\r\nBcc: x@y.z'), undefined);
+    assert.equal(safeReplyTo('a@b.co, c@d.co'), undefined);
+    assert.equal(safeReplyTo('no-es-correo'), undefined);
+    assert.equal(safeReplyTo(null), undefined);
   });
 });

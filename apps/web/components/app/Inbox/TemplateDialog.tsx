@@ -26,6 +26,8 @@ import styles from './TemplateDialog.module.css';
 
 export interface TemplateDialogProps {
   agentId: string;
+  /** web-72: el agente de la conversación, para explicar que cada cuenta de WhatsApp Business tiene sus plantillas. */
+  agentName?: string | null;
   prefill: PrefillContext;
   /** El idioma de la conversación: el del contacto si se sabe; si no, el de la organización (web-48b). */
   conversationLanguage: string | null;
@@ -59,7 +61,7 @@ const KNOWN_ERRORS = new Set([
  * "Plantillas de WhatsApp" (web-48): fuera de la ventana de 24 h solo se escribe con una plantilla
  * aprobada por Meta. Las variables se llenan debajo de la opción elegida, prellenadas cuando se puede.
  */
-export default function TemplateDialog({ agentId, prefill, conversationLanguage, isManager, onClose, onSend, onSent }: TemplateDialogProps) {
+export default function TemplateDialog({ agentId, agentName, prefill, conversationLanguage, isManager, onClose, onSend, onSent }: TemplateDialogProps) {
   const { t } = useTranslation();
   const groupName = useId();
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
@@ -152,6 +154,8 @@ export default function TemplateDialog({ agentId, prefill, conversationLanguage,
     );
   }
 
+  const agent = agentName?.trim() || null;
+  const emptyText = agent ? t('inbox.templates.emptyFor', { agent }) : t('inbox.templates.empty');
   let content: React.ReactNode;
   if (state.kind === 'loading') {
     content = (
@@ -190,14 +194,14 @@ export default function TemplateDialog({ agentId, prefill, conversationLanguage,
   } else if (ready.length === 0 && unsupported.length === 0) {
     content = (
       <div className={styles.empty}>
-        <p>{t('inbox.templates.empty')}</p>
+        <p>{emptyText}</p>
         {isManager && (
           <p className={styles.emptyAdmin}>
             <Link
               href={`/dashboard/conversations/settings?tab=whatsapp-templates&agent=${encodeURIComponent(agentId)}`}
               className={styles.link}
             >
-              {t('inbox.templates.createLink')}
+              {agent ? t('inbox.templates.createLinkFor', { agent }) : t('inbox.templates.createLink')}
             </Link>
           </p>
         )}
@@ -207,7 +211,7 @@ export default function TemplateDialog({ agentId, prefill, conversationLanguage,
     content = (
       <fieldset className={styles.list}>
         <legend className="gsSr">{t('inbox.templates.legend')}</legend>
-        {ready.length === 0 && <p className={styles.emptyAdmin}>{t('inbox.templates.empty')}</p>}
+        {ready.length === 0 && <p className={styles.emptyAdmin}>{emptyText}</p>}
         {ready.map((tpl) => {
           const checked = selected?.id === tpl.id;
           const vals = checked ? currentValues : null;

@@ -1290,19 +1290,12 @@ export function createRealDeps(): DropiSalesDeps {
     },
     async notifyCapReached({ organizationId, agentId, reason }) {
       const { createNotification } = await import('../notification.service');
-      const what =
-        reason === 'agent_cap'
-          ? 'el agente alcanzó su máximo de pedidos diarios (max_pedidos_diarios)'
-          : reason === 'phone_cap'
-            ? 'un mismo teléfono alcanzó el máximo de 2 pedidos en 24 h'
-            : reason === 'network_cap'
-              ? 'una misma red del chat web alcanzó el máximo de 3 pedidos en 24 h'
-              : 'una conversación alcanzó el máximo de 2 pedidos en 24 h';
+      const { dropiCapText } = await import('../notification-texts');
       await createNotification({
         organizationId,
         type: 'dropi_order_cap',
-        title: 'Pedidos de Dropi en pausa',
-        message: `No se creó un pedido contra entrega porque ${what}. Revisa la conversación y contacta al cliente.`,
+        ...dropiCapText('es', reason),
+        localized: (lang) => dropiCapText(lang, reason),
         data: { agentId, reason },
         sendEmail: false,
       });

@@ -33,12 +33,17 @@
   background: var(--app-dot);
 }
 
-/* La lista (NotificationList) se abre hacia arriba desde el pie del riel */
+/*
+ * La lista (NotificationList) se abre hacia arriba desde el pie del riel. web-72: alineada al borde
+ * izquierdo de la campana y hacia la derecha (sobre el contenido): con `left: -150px` fijo se salía de la
+ * pantalla con el riel encogido (64px) y quedaba pegada al borde con el ancho.
+ */
 .up > :not(button) {
   top: auto;
   bottom: calc(100% + 16px);
-  left: -150px;
+  left: 0;
   right: auto;
+  max-width: calc(100vw - 24px);
 }
 
 @media (max-width: 1079px) {

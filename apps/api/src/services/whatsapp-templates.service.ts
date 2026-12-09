@@ -8,6 +8,7 @@ import {
   WHATSAPP_SUGGESTED_TEMPLATES,
   WHATSAPP_TEMPLATE_LIMITS,
   extractTemplateBody,
+  isSuggestedTemplateName,
   suggestedLanguage,
   templateNameFromTitle,
   uniqueTemplateName,
@@ -429,6 +430,9 @@ export async function createTemplate(organizationId: string, userId: string, inp
   if (derived) {
     const base = title ? templateNameFromTitle(title) : '';
     name = base ? uniqueTemplateName(base, await takenNames(wabaId, input.language)) : '';
+  } else {
+    // web-72: un nombre dado (la sugerida) que ya se usó, aunque esté borrado, pasa a `_2`, `_3`…
+    name = uniqueTemplateName(name, await takenNames(wabaId, input.language));
   }
   const draft: TemplateDraft = { ...input, name };
   const check = validateTemplateDraft(draft);
@@ -575,7 +579,7 @@ async function orgLanguage(organizationId: string): Promise<string | null> {
   return r.rows[0]?.language ?? null;
 }
 
-/** "Ya la tienes": hay en el WABA una con el mismo nombre e idioma que no está DELETED. */
+/** "Ya la tienes": hay en el WABA una con su nombre (o el de su título, web-72) e idioma que no está DELETED. */
 function suggestedFor(lang: 'es' | 'en', rows: Array<Pick<TemplateRow, 'name' | 'language' | 'status'>>): SuggestedForOrg[] {
   return WHATSAPP_SUGGESTED_TEMPLATES.map((s) => {
     const v = s[lang];
@@ -584,7 +588,7 @@ function suggestedFor(lang: 'es' | 'en', rows: Array<Pick<TemplateRow, 'name' | 
       category: s.category,
       language: lang,
       ...v,
-      exists: rows.some((r) => r.name === v.name && r.language === lang && r.status !== 'DELETED'),
+      exists: rows.some((r) => isSuggestedTemplateName(r.name, v) && r.language === lang && r.status !== 'DELETED'),
     };
   });
 }

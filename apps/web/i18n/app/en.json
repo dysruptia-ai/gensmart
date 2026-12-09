@@ -97,7 +97,12 @@
       "many": "Your free trial ends in {n} days. Choose a plan so your agents keep answering.",
       "one": "Your free trial ends in 1 day. Choose a plan so your agents keep answering.",
       "today": "Your free trial ends today. Choose a plan so your agents keep answering.",
-      "cta": "Pay now"
+      "cta": "Pay now",
+      "partner": {
+        "many": "Your Pro trial ends in {n} days. Your demo agent stays included. Choose a plan if you also want to use GenSmart in your business.",
+        "one": "Your Pro trial ends in 1 day. Your demo agent stays included. Choose a plan if you also want to use GenSmart in your business.",
+        "today": "Your Pro trial ends today. Your demo agent stays included. Choose a plan if you also want to use GenSmart in your business."
+      }
     },
     "palette": {
       "label": "Search or run",
@@ -1454,8 +1459,12 @@
     },
     "partners": {
       "title": "Partners",
-      "subtitle": "{total} partners · {applied} new applications",
-      "navCount": "{count} pending",
+      "subtitleTotal_one": "{num} partner",
+      "subtitleTotal_other": "{num} partners",
+      "subtitleApplied_one": "{num} new application",
+      "subtitleApplied_other": "{num} new applications",
+      "navCount_one": "{count} pending",
+      "navCount_other": "{count} pending",
       "tabsLabel": "Partner sections",
       "tabs": {
         "list": "Partners",
@@ -2839,7 +2848,9 @@
         "NO_PHONE": "The contact has no phone number.",
         "UNKNOWN": "The template couldn't be sent. Try again."
       },
-      "createLink": "Create templates"
+      "createLink": "Create templates",
+      "createLinkFor": "Create templates for {agent}",
+      "emptyFor": "{agent}'s number has no approved templates yet. Each WhatsApp Business account has its own: templates from another account can't be used here."
     },
     "delivery": {
       "undelivered": "Not delivered",
@@ -2864,7 +2875,7 @@
       "text": "Use them to message a customer when more than 24 hours have passed since their last message. Meta reviews each template before you can send it.",
       "new": "New template",
       "number": "Number",
-      "numberHelp": "Templates belong to this number's WhatsApp Business account.",
+      "numberHelp": "These templates only work with the numbers in this WhatsApp Business account.",
       "shares": "Shared with {names} (same WhatsApp Business account).",
       "synced": "Updated from Meta {when}",
       "neverSynced": "Not updated from Meta yet",

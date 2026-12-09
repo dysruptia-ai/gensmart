@@ -278,6 +278,13 @@ export interface EditorDraft {
   body: string;
   footer: string;
   examples: Record<string, string>;
+  /** web-72: abierto desde una sugerida; si el título no cambia, se crea con su `name`. */
+  suggested?: { name: string; title: string };
+}
+
+/** web-72: el `name` que se envía al crear: el de la sugerida si el título sigue igual; si no, vacío (sale del título). */
+export function draftTemplateName(draft: Pick<EditorDraft, 'title' | 'suggested'>): string {
+  return draft.suggested && draft.title.trim() === draft.suggested.title.trim() ? draft.suggested.name : '';
 }
 
 export type EditorField = 'title' | 'language' | 'category' | 'body' | 'footer';

@@ -2,6 +2,7 @@ import { redis } from '../config/redis';
 import { query } from '../config/database';
 import { PARTNER_PROGRAM, USAGE_WARNING_PERCENT, planLimitsOf } from '@gensmart/shared';
 import { createNotification } from './notification.service';
+import { usage100Text, usage80Text, whatsappMetaCostText } from './notification-texts';
 import { billingFamily } from './billing-family.service';
 
 
@@ -103,8 +104,8 @@ async function checkWhatsAppMetaThreshold(orgId: string, newCount: number): Prom
   await createNotification({
     organizationId: orgId,
     type: 'whatsapp_meta_cost_threshold',
-    title: 'Aviso de costo de Meta en WhatsApp',
-    message: 'A partir del mensaje de servicio 1.000 del mes, Meta cobra directamente a tu cuenta de WhatsApp Business — es un costo de Meta hacia tu negocio, no un cargo de GenSmart. No se agrega ningún markup ni comisión de nuestra parte.',
+    ...whatsappMetaCostText('es'),
+    localized: whatsappMetaCostText,
     data: { used: newCount, threshold: WHATSAPP_META_THRESHOLD },
     sendEmail: false,
   });
@@ -130,8 +131,8 @@ async function checkUsageThresholds(orgId: string, _newCount: number): Promise<v
       await createNotification({
         organizationId: notifyOrgId,
         type: 'plan_usage_80',
-        title: 'Usage Alert: 80% of messages used',
-        message: `You've used ${newCount} of ${limit} messages this month.`,
+        ...usage80Text('en', newCount, limit),
+        localized: (lang) => usage80Text(lang, newCount, limit),
         data: { used: newCount, limit, percent },
         sendEmail: false,
       });
@@ -146,8 +147,8 @@ async function checkUsageThresholds(orgId: string, _newCount: number): Promise<v
       await createNotification({
         organizationId: notifyOrgId,
         type: 'plan_usage_100',
-        title: 'Message limit reached',
-        message: `You've used all ${limit} messages. Upgrade your plan or purchase add-on messages.`,
+        ...usage100Text('en', limit),
+        localized: (lang) => usage100Text(lang, limit),
         data: { used: newCount, limit, percent: 100 },
         sendEmail: true,
       });

@@ -26,6 +26,7 @@
     "test:widget-config": "tsx --test src/services/widget-config.test.ts",
     "test:register-terms": "tsx --test src/services/register-terms.test.ts",
     "test:language": "tsx --test src/utils/language.test.ts",
+    "test:web72": "tsx --test --test-force-exit src/services/notification-texts.test.ts",
     "test:welcome-survey": "tsx --test src/services/welcome-survey.test.ts",
     "test:welcome-survey:db": "WELCOME_SURVEY_DB_TEST=1 dotenv -e ../../.env -- tsx --test --test-force-exit src/services/welcome-survey.test.ts",
     "test:social-auth": "tsx --test --test-force-exit src/services/social-auth.test.ts",

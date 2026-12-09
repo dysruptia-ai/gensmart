@@ -97,7 +97,12 @@
       "many": "Tu prueba gratis termina en {n} días. Elige un plan para que tus agentes sigan respondiendo.",
       "one": "Tu prueba gratis termina en 1 día. Elige un plan para que tus agentes sigan respondiendo.",
       "today": "Tu prueba gratis termina hoy. Elige un plan para que tus agentes sigan respondiendo.",
-      "cta": "Pagar ahora"
+      "cta": "Pagar ahora",
+      "partner": {
+        "many": "Tu prueba de Pro termina en {n} días. Tu agente de demo sigue incluido. Elige un plan si también quieres usar GenSmart en tu negocio.",
+        "one": "Tu prueba de Pro termina en 1 día. Tu agente de demo sigue incluido. Elige un plan si también quieres usar GenSmart en tu negocio.",
+        "today": "Tu prueba de Pro termina hoy. Tu agente de demo sigue incluido. Elige un plan si también quieres usar GenSmart en tu negocio."
+      }
     },
     "palette": {
       "label": "Buscar o ejecutar",
@@ -1454,8 +1459,12 @@
     },
     "partners": {
       "title": "Socios",
-      "subtitle": "{total} socios · {applied} solicitudes nuevas",
-      "navCount": "{count} pendientes",
+      "subtitleTotal_one": "{num} socio",
+      "subtitleTotal_other": "{num} socios",
+      "subtitleApplied_one": "{num} solicitud nueva",
+      "subtitleApplied_other": "{num} solicitudes nuevas",
+      "navCount_one": "{count} pendiente",
+      "navCount_other": "{count} pendientes",
       "tabsLabel": "Secciones de Socios",
       "tabs": {
         "list": "Socios",
@@ -2839,7 +2848,9 @@
         "NO_PHONE": "El contacto no tiene número de teléfono.",
         "UNKNOWN": "No se pudo enviar la plantilla. Intenta de nuevo."
       },
-      "createLink": "Crear plantillas"
+      "createLink": "Crear plantillas",
+      "createLinkFor": "Crear plantillas para {agent}",
+      "emptyFor": "El número de {agent} todavía no tiene plantillas aprobadas. Cada cuenta de WhatsApp Business tiene las suyas: las de otra cuenta no sirven aquí."
     },
     "delivery": {
       "undelivered": "No entregado",
@@ -2864,7 +2875,7 @@
       "text": "Se usan para escribirle a un cliente cuando pasaron más de 24 horas desde su último mensaje. Meta revisa cada plantilla antes de que puedas enviarla.",
       "new": "Nueva plantilla",
       "number": "Número",
-      "numberHelp": "Las plantillas son de la cuenta de WhatsApp Business de este número.",
+      "numberHelp": "Estas plantillas solo sirven para los números de esta cuenta de WhatsApp Business.",
       "shares": "Las comparte con {names} (misma cuenta de WhatsApp Business).",
       "synced": "Actualizado desde Meta {when}",
       "neverSynced": "Todavía no se actualizó desde Meta",

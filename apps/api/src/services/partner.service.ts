@@ -26,6 +26,7 @@ import {
 import { getClient, query } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { escapeHtml, stripLineBreaks } from '../utils/html';
+import { safeReplyTo } from './contact-sales.service';
 import { hashWidgetIp } from './widget-ip-hash';
 import { getDemoAgentView } from './partner-demo.service';
 
@@ -62,7 +63,8 @@ export function normalizeEmailForSelfReferral(email: string): string {
 // ── Solicitud ────────────────────────────────────────────────────────────────
 
 export interface ApplyDeps {
-  sendInternal: (mail: { subject: string; html: string }) => Promise<unknown>;
+  /** web-72: `replyTo` = el correo de quien pide (Responder le llega a la persona). */
+  sendInternal: (mail: { subject: string; html: string; replyTo?: string }) => Promise<unknown>;
   sendConfirmation: (to: { email: string; name: string; language: 'es' | 'en' }) => Promise<unknown>;
   rand?: (max: number) => number;
 }
@@ -142,7 +144,7 @@ export async function sendApplicationEmails(
   code: string,
   deps: Pick<ApplyDeps, 'sendInternal' | 'sendConfirmation'>
 ): Promise<void> {
-  const mail = buildApplicationEmail(input, user, code);
+  const mail = { ...buildApplicationEmail(input, user, code), replyTo: safeReplyTo(user.email) };
   await deps.sendInternal(mail).catch((err) => console.error('[partners] Internal application email failed:', (err as Error).message));
   await deps
     .sendConfirmation({ email: user.email, name: user.name, language: input.language })

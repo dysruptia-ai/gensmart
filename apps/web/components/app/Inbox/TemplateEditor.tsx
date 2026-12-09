@@ -17,6 +17,7 @@ import InboxDialog from './InboxDialog';
 import {
   TEMPLATE_TITLE_MAX,
   baseLanguage,
+  draftTemplateName,
   editorErrors,
   editorName,
   exampleFor,
@@ -144,7 +145,7 @@ export default function TemplateEditor({ number, initial, editing, myName, orgNa
           })
         : await api.post<{ template: InboxTemplate }>('/api/whatsapp/templates', {
             agentId: number.agentId,
-            name: '',
+            name: draftTemplateName(draft),
             title: draft.title.trim(),
             language: draft.language,
             category: draft.category,

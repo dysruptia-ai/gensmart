@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isWhatsAppWindowOpen, templateSegments } from '@gensmart/shared';
 import {
+  draftTemplateName,
   defaultTemplateId,
   deliveryReason,
   firstName,
@@ -205,4 +206,12 @@ test('48c: errores del editor por campo', () => {
   assert.equal(start?.key, 'inbox.waTemplates.errors.dangling_start');
   assert.equal(editorErrors({ ...base, examples: { nombre: '' } }).examples['nombre']?.key, 'inbox.waTemplates.errors.missing_example');
   assert.equal(editorErrors({ ...base, footer: 'Hola {{nombre}}' }).fields.footer?.key, 'inbox.waTemplates.errors.footer_param');
+});
+
+test('web-72: draftTemplateName usa el name de la sugerida solo si el título sigue igual', () => {
+  const suggested = { name: 'retomar_conversacion', title: 'Retomar la conversación' };
+  assert.equal(draftTemplateName({ title: 'Retomar la conversación', suggested }), 'retomar_conversacion');
+  assert.equal(draftTemplateName({ title: '  Retomar la conversación ', suggested }), 'retomar_conversacion');
+  assert.equal(draftTemplateName({ title: 'Retomar la charla', suggested }), '');
+  assert.equal(draftTemplateName({ title: 'Retomar la conversación' }), '');
 });
