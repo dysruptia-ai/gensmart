@@ -26,6 +26,7 @@
     "test:web66-ui": "tsx --test lib/site-web66.test.ts",
     "test:web65-ui": "tsx --require ./scripts/test-css-stub.cjs --test components/app/Partners/web65Format.test.ts components/app/Admin/partnersAdminFormat.test.ts components/site/partners/directory.test.tsx lib/partner-directory-revalidate.test.ts components/app/AppShell/trialNotice.test.ts",
     "test:consent-ui": "tsx --test lib/consent.test.ts lib/ga-client-id.test.ts lib/ga-consent-sync.test.ts lib/analytics.test.ts lib/widget-text.test.ts",
+    "test:csp-ui": "tsx --test lib/csp-web74.test.ts",
     "test:brand-ui": "tsx --require ./scripts/test-css-stub.cjs --test components/site/brand/brand.test.tsx"
   },
   "dependencies": {
