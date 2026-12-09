@@ -129,6 +129,7 @@
       "featMore": "Ver planes →"
     },
     "footer": {
+      "socialLabel": "GenSmart en {name}",
       "description": "Plataforma agéntica multicanal. Agentes de IA que ayudan a vender y atender, 24/7.",
       "cols": {
         "product": "Producto",
@@ -5371,44 +5372,44 @@
       },
       "color": {
         "title": "Color",
-        "lead": "Tinta y papel llevan casi todo. El verde marca la acción y el nombre. Toca un color para copiar su código.",
+        "lead": "Los colores del sitio. El verde de interfaz marca la acción; el verde GenSmart vive solo en el logotipo. Toca un color para copiar su código.",
         "swatches": {
-          "green": {
+          "ui": {
+            "name": "Verde de interfaz",
+            "detail": "Botones, enlaces y estados activos"
+          },
+          "ground": {
+            "name": "Fondo",
+            "detail": "RGB 12, 16, 20"
+          },
+          "text": {
+            "name": "Texto",
+            "detail": "RGB 240, 244, 242"
+          },
+          "buttonText": {
+            "name": "Texto de botón",
+            "detail": "Sobre el verde de interfaz"
+          },
+          "logo": {
             "name": "Verde GenSmart",
-            "detail": "RGB 37, 211, 102"
-          },
-          "ink": {
-            "name": "Tinta",
-            "detail": "RGB 10, 13, 11"
-          },
-          "paper": {
-            "name": "Papel",
-            "detail": "RGB 244, 245, 242"
-          },
-          "deep": {
-            "name": "Verde profundo",
-            "detail": "Texto verde sobre claro"
-          },
-          "white": {
-            "name": "Blanco",
-            "detail": ""
+            "detail": "Solo en el logotipo"
           }
         },
         "copyLabel": "Copiar {name} ({value})",
         "copied": "Copiado {value}",
-        "note": "Para texto pequeño verde sobre fondo claro usa siempre el verde profundo. El verde GenSmart va sobre tinta o como campo de color."
+        "note": "En botones usa el verde de interfaz con texto de botón. El verde GenSmart #25D366 no se usa en la interfaz: queda reservado al logotipo."
       },
       "type": {
         "title": "Tipografía",
-        "lead": "Una sola familia para todo lo que no sea el logotipo: Geist.",
+        "lead": "Dos familias: Sora para los titulares y Geist para el texto. El logotipo tiene su propia letra.",
         "headings": {
           "title": "Titulares",
           "sample": "Agentes que trabajan por ti.",
-          "spec": "Geist ExtraBold. Interletrado de menos 4,5 % e interlineado ajustado."
+          "spec": "Sora Bold. Interletrado de menos 4 % e interlineado ajustado."
         },
         "body": {
           "title": "Texto",
-          "spec": "Geist Medium, de 16 a 20 píxeles, con interlineado de 1,5. Párrafos de hasta 65 caracteres por línea."
+          "spec": "Geist Regular, de 16 a 19 píxeles, con interlineado de 1,55. Párrafos de hasta 65 caracteres por línea."
         },
         "pixel": "La fuente pixel del logotipo no se usa para escribir nada más.",
         "pixelAlt": "GenSmart"

@@ -53,6 +53,9 @@ export const env = {
   STRIPE_WEBHOOK_SECRET: process.env['STRIPE_WEBHOOK_SECRET'] ?? '',
   /** web-66b: código de promoción de Stripe de la barra de Navidad (vacío = no se acepta ninguno). */
   CHRISTMAS_PROMO_CODE: process.env['CHRISTMAS_PROMO_CODE'] ?? '',
+  /** web-73: GA4 Measurement Protocol (`purchase` desde el webhook de Stripe). Sin las dos no se envía nada. */
+  GA4_MEASUREMENT_ID: (process.env['GA4_MEASUREMENT_ID'] ?? '').trim(),
+  GA4_API_SECRET: (process.env['GA4_API_SECRET'] ?? '').trim(),
   STRIPE_PRICE_SOLO_MONTHLY: process.env['STRIPE_PRICE_SOLO_MONTHLY'] ?? '',
   STRIPE_PRICE_SOLO_QUARTERLY: process.env['STRIPE_PRICE_SOLO_QUARTERLY'] ?? '',
   STRIPE_PRICE_SOLO_YEARLY: process.env['STRIPE_PRICE_SOLO_YEARLY'] ?? '',

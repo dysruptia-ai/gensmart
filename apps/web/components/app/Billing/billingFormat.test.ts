@@ -1,8 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PRICING } from '@gensmart/shared';
+import es from '../../../i18n/app/es.json';
+import en from '../../../i18n/app/en.json';
 import {
   downgradeOverages,
+  planStatusLine,
   formatInvoiceAmount,
   formatUsd,
   intervalDiscount,
@@ -193,4 +196,46 @@ test('web-60: la tarjeta de una subcuenta no lista subcuentas en lo incluido', a
   assert.ok(full.some((l) => l.startsWith('billing.includes.subAccounts')));
   assert.ok(!sub.some((l) => l.startsWith('billing.includes.subAccounts')), 'sin la línea de subcuentas');
   assert.equal(sub.length, full.length - 1);
+});
+
+// ── web-73: "Tu plan" no anuncia un cobro que Stripe ya no hará ──────────────
+const SUB = {
+  subscriptionId: 'sub_1',
+  firstChargeAt: '2026-12-24T15:00:00.000Z',
+  cancelAtPeriodEnd: false,
+  cancelAt: null as string | null,
+  currentPeriodEnd: '2026-12-24T15:00:00.000Z',
+};
+
+test('web-73: pagó en la prueba → "Suscrito · primer cobro el…"', () => {
+  assert.deepEqual(planStatusLine(SUB), { key: 'billing.currentPlan.subscribedFirstCharge', date: SUB.firstChargeAt, tone: 'ok' });
+});
+
+test('web-73: canceló en la prueba → "Cancelada · termina el…, sin cobro" con la fecha de Stripe; reactivar lo devuelve', () => {
+  const canceled = { ...SUB, cancelAtPeriodEnd: true, cancelAt: '2026-12-24T15:00:00.000Z' };
+  assert.deepEqual(planStatusLine(canceled), { key: 'billing.currentPlan.canceledNoCharge', date: '2026-12-24T15:00:00.000Z', tone: 'warn' });
+  // Sin `cancelAt` (API anterior): la fecha del fin de la prueba
+  assert.equal(planStatusLine({ ...SUB, cancelAtPeriodEnd: true })?.date, SUB.firstChargeAt);
+  assert.equal(planStatusLine({ ...canceled, cancelAtPeriodEnd: false, cancelAt: null })?.key, 'billing.currentPlan.subscribedFirstCharge');
+});
+
+test('web-73: cancelada ya pagando → "Se cancela el…"; activa → "Se renueva el…"; sin suscripción → nada', () => {
+  const paying = { ...SUB, firstChargeAt: null, currentPeriodEnd: '2027-01-24T15:00:00.000Z' };
+  assert.deepEqual(planStatusLine({ ...paying, cancelAtPeriodEnd: true }), {
+    key: 'billing.currentPlan.cancels',
+    date: '2027-01-24T15:00:00.000Z',
+    tone: 'warn',
+  });
+  assert.equal(planStatusLine(paying)?.key, 'billing.currentPlan.renews');
+  assert.equal(planStatusLine({ ...SUB, subscriptionId: null }), null);
+  assert.equal(planStatusLine(null), null);
+});
+
+test('web-73: los textos existen en es y en', () => {
+  for (const dict of [es, en]) {
+    assert.match(dict.billing.currentPlan.canceledNoCharge, /\{date\}/);
+    assert.match(dict.billing.toast.canceledNoCharge, /\{date\}/);
+  }
+  assert.equal(es.billing.currentPlan.canceledNoCharge, 'Cancelada · termina el {date}, sin cobro');
+  assert.equal(en.billing.currentPlan.canceledNoCharge, 'Canceled · ends on {date}, no charge');
 });

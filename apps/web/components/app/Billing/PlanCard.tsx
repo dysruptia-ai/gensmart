@@ -5,7 +5,7 @@ import { ArrowRight, Calendar, ExternalLink } from 'lucide-react';
 import { PARTNER_PLAN_ID } from '@gensmart/shared';
 import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from '../Inbox/InboxButton';
-import { formatOrgDate, formatUsd, includesList, isPlanName, planLabel, planPrice, toInterval, type PlanName } from './billingFormat';
+import { formatOrgDate, formatUsd, includesList, isPlanName, planLabel, planPrice, toInterval, type PlanName, planStatusLine } from './billingFormat';
 import type { SubscriptionData } from './types';
 import styles from './PlanCard.module.css';
 
@@ -39,11 +39,14 @@ export default function PlanCard({ subscription, loading, timeZone, canManage, i
   const interval = toInterval(subscription?.interval);
   const includes = partnerPlan ? [] : includesList(plan, t, language);
   const date = (iso: string) => formatOrgDate(iso, timeZone, language);
+  // web-73: primer cobro, cancelada en la prueba (sin cobro), se cancela o se renueva
+  const statusLine = inTrial ? null : planStatusLine(subscription);
 
   let badge: { text: string; tone: 'ok' | 'warn' | 'bad' | 'neutral' } | null = null;
   if (subscription && !loading && !partnerPlan) {
     if (inTrial) badge = { text: t('billing.currentPlan.freeTrial'), tone: 'warn' };
-    else if (firstChargeAt) badge = null; // "Suscrito · primer cobro el…" ya lo dice
+    // "Suscrito · primer cobro el…" o "Cancelada · termina el…, sin cobro" ya lo dicen (web-73)
+    else if (firstChargeAt) badge = null;
     else if (subscription.cancelAtPeriodEnd) badge = { text: t('billing.currentPlan.cancelsAtPeriodEnd'), tone: 'warn' };
     else if (subscription.status === 'active') badge = { text: t('billing.currentPlan.subscriptionActive'), tone: 'ok' };
     else if (subscription.status === 'past_due') badge = { text: t('billing.currentPlan.paymentPastDue'), tone: 'bad' };
@@ -83,18 +86,12 @@ export default function PlanCard({ subscription, loading, timeZone, canManage, i
                   {t('billing.currentPlan.trialEndsOn', { date: date(subscription.trialEndsAt) })}
                 </span>
               )}
-              {firstChargeAt && (
-                <span className={`${styles.meta} ${styles.okText}`}>
+              {statusLine && (
+                <span
+                  className={`${styles.meta} ${statusLine.tone === 'ok' ? styles.okText : statusLine.tone === 'warn' ? styles.warnText : ''}`}
+                >
                   <Calendar size={14} aria-hidden="true" />
-                  {t('billing.currentPlan.subscribedFirstCharge', { date: date(firstChargeAt) })}
-                </span>
-              )}
-              {!inTrial && !firstChargeAt && subscription?.currentPeriodEnd && (
-                <span className={`${styles.meta} ${subscription.cancelAtPeriodEnd ? styles.warnText : ''}`}>
-                  <Calendar size={14} aria-hidden="true" />
-                  {t(subscription.cancelAtPeriodEnd ? 'billing.currentPlan.cancels' : 'billing.currentPlan.renews', {
-                    date: date(subscription.currentPeriodEnd),
-                  })}
+                  {t(statusLine.key, { date: date(statusLine.date) })}
                 </span>
               )}
             </>

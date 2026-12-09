@@ -3,6 +3,7 @@
  * Precios, descuentos, límites y paquetes salen de `@gensmart/shared`: nada escrito a mano.
  */
 import { MESSAGE_ADDONS, PLAN_LIMITS, PRICING, TRIAL_DEFERRED_CHARGE_MIN_HOURS } from '@gensmart/shared';
+import type { SubscriptionData } from './types';
 
 export type PlanName = 'solo' | 'starter' | 'pro' | 'enterprise';
 export type Interval = 'monthly' | 'quarterly' | 'yearly';
@@ -353,3 +354,38 @@ export function includesList(plan: PlanName, t: T, language: string, opts: { sub
   ];
 }
 
+
+export interface PlanStatusLine {
+  key:
+    | 'billing.currentPlan.canceledNoCharge'
+    | 'billing.currentPlan.subscribedFirstCharge'
+    | 'billing.currentPlan.cancels'
+    | 'billing.currentPlan.renews';
+  /** ISO de la fecha que se muestra. */
+  date: string;
+  tone: 'ok' | 'warn' | 'neutral';
+}
+
+/**
+ * web-73: la línea de fecha de "Tu plan" con suscripción de Stripe.
+ * - Pagó en la prueba y canceló: "Cancelada · termina el…, sin cobro" (advertencia). Antes ganaba siempre
+ *   "primer cobro el…" aunque Stripe ya no fuera a cobrar.
+ * - Pagó en la prueba: "Suscrito · primer cobro el…". Si reactiva en Stripe, vuelve este.
+ * - Ya pagando: "Se cancela el…" (advertencia) o "Se renueva el…".
+ * Null en la prueba de GenSmart sin suscripción (esa línea la pinta PlanCard aparte) o sin fechas.
+ */
+export function planStatusLine(
+  sub: Pick<SubscriptionData, 'subscriptionId' | 'firstChargeAt' | 'cancelAtPeriodEnd' | 'cancelAt' | 'currentPeriodEnd'> | null
+): PlanStatusLine | null {
+  if (!sub?.subscriptionId) return null;
+  if (sub.firstChargeAt) {
+    return sub.cancelAtPeriodEnd
+      ? { key: 'billing.currentPlan.canceledNoCharge', date: sub.cancelAt ?? sub.firstChargeAt, tone: 'warn' }
+      : { key: 'billing.currentPlan.subscribedFirstCharge', date: sub.firstChargeAt, tone: 'ok' };
+  }
+  if (sub.cancelAtPeriodEnd) {
+    const date = sub.cancelAt ?? sub.currentPeriodEnd;
+    return date ? { key: 'billing.currentPlan.cancels', date, tone: 'warn' } : null;
+  }
+  return sub.currentPeriodEnd ? { key: 'billing.currentPlan.renews', date: sub.currentPeriodEnd, tone: 'neutral' } : null;
+}

@@ -7,6 +7,8 @@ export interface SubscriptionData {
   currentPeriodStart: string | null;
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
+  /** web-73: fecha en que termina si está cancelada (la misma de Stripe). Null si no lo está. */
+  cancelAt?: string | null;
   interval: string | null;
   /** Prueba de GenSmart en curso (null cuando ya hay suscripción de Stripe). */
   trialEndsAt: string | null;

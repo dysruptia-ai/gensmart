@@ -240,3 +240,25 @@ export async function listInvoices(client: InvoicesStripeClient, customerId: str
   const result = await client.invoices.list({ customer: customerId, limit, expand: ['data.subscription'] });
   return result.data.map(invoiceResponse);
 }
+
+/**
+ * web-73: lo que Plan y facturación necesita de la suscripción de Stripe.
+ * - `cancelAtPeriodEnd`: hay una cancelación programada. El portal puede programarla con
+ *   `cancel_at_period_end` o con `cancel_at` (fecha): cuenta cualquiera de los dos.
+ * - `cancelAt`: la fecha que muestra Stripe ("Se cancela el…"): `cancel_at`, o el fin del periodo
+ *   (en la prueba, `trial_end`).
+ * - `firstChargeAt`: pagó durante la prueba de GenSmart (`trialing`): el primer cobro, `trial_end`.
+ * Reactivar en Stripe quita las dos marcas: vuelve el texto del primer cobro.
+ */
+export function subscriptionBillingView(sub: Pick<Stripe.Subscription, 'status' | 'trial_end' | 'cancel_at' | 'cancel_at_period_end' | 'items'>): {
+  cancelAtPeriodEnd: boolean;
+  cancelAt: string | null;
+  firstChargeAt: string | null;
+} {
+  const iso = (ts: number | null | undefined) => (ts ? new Date(ts * 1000).toISOString() : null);
+  const firstChargeAt = sub.status === 'trialing' ? iso(sub.trial_end) : null;
+  const cancelAtPeriodEnd = sub.cancel_at_period_end || !!sub.cancel_at;
+  const periodEnd = sub.status === 'trialing' ? sub.trial_end : sub.items?.data?.[0]?.current_period_end;
+  const cancelAt = cancelAtPeriodEnd ? iso(sub.cancel_at) ?? iso(periodEnd) : null;
+  return { cancelAtPeriodEnd, cancelAt, firstChargeAt };
+}

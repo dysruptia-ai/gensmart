@@ -20,8 +20,9 @@ import FamilyBreakdownCard from './FamilyBreakdownCard';
 import { breakdownRows, checkoutValue, formatOrgDate, isInterval, isPlanName, parentPlanView, type AddonKey, type Interval, type PlanName, type UsageData } from './billingFormat';
 import type { Invoice, SubscriptionData } from './types';
 import styles from './BillingScreen.module.css';
-import { track, trackPurchaseOnce } from '@/lib/analytics';
+import { track, trackStartTrialOnce } from '@/lib/analytics';
 import { markUrlClean } from '@/lib/consent-store';
+import { withGaClientId } from '@/lib/ga-client-id';
 
 /** Reintentos al volver de Stripe si el webhook todavía no llegó (ms desde la vuelta). */
 const WEBHOOK_RETRIES_MS = [3000, 10000];
@@ -125,12 +126,13 @@ export default function BillingScreen() {
     const clean = () => window.history.replaceState({}, '', '/dashboard/billing');
 
     if (params.get('success') === '1') {
-      // web-67: `purchase` una vez por sesión de Stripe (la URL de éxito trae plan, intervalo y session_id)
+      // web-67/web-73: `start_trial` una vez por sesión de Stripe (la URL de éxito trae plan, intervalo y
+      // session_id). El cobro real (`purchase`) lo manda la API cuando Stripe cobra.
       const paidPlan = params.get('plan');
       const paidInterval = params.get('interval');
       const sessionId = params.get('session_id');
       if (sessionId && isPlanName(paidPlan) && isInterval(paidInterval)) {
-        trackPurchaseOnce({ ...checkoutValue(paidPlan, paidInterval), transaction_id: sessionId });
+        trackStartTrialOnce({ ...checkoutValue(paidPlan, paidInterval), transaction_id: sessionId });
       }
       clean();
       markUrlClean();
@@ -154,6 +156,8 @@ export default function BillingScreen() {
         }
         if (!alive.current) return;
         if (!sub?.subscriptionId) notify(t('billing.toast.paymentPending'));
+        // web-73: si ya está cancelada no se anuncia un primer cobro
+        else if (sub.firstChargeAt && sub.cancelAtPeriodEnd) notify(t('billing.toast.canceledNoCharge', { date: formatOrgDate(sub.cancelAt ?? sub.firstChargeAt, timeZone, language) }));
         else if (sub.firstChargeAt) notify(t('billing.toast.paidDeferred', { date: formatOrgDate(sub.firstChargeAt, timeZone, language) }));
         else notify(t('billing.toast.paidNow'));
       })();
@@ -204,6 +208,8 @@ export default function BillingScreen() {
         plan,
         interval,
         ...(checkoutPromo.current ? { promo: checkoutPromo.current } : {}),
+        // web-73: client_id de GA4 (solo con consentimiento de analítica) para el `purchase` del servidor
+        ...withGaClientId(),
       });
       if (result.success) {
         // Cambio directo de una suscripción existente (prorrateo en la próxima factura).

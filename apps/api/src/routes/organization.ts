@@ -15,6 +15,7 @@ import * as subAccountService from '../services/sub-account.service';
 import { languageFromRequest } from '../utils/language';
 import { setRefreshCookie } from '../utils/refresh-cookie';
 import * as welcomeSurveyService from '../services/welcome-survey.service';
+import { createAnalyticsIdRouter } from './analytics-id';
 
 
 const router = Router();
@@ -30,6 +31,10 @@ router.post('/switch-to-parent', requireAuth, orgContext, async (req: Request, r
     next(err);
   }
 });
+
+// web-73b: GET/DELETE /analytics-id (client_id de GA4). Antes del control de suspensión: retirar el
+// consentimiento no puede depender de que la cuenta esté al día.
+router.use('/analytics-id', requireAuth, orgContext, createAnalyticsIdRouter());
 
 // All org routes require auth
 router.use(requireAuth, orgContext, requireActiveSubscription());

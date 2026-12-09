@@ -19,6 +19,8 @@ import {
 import type { WelcomeSurveyStatus } from '@gensmart/shared';
 import { disconnectSharedSocket, useWebSocket, type WebSocketEvents } from '@/hooks/useWebSocket';
 import { signupTimeZone } from '@/lib/org-time';
+import { withGaClientId } from '@/lib/ga-client-id';
+import { useGaClientIdSync } from '@/lib/ga-consent-sync';
 
 /** web-71b: `{ timezone }` si el navegador la da; si no, nada (la API deja la zona de siempre). */
 function withSignupTimeZone(): { timezone?: string } {
@@ -242,6 +244,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ...(options.language ? { language: options.language } : {}),
         // web-71b: la zona del navegador para organizations.settings.timezone
         ...withSignupTimeZone(),
+        // web-73: client_id de GA4, solo con consentimiento de analítica
+        ...withGaClientId(),
       });
       setAccessToken(data.accessToken);
       setUser(data.user);
@@ -268,6 +272,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ...(ref ? { ref } : {}),
         ...(checkoutPromo ? { checkoutPromo } : {}),
         ...withSignupTimeZone(),
+        ...withGaClientId(),
       });
       return { email: data.email, promoApplied: data.promoApplied };
     },
@@ -293,6 +298,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(data.user);
   }, []);
 
+
+  // web-73b: retirar o no aceptar la analítica borra el client_id de GA4 de la organización
+  useGaClientIdSync(user?.orgId ?? null);
 
   return (
     <AuthContext.Provider

@@ -15,6 +15,7 @@ import {
 } from './billing-checkout';
 import { planInvoiceFacts, recordInvoiceRefund, recordPartialRefundAlert, recordPlanInvoiceCommission } from './partner-commissions.service';
 import { orgOwnedByApprovedPartner, toPartnerPlan } from './partner-plan.service';
+import { sendGa4Purchase } from './ga4-purchase.service';
 
 export { checkoutTrialEnd } from './billing-checkout';
 
@@ -477,6 +478,8 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
       }
       await saveBillingEvent(orgId, event.id, event.type, invoice.amount_paid,
         { invoiceId: invoice.id, invoiceNumber: invoice.number, billingReason: facts.billingReason, planInvoice: facts.countsAsPlanInvoice });
+      // web-73: `purchase` en GA4 (Measurement Protocol). Sin esperar: nunca demora ni hace fallar el webhook
+      void sendGa4Purchase(invoice, orgId);
       break;
     }
 

@@ -8,6 +8,7 @@ import SiteFooter from '@/components/site/SiteFooter';
 import SiteChatWidget from '@/components/site/SiteChatWidget';
 import FinalCtaSection from '@/components/site/home/FinalCtaSection';
 import ContactContent from '@/components/site/contact/ContactContent';
+import { ORGANIZATION_SAME_AS } from '@/lib/site-links';
 import { CONTACT_CRUMBS } from '@/components/site/contact/contactData';
 import { SITE_TRIAL_DAYS } from '@/components/site/siteTrial';
 import { breadcrumbJsonLd } from '@/components/site/Breadcrumbs/crumbs';
@@ -56,7 +57,13 @@ function buildJsonLd(lang: SiteLanguage) {
         description: t('site.meta.contact.description'),
         inLanguage: lang,
         breadcrumb: { '@id': `${url}#breadcrumb` },
-        about: { '@type': 'Organization', name: 'GenSmart', url: `${SITE_ORIGIN}/` },
+        about: {
+          '@type': 'Organization',
+          '@id': `${SITE_ORIGIN}/#organization`,
+          name: 'GenSmart',
+          url: `${SITE_ORIGIN}/`,
+          sameAs: ORGANIZATION_SAME_AS,
+        },
       },
     ],
   };

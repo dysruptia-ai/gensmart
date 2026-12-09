@@ -620,6 +620,7 @@
       "freeTrial": "Free trial",
       "trialEndsOn": "Ends on {date}",
       "payPlan": "Pay the {plan} plan",
+      "canceledNoCharge": "Canceled · ends on {date}, no charge",
       "subscribedFirstCharge": "Subscribed · first charge on {date}",
       "price": "{price} {per} · billed {cycle}",
       "per": {
@@ -730,6 +731,7 @@
       "discount": "−{n}%"
     },
     "toast": {
+      "canceledNoCharge": "Your plan is canceled: it ends on {date} and you won't be charged.",
       "paidDeferred": "Done. Your plan stays active and the first charge is on {date}.",
       "paidNow": "Done. Your plan is paid.",
       "paymentPending": "We're confirming your payment with Stripe. If you don't see the change in a few minutes, reload the page.",

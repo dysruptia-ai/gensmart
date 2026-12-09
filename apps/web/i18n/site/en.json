@@ -129,6 +129,7 @@
       "featMore": "See plans →"
     },
     "footer": {
+      "socialLabel": "GenSmart on {name}",
       "description": "Multichannel agentic platform. AI agents that help you sell and support, 24/7.",
       "cols": {
         "product": "Product",
@@ -5371,44 +5372,44 @@
       },
       "color": {
         "title": "Color",
-        "lead": "Ink and paper carry almost everything. Green marks the action and the name. Tap a color to copy its code.",
+        "lead": "The site's colors. Interface green marks the action; GenSmart green lives only in the logo. Tap a color to copy its code.",
         "swatches": {
-          "green": {
+          "ui": {
+            "name": "Interface green",
+            "detail": "Buttons, links and active states"
+          },
+          "ground": {
+            "name": "Background",
+            "detail": "RGB 12, 16, 20"
+          },
+          "text": {
+            "name": "Text",
+            "detail": "RGB 240, 244, 242"
+          },
+          "buttonText": {
+            "name": "Button text",
+            "detail": "On interface green"
+          },
+          "logo": {
             "name": "GenSmart green",
-            "detail": "RGB 37, 211, 102"
-          },
-          "ink": {
-            "name": "Ink",
-            "detail": "RGB 10, 13, 11"
-          },
-          "paper": {
-            "name": "Paper",
-            "detail": "RGB 244, 245, 242"
-          },
-          "deep": {
-            "name": "Deep green",
-            "detail": "Green text on light"
-          },
-          "white": {
-            "name": "White",
-            "detail": ""
+            "detail": "Logo only"
           }
         },
         "copyLabel": "Copy {name} ({value})",
         "copied": "Copied {value}",
-        "note": "For small green text on a light background, always use deep green. GenSmart green goes on ink or as a color field."
+        "note": "For buttons, use interface green with button text. GenSmart green #25D366 isn't used in the interface: it's reserved for the logo."
       },
       "type": {
         "title": "Typography",
-        "lead": "A single family for everything that isn't the logo: Geist.",
+        "lead": "Two families: Sora for headlines and Geist for body text. The logo has its own lettering.",
         "headings": {
           "title": "Headlines",
           "sample": "Agents that work for you.",
-          "spec": "Geist ExtraBold. Letter spacing of minus 4.5% and tight line height."
+          "spec": "Sora Bold. Letter spacing of minus 4% and tight line height."
         },
         "body": {
           "title": "Body text",
-          "spec": "Geist Medium, 16 to 20 pixels, with 1.5 line height. Paragraphs of up to 65 characters per line."
+          "spec": "Geist Regular, 16 to 19 pixels, with 1.55 line height. Paragraphs of up to 65 characters per line."
         },
         "pixel": "The logo's pixel font isn't used to write anything else.",
         "pixelAlt": "GenSmart"

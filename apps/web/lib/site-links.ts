@@ -58,6 +58,7 @@ export type SiteLinkKey =
   | 'socialTiktok'
   | 'socialYoutube'
   | 'socialFacebook'
+  | 'socialX'
   | 'partnersTiers'
   | 'partnersDirectory'
   | 'partnerSignup'
@@ -179,6 +180,7 @@ export const SITE_LINKS: Record<SiteLinkKey, SiteLinkTarget> = {
   socialTiktok: { href: 'https://www.tiktok.com/@gensmart.co', external: true },
   socialYoutube: { href: 'https://www.youtube.com/@gensmartco', external: true },
   socialFacebook: { href: 'https://facebook.com/gensmartai', external: true },
+  socialX: { href: 'https://x.com/gensmartco', external: true },
   // Con rutas por idioma: se resuelven en LOCALIZED_LINKS
   partnersTiers: { href: '/en/partners#tiers' },
   partnersDirectory: { href: '/en/partners/directory' },
@@ -343,3 +345,10 @@ export function resolveSiteHref(key: SiteLinkKey, lang: SiteLanguage): string | 
 export function legalHref(routeId: LegalDocRouteId, lang: SiteLanguage): SiteHref {
   return publicPath(routeId, lang) as SiteHref;
 }
+
+/** Perfiles oficiales para `sameAs` del JSON-LD `Organization` (web-73: incluye X). */
+export const ORGANIZATION_SAME_AS: readonly string[] = (
+  ['socialInstagram', 'socialTiktok', 'socialYoutube', 'socialFacebook', 'socialX'] as const
+)
+  .map((key) => SITE_LINKS[key].href)
+  .filter((href): href is string => href !== null);

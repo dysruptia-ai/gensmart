@@ -11,6 +11,7 @@ import type { SiteT } from '@/lib/site-t';
 import { sitePageMetadata } from '@/lib/site-metadata';
 import { SITE_ORIGIN, absoluteUrl, publicPath, type SiteLanguage } from '@/lib/site-routes';
 import { DOCS, DOC_GROUP_DATA, type DocData, type DocGroupData, type DocPlanFeature } from './docsData';
+import { ORGANIZATION_SAME_AS } from '@/lib/site-links';
 
 export function docById(id: DocId): DocData {
   const doc = DOCS.find((d) => d.id === id);
@@ -127,6 +128,7 @@ const ORGANIZATION = {
   '@id': `${SITE_ORIGIN}/#organization`,
   name: 'GenSmart',
   url: `${SITE_ORIGIN}/`,
+  sameAs: ORGANIZATION_SAME_AS,
 };
 
 function docUrl(doc: DocData, lang: SiteLanguage): string {
