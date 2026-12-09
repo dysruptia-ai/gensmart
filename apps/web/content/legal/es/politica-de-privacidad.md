@@ -3,14 +3,14 @@ id: privacy
 slug: politica-de-privacidad
 title: Política de privacidad
 description: "Qué datos recopila GenSmart, cómo los usamos y procesamos con IA, con qué terceros trabajamos, cuánto tiempo los guardamos y sus derechos sobre ellos."
-lastUpdated: "2026-12-05"
+lastUpdated: "2026-12-10"
 ---
 
 # Política de privacidad
 
 **Fecha de entrada en vigor:** 25 de noviembre de 2026
 
-**Última actualización:** 5 de diciembre de 2026
+**Última actualización:** 10 de diciembre de 2026
 
 Dysruptia LLC ("nosotros", "nos", "nuestro") opera GenSmart (www.gensmart.co), una plataforma SaaS para crear y desplegar agentes de IA que conversan con sus clientes. Esta Política de privacidad explica cómo recopilamos, usamos, divulgamos y protegemos su información.
 
@@ -37,6 +37,8 @@ Dysruptia LLC ("nosotros", "nos", "nuestro") opera GenSmart (www.gensmart.co), u
 - **Información del dispositivo:** tipo de navegador, sistema operativo y dirección IP.
 - **Cookies necesarias:** la de la sesión, la que guarda su elección de cookies y, si llegó por el enlace de un socio, la que recuerda el código de ese socio (consulte nuestra Política de cookies).
 - **Analítica, solo con su consentimiento:** si usted acepta las cookies de analítica, Google Analytics (mediante Google Tag Manager) registra qué páginas visita y qué pasos completa (por ejemplo, crear una cuenta o elegir un plan), con un identificador aleatorio. No le enviamos su correo, su nombre, su teléfono ni lo que usted escribe.
+- **Pagos del plan en la analítica, solo con su consentimiento:** si usted aceptó la analítica, guardamos en la cuenta de su organización el identificador aleatorio de Google Analytics de su navegador (el de la cookie `_ga`), cuando crea la cuenta o inicia un pago. Con él, nuestros servidores informan a Google Analytics de cada pago del plan, incluidas las renovaciones: importe, moneda, plan e identificador de la factura. No enviamos su correo, su nombre ni los datos de su tarjeta.
+- **Publicidad, solo con su consentimiento:** si usted acepta las cookies de publicidad, Google Ads y el píxel de Meta usan cookies (`_gcl_au`, `_gcl_aw`, `_gcl_dc`, `_fbp` y `_fbc`) para medir nuestros anuncios y mostrar anuncios de GenSmart a quienes visitaron nuestro sitio. Además, al crear la cuenta, Google Ads puede recibir su correo electrónico y, si lo indicó, su teléfono, cifrados con hash (SHA-256), nunca en texto legible (consulte nuestra Política de cookies).
 - **Almacenamiento local:** preferencias que se guardan en su navegador en nuestro sitio, como su idioma o su avance en nuestros cursos (consulte nuestra Política de cookies).
 
 ## 2. Cómo usamos su información
@@ -48,11 +50,12 @@ Usamos la información que recopilamos para:
 - Enviar correos transaccionales (verificación de la cuenta, restablecimiento de la contraseña y recibos de facturación).
 - Enviar notificaciones del producto (alertas de uso y nuevas funciones); usted puede darse de baja.
 - Analizar patrones de uso para mejorar la plataforma.
+- Medir nuestras campañas de publicidad y mostrarle anuncios de GenSmart, solo con su consentimiento.
 - Responder a solicitudes de soporte, consultas comerciales y comentarios.
 - Proteger nuestros formularios y servicios contra el spam y el abuso.
 - Cumplir las obligaciones legales.
 
-Si usted está en la UE o el EEE, nos basamos en: la ejecución del contrato (prestar el servicio y procesar pagos); el cumplimiento de obligaciones legales (registros fiscales y contables); nuestro interés legítimo (seguridad, prevención del abuso y mejora del servicio); y su consentimiento (analítica, newsletter y comunicaciones opcionales), que puede retirar en cualquier momento.
+Si usted está en la UE o el EEE, nos basamos en: la ejecución del contrato (prestar el servicio y procesar pagos); el cumplimiento de obligaciones legales (registros fiscales y contables); nuestro interés legítimo (seguridad, prevención del abuso y mejora del servicio); y su consentimiento (analítica, publicidad, newsletter y comunicaciones opcionales), que puede retirar en cualquier momento.
 
 ## 3. Procesamiento con IA
 
@@ -66,7 +69,7 @@ Estos proveedores procesan los datos según sus propias políticas de privacidad
 
 ### Aviso en las conversaciones
 
-Antes del primer mensaje, el widget web de GenSmart muestra un aviso que indica que la persona conversa con una inteligencia artificial, que la conversación se guarda y que la procesan proveedores externos, con un enlace a esta Política y, si el cliente la configuró, a la suya. Los clientes deben usar avisos equivalentes en WhatsApp, Instagram, Messenger, Telegram y correo electrónico, según los Términos del servicio.
+Por defecto, antes del primer mensaje, el widget web de GenSmart muestra un aviso que indica que la persona conversa con una inteligencia artificial, que la conversación se guarda y que la procesan proveedores externos, con un enlace a esta Política y, si el cliente la configuró, a la suya. El cliente puede desactivar este aviso; si lo hace, debe informarle de lo mismo por otro medio antes de su primer mensaje. Los clientes deben usar avisos equivalentes en WhatsApp, Instagram, Messenger, Telegram y correo electrónico, según los Términos del servicio.
 
 ### Información sensible
 
@@ -85,7 +88,8 @@ Compartimos datos con las siguientes categorías de proveedores de servicios ext
 - **Correo electrónico:** Resend, que envía los correos transaccionales y de notificación, y gestiona el canal de correo.
 - **Hosting:** Amazon Web Services (AWS), que aloja nuestra infraestructura.
 - **Protección contra el spam:** Cloudflare, Inc. Turnstile verifica que quienes envían nuestros formularios no sean bots, con datos técnicos de su navegador.
-- **Analítica:** Google LLC (Google Analytics 4 y Google Tag Manager), solo si usted acepta las cookies de analítica. Recibe datos de navegación y del dispositivo con un identificador aleatorio, nunca su correo ni su nombre. Puede retirar el consentimiento en "Preferencias de cookies".
+- **Analítica:** Google LLC (Google Analytics 4 y Google Tag Manager), solo si usted acepta las cookies de analítica. Recibe datos de navegación y del dispositivo con un identificador aleatorio y, desde nuestros servidores, los pagos del plan asociados a ese identificador (importe, moneda, plan e identificador de la factura), nunca su correo ni su nombre. Puede retirar el consentimiento en "Preferencias de cookies".
+- **Publicidad:** Google LLC (Google Ads) y Meta Platforms, Inc. (píxel de Meta), solo si usted acepta las cookies de publicidad. Reciben datos de navegación, de los clics en nuestros anuncios y de las conversiones (por ejemplo, crear una cuenta o contratar un plan). Solo Google Ads recibe, además, su correo electrónico y, si lo indicó, su teléfono, cifrados con hash. Pueden usar estos datos para mostrarle anuncios de GenSmart (remarketing y audiencias). Puede retirar el consentimiento en "Preferencias de cookies".
 - **Video:** Google LLC (YouTube). Algunas de nuestras guías de ayuda incluyen videos. El reproductor se carga en el modo de privacidad mejorada de YouTube y solo cuando usted hace clic en reproducir.
 - **Herramientas que usted conecta:** cuando conecta sus propias herramientas a sus agentes (por ejemplo, mediante funciones personalizadas, servidores MCP, API o webhooks, como una agenda, una tienda o un CRM), sus agentes les envían los datos necesarios para realizar las acciones que usted configura. Esas herramientas procesan los datos según sus propios términos.
 
@@ -116,7 +120,7 @@ Para los residentes de la UE o del EEE, estos derechos se reconocen conforme al 
 
 Si usted es usuario final del agente de uno de nuestros clientes, ese cliente controla sus datos. Escríbale primero; nosotros le ayudaremos a responder su solicitud.
 
-**Residentes de California.** En los últimos 12 meses recopilamos las categorías de información de la sección 1 (identificadores y datos de contacto, información de la cuenta y comercial, contenido de comunicaciones, y datos de uso y del dispositivo) y las usamos para los fines de la sección 2, con las divulgaciones de las secciones 3 y 4. No vendemos su información personal ni la compartimos para publicidad de comportamiento entre contextos, y no usamos información sensible para inferir características. Usted puede pedir conocer, acceder, corregir o eliminar su información, y no le trataremos de forma discriminatoria por ejercer estos derechos. Escriba a privacy@gensmart.co; verificaremos su identidad antes de responder y puede usar un representante autorizado. Si usted es usuario final de un cliente nuestro, actuamos como proveedor de servicios de ese cliente.
+**Residentes de California.** En los últimos 12 meses recopilamos las categorías de información de la sección 1 (identificadores y datos de contacto, información de la cuenta y comercial, contenido de comunicaciones, y datos de uso y del dispositivo) y las usamos para los fines de la sección 2, con las divulgaciones de las secciones 3 y 4. No vendemos su información personal. Solo la compartimos para publicidad de comportamiento entre contextos (los anuncios de GenSmart que Google Ads y Meta muestran a quienes visitaron nuestro sitio) si usted acepta las cookies de publicidad. Puede excluirse en cualquier momento rechazando o retirando ese consentimiento en "Preferencias de cookies"; hacerlo equivale a ejercer su derecho a no compartir su información para esa publicidad. No usamos información sensible para inferir características. Usted puede pedir conocer, acceder, corregir o eliminar su información, y no le trataremos de forma discriminatoria por ejercer estos derechos. Escriba a privacy@gensmart.co; verificaremos su identidad antes de responder y puede usar un representante autorizado. Si usted es usuario final de un cliente nuestro, actuamos como proveedor de servicios de ese cliente.
 
 **Residentes de Colombia.** Si usted está en Colombia, la Ley 1581 de 2012 y sus normas complementarias le reconocen, entre otros, los derechos a conocer, actualizar, rectificar y suprimir sus datos, a pedir prueba de su autorización y a revocarla, y a presentar quejas ante la Superintendencia de Industria y Comercio. Puede ejercerlos escribiendo a privacy@gensmart.co. Responderemos las consultas en un máximo de 10 días hábiles y los reclamos en un máximo de 15 días hábiles.
 
@@ -134,7 +138,7 @@ Aplicamos medidas técnicas y organizativas adecuadas para proteger sus datos, e
 
 ## 8. Cookies y almacenamiento local
 
-Usamos cookies necesarias (la de la sesión, la que guarda su elección de cookies y la del programa de socios) y el almacenamiento local de su navegador para sus preferencias. Las cookies de analítica de Google Analytics solo se usan si usted las acepta, y puede retirar ese consentimiento cuando quiera desde "Preferencias de cookies". No usamos cookies de publicidad ni de seguimiento de redes sociales. Para más detalles, consulte nuestra [Política de cookies](/legal/cookie-policy).
+Usamos cookies necesarias (la de la sesión, la que guarda su elección de cookies y la del programa de socios) y el almacenamiento local de su navegador para sus preferencias. Las cookies de analítica de Google Analytics y las de publicidad de Google Ads y Meta solo se usan si usted las acepta, y puede retirar ese consentimiento cuando quiera desde "Preferencias de cookies". Si retira el consentimiento de la analítica, borramos de su cuenta el identificador de Google Analytics y dejamos de enviar sus pagos. Si lo retira en nuestro sitio sin haber iniciado sesión, lo borramos la próxima vez que entre a la plataforma. Lo enviado antes queda en Google Analytics según sus plazos de conservación. Para más detalles, consulte nuestra [Política de cookies](/legal/cookie-policy).
 
 ## 9. Newsletter del blog
 

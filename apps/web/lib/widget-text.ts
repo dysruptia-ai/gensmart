@@ -110,6 +110,14 @@ export const GENSMART_PRIVACY_URL: Record<WidgetLang, string> = {
 };
 
 /** Un trozo del aviso: texto, o texto con enlace (se abre en otra pestaña). */
+/**
+ * web-75: ¿se pinta el aviso de IA? Solo se oculta con `show_ai_notice === false` (el cliente lo apagó);
+ * una config vieja en caché, sin la clave, lo sigue mostrando.
+ */
+export function showAiNotice(config: { show_ai_notice?: unknown }): boolean {
+  return config.show_ai_notice !== false;
+}
+
 export type AiNoticeSegment = { text: string; href?: string };
 
 export interface AiNoticeInput {

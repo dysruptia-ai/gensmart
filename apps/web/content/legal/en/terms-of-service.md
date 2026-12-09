@@ -3,14 +3,14 @@ id: terms
 slug: terms-of-service
 title: Terms of Service
 description: "The terms that govern your use of GenSmart: your account, free trial, plans and billing, usage limits, acceptable use, your content and liability."
-lastUpdated: "2026-12-05"
+lastUpdated: "2026-12-10"
 ---
 
 # Terms of Service
 
 **Effective Date:** November 25, 2026
 
-**Last Updated:** December 5, 2026
+**Last Updated:** December 10, 2026
 
 These Terms of Service ("Terms") govern your use of GenSmart (www.gensmart.co), a SaaS platform operated by Dysruptia LLC ("Dysruptia", "we", "us", "our"). By creating an account or using the platform, you agree to these Terms.
 
@@ -112,7 +112,7 @@ You are solely responsible for:
 You are responsible for informing the people who chat with your agents and for obtaining their consent where the law requires it. This includes the California Invasion of Privacy Act (CIPA), Florida law, and the laws of other states or countries that require the consent of all parties to record or analyze a communication, as well as the data protection laws where your users are located. You agree to:
 
 - Clearly inform each person, before their first message, that they are chatting with an artificial intelligence agent, that the conversation is stored, and that it is processed by third-party providers (such as AI and messaging providers).
-- Use, at a minimum, the GenSmart widget notice and the model texts in Annex A, and not hide, disable, or edit them to remove their substance.
+- On the web widget, the GenSmart notice is turned on by default. You can turn it off in the widget settings. If you do, you are solely responsible for telling each person, by other means and before their first message, what the previous item requires, and for complying with any law that requires you to disclose that the person is chatting with an artificial intelligence. On the other channels, use at least the model texts in Annex A.
 - Link to your own privacy policy and keep it current, stating that you use GenSmart and its providers.
 - Obtain a person's prior consent before recording, transcribing, or analyzing calls, voice messages, or other audio communications, where the law requires it.
 - Provide a way to reach a human and not present the AI as a human.
@@ -243,6 +243,8 @@ If you have questions about these Terms:
 Replace the text in brackets. Show the notice before each person's first message.
 
 ### Web widget (notice before the first message)
+
+The widget shows the GenSmart notice by default. If you turn it off, you can use this text, for example, on your website or in the widget's welcome message.
 
 You are chatting with an artificial intelligence assistant for [Company name]. We store this conversation and it is processed by third-party technology providers so we can reply to you. By continuing, you accept this processing. More information in [link to your privacy policy]. If you prefer to talk to a person, contact us at [email or phone].
 

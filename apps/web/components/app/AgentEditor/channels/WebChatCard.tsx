@@ -21,6 +21,8 @@ export interface WebChatCardProps {
   notify: (text: string) => void;
   /** web-65: agente de demo de un socio: "Funciona con GenSmart" siempre encendido. */
   poweredByLocked?: boolean;
+  /** web-75: agente de demo de socio: el aviso de IA va siempre encendido. */
+  aiNoticeLocked?: boolean;
 }
 
 /** Texto legible sobre el color de la burbuja (negro o blanco, el de más contraste). */
@@ -40,7 +42,7 @@ function inkOn(hex: string): string {
  * Chat en tu sitio web: bienvenida, burbuja, color, posición, «Funciona con GenSmart», el código para pegar y
  * la vista previa. Los cambios van con el Guardar del editor (como antes); el interruptor guarda al momento.
  */
-export default function WebChatCard({ agentId, enabled, readOnly, value, onChange, onToggle, notify, poweredByLocked = false }: WebChatCardProps) {
+export default function WebChatCard({ agentId, enabled, readOnly, value, onChange, onToggle, notify, poweredByLocked = false, aiNoticeLocked = false }: WebChatCardProps) {
   const { t } = useTranslation();
   const tw = (key: string) => t(`agentEditor.channels.web.${key}`);
   const [copied, setCopied] = useState(false);
@@ -60,6 +62,7 @@ export default function WebChatCard({ agentId, enabled, readOnly, value, onChang
   }
 
   const left = value.position === 'bottom-left';
+  const aiNoticeOn = aiNoticeLocked || value.show_ai_notice;
   const privacyUrlInvalid = !isValidPrivacyUrl(value.privacy_url);
   return (
     <section id="channel-web" className={styles.web} aria-labelledby="channel-web-title" tabIndex={-1}>
@@ -156,7 +159,22 @@ export default function WebChatCard({ agentId, enabled, readOnly, value, onChang
           />
         </div>
 
-        {/* web-70: aviso de IA del widget (siempre visible): enlace y contacto opcionales */}
+        {/* web-75: el aviso de IA se puede ocultar (salvo en el agente de demo de socio) */}
+        <div className={f.switchRow}>
+          <span>
+            {tw('aiNoticeToggle')}
+            {aiNoticeLocked && <span className={f.help}> · {tw('aiNoticeLocked')}</span>}
+          </span>
+          <InboxSwitch
+            checked={aiNoticeOn}
+            label={tw('aiNoticeToggle')}
+            disabled={readOnly || aiNoticeLocked}
+            onChange={(show_ai_notice) => set({ show_ai_notice })}
+          />
+        </div>
+        {!aiNoticeOn && <p className={f.help}>{tw('aiNoticeOffHint')}</p>}
+
+        {/* web-70: aviso de IA del widget: enlace y contacto opcionales */}
         <div className={f.row}>
           <label className={f.field}>
             <span className={f.label}>{tw('privacyUrl')}</span>
@@ -213,7 +231,7 @@ export default function WebChatCard({ agentId, enabled, readOnly, value, onChang
         </div>
         <div className={`${styles.previewStack} ${left ? styles.previewLeft : styles.previewRight}`} aria-hidden="true">
           <div className={styles.previewWindow}>
-            <p className={styles.previewNotice}>{tw('previewNotice')}</p>
+            {aiNoticeOn && <p className={styles.previewNotice}>{tw('previewNotice')}</p>}
             <p className={styles.previewMsg}>{value.welcome_message}</p>
             <p className={styles.previewInput}>{tw('previewInput')}</p>
             {(poweredByLocked || value.show_powered_by) && <p className={styles.previewPowered}>{tw('poweredByText')}</p>}

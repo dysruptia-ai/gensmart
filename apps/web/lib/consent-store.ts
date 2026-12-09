@@ -10,7 +10,9 @@ import {
   NO_CONSENT_PATH_RE,
   consentCookie,
   consentUpdate,
+  cookieMatches,
   parseConsentMode,
+  prefixesToClear,
   parseGtmId,
   readConsent,
   shouldLoadGtm,
@@ -109,14 +111,15 @@ export function initConsent(): void {
   loadGtmIfAllowed();
 }
 
-/** Borra las cookies de GA4 (`_ga`, `_ga_<id>`) de este host y del dominio padre. */
-function clearAnalyticsCookies(): void {
+/** Borra las cookies cuyo nombre coincide (lib/consent `cookieMatches`) de este host y del dominio padre. */
+function clearCookiesByPrefix(prefixes: readonly string[]): void {
+  if (prefixes.length === 0) return;
   const host = window.location.hostname;
   const parts = host.split('.');
   const domains = ['', host, ...parts.slice(1).map((_, i) => `.${parts.slice(i + 1).join('.')}`).filter((d) => d.split('.').length > 2), `.${host}`];
   for (const part of document.cookie.split(';')) {
     const name = part.split('=')[0]?.trim() ?? '';
-    if (name !== '_ga' && !name.startsWith('_ga_')) continue;
+    if (!cookieMatches(name, prefixes)) continue;
     for (const d of domains) {
       document.cookie = `${name}=; Max-Age=0; Path=/${d ? `; Domain=${d}` : ''}`;
     }
@@ -129,7 +132,8 @@ export function saveConsent(choice: ConsentChoice): void {
   const prev = state.consent;
   document.cookie = consentCookie(next, window.location.protocol === 'https:');
   gtag('consent', 'update', consentUpdate(next));
-  if (prev?.analytics && !next.analytics) clearAnalyticsCookies();
+  // Solo lo de la categoría retirada: analítica `_ga`/`_ga_*`; publicidad `_gcl_*`, `_fbp`, `_fbc`
+  clearCookiesByPrefix(prefixesToClear(prev, next));
   set({ consent: next, panel: null });
   loadGtmIfAllowed();
 }

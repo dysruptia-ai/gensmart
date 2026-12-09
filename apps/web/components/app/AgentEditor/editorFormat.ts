@@ -319,6 +319,8 @@ export interface WebConfig {
   position: 'bottom-right' | 'bottom-left';
   /** web-51: «Funciona con GenSmart» en el widget; sin valor guardado cuenta como encendido. */
   show_powered_by: boolean;
+  /** web-75: aviso de IA y privacidad del widget; sin valor guardado cuenta como encendido. */
+  show_ai_notice: boolean;
   /** web-70: enlace a la política de privacidad del negocio (aviso de IA del widget); vacío = sin él. */
   privacy_url: string;
   /** web-70: correo o teléfono para hablar con una persona (aviso de IA del widget); vacío = sin él. */
@@ -392,6 +394,7 @@ export function webConfigOf(raw?: Partial<WebConfig> | null): WebConfig {
     bubble_text: raw?.bubble_text ?? 'Chat with us',
     position: raw?.position === 'bottom-left' ? 'bottom-left' : 'bottom-right',
     show_powered_by: raw?.show_powered_by !== false,
+    show_ai_notice: raw?.show_ai_notice !== false,
     // web-70: el PUT reemplaza web_config entero; sin estos dos, abrir y guardar los borraría
     privacy_url: typeof raw?.privacy_url === 'string' ? raw.privacy_url : '',
     privacy_contact: typeof raw?.privacy_contact === 'string' ? raw.privacy_contact : '',

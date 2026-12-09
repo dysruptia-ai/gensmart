@@ -1702,7 +1702,7 @@ router.put(
         if (body['llmModel'] !== current.llmModel) assertModelAllowed(limits, body['llmModel']);
       }
 
-      const agent = await agentService.updateAgent(req.org!.id, String(req.params['id']), body);
+      const agent = await agentService.updateAgent(req.org!.id, String(req.params['id']), body, { userId: req.user!.userId });
       // web-51b: el widget lee su configuración (nombre, canales, chat web) de una caché de 5 min: se
       // borra al guardar para que el cambio llegue al momento
       await redis.del(widgetConfigCacheKey(agent.id)).catch(() => undefined);

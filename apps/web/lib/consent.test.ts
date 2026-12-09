@@ -8,7 +8,9 @@ import {
   NO_CONSENT_PATH_RE,
   consentCookie,
   consentUpdate,
+  cookieMatches,
   parseConsentMode,
+  prefixesToClear,
   parseGtmId,
   readConsent,
   shouldLoadGtm,
@@ -113,4 +115,22 @@ test('la versión de gs_consent es la "Última actualización" de la Política d
     const md = readFileSync(path.join(__dirname, '..', 'content', 'legal', file), 'utf-8');
     assert.match(md, new RegExp(`lastUpdated: "${CONSENT_POLICY_VERSION}"`), file);
   }
+});
+
+test('web-75: al retirar una categoría se borran solo sus cookies; aceptar no borra nada', () => {
+  const names = ['_ga', '_ga_99K74HCEZE', '_gcl_au', '_gcl_aw', '_gcl_dc', '_fbp', '_fbc', 'gs_consent', 'refresh_token', '_gat', '_fbx'];
+  const cleared = (prev: { analytics: boolean; ads: boolean } | null, next: { analytics: boolean; ads: boolean }) =>
+    names.filter((n) => cookieMatches(n, prefixesToClear(prev, next)));
+  assert.deepEqual(cleared({ analytics: true, ads: true }, { analytics: false, ads: true }), ['_ga', '_ga_99K74HCEZE']);
+  assert.deepEqual(cleared({ analytics: true, ads: true }, { analytics: true, ads: false }), ['_gcl_au', '_gcl_aw', '_gcl_dc', '_fbp', '_fbc']);
+  assert.deepEqual(cleared({ analytics: true, ads: true }, { analytics: false, ads: false }), ['_ga', '_ga_99K74HCEZE', '_gcl_au', '_gcl_aw', '_gcl_dc', '_fbp', '_fbc']);
+  assert.deepEqual(cleared({ analytics: false, ads: false }, { analytics: true, ads: true }), []);
+  assert.deepEqual(cleared(null, { analytics: false, ads: false }), []);
+  assert.deepEqual(cleared({ analytics: true, ads: false }, { analytics: true, ads: false }), []);
+});
+
+test('web-75: gs_consent de la versión 2026-12-05 vuelve a preguntar', () => {
+  const old = consentCookie({ version: '2026-12-05', analytics: true, ads: true }, false).split(';')[0]!;
+  assert.equal(readConsent(old), null);
+  assert.equal(CONSENT_POLICY_VERSION, '2026-12-10');
 });

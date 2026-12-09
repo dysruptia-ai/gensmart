@@ -10,12 +10,15 @@ import { LEGAL_DOCS, TERMS_ANNEX_A_ANCHOR } from './legal-routes';
 import { CONSENT_POLICY_VERSION } from './consent';
 import { matchPublicPath, SITE_LANGUAGES } from './site-routes';
 
-test('los 8 documentos cargan sin valores sin resolver y con fecha 2026-12-05', () => {
+// web-75: cookies, privacidad y términos pasan a 2026-12-10; los de socios siguen en 2026-12-05
+const LAST_UPDATED: Record<string, string> = { cookies: '2026-12-10', privacy: '2026-12-10', terms: '2026-12-10', partnerTerms: '2026-12-05' };
+
+test('los 8 documentos cargan sin valores sin resolver y con su fecha', () => {
   for (const lang of SITE_LANGUAGES) {
     for (const route of LEGAL_DOCS) {
       const doc = getLegalDoc(route.id, lang);
       assert.doesNotMatch(doc.html, /\{\{|\}\}/, `${lang}:${route.id}`);
-      assert.equal(doc.lastUpdated, '2026-12-05', `${lang}:${route.id}`);
+      assert.equal(doc.lastUpdated, LAST_UPDATED[route.id], `${lang}:${route.id}`);
       assert.doesNotMatch(doc.html, /<h1/, `${lang}:${route.id} (el h1 lo pone la página)`);
     }
   }

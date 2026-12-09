@@ -3974,7 +3974,10 @@
         "privacyUrl": "Enlace a tu política de privacidad",
         "privacyContact": "Contacto para hablar con una persona (correo o teléfono)",
         "privacyUrlInvalid": "Escribe un enlace completo que empiece por https:// o http://.",
-        "aiNoticeHint": "El chat muestra siempre un aviso de que se habla con una IA.",
+        "aiNoticeHint": "El chat muestra un aviso de que se habla con una IA y de cómo se tratan los datos.",
+        "aiNoticeToggle": "Mostrar el aviso de IA y privacidad",
+        "aiNoticeLocked": "siempre visible en tu agente de demo de socio",
+        "aiNoticeOffHint": "Si lo ocultas, tú te encargas de avisar a tus clientes, antes de que escriban, que hablan con una IA y cómo tratas sus datos (por ejemplo, en tu sitio o en tu mensaje de bienvenida).",
         "previewNotice": "Aviso: hablas con una IA"
       },
       "whatsapp": {

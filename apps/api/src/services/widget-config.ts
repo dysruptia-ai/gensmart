@@ -3,10 +3,41 @@ import { PARTNER_PROGRAM, limitsForAgent, widgetBrandColors, type AgentLimitsInp
 /**
  * Clave de la caché (5 min) de GET /api/widget/:agentId/config. web-62: `v2` porque la respuesta
  * cambió de forma (available, accepts, colores, org_slug); web-70: `v3` por `org_name`,
- * `privacy_url` y `privacy_contact` (el aviso de IA). Así no se sirve una copia vieja.
+ * `privacy_url` y `privacy_contact` (el aviso de IA); web-75: `v4` por `show_ai_notice`. Así no se sirve
+ * una copia vieja.
  */
 export function widgetConfigCacheKey(agentId: string): string {
-  return `widget:config:v3:${agentId}`;
+  return `widget:config:v4:${agentId}`;
+}
+
+/** web-75: campos de `web_config` que solo escribe el servidor (quién y cuándo apagó el aviso de IA). */
+export const AI_NOTICE_SERVER_KEYS = ['ai_notice_hidden_by', 'ai_notice_hidden_at'] as const;
+
+/**
+ * web-75: prepara el `web_config` que se guarda. Quita `ai_notice_hidden_by/at` si vienen del cliente y
+ * los pone el servidor: al pasar `show_ai_notice` de encendido (o sin valor) a `false`, guarda el usuario
+ * y la fecha; mientras siga apagado, conserva los guardados; al volver a encender, los borra. En el
+ * agente de demo de un socio (`aiNoticeLocked`) el aviso queda siempre encendido.
+ */
+export function prepareWebConfigAiNotice(
+  previous: Record<string, unknown> | null | undefined,
+  incoming: Record<string, unknown>,
+  opts: { userId?: string | null; locked?: boolean; now?: Date } = {}
+): Record<string, unknown> {
+  const prev = previous ?? {};
+  const next: Record<string, unknown> = { ...incoming };
+  for (const k of AI_NOTICE_SERVER_KEYS) delete next[k];
+  if (opts.locked) next['show_ai_notice'] = true;
+  const wasOn = prev['show_ai_notice'] !== false;
+  const isOn = next['show_ai_notice'] !== false;
+  if (isOn) return next;
+  if (wasOn) {
+    if (opts.userId) next['ai_notice_hidden_by'] = opts.userId;
+    next['ai_notice_hidden_at'] = (opts.now ?? new Date()).toISOString();
+  } else {
+    for (const k of AI_NOTICE_SERVER_KEYS) if (k in prev) next[k] = prev[k];
+  }
+  return next;
 }
 
 /** web-70: largos máximos de los dos campos opcionales del aviso de IA en `web_config`. */
@@ -79,7 +110,10 @@ export function widgetPublicConfig(
   const poweredByLocked = !!agent.partner_demo_of && PARTNER_PROGRAM.demoAgent.poweredByLocked;
   const showPoweredBy = poweredByLocked || webCfg['show_powered_by'] !== false;
   const colors = widgetBrandColors(primaryColor);
-  // web-70: datos del aviso de IA (siempre visible en el widget, no depende de `show_powered_by`)
+  // web-70: datos del aviso de IA (no dependen de `show_powered_by`). web-75: el cliente puede apagar el
+  // aviso (`show_ai_notice: false`), salvo en el agente de demo de un socio
+  const aiNoticeLocked = !!agent.partner_demo_of && PARTNER_PROGRAM.demoAgent.aiNoticeLocked;
+  const showAiNotice = aiNoticeLocked || webCfg['show_ai_notice'] !== false;
   const orgName = typeof org.name === 'string' && org.name.trim() ? org.name.trim() : null;
   const privacyUrl = safePrivacyUrl(webCfg['privacy_url']);
   const privacyContact = safePrivacyContact(webCfg['privacy_contact']);
@@ -98,6 +132,7 @@ export function widgetPublicConfig(
     show_powered_by: showPoweredBy,
     ...(showPoweredBy && org.slug ? { org_slug: org.slug } : {}),
     accepts: widgetAccepts(org.plan, agent),
+    show_ai_notice: showAiNotice,
     ...(orgName ? { org_name: orgName } : {}),
     ...(privacyUrl ? { privacy_url: privacyUrl } : {}),
     ...(privacyContact ? { privacy_contact: privacyContact } : {}),

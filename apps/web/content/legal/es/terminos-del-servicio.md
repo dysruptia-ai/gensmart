@@ -3,14 +3,14 @@ id: terms
 slug: terminos-del-servicio
 title: Términos del servicio
 description: "Las condiciones de uso de GenSmart: su cuenta, la prueba gratis, los planes y la facturación, los límites de uso, el uso aceptable y la responsabilidad."
-lastUpdated: "2026-12-05"
+lastUpdated: "2026-12-10"
 ---
 
 # Términos del servicio
 
 **Fecha de entrada en vigor:** 25 de noviembre de 2026
 
-**Última actualización:** 5 de diciembre de 2026
+**Última actualización:** 10 de diciembre de 2026
 
 Estos Términos del servicio (los "Términos") rigen su uso de GenSmart (www.gensmart.co), una plataforma SaaS operada por Dysruptia LLC ("Dysruptia", "nosotros", "nos", "nuestro"). Al crear una cuenta o usar la plataforma, usted acepta estos Términos.
 
@@ -112,7 +112,7 @@ Usted es el único responsable de:
 Usted es responsable de informar a las personas que conversan con sus agentes y de obtener su consentimiento cuando la ley lo exija. Esto incluye la ley de California sobre privacidad de las comunicaciones (CIPA), la ley de Florida y las de otros estados o países que exigen el consentimiento de todas las partes para grabar o analizar una comunicación, así como las leyes de protección de datos de los lugares donde estén sus usuarios. Usted se compromete a:
 
 - Informar de forma clara, antes de que la persona envíe su primer mensaje, que conversa con un agente de inteligencia artificial, que la conversación se guarda y que la procesan proveedores externos (como los proveedores de IA y de mensajería).
-- Usar, como mínimo, el aviso del widget de GenSmart y los textos modelo del Anexo A, y no ocultarlos, desactivarlos ni modificarlos para quitar su contenido.
+- En el widget web, el aviso de GenSmart viene activado. Usted puede desactivarlo en la configuración del widget. Si lo hace, usted es el único responsable de informar a cada persona, por otro medio y antes de su primer mensaje, lo indicado en el punto anterior, y de cumplir las leyes que le exijan avisar que la persona conversa con una inteligencia artificial. En los demás canales, use al menos los textos modelo del Anexo A.
 - Enlazar su propia política de privacidad y mantenerla actualizada, indicando que usa GenSmart y a sus proveedores.
 - Obtener el consentimiento previo de la persona antes de grabar, transcribir o analizar llamadas, notas de voz u otras comunicaciones de audio, cuando la ley lo exija.
 - Ofrecer una forma de hablar con una persona y no presentar a la IA como si fuera un humano.
@@ -243,6 +243,8 @@ Si tiene preguntas sobre estos Términos:
 Reemplace lo que está entre corchetes. Muestre el aviso antes del primer mensaje de cada persona.
 
 ### Widget web (aviso antes del primer mensaje)
+
+El widget muestra el aviso de GenSmart por defecto. Si usted lo desactiva, puede usar este texto, por ejemplo, en su sitio o en el mensaje de bienvenida del widget.
 
 Estás hablando con un asistente de inteligencia artificial de [Nombre de la empresa]. Guardamos esta conversación y la procesan proveedores tecnológicos externos para responderte. Al continuar, aceptas este tratamiento. Más información en [enlace a su política de privacidad]. Si prefieres hablar con una persona, escríbenos a [correo o teléfono].
 
