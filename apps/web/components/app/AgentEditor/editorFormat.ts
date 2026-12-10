@@ -88,7 +88,9 @@ export interface ModelOption {
 export const ALL_MODELS: readonly ModelOption[] = [
   { provider: 'openai', value: 'gpt-4o-mini', label: 'GPT-4o mini' },
   { provider: 'openai', value: 'gpt-4o', label: 'GPT-4o' },
-  { provider: 'anthropic', value: 'claude-haiku-4-5-20251001', label: 'Claude Haiku' },
+  { provider: 'anthropic', value: 'claude-haiku-4-5-20251001', label: 'Claude Haiku 4.5' },
+  // web-76b: en todos los planes
+  { provider: 'anthropic', value: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' },
   { provider: 'anthropic', value: 'claude-sonnet-5', label: 'Claude Sonnet' },
   { provider: 'openrouter', value: 'z-ai/glm-4.6', label: 'GLM-4.6' },
   { provider: 'openrouter', value: 'deepseek/deepseek-v3.2', label: 'DeepSeek V3.2' },

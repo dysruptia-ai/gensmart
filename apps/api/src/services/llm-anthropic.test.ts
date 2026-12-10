@@ -58,7 +58,16 @@ async function send(messages: ChatMessage[]): Promise<Sent[]> {
   } finally {
     llmClients.anthropic = original.anthropic;
   }
-  return calls[0]!;
+  // web-76b: el último bloque lleva cache_control (se prueba en web76b.test.ts); aquí se comparan las
+  // formas de web-71 sin él, y un mensaje que era string y quedó como un solo bloque de texto vuelve a string.
+  return calls[0]!.map((m, i, all) => {
+    if (i !== all.length - 1 || typeof m.content === 'string') return m;
+    const blocks = m.content.map((b) => {
+      const { cache_control: _cc, ...rest } = b as Block & { cache_control?: unknown };
+      return rest as Block;
+    });
+    return { ...m, content: blocks };
+  });
 }
 
 test('vacío entre dos mensajes del usuario', async () => {
