@@ -2,7 +2,9 @@ import { Worker, Job } from 'bullmq';
 import { createBullConnection } from '../config/queues';
 import { query } from '../config/database';
 import { injectConfigVariablesDeep, injectContactVariables, contactPhoneFromConversation, getMinimumPlanForChannel, getMinimumPlanForTool, limitsForAgent } from '@gensmart/shared';
-import { chat, ChatMessage, ToolDefinition, ToolCall, type ContentPart, supportsVision } from '../services/llm.service';
+import { chat, ChatMessage, ToolDefinition, ToolCall, type ContentPart, supportsVision, splitSystemPrompt } from '../services/llm.service';
+import { emptyUsage, addUsage } from '../services/tool-loop.service';
+import { reportLlmProviderFailure } from '../services/llm-provider-alert.service';
 import { flushBuffer } from '../services/message-buffer.service';
 import { incrementDemoMessages, incrementMessages, incrementWhatsAppMessages } from '../services/usage.service';
 import { replyGate, SQL_REPLY_GATE_ORG, SQL_REPLY_GATE_PROVIDER } from '../services/reply-gate';
@@ -469,6 +471,9 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   if (variableInstructions) {
     fullSystemPrompt += '\n\n' + variableInstructions;
   }
+  // web-76b: hasta aquí el system es estable (se cachea en Anthropic). Todo lo que sigue cambia por
+  // mensaje y se agrega al final, así que el texto completo no cambia: solo se parte en dos bloques.
+  const systemStaticPart = fullSystemPrompt;
   // Current captured values (A2b): the model sees state, not only definitions.
   const capturedValuesBlock = buildCapturedValuesBlock(
     conv.captured_variables,
@@ -836,6 +841,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
 
   // web-71c: reglas de la plataforma, al final y una sola vez (la misma función en los dos caminos)
   fullSystemPrompt = withPlatformRules(fullSystemPrompt);
+  const systemSplit = splitSystemPrompt(fullSystemPrompt, systemStaticPart);
 
   // Resolve BYO API key for this agent's provider (Enterprise only)
   let resolvedByoKey: string | undefined;
@@ -884,6 +890,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
 
   let finalResponse = '';
   let totalTokensUsed = 0;
+  const llmUsage = emptyUsage();
   const toolsCalledLog: string[] = [];
   let sawEmptyShippingZones = false;
   let currentMessages = [...messages];
@@ -921,6 +928,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
           provider: agent.llm_provider as 'openai' | 'anthropic' | 'openrouter',
           model: agent.llm_model,
           system: fullSystemPrompt,
+        ...systemSplit,
           messages: msgs,
           tools: llmTools.length > 0 ? llmTools : undefined,
           temperature: parseFloat(agent.temperature),
@@ -955,6 +963,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     });
     finalResponse = loop.finalResponse;
     totalTokensUsed = loop.totalTokens;
+    Object.assign(llmUsage, loop.usage);
     currentMessages = loop.messages;
     toolTrace = loop.trace;
     // Loop cut by the iteration cap (or an empty closing answer) after text was
@@ -974,6 +983,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
         provider: agent.llm_provider as 'openai' | 'anthropic' | 'openrouter',
         model: agent.llm_model,
         system: fullSystemPrompt,
+        ...systemSplit,
         messages,
         temperature: parseFloat(agent.temperature),
         maxTokens,
@@ -981,8 +991,15 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
       });
       finalResponse = stripAndExtractToolCallArtifacts(retryResponse.content).cleaned;
       totalTokensUsed = retryResponse.usage.totalTokens;
+      Object.assign(llmUsage, addUsage(emptyUsage(), retryResponse.usage));
     } catch (retryErr) {
       console.error('[msg-worker] LLM failed after retry:', retryErr);
+      // web-76b: saldo agotado / clave inválida con la clave de la plataforma → una alerta a los superadmins
+      void reportLlmProviderFailure({
+        provider: agent.llm_provider as 'openai' | 'anthropic' | 'openrouter',
+        err: retryErr,
+        byoKey: !!resolvedByoKey,
+      });
       // Save error message
       const errorMessage = 'Estoy teniendo un problema técnico en este momento. Dame un momento e intento de nuevo.';
       const errorMeta = { error: true, errorMessage: (retryErr as Error).message };
@@ -1023,6 +1040,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
         provider: agent.llm_provider as 'openai' | 'anthropic' | 'openrouter',
         model: agent.llm_model,
         system: fullSystemPrompt,
+        ...systemSplit,
         messages,
         temperature: parseFloat(agent.temperature),
         maxTokens,
@@ -1031,6 +1049,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
       if (!isMinimalResponse(retryResponse.content)) {
         finalResponse = stripAndExtractToolCallArtifacts(retryResponse.content).cleaned;
         totalTokensUsed += retryResponse.usage.totalTokens;
+        addUsage(llmUsage, retryResponse.usage);
       } else {
         console.warn(`[msg-worker] Retry also returned minimal response (length=${retryResponse.content.length})`);
         finalResponse = 'Disculpa, no pude procesar tu mensaje. ¿Podrías repetirlo?';
@@ -1058,6 +1077,11 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   // Step 10: Save messages
   const msgMetadata: Record<string, unknown> = {
     tokensUsed: totalTokensUsed,
+    // web-76b: uso sumado de todas las vueltas (cacheRead/Write solo en Anthropic)
+    inputTokens: llmUsage.inputTokens,
+    outputTokens: llmUsage.outputTokens,
+    cacheReadTokens: llmUsage.cacheReadTokens,
+    cacheWriteTokens: llmUsage.cacheWriteTokens,
     toolsCalled: toolsCalledLog,
     model: agent.llm_model,
     latencyMs: 0,

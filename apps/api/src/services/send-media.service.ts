@@ -43,6 +43,8 @@ export const sendMediaToolDef: ToolDefinition = {
     'The media URL must be publicly accessible HTTPS. URLs are typically provided in your system prompt.',
     'Always provide a short, conversational caption describing what the user is about to see.',
     'After calling this tool, continue the conversation naturally — do NOT repeat that you sent the image.',
+    // web-76b: varias fotos en una sola vuelta del bucle (cada vuelta reenvía el prompt entero)
+    'Si vas a mostrar varios productos, llama a send_media una vez por archivo en la MISMA respuesta (en paralelo), no una por turno.',
   ].join(' '),
   parameters: {
     type: 'object',

@@ -99,11 +99,34 @@ export interface ToolLoopResult {
   /** Intermediate texts already delivered through onIntermediateText, in order. */
   intermediateTexts: string[];
   totalTokens: number;
+  /** web-76b: uso sumado en todas las vueltas (para messages.metadata). */
+  usage: LlmUsageTotals;
   /** Full message list including this turn's tool exchanges (for guards). */
   messages: ChatMessage[];
   trace: TraceIteration[];
   /** True when maxIterations was reached without a final text answer. */
   exhausted: boolean;
+}
+
+/** web-76b: uso sumado de varias llamadas al LLM. */
+export interface LlmUsageTotals {
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+}
+
+export function emptyUsage(): LlmUsageTotals {
+  return { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
+}
+
+/** Suma el uso de una respuesta a `acc` (lo modifica y lo devuelve). */
+export function addUsage(acc: LlmUsageTotals, usage: ChatResponse['usage']): LlmUsageTotals {
+  acc.inputTokens += usage.inputTokens ?? usage.promptTokens;
+  acc.outputTokens += usage.completionTokens;
+  acc.cacheReadTokens += usage.cacheReadTokens ?? 0;
+  acc.cacheWriteTokens += usage.cacheWriteTokens ?? 0;
+  return acc;
 }
 
 export async function runToolLoop(opts: ToolLoopOptions): Promise<ToolLoopResult> {
@@ -112,12 +135,14 @@ export async function runToolLoop(opts: ToolLoopOptions): Promise<ToolLoopResult
   const intermediateTexts: string[] = [];
   const trace: TraceIteration[] = [];
   let totalTokens = 0;
+  const usage = emptyUsage();
   let finalResponse = '';
   let done = false;
 
   for (let i = 0; i < maxIter; i++) {
     const response = await opts.callLLM(messages);
     totalTokens += response.usage.totalTokens;
+    addUsage(usage, response.usage);
     const { cleaned, extractedCaptures } = stripAndExtractToolCallArtifacts(response.content);
 
     if (!response.toolCalls || response.toolCalls.length === 0) {
@@ -153,7 +178,7 @@ export async function runToolLoop(opts: ToolLoopOptions): Promise<ToolLoopResult
     trace.push({ ...(text ? { text } : {}), calls });
   }
 
-  return { finalResponse, intermediateTexts, totalTokens, messages, trace, exhausted: !done };
+  return { finalResponse, intermediateTexts, totalTokens, usage, messages, trace, exhausted: !done };
 }
 
 // ─── History ────────────────────────────────────────────────────────────────

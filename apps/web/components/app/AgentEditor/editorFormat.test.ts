@@ -67,11 +67,12 @@ test('savedIsPublished: compara lo guardado con la última publicación', () => 
 
 test('lockedModelsByPlan sale de PLAN_LIMITS', () => {
   assert.deepEqual(lockedModelsByPlan('solo'), [
-    { plan: 'starter', labels: ['Claude Haiku'] },
+    { plan: 'starter', labels: ['Claude Haiku 4.5'] },
     { plan: 'pro', labels: ['GPT-4o', 'Claude Sonnet'] },
   ]);
   assert.deepEqual(lockedModelsByPlan('pro'), []);
-  assert.equal(firstModelFor('anthropic', 'solo'), 'claude-haiku-4-5-20251001');
+  // web-76b: Haiku 5.5 está en todos los planes, así que es el primero de Anthropic que Solo puede usar
+  assert.equal(firstModelFor('anthropic', 'solo'), 'claude-haiku-5-5');
   assert.equal(firstModelFor('anthropic', 'pro'), 'claude-haiku-4-5-20251001');
 });
 

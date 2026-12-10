@@ -2,8 +2,12 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { withPlatformRules } from '../services/platform-rules.service';
 import type { ChatMessage, ToolCall } from '../services/llm.service';
+import { splitSystemPrompt } from '../services/llm.service';
+import { reportLlmProviderFailure } from '../services/llm-provider-alert.service';
 import {
   runToolLoop,
+  emptyUsage,
+  addUsage,
   buildHistory,
   buildCapturedValuesBlock,
   MAX_TOOL_ITERATIONS,
@@ -1894,6 +1898,8 @@ router.post(
       // web-76a: preview has no real WhatsApp sender — use the example number.
       fullSystemPrompt = injectContactVariables(fullSystemPrompt, { phone: PREVIEW_CONTACT_PHONE });
       if (variableInstructions) fullSystemPrompt += '\n\n' + variableInstructions;
+      // web-76b: parte estable (cacheada en Anthropic); lo que sigue cambia por mensaje y va al final.
+      const systemStaticPart = fullSystemPrompt;
       const capturedValuesBlock = buildCapturedValuesBlock(
         capturedVars,
         (variables as Array<{ name: string }>).map((v) => v.name)
@@ -2144,6 +2150,7 @@ router.post(
 
       // web-71c: reglas de la plataforma, al final y una sola vez (la misma función en los dos caminos)
       fullSystemPrompt = withPlatformRules(fullSystemPrompt);
+      const systemSplit = splitSystemPrompt(fullSystemPrompt, systemStaticPart);
 
       // LLM call
       const startTime = Date.now();
@@ -2151,6 +2158,7 @@ router.post(
       const previewMedia: Array<{ type: string; url: string; caption?: string; valid: boolean; error?: string }> = [];
       let finalResponse = '';
       let totalTokens = 0;
+      const llmUsage = emptyUsage();
 
       const previewContextWindow = Math.min(
         agentResult.contextWindowMessages,
@@ -2391,6 +2399,7 @@ router.post(
             provider: agentResult.llmProvider as 'openai' | 'anthropic' | 'openrouter',
             model: agentResult.llmModel,
             system: fullSystemPrompt,
+            ...systemSplit,
             messages: msgs,
             tools: llmTools.length > 0 ? llmTools : undefined,
             temperature: agentResult.temperature,
@@ -2411,6 +2420,7 @@ router.post(
       });
       finalResponse = loop.finalResponse;
       totalTokens = loop.totalTokens;
+      Object.assign(llmUsage, loop.usage);
       currentMessages = loop.messages;
       toolTrace = loop.trace;
       if (
@@ -2427,14 +2437,22 @@ router.post(
             provider: agentResult.llmProvider as 'openai' | 'anthropic' | 'openrouter',
             model: agentResult.llmModel,
             system: fullSystemPrompt,
+            ...systemSplit,
             messages,
             temperature: agentResult.temperature,
             maxTokens: effectiveMaxTokens,
           });
           finalResponse = stripAndExtractToolCallArtifacts(retryResponse.content).cleaned;
           totalTokens = retryResponse.usage.totalTokens;
+          Object.assign(llmUsage, addUsage(emptyUsage(), retryResponse.usage));
         } catch (retryErr) {
           console.error('[agents.preview] LLM failed after retry:', (retryErr as Error).message);
+          // web-76b: la vista previa usa siempre la clave de la plataforma
+          void reportLlmProviderFailure({
+            provider: agentResult.llmProvider as 'openai' | 'anthropic' | 'openrouter',
+            err: retryErr,
+            byoKey: false,
+          });
           throw retryErr;
         }
       }
@@ -2469,6 +2487,7 @@ router.post(
             provider: agentResult.llmProvider as 'openai' | 'anthropic' | 'openrouter',
             model: agentResult.llmModel,
             system: fullSystemPrompt,
+            ...systemSplit,
             messages,
             temperature: agentResult.temperature,
             maxTokens: effectiveMaxTokens,
@@ -2476,6 +2495,7 @@ router.post(
           if (!isMinimalResponse(retryResponse.content)) {
             finalResponse = stripAndExtractToolCallArtifacts(retryResponse.content).cleaned;
             totalTokens += retryResponse.usage.totalTokens;
+            addUsage(llmUsage, retryResponse.usage);
           } else {
             console.warn(`[agents.preview] Retry also returned minimal response (length=${retryResponse.content.length})`);
             finalResponse = 'Disculpa, no pude procesar tu mensaje. ¿Podrías repetirlo?';
@@ -2524,6 +2544,10 @@ router.post(
         intermediateMessages: deliveredIntermediates,
         metadata: {
           tokensUsed: totalTokens,
+          inputTokens: llmUsage.inputTokens,
+          outputTokens: llmUsage.outputTokens,
+          cacheReadTokens: llmUsage.cacheReadTokens,
+          cacheWriteTokens: llmUsage.cacheWriteTokens,
           toolsCalled: toolsCalledLog,
           capturedVariables: capturedVars,
           previewMedia,

@@ -9,6 +9,8 @@ export const LLM_MODELS = {
   anthropic: {
     'claude-sonnet-5': { name: 'Claude Sonnet 5', plans: ['pro', 'enterprise'] },
     'claude-haiku-4-5-20251001': { name: 'Claude Haiku 4.5', plans: ['starter', 'pro', 'enterprise'] },
+    // web-76b: rápido y económico, en todos los planes
+    'claude-haiku-5-5': { name: 'Claude Haiku 5.5', plans: ['solo', 'starter', 'pro', 'enterprise'] },
     // Legacy — mantener para retrocompatibilidad con agentes existentes que aún no migraron
     'claude-sonnet-4-20250514': { name: 'Claude Sonnet 4 (deprecated)', plans: ['pro', 'enterprise'] },
   },
@@ -37,6 +39,9 @@ export type ContentPart = TextPart | ImagePart;
 const VISION_MODELS = new Set([
   'gpt-4o',
   'claude-sonnet-5',
+  // web-76b: Haiku 4.5 y 5.5 aceptan imágenes ("Text and images → text", platform.claude.com/docs/en/models/haiku-5-5/overview)
+  'claude-haiku-4-5-20251001',
+  'claude-haiku-5-5',
   'claude-sonnet-4-20250514', // legacy
 ]);
 
@@ -47,6 +52,8 @@ const VISION_MODELS = new Set([
  */
 const ANTHROPIC_MODELS_WITHOUT_TEMPERATURE = new Set<string>([
   'claude-sonnet-5',
+  // web-76b: la ficha del modelo dice "Omit `temperature`, `top_p`, and `top_k`."
+  'claude-haiku-5-5',
 ]);
 
 function anthropicModelSupportsTemperature(model: string): boolean {
@@ -99,6 +106,14 @@ export interface ChatParams {
   temperature?: number;
   maxTokens?: number;
   system?: string;
+  /**
+   * web-76b: el system separado en parte estable (prompt del agente renderizado + instrucciones de
+   * captura) y parte que cambia en cada mensaje (valores capturados, RAG, derivación, horario, anuncio…).
+   * Anthropic los manda como dos bloques y cachea el estable. `system` debe seguir siendo el texto
+   * completo: OpenAI y OpenRouter lo usan tal cual (su caché por prefijo ya se beneficia del orden).
+   */
+  systemStatic?: string;
+  systemDynamic?: string;
   byoApiKey?: string; // BYO key overrides system key (Enterprise)
 }
 
@@ -109,6 +124,12 @@ export interface ChatResponse {
     promptTokens: number;
     completionTokens: number;
     totalTokens: number;
+    /** web-76b: entrada sin caché (Anthropic: input_tokens; OpenAI/OpenRouter: prompt_tokens). */
+    inputTokens?: number;
+    /** web-76b: Anthropic cache_read_input_tokens (0 en otros proveedores). */
+    cacheReadTokens?: number;
+    /** web-76b: Anthropic cache_creation_input_tokens (0 en otros proveedores). */
+    cacheWriteTokens?: number;
   };
   finishReason: string;
 }
@@ -303,10 +324,46 @@ async function chatOpenAICompatible(
         promptTokens: response.usage?.prompt_tokens ?? 0,
         completionTokens: response.usage?.completion_tokens ?? 0,
         totalTokens: response.usage?.total_tokens ?? 0,
+        inputTokens: response.usage?.prompt_tokens ?? 0,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
       },
       finishReason: choice.finish_reason ?? 'stop',
     };
   });
+}
+
+const EPHEMERAL = { type: 'ephemeral' } as const;
+
+/**
+ * web-76b: el system para Anthropic. Con `systemStatic` va como bloques: el estable con cache_control y,
+ * si hay, el variable sin él. Sin `systemStatic`, el string de siempre (sin caché).
+ */
+export function buildAnthropicSystem(params: Pick<ChatParams, 'system' | 'systemStatic' | 'systemDynamic'>):
+  | string
+  | Anthropic.TextBlockParam[]
+  | undefined {
+  const stable = params.systemStatic?.trim() ? params.systemStatic : undefined;
+  if (!stable) return params.system;
+  const blocks: Anthropic.TextBlockParam[] = [{ type: 'text', text: stable, cache_control: EPHEMERAL }];
+  if (params.systemDynamic && params.systemDynamic.trim()) {
+    blocks.push({ type: 'text', text: params.systemDynamic });
+  }
+  return blocks;
+}
+
+/**
+ * web-76b: parte un system ya armado en estable + variable. `staticPart` es el texto tal como estaba antes
+ * de agregarle los bloques que cambian por mensaje. Si `full` no empieza por él (no debería pasar), no lo
+ * parte y devuelve {} → se manda el system completo sin caché, igual que antes.
+ */
+export function splitSystemPrompt(
+  full: string,
+  staticPart: string
+): { systemStatic?: string; systemDynamic?: string } {
+  if (!staticPart.trim() || !full.startsWith(staticPart)) return {};
+  const rest = full.slice(staticPart.length).replace(/^\s+/, '');
+  return { systemStatic: staticPart, systemDynamic: rest };
 }
 
 async function chatAnthropic(params: ChatParams): Promise<ChatResponse> {
@@ -404,10 +461,31 @@ async function chatAnthropic(params: ChatParams): Promise<ChatResponse> {
     input_schema: t.parameters as Anthropic.Tool['input_schema'],
   }));
 
+  // web-76b: caché de prompts (5 min), como mucho 3 puntos de los 4 que admite Anthropic.
+  // 1) herramientas: la última definición cachea todas.
+  if (tools && tools.length > 0) {
+    tools[tools.length - 1] = { ...tools[tools.length - 1]!, cache_control: EPHEMERAL };
+  }
+  // 2) system: bloque estable con caché + bloque variable sin caché.
+  const system = buildAnthropicSystem(params);
+  // 3) mensajes: el último bloque del último mensaje, para que cada vuelta del bucle de herramientas lea
+  //    del caché lo que escribió la anterior.
+  const lastMsg = messages[messages.length - 1];
+  if (lastMsg) {
+    const blocks: Anthropic.ContentBlockParam[] = Array.isArray(lastMsg.content)
+      ? [...lastMsg.content]
+      : [{ type: 'text', text: lastMsg.content }];
+    const lastBlock = blocks[blocks.length - 1];
+    if (lastBlock && lastBlock.type !== 'thinking' && lastBlock.type !== 'redacted_thinking') {
+      blocks[blocks.length - 1] = { ...lastBlock, cache_control: EPHEMERAL } as Anthropic.ContentBlockParam;
+    }
+    messages[messages.length - 1] = { ...lastMsg, content: blocks };
+  }
+
   return withRetry(async () => {
     const requestParams: Anthropic.MessageCreateParamsNonStreaming = {
       model: params.model,
-      system: params.system,
+      system,
       messages,
       tools: tools && tools.length > 0 ? tools : undefined,
       max_tokens: params.maxTokens ?? 1024,
@@ -420,6 +498,9 @@ async function chatAnthropic(params: ChatParams): Promise<ChatResponse> {
     }
 
     const response = await client.messages.create(requestParams);
+    const cacheRead = response.usage.cache_read_input_tokens ?? 0;
+    const cacheWrite = response.usage.cache_creation_input_tokens ?? 0;
+    const promptFull = response.usage.input_tokens + cacheRead + cacheWrite;
 
     let content = '';
     const toolCalls: ToolCall[] = [];
@@ -440,9 +521,14 @@ async function chatAnthropic(params: ChatParams): Promise<ChatResponse> {
       content,
       toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
       usage: {
-        promptTokens: response.usage.input_tokens,
+        // Con caché, input_tokens ya no cuenta lo leído/escrito en caché. promptTokens y totalTokens
+        // siguen midiendo el prompt completo, como antes de web-76b (tokensUsed no cambia de sentido).
+        promptTokens: promptFull,
         completionTokens: response.usage.output_tokens,
-        totalTokens: response.usage.input_tokens + response.usage.output_tokens,
+        totalTokens: promptFull + response.usage.output_tokens,
+        inputTokens: response.usage.input_tokens,
+        cacheReadTokens: cacheRead,
+        cacheWriteTokens: cacheWrite,
       },
       finishReason: response.stop_reason ?? 'end_turn',
     };
