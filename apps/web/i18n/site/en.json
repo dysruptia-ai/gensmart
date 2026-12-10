@@ -5286,6 +5286,8 @@
       },
       "unsubscribe": {
         "loadingTitle": "Unsubscribing you",
+        "testTitle": "Test email",
+        "testLead": "This is a test email. The unsubscribe link works in real sends.",
         "doneTitle": "You’re unsubscribed",
         "doneLead": "We won’t write to you anymore. If you didn’t mean to, no problem.",
         "mistake": "Was it a mistake? Subscribe again from the blog.",

@@ -18,6 +18,7 @@ import { notificationLanguage } from '../services/notification.service';
 import { deletionNotExecutedText } from '../services/notification-texts';
 import { AppError } from '../middleware/errorHandler';
 import { purgeStalePending } from '../services/newsletter.service';
+import { REMOVED_MEMBER_RETENTION_DAYS } from '../services/removed-member-login.service';
 import { approveDueCommissions } from '../services/partner-commissions.service';
 
 interface AppointmentReminder {
@@ -122,6 +123,16 @@ async function runDailyCleanup(): Promise<void> {
     if (purged > 0) console.log(`[cleanup] Deleted ${purged} unconfirmed newsletter subscriber(s)`);
   } catch (err) {
     console.error('[cleanup] Failed to purge newsletter pending:', (err as Error).message);
+  }
+
+  // web-77: personas quitadas del equipo, recordadas 90 días solo para el aviso del inicio de sesión
+  try {
+    await query(
+      `DELETE FROM removed_member_logins WHERE removed_at < NOW() - ($1 || ' days')::interval`,
+      [String(REMOVED_MEMBER_RETENTION_DAYS)]
+    );
+  } catch (err) {
+    console.error('[cleanup] Failed to purge removed member logins:', (err as Error).message);
   }
 
   // Socios (web-64): comisiones con la retención cumplida pasan a `approved`

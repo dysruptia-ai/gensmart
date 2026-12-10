@@ -27,7 +27,7 @@ test('los valores por defecto de siempre', () => {
 
 test('web-70/web-75: la clave de caché sube a v4 (show_ai_notice)', async () => {
   const { widgetConfigCacheKey } = await import('./widget-config');
-  assert.equal(widgetConfigCacheKey('x'), 'widget:config:v4:x');
+  assert.equal(widgetConfigCacheKey('x'), 'widget:config:v5:x');
 });
 
 test('web-70: org_name, privacy_url y privacy_contact cuando son válidos', () => {

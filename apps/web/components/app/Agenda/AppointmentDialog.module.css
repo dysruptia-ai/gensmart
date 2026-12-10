@@ -105,3 +105,103 @@
     gap: 2px;
   }
 }
+
+/* web-77: contacto y agente de la cita */
+.factLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--app-link);
+  text-decoration: none;
+}
+
+.factLink:hover {
+  text-decoration: underline;
+}
+
+.factLink:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.chosen {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 6px 6px 12px;
+  border-radius: var(--app-r-sm);
+  background: var(--app-card-2);
+  box-shadow: inset 0 0 0 1px var(--app-line);
+  font-size: 13px;
+  color: var(--app-ink);
+}
+
+.chosen span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chosenClear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--app-r-sm);
+  background: transparent;
+  color: var(--app-mute);
+  cursor: pointer;
+}
+
+.chosenClear:hover {
+  background: var(--app-active);
+  color: var(--app-ink);
+}
+
+.chosenClear:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.picker {
+  position: relative;
+}
+
+.pickerList {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border-radius: var(--app-r-md);
+  background: var(--app-card);
+  box-shadow: var(--app-shadow-pop);
+}
+
+.pickerOption {
+  padding: 8px 10px;
+  border-radius: var(--app-r-sm);
+  font-size: 13px;
+  color: var(--app-ink);
+  cursor: pointer;
+}
+
+.pickerOption:hover,
+.pickerOption[aria-selected='true'] {
+  background: var(--app-active);
+}
+
+.pickerNote {
+  padding: 8px 10px;
+  font-size: 12.5px;
+  color: var(--app-mute);
+}

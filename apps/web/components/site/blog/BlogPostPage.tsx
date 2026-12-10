@@ -91,7 +91,7 @@ export default function BlogPostPage({ post, lang }: BlogPostPageProps) {
         </Container>
       </Section>
 
-      <NewsletterBand source={`blog-post:${post.slug}`} />
+      <NewsletterBand source={`blog-post-${post.slug}`} />
     </>
   );
 }

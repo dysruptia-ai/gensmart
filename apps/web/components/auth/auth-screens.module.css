@@ -66,6 +66,22 @@
   outline-offset: 1px;
 }
 
+.chipNeutral {
+  background: var(--app-card-2);
+  color: var(--app-ink);
+  margin-bottom: 4px;
+}
+
+.chipNeutral button:hover {
+  background: color-mix(in srgb, var(--app-ink) 10%, transparent);
+}
+
+.chipHelp {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--app-soft);
+}
+
 .promoRow {
   margin: 0 0 16px;
 }

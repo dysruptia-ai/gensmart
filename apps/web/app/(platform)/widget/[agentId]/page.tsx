@@ -3,9 +3,21 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Script from 'next/script';
-import { Send, X, MessageCircle, Paperclip, Mic, Square, FileText, AlertTriangle } from 'lucide-react';
+import { Send, X, MessageCircle, Paperclip, Mic, Square, FileText, AlertTriangle, Users } from 'lucide-react';
 import styles from './widget.module.css';
-import { aiNotice, poweredByUrl, showAiNotice, WIDGET_TEXT, widgetLanguage, type WidgetLang, type WidgetTextKey } from '@/lib/widget-text';
+import {
+  aiNotice,
+  handoffCardText,
+  poweredByUrl,
+  showAiNotice,
+  teamSenderLabel,
+  WIDGET_TEXT,
+  widgetLanguage,
+  widgetSystemLines,
+  type WidgetLang,
+  type WidgetTeamSender,
+  type WidgetTextKey,
+} from '@/lib/widget-text';
 
 const API_BASE = process.env['NEXT_PUBLIC_API_URL'] ?? '';
 
@@ -30,6 +42,8 @@ interface WidgetConfig {
   privacy_contact?: string;
   // web-75: false = the client hid the notice (absent on an old cached config: it still shows)
   show_ai_notice?: boolean;
+  // web-77: language of the agent (or its organization); absent on an old cached config → browser language
+  language?: 'es' | 'en';
 }
 
 /** web-62: what to resend when a message did not go through (kept in memory, never in localStorage). */
@@ -68,6 +82,8 @@ interface ChatMessage {
   voice?: boolean;        // web-62: the visitor's voice message (shown with a microphone icon)
   clientMessageId?: string;
   sendState?: SendState;
+  // web-77: who on the team wrote a 'human' message (first name and initials only)
+  team?: WidgetTeamSender;
   metadata?: {
     media?: {
       type: 'image' | 'video' | 'document';
@@ -242,6 +258,8 @@ export default function WidgetPage() {
           return;
         }
         setConfig(cfg);
+        // web-77: the frame speaks the agent's language (its own or the organization's), not the phone's
+        setLang(widgetLanguage(navigator.language, cfg.language));
 
         // Apply primary color as CSS variable
         document.documentElement.style.setProperty('--widget-primary', cfg.primary_color);
@@ -808,6 +826,9 @@ export default function WidgetPage() {
     }
   }
 
+  // web-77: «Ahora te atiende una persona del equipo» / «Te atiende de nuevo el asistente»
+  const systemLines = widgetSystemLines(messages.map((m) => m.role));
+
   function handleClose() {
     window.parent.postMessage({ type: 'gensmart:close' }, '*');
   }
@@ -923,17 +944,31 @@ export default function WidgetPage() {
             ))}
           </div>
         )}
-        {messages.map(stripHandoffUrl).map((msg) => msg.role === 'notice' ? (
+        {messages.map(stripHandoffUrl).map((msg, index) => msg.role === 'notice' ? (
           <p key={msg.id} className={styles.notice}>{t('deferred')}</p>
         ) : (
+          <React.Fragment key={msg.id}>
+          {systemLines.has(index) && (
+            <p className={styles.systemLine}>{t(systemLines.get(index)!)}</p>
+          )}
           <div
-            key={msg.id}
             className={[
               styles.messageRow,
               msg.role === 'user' ? styles.messageRowUser : styles.messageRowAssistant,
             ].join(' ')}
           >
-            {msg.role !== 'user' && (
+            {msg.role === 'human' && (
+              <div className={styles.msgAvatar}>
+                {msg.team?.initials ? (
+                  getInitialsAvatar(msg.team.initials, '#5b6670')
+                ) : (
+                  <div className={[styles.avatarInitials, styles.teamAvatar].join(' ')} aria-hidden="true">
+                    <Users size={14} />
+                  </div>
+                )}
+              </div>
+            )}
+            {msg.role === 'assistant' && (
               <div className={styles.msgAvatar}>
                 {config.avatar_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -944,6 +979,9 @@ export default function WidgetPage() {
               </div>
             )}
             <div className={msg.role === 'user' ? styles.userColumn : styles.assistantColumn}>
+            {msg.role === 'human' && (
+              <span className={styles.teamLabel}>{teamSenderLabel(lang, msg.team)}</span>
+            )}
             <div
               className={[
                 styles.bubble,
@@ -1005,7 +1043,15 @@ export default function WidgetPage() {
                 </div>
               )}
               {msg.voice && <Mic size={14} aria-hidden="true" className={styles.voiceIcon} />}
-              {msg.content && !msg.content.startsWith('[Image:') ? (
+              {msg.metadata?.handoff ? (
+                // web-77: the handoff card speaks for the agent in the widget's language (never the model's
+                // text, which sometimes repeated the customer's words)
+                <span className={styles.handoffText}>
+                  {handoffCardText(lang, !!msg.metadata.handoff.url?.startsWith(HANDOFF_URL_PREFIX)).map((line) => (
+                    <span key={line}>{line}</span>
+                  ))}
+                </span>
+              ) : msg.content && !msg.content.startsWith('[Image:') ? (
                 msg.role === 'user' ? (
                   <span>{msg.content}</span>
                 ) : (
@@ -1047,6 +1093,7 @@ export default function WidgetPage() {
             )}
             </div>
           </div>
+          </React.Fragment>
         ))}
 
         {pendingCount > 0 && (

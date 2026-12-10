@@ -111,6 +111,7 @@ interface OrgRow {
   subscription_status: string;
   trial_ends_at: string | null;
   current_period_end: string | null;
+  cancel_at: string | null;
   created_at: string;
   status: OrgStatus;
   parent_id: string | null;
@@ -132,6 +133,8 @@ export interface AdminOrgListItem {
   trialEndsAt: string | null;
   /** En `paying` con Stripe en `trialing`: el primer cobro (del período guardado, sin llamar a Stripe). */
   firstChargeAt: string | null;
+  /** web-77: en `paying` con cancelación programada en Stripe: cuándo termina. */
+  cancelAt: string | null;
   parent: { id: string; name: string } | null;
   subAccountsCount: number;
   /** En `deletion_scheduled`: cuándo se elimina. */
@@ -171,7 +174,7 @@ function buildWhere(q: Pick<ListQuery, 'search' | 'plan' | 'status'>): { where: 
 }
 
 const SELECT_ROW = `SELECT
-    o.id, o.name, o.slug, o.plan, o.subscription_status, o.trial_ends_at, o.current_period_end, o.created_at,
+    o.id, o.name, o.slug, o.plan, o.subscription_status, o.trial_ends_at, o.current_period_end, o.cancel_at, o.created_at,
     ${SQL_ORG_STATUS} AS status,
     ${SQL_DELETION_AT} AS deletion_at,
     par.id AS parent_id, par.name AS parent_name,
@@ -196,7 +199,8 @@ async function toItems(rows: OrgRow[], counts?: Map<string, number>): Promise<Ad
       subscriptionStatus: r.subscription_status,
       status: r.status,
       trialEndsAt: r.trial_ends_at,
-      firstChargeAt: r.status === 'paying' && r.subscription_status === 'trialing' ? r.current_period_end : null,
+      firstChargeAt: r.status === 'paying' && r.subscription_status === 'trialing' && !r.cancel_at ? r.current_period_end : null,
+      cancelAt: r.status === 'paying' ? r.cancel_at : null,
       parent: r.parent_id ? { id: r.parent_id, name: r.parent_name ?? '' } : null,
       subAccountsCount: children.length,
       deletionScheduledAt: r.status === 'deletion_scheduled' ? r.deletion_at : null,

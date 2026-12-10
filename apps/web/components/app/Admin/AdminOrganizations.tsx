@@ -32,6 +32,7 @@ interface OrgListItem {
   status: OrgStatus;
   trialEndsAt: string | null;
   firstChargeAt: string | null;
+  cancelAt?: string | null;
   parent: { id: string; name: string } | null;
   subAccountsCount: number;
   agentsCount: number;

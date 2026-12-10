@@ -7,12 +7,14 @@
 import { storageGet, storageSet } from './safe-storage';
 import { readConsent } from './consent';
 
-type Rule = 'yesno' | 'slug' | 'number' | 'currency' | 'stripeSession';
+type Rule = 'yesno' | 'slug' | 'source' | 'number' | 'currency' | 'stripeSession';
 
 /** Valores que pasan: `yes`/`no`; ids internos en minúsculas; números; `USD`; `cs_…` de Stripe. */
 const RULES: Record<Rule, (v: unknown) => boolean> = {
   yesno: (v) => v === 'yes' || v === 'no',
   slug: (v) => typeof v === 'string' && /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(v) && v.length <= 40,
+  // web-77: de dónde llega un formulario (`blog-category-<id>`, `blog-post-<slug>`): slug más largo que 40
+  source: (v) => typeof v === 'string' && /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(v) && v.length <= 100,
   number: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0,
   currency: (v) => typeof v === 'string' && /^[A-Z]{3}$/.test(v),
   stripeSession: (v) => typeof v === 'string' && /^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(v),
@@ -44,7 +46,7 @@ export const EVENTS = {
    * (apps/api/src/services/ga4-purchase.service.ts) cuando Stripe cobra.
    */
   start_trial: { plan: 'slug', interval: 'slug', value: 'number', currency: 'currency', transaction_id: 'stripeSession' },
-  newsletter_subscribe: { source: 'slug' },
+  newsletter_subscribe: { source: 'source' },
   newsletter_confirmed: {},
   partner_apply: { flow: 'slug' },
   promo_banner_click: { promo: 'slug' },
@@ -83,6 +85,11 @@ export function trackStartTrialOnce(params: TrackParams<'start_trial'> & { trans
   storageSet(PURCHASE_KEY, [...seen.slice(-9), params.transaction_id].join(','));
   track('start_trial', params);
   return true;
+}
+
+/** web-77: `source` del newsletter en la forma nueva (`blog-category-<id>`), aunque llegue la vieja con `:`. */
+export function newsletterSourceSlug(source: string): string {
+  return source.replace(/^(blog-post|blog-category):/, '$1-');
 }
 
 /** Texto interno (por ejemplo, el nombre de una plantilla) a slug: minúsculas, sin tildes, con guiones. */

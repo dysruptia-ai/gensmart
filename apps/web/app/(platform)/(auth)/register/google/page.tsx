@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { LinkIcon, Tag, X } from 'lucide-react';
+import { Link2, LinkIcon, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { api, ApiError } from '@/lib/api';
 import { appSiteHref } from '@/lib/app-links';
@@ -15,6 +15,7 @@ import { afterLoginHref, isNetworkError, isRateLimited, safeFrom } from '@/compo
 import s from '@/components/auth/auth-screens.module.css';
 import { withGoogleSignupMarker } from '@/lib/analytics';
 import { acceptPromoCode } from '@gensmart/shared';
+import { promoCodeForNotice, promoOutcome, signupPromoFlag } from '@/components/auth/signupPromo';
 
 const SELF_SERVICE_PLANS: Record<string, string> = { solo: 'Solo', starter: 'Starter', pro: 'Pro' };
 
@@ -54,6 +55,8 @@ function GoogleSignupScreen() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<'' | 'generic' | 'network' | 'limit' | 'taken'>('');
   const [loading, setLoading] = useState(false);
+  // web-77: el código no se aplicó; se avisa antes de seguir al destino
+  const [invalidPromo, setInvalidPromo] = useState<{ code: string; next: string } | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const orgRef = useRef<HTMLInputElement>(null);
   const termsRef = useRef<HTMLInputElement>(null);
@@ -107,18 +110,30 @@ function GoogleSignupScreen() {
     }
     setLoading(true);
     try {
-      const { user, from } = await completeOAuthSignup({
+      const promoCode = promo.trim();
+      const { user, from, promoApplied } = await completeOAuthSignup({
         token,
         name: name.trim(),
         organizationName: org.trim(),
         acceptTerms: terms,
-        promoCode: promo.trim() || undefined,
+        promoCode: promoCode || undefined,
         language,
       });
       // web-76: `sign_up` sale en el destino (GoogleSignupTracker), con `?signup=google`: esta URL lleva el
-      // token `t` y GTM no carga mientras esté. `promo` con el mismo criterio que el formulario de correo.
+      // token `t` y GTM no carga mientras esté. web-77: `promo` solo si la API confirmó el código manual
+      // (antes contaba el código escrito sin confirmación), igual que el formulario de correo.
       const checkoutPromo = acceptPromoCode(pending?.checkoutPromo ?? null, process.env.NEXT_PUBLIC_CHRISTMAS_PROMO_CODE);
-      router.replace(withGoogleSignupMarker(afterLoginHref(safeFrom(from), user.welcomeSurvey, user.partner), Boolean(promo.trim() || checkoutPromo)));
+      const outcome = promoOutcome(promoCode, promoApplied);
+      const next = withGoogleSignupMarker(
+        afterLoginHref(safeFrom(from), user.welcomeSurvey, user.partner),
+        signupPromoFlag(outcome, checkoutPromo)
+      );
+      if (outcome === 'invalid') {
+        setInvalidPromo({ code: promoCode, next });
+        setLoading(false);
+        return;
+      }
+      router.replace(next);
       return;
     } catch (err) {
       if (err instanceof ApiError && err.code === 'ORG_SLUG_TAKEN') {
@@ -135,6 +150,18 @@ function GoogleSignupScreen() {
       }
     }
     setLoading(false);
+  }
+
+  if (invalidPromo) {
+    return (
+      <>
+        <AuthHeading key="created" title={t('access.register.promoInvalidTitle')} />
+        <Notice kind="warning">{t('access.register.promoInvalid', { code: promoCodeForNotice(invalidPromo.code) })}</Notice>
+        <AppButton onClick={() => router.replace(invalidPromo.next)} autoFocus>
+          {t('access.register.promoInvalidContinue')}
+        </AppButton>
+      </>
+    );
   }
 
   if (status === 'loading') {
@@ -212,13 +239,16 @@ function GoogleSignupScreen() {
         />
 
         {promo !== '' && (
-          <p className={s.chip}>
-            <Tag size={14} aria-hidden="true" />
-            {t('access.register.promoApplied')}
-            <button type="button" onClick={() => setPromo('')} aria-label={t('access.register.promoRemove')}>
-              <X size={14} aria-hidden="true" />
-            </button>
-          </p>
+          <>
+            <p className={`${s.chip} ${s.chipNeutral}`}>
+              <Link2 size={14} aria-hidden="true" />
+              {t('access.register.promoFromLink')}
+              <button type="button" onClick={() => setPromo('')} aria-label={t('access.register.promoRemove')}>
+                <X size={14} aria-hidden="true" />
+              </button>
+            </p>
+            <p className={s.chipHelp}>{t('access.register.promoPending')}</p>
+          </>
         )}
 
         <Checkbox

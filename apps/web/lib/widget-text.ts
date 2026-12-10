@@ -42,6 +42,11 @@ const en = {
   sentImage: 'Image you sent',
   viewDocument: 'View document',
   defaultWelcome: 'Hello! How can I help you?',
+  team: 'Team',
+  handoffIntro: "I'm passing you to the team.",
+  handoffTwoPaths: "We'll write to you here as soon as someone is available. If you prefer, continue on WhatsApp.",
+  teamJoined: 'A person from the team is now helping you.',
+  assistantBack: 'The assistant is helping you again.',
 };
 
 export type WidgetTextKey = keyof typeof en;
@@ -76,13 +81,68 @@ const es: Record<WidgetTextKey, string> = {
   sentImage: 'Imagen que enviaste',
   viewDocument: 'Ver documento',
   defaultWelcome: '¡Hola! ¿En qué te puedo ayudar?',
+  team: 'Equipo',
+  handoffIntro: 'Te paso con el equipo.',
+  handoffTwoPaths: 'Te escribimos por aquí en cuanto alguien esté disponible. Si prefieres, sigue por WhatsApp.',
+  teamJoined: 'Ahora te atiende una persona del equipo.',
+  assistantBack: 'Te atiende de nuevo el asistente.',
 };
 
 export const WIDGET_TEXT: Record<WidgetLang, Record<WidgetTextKey, string>> = { en, es };
 
-/** Español si el idioma del navegador empieza por `es`; en cualquier otro caso, inglés. */
-export function widgetLanguage(navigatorLanguage: string | null | undefined): WidgetLang {
+/**
+ * El idioma del marco del widget. web-77: manda el que trae la config (el del agente o, si no tiene, el de
+ * la organización), para que el marco hable como el agente. Solo con una config vieja en caché, sin
+ * `language`, se usa el del navegador: español si empieza por `es`; si no, inglés.
+ */
+export function widgetLanguage(navigatorLanguage: string | null | undefined, configLanguage?: string | null): WidgetLang {
+  if (configLanguage === 'es' || configLanguage === 'en') return configLanguage;
   return (navigatorLanguage ?? '').toLowerCase().startsWith('es') ? 'es' : 'en';
+}
+
+// ── web-77: quién atiende (agente o persona del equipo) ───────────────────────────────────────────
+
+/** Persona del equipo tal como la ve el cliente: nombre de pila (o nada) e iniciales. */
+export interface WidgetTeamSender {
+  name: string | null;
+  initials: string;
+}
+
+/** «Genner · Equipo», o solo «Equipo» si no hay nombre. */
+export function teamSenderLabel(lang: WidgetLang, sender: WidgetTeamSender | null | undefined): string {
+  const team = WIDGET_TEXT[lang].team;
+  const name = sender?.name?.trim();
+  return name ? `${name} · ${team}` : team;
+}
+
+/** Línea del sistema que va ANTES del mensaje `index`: al pasar del agente al equipo y de vuelta. */
+export type WidgetSystemLine = 'teamJoined' | 'assistantBack';
+
+/**
+ * Recorre los roles del chat y dice dónde va una línea del sistema: «Ahora te atiende una persona del
+ * equipo» antes del primer mensaje del equipo de cada tramo, y «Te atiende de nuevo el asistente» antes
+ * del primer mensaje del agente después de un tramo del equipo. Los mensajes del cliente y los avisos
+ * locales no cambian quién atiende.
+ */
+export function widgetSystemLines(roles: readonly string[]): Map<number, WidgetSystemLine> {
+  const out = new Map<number, WidgetSystemLine>();
+  let speaker: 'assistant' | 'human' = 'assistant';
+  roles.forEach((role, i) => {
+    if (role === 'human' && speaker !== 'human') {
+      out.set(i, 'teamJoined');
+      speaker = 'human';
+    } else if (role === 'assistant' && speaker === 'human') {
+      out.set(i, 'assistantBack');
+      speaker = 'assistant';
+    }
+  });
+  return out;
+}
+
+/** web-77: el texto de la tarjeta de derivación lo pone el widget (no el modelo) en su idioma. */
+export function handoffCardText(lang: WidgetLang, hasWhatsApp: boolean): string[] {
+  const t = WIDGET_TEXT[lang];
+  return hasWhatsApp ? [t.handoffIntro, t.handoffTwoPaths] : [t.handoffIntro];
 }
 
 /** Portada del sitio en cada idioma (lib/site-routes.ts: home es `/` y `/en`). */

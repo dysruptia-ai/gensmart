@@ -9,12 +9,12 @@ import SiteLink from '../SiteLink';
 import TurnstileField, { TURNSTILE_SITE_KEY } from '../TurnstileField';
 import styles from './NewsletterBand.module.css';
 import { bandIsError, bandMessageKey, bandPrecheck, bandStatusFromResponse, type BandStatus } from './newsletterBandState';
-import { track } from '@/lib/analytics';
+import { newsletterSourceSlug, track } from '@/lib/analytics';
 
 const API_BASE = process.env['NEXT_PUBLIC_API_URL'] ?? '';
 
 export interface NewsletterBandProps {
-  /** De dónde se suscribe: `blog-index`, `blog-category:<id>` o `blog-post:<slug>`. */
+  /** De dónde se suscribe: `blog-index`, `blog-category-<id>` o `blog-post-<slug>` (web-77: antes con `:`). */
   source: string;
 }
 
@@ -81,7 +81,7 @@ export default function NewsletterBand({ source }: NewsletterBandProps) {
         setFormHeight(formRef.current?.offsetHeight ?? null);
         setSentTo(email.trim());
         setEmail('');
-        track('newsletter_subscribe', { source });
+        track('newsletter_subscribe', { source: newsletterSourceSlug(source) });
       }
     } catch {
       setCaptchaReset((n) => n + 1);

@@ -40,6 +40,12 @@ test('estado: el texto de cada uno de los 6 casos', () => {
     values: { date: '2026-12-09' },
     tone: 'ok',
   });
+  // web-77: cancelada durante la prueba → "Cancelada · termina el…", aunque tenga primer cobro
+  assert.deepEqual(statusView({ status: 'paying', firstChargeAt: '2026-12-24T00:00:00Z', cancelAt: '2026-12-24T00:00:00Z' }, fmt), {
+    key: 'admin.status.payingCanceled',
+    values: { date: '2026-12-24' },
+    tone: 'warn',
+  });
   assert.deepEqual(statusView({ status: 'assigned' }, fmt), { key: 'admin.status.assigned', tone: 'neutral' });
   assert.deepEqual(statusView({ status: 'sub_account', parent: { id: 'p', name: 'Madre' } }, fmt), {
     key: 'admin.status.sub_account',

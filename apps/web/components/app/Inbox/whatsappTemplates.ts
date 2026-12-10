@@ -53,7 +53,12 @@ export interface TemplatesResponse {
   stale: boolean;
   lastSyncedAt: string | null;
   suggested?: SuggestedTemplateItem[];
+  /** web-77: el WABA no tiene método de pago (`missing`, lo dice Meta) o es posible causa (`possible`). */
+  paymentWarning?: 'missing' | 'possible' | null;
 }
+
+/** web-77: donde se agrega el método de pago de la cuenta de WhatsApp Business. */
+export const META_BILLING_URL = 'https://business.facebook.com/billing_hub/payment_settings';
 
 /** El nombre que se muestra: el título si lo escribió alguien; si no, el `name` legible. */
 export function templateLabel(tpl: Pick<InboxTemplate, 'name'> & { title?: string | null }): string {

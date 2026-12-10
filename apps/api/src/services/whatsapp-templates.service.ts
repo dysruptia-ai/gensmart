@@ -31,6 +31,7 @@ import { createNotification } from './notification.service';
 import { META_BASE_URL, getPhoneNumberInfo, isWhatsAppFakeSend, resolveAccessToken, sendTemplateMessage } from './whatsapp.service';
 import { deliveryErrorFrom, recordSendOutcome, type DeliveryState, type SendOutcome } from './whatsapp-delivery.service';
 import { observeSend } from './channel-health.service';
+import { wabaPaymentMissing, wabaPaymentWarning, type WabaPaymentWarning } from './whatsapp-waba-payment.service';
 
 export const TEMPLATE_SYNC_STALE_MS = 10 * 60 * 1000;
 export const TEMPLATE_SYNC_WAIT_MS = 5000;
@@ -302,8 +303,15 @@ export async function listTemplates(
   organizationId: string,
   agentId: string,
   options: { refresh?: boolean; waitMs?: number } = {}
-): Promise<{ templates: PublicTemplate[]; stale: boolean; lastSyncedAt: string | null; suggested: SuggestedForOrg[] }> {
-  const { wabaId } = await getAgentWaba(organizationId, agentId);
+): Promise<{
+  templates: PublicTemplate[];
+  stale: boolean;
+  lastSyncedAt: string | null;
+  suggested: SuggestedForOrg[];
+  /** web-77: aviso de método de pago del WABA (Meta, o posible causa con plantillas > 48 h en revisión). */
+  paymentWarning: WabaPaymentWarning;
+}> {
+  const { wabaId, waConfig } = await getAgentWaba(organizationId, agentId);
   const last = await query<{ at: string | null }>(
     'SELECT MAX(last_synced_at) AS at FROM whatsapp_templates WHERE organization_id = $1 AND waba_id = $2',
     [organizationId, wabaId]
@@ -337,8 +345,12 @@ export async function listTemplates(
     [organizationId, wabaId]
   );
   const lang = suggestedLanguage(await orgLanguage(organizationId));
+  const pending = rows.filter((r) => r.status === 'PENDING').map((r) => r.created_at);
+  // Meta se consulta como mucho una vez cada 6 h por WABA (caché en Redis).
+  const missing = await wabaPaymentMissing(wabaId, await tokenFor(waConfig).catch(() => null));
   return {
     templates: rows.map(toPublicTemplate),
+    paymentWarning: wabaPaymentWarning(missing, pending),
     stale,
     lastSyncedAt: synced.rows[0]?.at ?? null,
     suggested: suggestedFor(lang, rows),

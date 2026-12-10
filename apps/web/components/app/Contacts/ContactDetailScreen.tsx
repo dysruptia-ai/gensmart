@@ -25,6 +25,7 @@ import ContactVariablesCard from './ContactVariablesCard';
 import ContactActivity from './ContactActivity';
 import ContactEditDialog, { type ContactEditValues } from './ContactEditDialog';
 import ScorePill from './ScorePill';
+import ScheduleAppointmentButton from '../Agenda/ScheduleAppointmentButton';
 import type { Contact, ContactConversation, FunnelStage, TimelineEvent } from './types';
 import styles from './ContactDetailScreen.module.css';
 
@@ -273,6 +274,10 @@ export default function ContactDetailScreen() {
           <span>{t('contactDetail.openInbox')}</span>
         </Link>
       )}
+      <ScheduleAppointmentButton
+        preset={{ contact: { id: contact.id, name: contact.name, phone: contact.phone }, agentId: contact.agent_id }}
+        compactLabel
+      />
       <InboxButton icon={Pencil} onClick={() => setEditing(true)} compactLabel>
         {t('contactDetail.edit.open')}
       </InboxButton>

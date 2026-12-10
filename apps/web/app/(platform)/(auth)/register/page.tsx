@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Mail, Tag, X } from 'lucide-react';
+import { Link2, Mail, X } from 'lucide-react';
 import { CHRISTMAS_PROMO, acceptPromoCode, normalizePartnerCode, signupRefSchema } from '@gensmart/shared';
 import { useAuth } from '@/contexts/AuthContext';
 import { api, ApiError } from '@/lib/api';
@@ -27,6 +27,7 @@ import { partnerRefCookie, readPartnerRef } from '@/lib/partner-ref';
 import { EMAIL_RE, isNetworkError, isRateLimited } from '@/components/auth/authForm';
 import s from '@/components/auth/auth-screens.module.css';
 import { trackSignUp } from '@/lib/analytics';
+import { promoCodeForNotice, promoOutcome, signupPromoFlag, type PromoOutcome } from '@/components/auth/signupPromo';
 
 const SELF_SERVICE_PLANS = { solo: 'Solo', starter: 'Starter', pro: 'Pro' } as const;
 type SelfServicePlan = keyof typeof SELF_SERVICE_PLANS;
@@ -80,7 +81,7 @@ function RegisterScreen() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<'' | 'generic' | 'network' | 'limit'>('');
   const [loading, setLoading] = useState(false);
-  const [done, setDone] = useState<{ email: string; promoApplied: boolean } | null>(null);
+  const [done, setDone] = useState<{ email: string; promo: PromoOutcome; code: string } | null>(null);
   const [resend, setResend] = useState<'idle' | 'sending' | 'sent'>('idle');
 
   const nameRef = useRef<HTMLInputElement>(null);
@@ -144,11 +145,12 @@ function RegisterScreen() {
         ref,
         checkoutPromo,
       });
-      const promoApplied = Boolean(promoCode) && result.promoApplied;
+      // web-77: el código solo se valida al crear la cuenta; `promo: 'yes'` solo si la API lo confirmó
+      const outcome = promoOutcome(promoCode, result.promoApplied);
       // web-67: sin datos personales (lib/analytics.ts descarta lo que no esté en la lista)
       // web-76: con consentimiento de publicidad, también el correo cifrado (SHA-256) para conversiones mejoradas
-      void trackSignUp({ method: 'email', flow: 'normal', promo: promoApplied || checkoutPromo ? 'yes' : 'no' }, result.email);
-      setDone({ email: result.email, promoApplied });
+      void trackSignUp({ method: 'email', flow: 'normal', promo: signupPromoFlag(outcome, checkoutPromo) ? 'yes' : 'no' }, result.email);
+      setDone({ email: result.email, promo: outcome, code: promoCode });
       setLoading(false);
       return;
     } catch (err) {
@@ -197,7 +199,10 @@ function RegisterScreen() {
             </>
           }
         />
-        {done.promoApplied && <Notice kind="success">{t('access.checkEmail.promo')}</Notice>}
+        {done.promo === 'applied' && <Notice kind="success">{t('access.checkEmail.promo')}</Notice>}
+        {done.promo === 'invalid' && (
+          <Notice kind="warning">{t('access.register.promoInvalid', { code: promoCodeForNotice(done.code) })}</Notice>
+        )}
         {resend === 'sent' && <Notice kind="success">{t('access.checkEmail.resent')}</Notice>}
         <AppButton variant="secondary" onClick={handleResend} loading={resend === 'sending'}>
           {t('access.checkEmail.resend')}
@@ -334,13 +339,16 @@ function RegisterScreen() {
               className={promoFromLink ? s.promoWithChip : undefined}
             />
             {promoFromLink && promo.trim() !== '' && (
-              <p className={s.chip}>
-                <Tag size={14} aria-hidden="true" />
-                {t('access.register.promoApplied')}
-                <button type="button" onClick={removePromo} aria-label={t('access.register.promoRemove')}>
-                  <X size={14} aria-hidden="true" />
-                </button>
-              </p>
+              <>
+                <p className={`${s.chip} ${s.chipNeutral}`}>
+                  <Link2 size={14} aria-hidden="true" />
+                  {t('access.register.promoFromLink')}
+                  <button type="button" onClick={removePromo} aria-label={t('access.register.promoRemove')}>
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                </p>
+                <p className={s.chipHelp}>{t('access.register.promoPending')}</p>
+              </>
             )}
           </>
         ) : (

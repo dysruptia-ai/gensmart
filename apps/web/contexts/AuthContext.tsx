@@ -101,7 +101,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<LoginResult>;
   verify2FA: (tempToken: string, code: string) => Promise<AuthUser>;
   /** Completa el registro con un proveedor (web-38): crea la cuenta y deja la sesión abierta. */
-  completeOAuthSignup: (options: OAuthSignupOptions) => Promise<{ user: AuthUser; from: string }>;
+  completeOAuthSignup: (options: OAuthSignupOptions) => Promise<{ user: AuthUser; from: string; promoApplied: boolean }>;
   register: (options: RegisterOptions) => Promise<RegisterResult>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -234,8 +234,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const completeOAuthSignup = useCallback(
-    async (options: OAuthSignupOptions): Promise<{ user: AuthUser; from: string }> => {
-      const data = await api.post<AuthResponse & { from: string }>('/api/auth/oauth/complete', {
+    async (options: OAuthSignupOptions): Promise<{ user: AuthUser; from: string; promoApplied: boolean }> => {
+      const data = await api.post<AuthResponse & { from: string; promoApplied?: boolean }>('/api/auth/oauth/complete', {
         token: options.token,
         name: options.name,
         organizationName: options.organizationName,
@@ -250,7 +250,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAccessToken(data.accessToken);
       setUser(data.user);
       scheduleRefresh();
-      return { user: data.user, from: data.from };
+      return { user: data.user, from: data.from, promoApplied: data.promoApplied === true };
     },
     [scheduleRefresh]
   );

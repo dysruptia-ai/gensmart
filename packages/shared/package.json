@@ -19,7 +19,7 @@
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
-    "test": "tsx --test src/businessHours.test.ts src/widget-contrast.test.ts src/utm.test.ts src/ai-text.test.ts src/contact-variables.test.ts"
+    "test": "tsx --test src/businessHours.test.ts src/widget-contrast.test.ts src/utm.test.ts src/ai-text.test.ts src/contact-variables.test.ts src/contact-variables-list.test.ts"
   },
   "dependencies": {
     "zod": "^3.23.0"

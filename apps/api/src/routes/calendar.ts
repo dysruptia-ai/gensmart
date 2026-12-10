@@ -54,6 +54,7 @@ const appointmentCreateSchema = z.object({
   calendarId: z.string().uuid(),
   contactId: z.string().uuid().nullable().optional(),
   conversationId: z.string().uuid().nullable().optional(),
+  agentId: z.string().uuid().nullable().optional(),
   title: z.string().min(1).max(255),
   description: z.string().nullable().optional(),
   startTime: z.string().datetime({ offset: true }),
@@ -68,6 +69,7 @@ const appointmentUpdateSchema = z.object({
   endTime: z.string().datetime({ offset: true }).optional(),
   status: z.enum(['scheduled', 'completed', 'cancelled']).optional(),
   contactId: z.string().uuid().nullable().optional(),
+  agentId: z.string().uuid().nullable().optional(),
 });
 
 // ── Calendar Router (mounted at /api/calendars) ───────────────────────────────

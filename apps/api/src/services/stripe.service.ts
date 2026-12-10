@@ -16,6 +16,7 @@ import {
 import { planInvoiceFacts, recordInvoiceRefund, recordPartialRefundAlert, recordPlanInvoiceCommission } from './partner-commissions.service';
 import { orgOwnedByApprovedPartner, toPartnerPlan } from './partner-plan.service';
 import { sendGa4Purchase } from './ga4-purchase.service';
+import { subscriptionCancelAt } from './billing-checkout';
 
 export { checkoutTrialEnd } from './billing-checkout';
 
@@ -252,6 +253,8 @@ export async function updateOrgSubscription(params: {
   status: string;
   periodStart: Date | null;
   periodEnd: Date | null;
+  /** web-77: fin de una cancelación programada; `null` = sin cancelar (o reactivada). Sin el campo no se toca. */
+  cancelAt?: Date | null;
 }): Promise<void> {
   // Only a healthy status means the org actually has a working, paid relationship with us again —
   // 'past_due' / 'unpaid' / 'incomplete' / 'incomplete_expired' / 'paused' must NOT clear suspension,
@@ -271,6 +274,7 @@ export async function updateOrgSubscription(params: {
          trial_ends_at = CASE WHEN $7 THEN NULL ELSE trial_ends_at END,
          -- web-65: el plan pagado reemplaza al interno partner
          plan_before_partner = NULL,
+         cancel_at = CASE WHEN $8 THEN $9::timestamptz ELSE cancel_at END,
          updated_at = NOW()
      WHERE id = $6`,
     [
@@ -281,6 +285,8 @@ export async function updateOrgSubscription(params: {
       params.periodEnd?.toISOString() ?? null,
       params.orgId,
       clearsSuspension,
+      params.cancelAt !== undefined,
+      params.cancelAt?.toISOString() ?? null,
     ]
   );
   // web-60: las subcuentas reflejan el plan y el estado de la madre
@@ -302,6 +308,7 @@ export async function suspendOrgOnCancellation(orgId: string): Promise<void> {
          subscription_status = 'canceled',
          current_period_start = NULL,
          current_period_end = NULL,
+         cancel_at = NULL,
          is_suspended = true,
          updated_at = NOW()
      WHERE id = $1`,
@@ -389,6 +396,7 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
               status: sub.status,
               periodStart: new Date(periodStartTs * 1000),
               periodEnd: periodEndTs ? new Date(periodEndTs * 1000) : null,
+              cancelAt: subscriptionCancelAt(sub),
             });
             console.log(`[webhook] Subscription created: org=${orgId} plan=${plan}`);
             await emitToFamily(orgId, 'billing:subscription_updated', { plan, status: sub.status });
@@ -415,6 +423,8 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
         orgId, plan, subscriptionId: sub.id, status: sub.status,
         periodStart: new Date(periodStartTs * 1000),
         periodEnd: periodEndTs ? new Date(periodEndTs * 1000) : null,
+        // web-77: cancelación programada (o null si se reactivó)
+        cancelAt: subscriptionCancelAt(sub),
       });
       await saveBillingEvent(orgId, event.id, event.type, null, { plan, status: sub.status });
       await emitToFamily(orgId, 'billing:subscription_updated', { plan, status: sub.status });

@@ -719,3 +719,34 @@
   text-align: center;
   text-decoration: none;
 }
+
+/* web-77: persona del equipo y cambios de quién atiende */
+.teamAvatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #5b6670;
+  color: #fff;
+}
+
+.teamLabel {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #5b6670;
+  margin: 0 0 3px 2px;
+}
+
+.systemLine {
+  align-self: center;
+  margin: 4px 0;
+  color: #5b6670;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.handoffText {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

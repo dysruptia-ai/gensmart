@@ -5,7 +5,7 @@ import { injectConfigVariablesDeep, injectContactVariables, contactPhoneFromConv
 import { chat, ChatMessage, ToolDefinition, ToolCall, type ContentPart, supportsVision, splitSystemPrompt } from '../services/llm.service';
 import { emptyUsage, addUsage } from '../services/tool-loop.service';
 import { reportLlmProviderFailure } from '../services/llm-provider-alert.service';
-import { flushBuffer } from '../services/message-buffer.service';
+import { earliestReceipt, flushBuffer } from '../services/message-buffer.service';
 import { incrementDemoMessages, incrementMessages, incrementWhatsAppMessages } from '../services/usage.service';
 import { replyGate, SQL_REPLY_GATE_ORG, SQL_REPLY_GATE_PROVIDER } from '../services/reply-gate';
 import {
@@ -1003,7 +1003,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
       // Save error message
       const errorMessage = 'Estoy teniendo un problema técnico en este momento. Dame un momento e intento de nuevo.';
       const errorMeta = { error: true, errorMessage: (retryErr as Error).message };
-      const errorSaved = await saveMessages(conversationId, userMessageText, errorMessage, errorMeta);
+      const errorSaved = await saveMessages(conversationId, userMessageText, errorMessage, errorMeta, undefined, [], earliestReceipt(bufferedItems));
       await updateConversation(conversationId, 2);
       notifyClients(organizationId, conversationId, userMessageText, errorMessage, errorSaved, errorMeta);
       return;
@@ -1111,7 +1111,8 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     finalResponse,
     msgMetadata,
     Object.keys(userMsgMeta).length > 0 ? userMsgMeta : undefined,
-    deliveredIntermediates
+    deliveredIntermediates,
+    earliestReceipt(bufferedItems)
   );
 
   // The summary shown in this turn is now saved (and is sent below, in Step 14).
@@ -1590,14 +1591,17 @@ async function executeTool(
     }
 
     // Find or look up contact for this conversation
+    // web-77: la cita guarda contacto, conversación y agente (para la Agenda y la exportación)
     let contactId: string | null = null;
+    let bookingAgentId: string | null = null;
     try {
       const { query: dbQuery } = await import('../config/database');
-      const convResult = await dbQuery<{ contact_id: string | null }>(
-        'SELECT contact_id FROM conversations WHERE id = $1 AND organization_id = $2',
+      const convResult = await dbQuery<{ contact_id: string | null; agent_id: string | null }>(
+        'SELECT contact_id, agent_id FROM conversations WHERE id = $1 AND organization_id = $2',
         [conversationId, organizationId]
       );
       contactId = convResult.rows[0]?.contact_id ?? null;
+      bookingAgentId = convResult.rows[0]?.agent_id ?? null;
     } catch {
       // ignore
     }
@@ -1668,6 +1672,7 @@ async function executeTool(
         calendarId,
         contactId,
         conversationId,
+        agentId: bookingAgentId,
         title: `Appointment — ${personName}`,
         description: meetingSummary || null,
         startTime,
@@ -1834,13 +1839,15 @@ async function saveMessages(
   assistantMessage: string,
   metadata: Record<string, unknown>,
   userMetadata?: Record<string, unknown>,
-  intermediateTexts: string[] = []
+  intermediateTexts: string[] = [],
+  userReceivedAt: Date | null = null
 ): Promise<SavedMessages> {
+  // web-77: the customer's message keeps its receipt time (not the save time, after the LLM answered).
   const userResult = await query<{ id: string; created_at: string }>(
     `INSERT INTO messages (conversation_id, role, content, metadata, created_at)
-     VALUES ($1, 'user', $2, $3, NOW())
+     VALUES ($1, 'user', $2, $3, COALESCE($4::timestamptz, NOW()))
      RETURNING id, created_at`,
-    [conversationId, userMessage, JSON.stringify(userMetadata ?? {})]
+    [conversationId, userMessage, JSON.stringify(userMetadata ?? {}), userReceivedAt ? userReceivedAt.toISOString() : null]
   );
   // Text the model wrote before running tools (already delivered to the channel), in order.
   const intermediates: Array<{ id: string; createdAt: string }> = [];

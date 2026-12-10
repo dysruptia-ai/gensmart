@@ -27,6 +27,7 @@ export interface ExportAppointment {
   updated_at: Date | string | null;
   contact_name: string | null;
   contact_phone: string | null;
+  contact_email?: string | null;
   calendar_name: string | null;
   calendar_timezone: string;
   agent_name: string | null;
@@ -39,6 +40,8 @@ const LABELS: Record<ExportLanguage, Record<string, string>> = {
     duration: 'Duración (min)',
     title: 'Título',
     contact: 'Contacto',
+    phone: 'Teléfono',
+    email: 'Correo',
     calendar: 'Calendario',
     agent: 'Agente',
     status: 'Estado',
@@ -54,6 +57,8 @@ const LABELS: Record<ExportLanguage, Record<string, string>> = {
     duration: 'Duration (min)',
     title: 'Title',
     contact: 'Contact',
+    phone: 'Phone',
+    email: 'Email',
     calendar: 'Calendar',
     agent: 'Agent',
     status: 'Status',
@@ -90,13 +95,13 @@ export async function getAppointmentsForExport(orgId: string, filters: ExportFil
   }
   const result = await query<ExportAppointment>(
     `SELECT a.id, a.title, a.description, a.start_time, a.end_time, a.status, a.updated_at,
-            c.name AS contact_name, c.phone AS contact_phone,
+            c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email,
             cal.name AS calendar_name, COALESCE(cal.timezone, 'UTC') AS calendar_timezone,
             ag.name AS agent_name
      FROM appointments a
      LEFT JOIN contacts c ON c.id = a.contact_id AND c.organization_id = a.organization_id
      LEFT JOIN calendars cal ON cal.id = a.calendar_id AND cal.organization_id = a.organization_id
-     LEFT JOIN agents ag ON ag.id = cal.agent_id AND ag.organization_id = a.organization_id
+     LEFT JOIN agents ag ON ag.id = COALESCE(a.agent_id, cal.agent_id) AND ag.organization_id = a.organization_id
      WHERE ${conditions.join(' AND ')}
      ORDER BY a.start_time ASC, a.id ASC`,
     values
@@ -149,13 +154,14 @@ function contactOf(a: ExportAppointment): string {
  */
 export function appointmentsToCsv(rows: ExportAppointment[], lang: ExportLanguage): string {
   const L = LABELS[lang];
-  const header = [L.date, L.time, L.duration, L.title, L.contact, L.calendar, L.agent, L.status, L.timezone];
+  // web-77: teléfono y correo del contacto en columnas propias
+  const header = [L.date, L.time, L.duration, L.title, L.contact, L.phone, L.email, L.calendar, L.agent, L.status, L.timezone];
   const lines = [header.map((h) => csvCell(h, true)).join(',')];
   for (const a of rows) {
     const tz = a.calendar_timezone || 'UTC';
     const { date, time } = wallClock(a.start_time, tz);
     lines.push(
-      [date, time, minutesBetween(a.start_time, a.end_time), a.title ?? '', contactOf(a), a.calendar_name ?? '', a.agent_name ?? '', statusLabel(a.status, lang), tz]
+      [date, time, minutesBetween(a.start_time, a.end_time), a.title ?? '', contactOf(a), a.contact_phone ?? '', a.contact_email ?? '', a.calendar_name ?? '', a.agent_name ?? '', statusLabel(a.status, lang), tz]
         .map((v) => csvCell(v, true))
         .join(',')
     );
@@ -213,7 +219,9 @@ export function appointmentsToIcs(rows: ExportAppointment[], lang: ExportLanguag
   for (const a of rows) {
     const details = [
       a.description?.trim() || null,
-      contactOf(a) ? `${L.contact}: ${contactOf(a)}` : null,
+      a.contact_name ? `${L.contact}: ${a.contact_name}` : null,
+      a.contact_phone ? `${L.phone}: ${a.contact_phone}` : null,
+      a.contact_email ? `${L.email}: ${a.contact_email}` : null,
       a.calendar_name ? `${L.calendar}: ${a.calendar_name}` : null,
       a.agent_name ? `${L.agent}: ${a.agent_name}` : null,
       `${L.status}: ${statusLabel(a.status, lang)}`,

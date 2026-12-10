@@ -47,6 +47,8 @@ export interface StatusInput {
   status: string;
   trialEndsAt?: string | null;
   firstChargeAt?: string | null;
+  /** web-77: cancelación programada en Stripe (aún pagando hasta esa fecha). */
+  cancelAt?: string | null;
   parent?: { id: string; name: string } | null;
   deletionScheduledAt?: string | null;
 }
@@ -79,6 +81,7 @@ export function statusView(o: StatusInput, formatDate: (iso: string) => string):
         ? { key: 'admin.status.trial', values: { date: formatDate(o.trialEndsAt) }, tone: 'warn' }
         : { key: 'admin.status.trialShort', tone: 'warn' };
     case 'paying':
+      if (o.cancelAt) return { key: 'admin.status.payingCanceled', values: { date: formatDate(o.cancelAt) }, tone: 'warn' };
       return o.firstChargeAt
         ? { key: 'admin.status.payingFirstCharge', values: { date: formatDate(o.firstChargeAt) }, tone: 'ok' }
         : { key: 'admin.status.paying', tone: 'ok' };

@@ -7,6 +7,7 @@ import { INBOX_LIMITS, knownService } from '@gensmart/shared';
 import { api } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from './InboxButton';
+import ScheduleAppointmentButton from '../Agenda/ScheduleAppointmentButton';
 import LabelPicker, { type LabelPickerData } from './LabelPicker';
 import { getChannelMeta } from './channelMeta';
 import { capturedRows, contactName, formatScore, initialsOf, relativeTime } from './inboxFormat';
@@ -275,6 +276,12 @@ export default function ContactPanel({
               </Link>
             ) : (
               <p className={styles.note}>{t('inbox.contact.noContact')}</p>
+            )}
+            {/* web-77: agendar con el contacto y el agente de esta conversación ya elegidos */}
+            {contact && (
+              <ScheduleAppointmentButton
+                preset={{ contact: { id: contact.id, name: contact.name, phone: contact.phone }, agentId: c.agentId, conversationId: c.id }}
+              />
             )}
           </div>
 

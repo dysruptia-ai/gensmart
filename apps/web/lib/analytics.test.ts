@@ -1,6 +1,6 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { EVENTS, analyticsSlug, cleanParams, track, trackStartTrialOnce } from './analytics';
+import { EVENTS, analyticsSlug, cleanParams, newsletterSourceSlug, track, trackStartTrialOnce } from './analytics';
 
 const store = new Map<string, string>();
 const fakeWindow = {
@@ -63,4 +63,15 @@ test('purchase no sale del navegador (web-73): solo start_trial', () => {
 test('analyticsSlug: minúsculas, sin tildes, con guiones', () => {
   assert.equal(analyticsSlug('Agente de Ventas — Clínica'), 'agente-de-ventas-clinica');
   assert.equal(analyticsSlug('WooCommerce Sales Agent'), 'woocommerce-sales-agent');
+});
+
+test('web-77: newsletter_subscribe conserva el source de categoría y artículo del blog', () => {
+  assert.deepEqual(cleanParams('newsletter_subscribe', { source: 'blog-category-whatsapp' }), { source: 'blog-category-whatsapp' });
+  const post = 'blog-post-como-responder-whatsapp-con-un-agente-de-ia-en-tu-negocio';
+  assert.ok(post.length > 40);
+  assert.deepEqual(cleanParams('newsletter_subscribe', { source: post }), { source: post });
+  assert.equal(newsletterSourceSlug('blog-category:whatsapp'), 'blog-category-whatsapp');
+  assert.equal(newsletterSourceSlug('blog-post:mi-slug'), 'blog-post-mi-slug');
+  assert.equal(newsletterSourceSlug('blog-index'), 'blog-index');
+  assert.deepEqual(cleanParams('newsletter_subscribe', { source: 'blog-category:whatsapp' }), {});
 });
