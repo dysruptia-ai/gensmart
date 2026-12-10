@@ -1226,7 +1226,11 @@
       "page": "Página {page} de {pages}",
       "pagination": "Páginas",
       "messagesHelpLabel": "Qué cuenta en Mensajes del mes",
-      "messagesHelp": "Lo que gasta el plan: una por cada respuesta de la IA (si el cliente manda varios mensajes seguidos, recibe una sola respuesta) y una por cada ayuda de IA en la Bandeja. No cuentan los mensajes del cliente, del equipo ni del sistema, ni lo que se usa con una clave propia del proveedor. Por eso es menor que «Mensajes intercambiados» del Panel."
+      "messagesHelp": "Lo que gasta el plan: una por cada respuesta de la IA (si el cliente manda varios mensajes seguidos, recibe una sola respuesta) y una por cada ayuda de IA en la Bandeja. No cuentan los mensajes del cliente, del equipo ni del sistema, ni lo que se usa con una clave propia del proveedor. Por eso es menor que «Mensajes intercambiados» del Panel.",
+      "colAiCost": "Costo IA del mes (estimado)",
+      "aiCostHelpLabel": "Sobre el costo IA",
+      "aiCostHelp": "Costo estimado de las respuestas de IA de este mes (UTC), con la tabla de precios por modelo. Debajo: porcentaje sobre el precio mensual del plan (en subcuentas, el de la cuenta principal). No incluye la vista previa del editor.",
+      "aiCostPercent": "{percent} % del plan"
     },
     "org": {
       "back": "Organizaciones",
@@ -1301,7 +1305,8 @@
       "subAccountsTitle": "Subcuentas",
       "colSubAccount": "Subcuenta",
       "colInheritedPlan": "Plan (de la madre)",
-      "colMessages": "Mensajes del mes"
+      "colMessages": "Mensajes del mes",
+      "aiCost": "Costo IA del mes (estimado)"
     },
     "mcp": {
       "title": "Proveedores MCP",

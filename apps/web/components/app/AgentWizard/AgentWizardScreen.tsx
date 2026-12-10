@@ -25,6 +25,8 @@ import {
   type EditorAgent,
   type HandoffForm,
   type WebConfig,
+  DEFAULT_AGENT_PROVIDER,
+  DEFAULT_AGENT_MODEL,
 } from '../AgentEditor/editorFormat';
 import type { McpProvider } from '../AgentEditor/tools/McpFields';
 import type { AgentTool } from '../AgentEditor/tools/toolFormat';
@@ -436,8 +438,9 @@ export default function AgentWizardScreen() {
           const res = await api.post<{ agent: EditorAgent }>(`/api/agents${createQuery}`, {
             name,
             systemPrompt: composePrompt(base, lang, sections),
-            llmProvider: 'openai',
-            llmModel: 'gpt-4o-mini',
+            // web-76c: Claude Haiku 5.5 por defecto en todos los planes
+            llmProvider: DEFAULT_AGENT_PROVIDER,
+            llmModel: DEFAULT_AGENT_MODEL,
           });
           created = res.agent;
         }

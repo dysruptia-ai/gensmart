@@ -5,14 +5,11 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type Anthropic from '@anthropic-ai/sdk';
 import { PLAN_LIMITS } from '@gensmart/shared';
 import {
   chat,
   llmClients,
-  splitSystemPrompt,
   supportsVision,
   LLM_MODELS,
   type ChatMessage,
@@ -73,11 +70,10 @@ const tool = (name: string) => ({ name, description: name, parameters: { type: '
 
 // ── 1. Caché ────────────────────────────────────────────────────────────────
 
-test('cache_control en la última herramienta, el system estable y el último mensaje; el variable sin caché', async () => {
+test('cache_control en la última herramienta y el system estable (1 h) y en el último mensaje (5 min)', async () => {
   const { body } = await sendAnthropic({
-    system: 'ESTABLE\n\nVARIABLE',
-    systemStatic: 'ESTABLE',
-    systemDynamic: 'VARIABLE',
+    system: 'ESTABLE',
+    cacheSystem: true,
     tools: [tool('a'), tool('b'), tool('c')],
     messages: [
       { role: 'user', content: 'hola' },
@@ -86,27 +82,24 @@ test('cache_control en la última herramienta, el system estable y el último me
     ],
   });
   assert.deepEqual(body.tools!.map((t) => !!t.cache_control), [false, false, true]);
-  assert.deepEqual(body.system, [
-    { type: 'text', text: 'ESTABLE', cache_control: { type: 'ephemeral' } },
-    { type: 'text', text: 'VARIABLE' },
-  ]);
+  assert.deepEqual(body.tools![2]!.cache_control, { type: 'ephemeral', ttl: '1h' });
+  assert.deepEqual(body.system, [{ type: 'text', text: 'ESTABLE', cache_control: { type: 'ephemeral', ttl: '1h' } }]);
   const last = body.messages[body.messages.length - 1]!;
   assert.deepEqual(last.content, [{ type: 'text', text: 'quiero fotos', cache_control: { type: 'ephemeral' } }]);
-  // los mensajes anteriores no llevan caché
-  assert.equal(body.messages[0]!.content, 'hola');
+  // los mensajes anteriores no llevan caché (web-76c: con el system cacheado, todo va como bloques)
+  assert.deepEqual(body.messages[0]!.content, [{ type: 'text', text: 'hola' }]);
   assert.equal(countBreakpoints(body), 3);
   assert.ok(countBreakpoints(body) <= 4);
 });
 
-test('sin herramientas ni parte variable: un solo bloque de system con caché y el último mensaje', async () => {
+test('sin herramientas: un solo bloque de system con caché y el último mensaje', async () => {
   const { body } = await sendAnthropic({
     system: 'SOLO ESTABLE',
-    systemStatic: 'SOLO ESTABLE',
-    systemDynamic: '',
+    cacheSystem: true,
     messages: [{ role: 'user', content: 'hola' }],
   });
   assert.equal(body.tools, undefined);
-  assert.deepEqual(body.system, [{ type: 'text', text: 'SOLO ESTABLE', cache_control: { type: 'ephemeral' } }]);
+  assert.deepEqual(body.system, [{ type: 'text', text: 'SOLO ESTABLE', cache_control: { type: 'ephemeral', ttl: '1h' } }]);
   assert.equal(countBreakpoints(body), 2);
 });
 
@@ -117,7 +110,7 @@ test('quien solo pasa `system` (sin partes) lo sigue mandando como string', asyn
 
 test('imágenes y tool_result se conservan; el caché va en el último bloque del último mensaje', async () => {
   const { body } = await sendAnthropic({
-    systemStatic: 'E',
+    cacheSystem: true,
     system: 'E',
     tools: [tool('send_media')],
     messages: [
@@ -181,37 +174,20 @@ test('el bucle suma inputTokens, outputTokens, cacheRead y cacheWrite de todas l
     callLLM: async () => responses[i++]!,
     executeTool: async () => 'ok',
   });
-  assert.deepEqual(loop.usage, { inputTokens: 120, outputTokens: 40, cacheReadTokens: 16060, cacheWriteTokens: 8110 });
+  assert.deepEqual(loop.usage, {
+    inputTokens: 120,
+    outputTokens: 40,
+    cacheReadTokens: 16060,
+    cacheWriteTokens: 8110,
+    // web-76c: desglose y costo (sin desglose ni costo en estas respuestas simuladas)
+    cacheWrite5mTokens: 0,
+    cacheWrite1hTokens: 0,
+    costUsd: 0,
+  });
   assert.equal(loop.totalTokens, 8060 + 8110 + 8160);
 });
 
-// ── Worker y vista previa: mismo texto, partido en estable + variable ─────────
-
-test('splitSystemPrompt: estable + variable contienen exactamente el texto de antes', () => {
-  const stable = 'PROMPT DEL AGENTE\n\nINSTRUCCIONES DE CAPTURA';
-  const full = `${stable}\n\nVALORES\n\nRAG\n\n## Platform rules (always apply)\n- x`;
-  const s = splitSystemPrompt(full, stable);
-  assert.equal(s.systemStatic, stable);
-  assert.equal(`${s.systemStatic}\n\n${s.systemDynamic}`, full);
-  // si el texto no empieza por la parte estable, no se parte (system completo, como antes)
-  assert.deepEqual(splitSystemPrompt('otra cosa', stable), {});
-});
-
-test('worker y vista previa: la parte estable se toma justo tras las instrucciones de captura y se pasa a chat()', () => {
-  for (const file of ['../workers/message.worker.ts', '../routes/agents.ts']) {
-    const src = readFileSync(join(__dirname, file), 'utf8');
-    const iVarInstr = src.indexOf("variableInstructions;");
-    const iStatic = src.indexOf('const systemStaticPart = fullSystemPrompt;');
-    const iCaptured = src.indexOf('buildCapturedValuesBlock(', iVarInstr);
-    assert.ok(iVarInstr > 0 && iStatic > iVarInstr && iStatic < iCaptured, `${file}: orden estable → variable`);
-    // después de systemStaticPart solo se AGREGA al final (nunca se reasigna con otra cosa delante)
-    const after = src.slice(iStatic, src.indexOf('const systemSplit'));
-    const reassign = after.match(/fullSystemPrompt = (?!withPlatformRules\(fullSystemPrompt\))/g);
-    assert.equal(reassign, null, `${file}: fullSystemPrompt solo crece por el final`);
-    const calls = src.match(/system: fullSystemPrompt,\s*\.\.\.systemSplit,/g) ?? [];
-    assert.equal(calls.length, 3, `${file}: las 3 llamadas a chat() con el system partido`);
-  }
-});
+// web-76c: el reparto system estable / bloque del turno se prueba en web76c.test.ts.
 
 // ── 2. Haiku 5.5 y visión ─────────────────────────────────────────────────────
 

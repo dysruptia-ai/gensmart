@@ -27,8 +27,8 @@ interface AgentTemplate {
   // Optional: templates created before Day 21 don't set this.
   configVariablesSchema?: ConfigVariableSchema[];
   // LLM used when an agent is created from this template. Optional, falls
-  // back to 'openai' / 'gpt-4o-mini' — the historical default for every
-  // template before this field existed.
+  // back to 'anthropic' / 'claude-haiku-5-5' (web-76c; before: 'openai' / 'gpt-4o-mini').
+  // Existing templates set it explicitly and keep their model.
   defaultLlmProvider?: string;
   defaultLlmModel?: string;
   // Beta gating (agent_templates.allowed_org_ids, migration 072): undefined/null = every
@@ -1983,8 +1983,9 @@ export async function seedAgentTemplates(pool: Pool): Promise<{ inserted: number
           JSON.stringify(template.tools),
           template.language,
           JSON.stringify(template.configVariablesSchema ?? []),
-          template.defaultLlmProvider ?? 'openai',
-          template.defaultLlmModel ?? 'gpt-4o-mini',
+          // web-76c: una plantilla nueva sin modelo explícito usa Claude Haiku 5.5 (las existentes declaran el suyo)
+          template.defaultLlmProvider ?? 'anthropic',
+          template.defaultLlmModel ?? 'claude-haiku-5-5',
           template.allowedOrgIds == null ? null : JSON.stringify(template.allowedOrgIds),
         ]
       );

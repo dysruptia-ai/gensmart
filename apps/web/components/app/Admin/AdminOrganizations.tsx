@@ -16,6 +16,7 @@ import {
   statusShortKey,
   statusLegend,
   formatNumber,
+  formatUsd,
   isAdminFilterPlan,
   pageRange,
   planLabel,
@@ -39,6 +40,8 @@ interface OrgListItem {
   usersCount: number;
   messagesUsed: number;
   familyMessagesUsed: number | null;
+  aiCostUsd: number;
+  aiCostPercent: number | null;
   createdAt: string;
 }
 
@@ -286,6 +289,12 @@ export default function AdminOrganizations() {
                         <InfoTip label={t('admin.orgs.messagesHelpLabel')} text={t('admin.orgs.messagesHelp')} />
                       </span>
                     </th>
+                    <th scope="col" className={styles.num}>
+                      <span className={styles.thHelp}>
+                        {t('admin.orgs.colAiCost')}
+                        <InfoTip label={t('admin.orgs.aiCostHelpLabel')} text={t('admin.orgs.aiCostHelp')} />
+                      </span>
+                    </th>
                     <th scope="col">{t('admin.orgs.colSignedUp')}</th>
                   </tr>
                 </thead>
@@ -312,6 +321,12 @@ export default function AdminOrganizations() {
                           {n(o.messagesUsed)}
                           {o.familyMessagesUsed !== null && (
                             <span className={styles.sub}>{t('admin.orgs.family', { count: n(o.familyMessagesUsed) })}</span>
+                          )}
+                        </td>
+                        <td className={styles.num}>
+                          {formatUsd(o.aiCostUsd, language)}
+                          {o.aiCostPercent !== null && (
+                            <span className={styles.sub}>{t('admin.orgs.aiCostPercent', { percent: n(o.aiCostPercent) })}</span>
                           )}
                         </td>
                         <td className={styles.muted}>{when.key ? t(`admin.common.${when.key}`) : when.text}</td>

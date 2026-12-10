@@ -12,7 +12,7 @@ import AppButton from '@/components/app/AppButton/AppButton';
 import InboxDialog from '@/components/app/Inbox/InboxDialog';
 import { agentState } from '@/components/app/Agents/agentsFormat';
 import StatusPill from './StatusPill';
-import { ADMIN_PLANS, formatNumber, planLabel, roleKey, shortDate, shortStripeId, type AdminPlan, type OrgStatus } from './adminFormat';
+import { ADMIN_PLANS, formatNumber, formatUsd, planLabel, roleKey, shortDate, shortStripeId, type AdminPlan, type OrgStatus } from './adminFormat';
 import styles from './Admin.module.css';
 
 interface OrgDetail {
@@ -36,6 +36,8 @@ interface OrgDetail {
   deletionScheduledAt: string | null;
   messagesUsed: number;
   familyMessagesUsed: number | null;
+  aiCostUsd: number;
+  aiCostPercent: number | null;
   stripeDashboardBase: string;
 }
 
@@ -395,6 +397,15 @@ export default function AdminOrganization() {
                     </>
                   ) : (
                     formatNumber(org.messagesUsed, language)
+                  )}
+                </dd>
+                <dt>{t('admin.org.aiCost')}</dt>
+                <dd>
+                  {formatUsd(org.aiCostUsd, language)}
+                  {org.aiCostPercent !== null && (
+                    <span className={styles.sub}>
+                      {t('admin.orgs.aiCostPercent', { percent: formatNumber(org.aiCostPercent, language) })}
+                    </span>
                   )}
                 </dd>
                 <dt>{t('admin.org.bTrial')}</dt>

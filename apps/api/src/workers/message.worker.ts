@@ -2,7 +2,17 @@ import { Worker, Job } from 'bullmq';
 import { createBullConnection } from '../config/queues';
 import { query } from '../config/database';
 import { injectConfigVariablesDeep, injectContactVariables, contactPhoneFromConversation, getMinimumPlanForChannel, getMinimumPlanForTool, limitsForAgent } from '@gensmart/shared';
-import { chat, ChatMessage, ToolDefinition, ToolCall, type ContentPart, supportsVision, splitSystemPrompt } from '../services/llm.service';
+import { chat, ChatMessage, ToolDefinition, ToolCall, type ContentPart, supportsVision } from '../services/llm.service';
+import { withPlatformRules } from '../services/platform-rules.service';
+import { checkAiCostAlert } from '../services/ai-cost.service';
+import {
+  joinPromptBlocks,
+  buildTurnContext,
+  sortToolDefinitions,
+  fitMessagesToBudget,
+  resizeImageForLlm,
+  pruneCatalogResult,
+} from '../services/prompt-assembly.service';
 import { emptyUsage, addUsage } from '../services/tool-loop.service';
 import { reportLlmProviderFailure } from '../services/llm-provider-alert.service';
 import { earliestReceipt, flushBuffer } from '../services/message-buffer.service';
@@ -59,7 +69,6 @@ import {
 } from '../services/telegram.service';
 import { sendEmailToConversation } from '../services/email.service';
 import { sendMediaToolDef, handleSendMedia, type SendMediaContext } from '../services/send-media.service';
-import { withPlatformRules } from '../services/platform-rules.service';
 import {
   requestHumanHandoffToolDef,
   handleHumanHandoff,
@@ -410,7 +419,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
 
   // Step 6: Fetch enabled tools
   const toolsResult = await query<ToolRow>(
-    'SELECT id, type, name, description, config, is_enabled FROM agent_tools WHERE agent_id = $1 AND is_enabled = true',
+    'SELECT id, type, name, description, config, is_enabled FROM agent_tools WHERE agent_id = $1 AND is_enabled = true ORDER BY created_at, id',
     [agentId]
   );
   // Re-validate plan at runtime — a tool enabled under a higher plan keeps existing after a
@@ -471,25 +480,17 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   if (variableInstructions) {
     fullSystemPrompt += '\n\n' + variableInstructions;
   }
-  // web-76b: hasta aquí el system es estable (se cachea en Anthropic). Todo lo que sigue cambia por
-  // mensaje y se agrega al final, así que el texto completo no cambia: solo se parte en dos bloques.
-  const systemStaticPart = fullSystemPrompt;
-  // Current captured values (A2b): the model sees state, not only definitions.
-  const capturedValuesBlock = buildCapturedValuesBlock(
-    conv.captured_variables,
-    variables.map((v) => v.name)
-  );
-  if (capturedValuesBlock) {
-    fullSystemPrompt += '\n\n' + capturedValuesBlock;
-  }
+  // web-76c: el system lleva solo lo que es igual en toda la conversación (se cachea); lo que cambia en
+  // cada mensaje va en el bloque del turno, dentro del mensaje nuevo del cliente (prompt-assembly.service).
+  const stableBlocks: string[] = [fullSystemPrompt];
+  const turnBlocks: Array<string | null> = [];
+  // Current captured values (A2b): the model sees state, not only definitions. Cambia por mensaje → turno.
+  turnBlocks.push(buildCapturedValuesBlock(conv.captured_variables, variables.map((v) => v.name)) || null);
 
-  // 7b. RAG context
+  // 7b. RAG context (depende del mensaje → turno)
   const hasRAG = await hasKnowledgeBase(agentId);
   if (hasRAG) {
-    const ragContext = await queryKnowledgeBase(agentId, userMessageText);
-    if (ragContext) {
-      fullSystemPrompt += '\n\n' + ragContext;
-    }
+    turnBlocks.push((await queryKnowledgeBase(agentId, userMessageText)) || null);
   }
 
   // 7b-2. Click-to-WhatsApp Ad referral context (Day 25, completed here).
@@ -499,9 +500,10 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   const channelMetadata = conv.channel_metadata ?? {};
   const referral = channelMetadata['referral'] as CTWAReferral | undefined;
   const referredProduct = channelMetadata['referredProduct'];
+  // Se guarda una vez al primer contacto: igual en toda la conversación → system.
   const referralContext = buildAdReferralContext(referral, referredProduct);
   if (referralContext) {
-    fullSystemPrompt += '\n\n' + referralContext;
+    stableBlocks.push(referralContext);
   }
 
   // 7c. Conversation history
@@ -556,7 +558,8 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
       }
     }
     const knownCustomerName = resolveKnownCustomerName(handoffContactName, conv.captured_variables);
-    fullSystemPrompt += '\n\n' + buildHumanHandoffPromptBlock(knownCustomerName);
+    // Cambia cuando se conoce el nombre del cliente a mitad de conversación → turno.
+    turnBlocks.push(buildHumanHandoffPromptBlock(knownCustomerName));
     console.log(`[human-handoff] Prompt block added for conversation ${conversationId} name_known=${knownCustomerName !== null}`);
   }
 
@@ -565,7 +568,8 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     const inboxSettings = await getInboxSettings(organizationId);
     if (inboxSettings.outOfHoursNotice && inboxSettings.businessHours !== null) {
       const offHoursBlock = buildOutOfHoursPromptBlock(inboxSettings, (await getOrgTimezone(organizationId)) ?? 'UTC');
-      if (offHoursBlock) fullSystemPrompt += '\n\n' + offHoursBlock;
+      // Depende de la hora → turno.
+      if (offHoursBlock) turnBlocks.push(offHoursBlock);
     }
   } catch (err) {
     console.warn('[msg-worker] Business hours check skipped:', (err as Error).message);
@@ -833,15 +837,19 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
       );
       const calList = calResult.rows.map((c) => `- "${c.name}" → calendar_id: ${c.id}`).join('\n');
 
-      fullSystemPrompt += `\n\nToday's date is ${todayDate} (${todayDay}). Always use the current year (${currentYear}) when interpreting user-mentioned dates and always output dates in YYYY-MM-DD format.\n\nYou have access to a scheduling system with multiple calendars:\n${calList}\n\nIMPORTANT: Use your system prompt instructions and the conversation context to determine which calendar to use. Do NOT ask the user which calendar or doctor — infer it from the conversation logic defined in your prompt. When calling check_availability or book_appointment, you MUST include the correct calendar_id based on your reasoning.\n\nScheduling flow:\n1. Determine the correct calendar based on conversation context and your prompt rules\n2. Call check_availability with the date AND the calendar_id\n3. Present the available slots to the user\n4. When the user confirms a slot, call book_appointment with date, time, name, and calendar_id`;
+      // Fecha con el día, sin hora: estable durante el día → system.
+      stableBlocks.push(`Today's date is ${todayDate} (${todayDay}). Always use the current year (${currentYear}) when interpreting user-mentioned dates and always output dates in YYYY-MM-DD format.\n\nYou have access to a scheduling system with multiple calendars:\n${calList}\n\nIMPORTANT: Use your system prompt instructions and the conversation context to determine which calendar to use. Do NOT ask the user which calendar or doctor — infer it from the conversation logic defined in your prompt. When calling check_availability or book_appointment, you MUST include the correct calendar_id based on your reasoning.\n\nScheduling flow:\n1. Determine the correct calendar based on conversation context and your prompt rules\n2. Call check_availability with the date AND the calendar_id\n3. Present the available slots to the user\n4. When the user confirms a slot, call book_appointment with date, time, name, and calendar_id`);
     } else {
-      fullSystemPrompt += `\n\nToday's date is ${todayDate} (${todayDay}). Always use the current year (${currentYear}) when interpreting user-mentioned dates and always output dates in YYYY-MM-DD format.\n\nYou have access to a scheduling system. When the user wants to book an appointment:\n1. First call check_availability with the requested date (YYYY-MM-DD, year ${currentYear}) to see available time slots\n2. Present the available slots to the user\n3. When the user confirms a slot, call book_appointment with the date, time, and the user's name`;
+      stableBlocks.push(`Today's date is ${todayDate} (${todayDay}). Always use the current year (${currentYear}) when interpreting user-mentioned dates and always output dates in YYYY-MM-DD format.\n\nYou have access to a scheduling system. When the user wants to book an appointment:\n1. First call check_availability with the requested date (YYYY-MM-DD, year ${currentYear}) to see available time slots\n2. Present the available slots to the user\n3. When the user confirms a slot, call book_appointment with the date, time, and the user's name`);
     }
   }
 
   // web-71c: reglas de la plataforma, al final y una sola vez (la misma función en los dos caminos)
+  fullSystemPrompt = joinPromptBlocks(stableBlocks);
   fullSystemPrompt = withPlatformRules(fullSystemPrompt);
-  const systemSplit = splitSystemPrompt(fullSystemPrompt, systemStaticPart);
+  const turnContext = buildTurnContext(turnBlocks);
+  // web-76c: orden determinista de las herramientas (el caché de las herramientas no se pierde)
+  const sortedTools = sortToolDefinitions(llmTools);
 
   // Resolve BYO API key for this agent's provider (Enterprise only)
   let resolvedByoKey: string | undefined;
@@ -869,7 +877,9 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     }
     for (const img of imageItems) {
       if (img.data && img.mimeType) {
-        parts.push({ type: 'image', mimeType: img.mimeType, data: img.data });
+        // web-76c: copia reducida solo para el LLM (lo guardado no cambia). Todos los canales pasan por aquí.
+        const small = await resizeImageForLlm({ mimeType: img.mimeType, data: img.data });
+        parts.push({ type: 'image', mimeType: small.mimeType, data: small.data });
       }
     }
     if (!combinedText) {
@@ -886,7 +896,18 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     userContent = userMessageText;
   }
 
-  const messages: ChatMessage[] = [...history, { role: 'user', content: userContent }];
+  // web-76c: tope de tokens de entrada (Haiku 5.5 cobra 5× por encima de 100.000): se quitan los mensajes
+  // más viejos del historial. El bloque del turno va en este mensaje y nunca se guarda.
+  const fitted = fitMessagesToBudget(fullSystemPrompt, sortedTools, [
+    ...history,
+    { role: 'user', content: userContent, ...(turnContext ? { turnContext } : {}) },
+  ]);
+  if (fitted.dropped > 0) {
+    console.warn(
+      `[msg-worker] Input over token budget in conversation ${conversationId}: dropped ${fitted.dropped} oldest history message(s), estimate now ${fitted.estimate}`
+    );
+  }
+  const messages: ChatMessage[] = fitted.messages;
 
   let finalResponse = '';
   let totalTokensUsed = 0;
@@ -928,9 +949,9 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
           provider: agent.llm_provider as 'openai' | 'anthropic' | 'openrouter',
           model: agent.llm_model,
           system: fullSystemPrompt,
-        ...systemSplit,
+          cacheSystem: true,
           messages: msgs,
-          tools: llmTools.length > 0 ? llmTools : undefined,
+          tools: sortedTools.length > 0 ? sortedTools : undefined,
           temperature: parseFloat(agent.temperature),
           maxTokens,
           byoApiKey: resolvedByoKey,
@@ -983,7 +1004,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
         provider: agent.llm_provider as 'openai' | 'anthropic' | 'openrouter',
         model: agent.llm_model,
         system: fullSystemPrompt,
-        ...systemSplit,
+        cacheSystem: true,
         messages,
         temperature: parseFloat(agent.temperature),
         maxTokens,
@@ -1040,7 +1061,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
         provider: agent.llm_provider as 'openai' | 'anthropic' | 'openrouter',
         model: agent.llm_model,
         system: fullSystemPrompt,
-        ...systemSplit,
+        cacheSystem: true,
         messages,
         temperature: parseFloat(agent.temperature),
         maxTokens,
@@ -1082,6 +1103,10 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     outputTokens: llmUsage.outputTokens,
     cacheReadTokens: llmUsage.cacheReadTokens,
     cacheWriteTokens: llmUsage.cacheWriteTokens,
+    // web-76c: desglose de la escritura en caché y costo estimado (USD) sumado en todas las vueltas
+    cacheWrite5mTokens: llmUsage.cacheWrite5mTokens,
+    cacheWrite1hTokens: llmUsage.cacheWrite1hTokens,
+    costUsd: llmUsage.costUsd,
     toolsCalled: toolsCalledLog,
     model: agent.llm_model,
     latencyMs: 0,
@@ -1117,6 +1142,9 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
 
   // The summary shown in this turn is now saved (and is sent below, in Step 14).
   await markDropiSummaryDelivered(dropiSales);
+
+  // web-76c: costo IA del mes sobre el precio del plan → alerta a los superadmins (como mucho 1 al día)
+  if (llmUsage.costUsd > 0) void checkAiCostAlert(organizationId);
 
   // Step 11: Update conversation stats
   await updateConversation(conversationId, bufferedItems.length + 1 + deliveredIntermediates.length);
@@ -1359,7 +1387,8 @@ async function executeTool(
   if (name.startsWith('mcp_') && mcpToolMap[name]) {
     const { serverUrl, originalToolName, transport, extraHeaders, oauth } = mcpToolMap[name];
     const result = await mcpOAuth.executeMCPToolWithOAuth(serverUrl, originalToolName, args, transport, extraHeaders, oauth);
-    return result.content;
+    // web-76c: catálogos (Tiendanube, WooCommerce, Venndelo…): sin metadatos ni HTML que el agente no usa
+    return pruneCatalogResult(result.content);
   }
 
   // Internal tool: capture_variable

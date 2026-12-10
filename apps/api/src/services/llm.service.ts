@@ -1,5 +1,6 @@
 import OpenAI from 'openai';
 import Anthropic from '@anthropic-ai/sdk';
+import { estimateLlmCallCostUsd } from '@gensmart/shared';
 
 export const LLM_MODELS = {
   openai: {
@@ -84,6 +85,11 @@ export interface ChatMessage {
     toolCallId: string;
     content: string;
   }>;
+  /**
+   * web-76c: bloque del turno (lo que cambia en cada mensaje: valores capturados, RAG, horario…). Solo en el
+   * mensaje nuevo del cliente; va delante de su texto y nunca se guarda ni entra en el historial.
+   */
+  turnContext?: string;
 }
 
 export interface ToolDefinition {
@@ -107,13 +113,11 @@ export interface ChatParams {
   maxTokens?: number;
   system?: string;
   /**
-   * web-76b: el system separado en parte estable (prompt del agente renderizado + instrucciones de
-   * captura) y parte que cambia en cada mensaje (valores capturados, RAG, derivación, horario, anuncio…).
-   * Anthropic los manda como dos bloques y cachea el estable. `system` debe seguir siendo el texto
-   * completo: OpenAI y OpenRouter lo usan tal cual (su caché por prefijo ya se beneficia del orden).
+   * web-76c: el system es estable en toda la conversación (lo que cambia va en `turnContext`). En Anthropic,
+   * herramientas y system se cachean 1 hora. Sin esto, el system va como string y las herramientas con
+   * caché de 5 minutos, como antes.
    */
-  systemStatic?: string;
-  systemDynamic?: string;
+  cacheSystem?: boolean;
   byoApiKey?: string; // BYO key overrides system key (Enterprise)
 }
 
@@ -130,6 +134,11 @@ export interface ChatResponse {
     cacheReadTokens?: number;
     /** web-76b: Anthropic cache_creation_input_tokens (0 en otros proveedores). */
     cacheWriteTokens?: number;
+    /** web-76c: desglose de Anthropic (usage.cache_creation), si viene. */
+    cacheWrite5mTokens?: number;
+    cacheWrite1hTokens?: number;
+    /** web-76c: costo estimado de esta llamada en USD (tabla de `@gensmart/shared`); null si no hay precio. */
+    costUsd?: number | null;
   };
   finishReason: string;
 }
@@ -263,6 +272,7 @@ async function chatOpenAICompatible(
     } else if (m.role === 'user' && Array.isArray(m.content)) {
       // Multimodal user message (text + images)
       const parts: OpenAI.ChatCompletionContentPart[] = [];
+      if (m.turnContext) parts.push({ type: 'text', text: m.turnContext });
       for (const part of m.content) {
         if (part.type === 'text') {
           parts.push({ type: 'text', text: part.text });
@@ -280,7 +290,8 @@ async function chatOpenAICompatible(
     } else {
       // Plain text message
       const textContent = typeof m.content === 'string' ? m.content : getTextContent(m.content);
-      messages.push({ role: m.role as 'user' | 'assistant', content: textContent });
+      const withTurn = m.role === 'user' && m.turnContext ? `${m.turnContext}\n\n${textContent}` : textContent;
+      messages.push({ role: m.role as 'user' | 'assistant', content: withTurn });
     }
   }
 
@@ -317,10 +328,13 @@ async function chatOpenAICompatible(
         arguments: JSON.parse(tc.function.arguments) as Record<string, unknown>,
       }));
 
+    const promptTokens = response.usage?.prompt_tokens ?? 0;
+    const completionTokens = response.usage?.completion_tokens ?? 0;
     return {
       content: choice.message.content ?? '',
       toolCalls: toolCalls && toolCalls.length > 0 ? toolCalls : undefined,
       usage: {
+        costUsd: estimateLlmCallCostUsd(params.model, { inputTokens: promptTokens, outputTokens: completionTokens }),
         promptTokens: response.usage?.prompt_tokens ?? 0,
         completionTokens: response.usage?.completion_tokens ?? 0,
         totalTokens: response.usage?.total_tokens ?? 0,
@@ -333,46 +347,60 @@ async function chatOpenAICompatible(
   });
 }
 
+/** Caché de 5 minutos (mensajes). */
 const EPHEMERAL = { type: 'ephemeral' } as const;
+/** web-76c: caché de 1 hora (herramientas y system estable). Debe ir antes que las marcas de 5 minutos. */
+const EPHEMERAL_1H = { type: 'ephemeral', ttl: '1h' } as const;
 
-/**
- * web-76b: el system para Anthropic. Con `systemStatic` va como bloques: el estable con cache_control y,
- * si hay, el variable sin él. Sin `systemStatic`, el string de siempre (sin caché).
- */
-export function buildAnthropicSystem(params: Pick<ChatParams, 'system' | 'systemStatic' | 'systemDynamic'>):
+/** web-76c: el system para Anthropic: con `cacheSystem`, un solo bloque cacheado 1 hora; si no, string. */
+export function buildAnthropicSystem(params: Pick<ChatParams, 'system' | 'cacheSystem'>):
   | string
   | Anthropic.TextBlockParam[]
   | undefined {
-  const stable = params.systemStatic?.trim() ? params.systemStatic : undefined;
-  if (!stable) return params.system;
-  const blocks: Anthropic.TextBlockParam[] = [{ type: 'text', text: stable, cache_control: EPHEMERAL }];
-  if (params.systemDynamic && params.systemDynamic.trim()) {
-    blocks.push({ type: 'text', text: params.systemDynamic });
-  }
-  return blocks;
+  if (!params.cacheSystem || !params.system?.trim()) return params.system;
+  return [{ type: 'text', text: params.system, cache_control: EPHEMERAL_1H }];
 }
 
-/**
- * web-76b: parte un system ya armado en estable + variable. `staticPart` es el texto tal como estaba antes
- * de agregarle los bloques que cambian por mensaje. Si `full` no empieza por él (no debería pasar), no lo
- * parte y devuelve {} → se manda el system completo sin caché, igual que antes.
- */
-export function splitSystemPrompt(
-  full: string,
-  staticPart: string
-): { systemStatic?: string; systemDynamic?: string } {
-  if (!staticPart.trim() || !full.startsWith(staticPart)) return {};
-  const rest = full.slice(staticPart.length).replace(/^\s+/, '');
-  return { systemStatic: staticPart, systemDynamic: rest };
+function withCacheControl(
+  block: Anthropic.ContentBlockParam,
+  cache: typeof EPHEMERAL | typeof EPHEMERAL_1H
+): Anthropic.ContentBlockParam {
+  if (block.type === 'thinking' || block.type === 'redacted_thinking') return block;
+  return { ...block, cache_control: cache } as Anthropic.ContentBlockParam;
 }
 
 async function chatAnthropic(params: ChatParams): Promise<ChatResponse> {
   const client = llmClients.anthropic(params.byoApiKey);
 
   const rawMessages: Anthropic.MessageParam[] = [];
+  // web-76c: el bloque del turno, para poner una marca de caché justo antes (fin del historial).
+  let turnBlock: Anthropic.TextBlockParam | null = null;
 
   for (const m of params.messages) {
     if (m.role === 'system') continue; // System is passed separately
+
+    if (m.role === 'user' && m.turnContext && !(m.toolResults && m.toolResults.length > 0)) {
+      turnBlock = { type: 'text', text: m.turnContext };
+      const client: Anthropic.ContentBlockParam[] = [];
+      if (typeof m.content === 'string') {
+        client.push({ type: 'text', text: m.content });
+      } else {
+        for (const part of m.content) {
+          if (part.type === 'text') client.push({ type: 'text', text: part.text });
+          else
+            client.push({
+              type: 'image',
+              source: {
+                type: 'base64',
+                media_type: part.mimeType as 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif',
+                data: part.data,
+              },
+            });
+        }
+      }
+      rawMessages.push({ role: 'user', content: [turnBlock, ...client] });
+      continue;
+    }
 
     if (m.toolCalls && m.toolCalls.length > 0) {
       // Assistant message with tool calls
@@ -461,24 +489,57 @@ async function chatAnthropic(params: ChatParams): Promise<ChatResponse> {
     input_schema: t.parameters as Anthropic.Tool['input_schema'],
   }));
 
-  // web-76b: caché de prompts (5 min), como mucho 3 puntos de los 4 que admite Anthropic.
-  // 1) herramientas: la última definición cachea todas.
-  if (tools && tools.length > 0) {
-    tools[tools.length - 1] = { ...tools[tools.length - 1]!, cache_control: EPHEMERAL };
+  // web-76c: con el prompt cacheado, todo mensaje va como bloques (un string y un bloque de texto con el
+  // mismo texto serían prefijos distintos entre una respuesta y la siguiente, cuando uno lleva la marca).
+  if (params.cacheSystem) {
+    for (let i = 0; i < messages.length; i++) {
+      const m = messages[i]!;
+      if (typeof m.content === 'string') messages[i] = { ...m, content: [{ type: 'text', text: m.content }] };
+    }
   }
-  // 2) system: bloque estable con caché + bloque variable sin caché.
+
+  // Caché de prompts: como mucho 4 marcas (el máximo de Anthropic). Orden herramientas → system →
+  // mensajes, así las de 1 hora quedan antes que las de 5 minutos, como exige la API.
+  // 1) herramientas: la última definición cachea todas (1 h si el system es estable, si no 5 min).
+  if (tools && tools.length > 0) {
+    tools[tools.length - 1] = { ...tools[tools.length - 1]!, cache_control: params.cacheSystem ? EPHEMERAL_1H : EPHEMERAL };
+  }
+  // 2) system estable, 1 h.
   const system = buildAnthropicSystem(params);
-  // 3) mensajes: el último bloque del último mensaje, para que cada vuelta del bucle de herramientas lea
-  //    del caché lo que escribió la anterior.
+  // 3) web-76c: fin del historial (el bloque justo antes del bloque del turno), 5 min. El bloque del turno
+  //    no se repite en la respuesta siguiente; sin esta marca, todo el historial se reescribiría en caché.
+  if (turnBlock) {
+    let prev: { msg: number; idx: number } | null = null;
+    outer: for (let i = 0; i < messages.length; i++) {
+      const content = messages[i]!.content;
+      if (!Array.isArray(content)) {
+        prev = { msg: i, idx: -1 };
+        continue;
+      }
+      for (let j = 0; j < content.length; j++) {
+        if (content[j] === turnBlock) break outer;
+        prev = { msg: i, idx: j };
+      }
+    }
+    if (prev) {
+      const msg = messages[prev.msg]!;
+      const blocks: Anthropic.ContentBlockParam[] = Array.isArray(msg.content)
+        ? [...msg.content]
+        : [{ type: 'text', text: msg.content }];
+      const idx = prev.idx === -1 ? blocks.length - 1 : prev.idx;
+      blocks[idx] = withCacheControl(blocks[idx]!, EPHEMERAL);
+      messages[prev.msg] = { ...msg, content: blocks };
+    }
+  }
+  // 4) mensajes: el último bloque del último mensaje, 5 min, para que cada vuelta del bucle de
+  //    herramientas lea del caché lo que escribió la anterior.
   const lastMsg = messages[messages.length - 1];
   if (lastMsg) {
     const blocks: Anthropic.ContentBlockParam[] = Array.isArray(lastMsg.content)
       ? [...lastMsg.content]
       : [{ type: 'text', text: lastMsg.content }];
     const lastBlock = blocks[blocks.length - 1];
-    if (lastBlock && lastBlock.type !== 'thinking' && lastBlock.type !== 'redacted_thinking') {
-      blocks[blocks.length - 1] = { ...lastBlock, cache_control: EPHEMERAL } as Anthropic.ContentBlockParam;
-    }
+    if (lastBlock) blocks[blocks.length - 1] = withCacheControl(lastBlock, EPHEMERAL);
     messages[messages.length - 1] = { ...lastMsg, content: blocks };
   }
 
@@ -500,6 +561,9 @@ async function chatAnthropic(params: ChatParams): Promise<ChatResponse> {
     const response = await client.messages.create(requestParams);
     const cacheRead = response.usage.cache_read_input_tokens ?? 0;
     const cacheWrite = response.usage.cache_creation_input_tokens ?? 0;
+    // web-76c: desglose por duración, si la API lo manda
+    const cacheWrite5m = response.usage.cache_creation?.ephemeral_5m_input_tokens;
+    const cacheWrite1h = response.usage.cache_creation?.ephemeral_1h_input_tokens;
     const promptFull = response.usage.input_tokens + cacheRead + cacheWrite;
 
     let content = '';
@@ -529,6 +593,16 @@ async function chatAnthropic(params: ChatParams): Promise<ChatResponse> {
         inputTokens: response.usage.input_tokens,
         cacheReadTokens: cacheRead,
         cacheWriteTokens: cacheWrite,
+        ...(cacheWrite5m !== undefined ? { cacheWrite5mTokens: cacheWrite5m } : {}),
+        ...(cacheWrite1h !== undefined ? { cacheWrite1hTokens: cacheWrite1h } : {}),
+        costUsd: estimateLlmCallCostUsd(params.model, {
+          inputTokens: response.usage.input_tokens,
+          outputTokens: response.usage.output_tokens,
+          cacheReadTokens: cacheRead,
+          cacheWriteTokens: cacheWrite,
+          cacheWrite5mTokens: cacheWrite5m,
+          cacheWrite1hTokens: cacheWrite1h,
+        }),
       },
       finishReason: response.stop_reason ?? 'end_turn',
     };
