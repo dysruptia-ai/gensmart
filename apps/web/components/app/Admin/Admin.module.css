@@ -834,3 +834,120 @@
     min-width: 0;
   }
 }
+
+/* web-76 §11: leyenda de estados y ayuda de "Mensajes del mes" */
+.stateLegend {
+  font-size: 12.5px;
+  color: var(--app-soft);
+}
+
+.stateLegendToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  list-style: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.stateLegendToggle::-webkit-details-marker {
+  display: none;
+}
+
+.stateLegendChevron {
+  transition: transform 0.15s ease;
+}
+
+.stateLegend[open] .stateLegendChevron {
+  transform: rotate(180deg);
+}
+
+.stateLegendList {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--app-line);
+  border-radius: 10px;
+  background: var(--app-card);
+}
+
+.stateLegendRow {
+  display: grid;
+  grid-template-columns: minmax(150px, max-content) 1fr;
+  gap: 12px;
+  align-items: center;
+}
+
+.stateLegendRow dd {
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .stateLegendRow {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+
+.thHelp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.infoTip {
+  position: relative;
+  display: inline-flex;
+}
+
+.infoTipBtn {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--app-mute);
+  cursor: help;
+}
+
+.infoTipBtn:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 1px;
+}
+
+.infoTipText {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  width: 300px;
+  max-width: 80vw;
+  padding: 10px 12px;
+  border: 1px solid var(--app-line);
+  border-radius: 8px;
+  background: var(--app-card);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  color: var(--app-ink);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.infoTip:hover .infoTipText,
+.infoTip:focus-within .infoTipText,
+.infoTip[data-open] .infoTipText {
+  visibility: visible;
+  opacity: 1;
+}
+
+.infoTip[data-dismissed] .infoTipText {
+  visibility: hidden;
+  opacity: 0;
+}

@@ -17,7 +17,8 @@ import InvoicesCard from './InvoicesCard';
 import ChangePlanDialog from './ChangePlanDialog';
 import ParentPlanCard from './ParentPlanCard';
 import FamilyBreakdownCard from './FamilyBreakdownCard';
-import { breakdownRows, checkoutValue, formatOrgDate, isInterval, isPlanName, parentPlanView, type AddonKey, type Interval, type PlanName, type UsageData } from './billingFormat';
+import { startTrialFromReturn } from './checkoutReturn';
+import { breakdownRows, checkoutValue, formatOrgDate, isPlanName, parentPlanView, type AddonKey, type Interval, type PlanName, type UsageData } from './billingFormat';
 import type { Invoice, SubscriptionData } from './types';
 import styles from './BillingScreen.module.css';
 import { track, trackStartTrialOnce } from '@/lib/analytics';
@@ -126,14 +127,10 @@ export default function BillingScreen() {
     const clean = () => window.history.replaceState({}, '', '/dashboard/billing');
 
     if (params.get('success') === '1') {
-      // web-67/web-73: `start_trial` una vez por sesión de Stripe (la URL de éxito trae plan, intervalo y
-      // session_id). El cobro real (`purchase`) lo manda la API cuando Stripe cobra.
-      const paidPlan = params.get('plan');
-      const paidInterval = params.get('interval');
-      const sessionId = params.get('session_id');
-      if (sessionId && isPlanName(paidPlan) && isInterval(paidInterval)) {
-        trackStartTrialOnce({ ...checkoutValue(paidPlan, paidInterval), transaction_id: sessionId });
-      }
+      // web-67/web-73: `start_trial` una vez por sesión de Stripe. web-76: solo con `trial=1` (la sesión
+      // difirió el cobro); con `trial=0` Stripe cobró y el `purchase` lo manda la API por el webhook.
+      const startTrial = startTrialFromReturn(window.location.search);
+      if (startTrial) trackStartTrialOnce(startTrial);
       clean();
       markUrlClean();
       // El webhook borra trial_ends_at: se refresca la sesión y el shell (franja de prueba).

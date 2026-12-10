@@ -36,6 +36,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  */
 export default function TrainingScreen() {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const canCreateAgent = user?.role === 'owner' || user?.role === 'admin';
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -104,9 +106,11 @@ export default function TrainingScreen() {
     body = (
       <div className={styles.state}>
         <p>{t('training.states.noAgents')}</p>
-        <Link href="/dashboard/agents/new" className={styles.stateLink}>
-          {t('training.states.createAgent')}
-        </Link>
+        {canCreateAgent && (
+          <Link href="/dashboard/agents/new" className={styles.stateLink}>
+            {t('training.states.createAgent')}
+          </Link>
+        )}
       </div>
     );
   } else {

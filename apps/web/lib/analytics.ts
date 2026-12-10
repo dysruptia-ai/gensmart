@@ -5,6 +5,7 @@
  * persona) se descarta antes de llegar al `dataLayer`.
  */
 import { storageGet, storageSet } from './safe-storage';
+import { readConsent } from './consent';
 
 type Rule = 'yesno' | 'slug' | 'number' | 'currency' | 'stripeSession';
 
@@ -94,4 +95,99 @@ export function analyticsSlug(text: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 40)
     .replace(/-+$/g, '');
+}
+
+// ── web-76: `sign_up` con el correo cifrado (conversiones mejoradas) y registro con Google ──────────────
+
+/**
+ * Correo normalizado como pide Google para las conversiones mejoradas: sin espacios y en minúsculas; en
+ * gmail.com / googlemail.com, sin puntos ni lo que va después de `+` en la parte local.
+ * https://support.google.com/google-ads/answer/13262500 (normalización de los datos proporcionados por el usuario)
+ */
+export function normalizeEmailForHash(email: string): string {
+  const e = email.replace(/\s+/g, '').toLowerCase();
+  const at = e.lastIndexOf('@');
+  if (at <= 0) return e;
+  let local = e.slice(0, at);
+  const domain = e.slice(at + 1);
+  if (domain === 'gmail.com' || domain === 'googlemail.com') {
+    local = local.split('+')[0]!.replace(/\./g, '');
+  }
+  return `${local}@${domain}`;
+}
+
+/** SHA-256 en hexadecimal (minúsculas) con `crypto.subtle`. Null si el navegador no lo ofrece. */
+export async function sha256Hex(text: string): Promise<string | null> {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) return null;
+  const digest = await subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** ¿Aceptó la publicidad (`ads` en `gs_consent`)? */
+function adsConsent(): boolean {
+  if (typeof document === 'undefined') return false;
+  return readConsent(document.cookie)?.ads === true;
+}
+
+/**
+ * `sign_up` con los mismos parámetros de `track` y, solo con consentimiento de publicidad,
+ * `user_data.sha256_email_address` (el correo normalizado y cifrado en el navegador). El correo en claro
+ * nunca llega al `dataLayer`. Sin consentimiento o sin `crypto.subtle`, sale sin `user_data`.
+ */
+export async function trackSignUp(params: TrackParams<'sign_up'>, email?: string): Promise<void> {
+  if (typeof window === 'undefined') return;
+  let hash: string | null = null;
+  if (email && adsConsent()) {
+    hash = await sha256Hex(normalizeEmailForHash(email)).catch(() => null);
+  }
+  window.dataLayer = window.dataLayer ?? [];
+  window.dataLayer.push({
+    event: 'sign_up',
+    ...cleanParams('sign_up', params as Record<string, unknown>),
+    ...(hash && /^[a-f0-9]{64}$/.test(hash) ? { user_data: { sha256_email_address: hash } } : {}),
+  });
+}
+
+/** Marcador en la URL de destino tras crear la cuenta con Google (`?signup=google`, `signup_promo=yes`). */
+export const SIGNUP_MARKER = 'signup';
+export const SIGNUP_PROMO_MARKER = 'signup_promo';
+
+/** Agrega el marcador al destino de siempre (`/welcome`, `/dashboard`, inicio de socio…) sin cambiarlo. */
+export function withGoogleSignupMarker(href: string, promo: boolean): string {
+  const hashAt = href.indexOf('#');
+  const path = hashAt === -1 ? href : href.slice(0, hashAt);
+  const hash = hashAt === -1 ? '' : href.slice(hashAt);
+  const extra = `${SIGNUP_MARKER}=google${promo ? `&${SIGNUP_PROMO_MARKER}=yes` : ''}`;
+  return `${path}${path.includes('?') ? '&' : '?'}${extra}${hash}`;
+}
+
+/** La URL sin los marcadores (para `history.replaceState`). Null si no tenía `signup=google`. */
+export function stripGoogleSignupMarker(pathname: string, search: string, hash = ''): { url: string; promo: boolean } | null {
+  const p = new URLSearchParams(search);
+  if (p.get(SIGNUP_MARKER) !== 'google') return null;
+  const promo = p.get(SIGNUP_PROMO_MARKER) === 'yes';
+  p.delete(SIGNUP_MARKER);
+  p.delete(SIGNUP_PROMO_MARKER);
+  const q = p.toString();
+  return { url: `${pathname}${q ? `?${q}` : ''}${hash}`, promo };
+}
+
+/**
+ * `sign_up` del registro con Google una sola vez por usuario (aunque recargue antes de limpiar la URL).
+ * Usa la misma clave de almacenamiento que `start_trial` (ya listada en la Política de cookies), con el
+ * prefijo `su_`.
+ */
+export function trackGoogleSignUpOnce(
+  userId: string,
+  params: { flow: 'normal' | 'partner'; promo: boolean },
+  email?: string
+): boolean {
+  const mark = `su_${userId}`;
+  if (!/^su_[A-Za-z0-9-]{1,64}$/.test(mark)) return false;
+  const seen = (storageGet(PURCHASE_KEY) ?? '').split(',').filter(Boolean);
+  if (seen.includes(mark)) return false;
+  storageSet(PURCHASE_KEY, [...seen.slice(-9), mark].join(','));
+  void trackSignUp({ method: 'google', flow: params.flow, promo: params.promo ? 'yes' : 'no' }, email);
+  return true;
 }

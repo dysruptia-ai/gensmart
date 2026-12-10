@@ -393,6 +393,27 @@ export async function buildInboxReport(input: BuildReportInput): Promise<InboxRe
 
 // ── un agente (Entrenamiento, web-54) ───────────────────────────────────────
 
+/**
+ * web-76: "Resolvió solo" sin las conversaciones en que el cliente pidió una persona (no cuentan en contra
+ * ni a favor: salen del total).
+ */
+export function resolvedAlonePctExcluding(handled: number, conversations: number, customerAskedConversations: number): number | null {
+  return pct(handled, Math.max(0, conversations - customerAskedConversations));
+}
+
+/** Conversaciones de la base (mismo período y reglas que conversationStats) del agente con un pedido 'customer_asked'. */
+async function customerAskedConversations(organizationId: string, agentId: string, start: Date, end: Date): Promise<number> {
+  const r = await query<{ n: number }>(
+    `WITH ${BASE_CTE}
+     SELECT COUNT(*)::int AS n FROM base b
+     WHERE b.agent_id = $4 AND EXISTS (
+       SELECT 1 FROM conversation_events ce
+       WHERE ce.conversation_id = b.id AND ce.type = 'handoff_requested' AND ce.data->>'reason' = 'customer_asked')`,
+    [organizationId, start.toISOString(), end.toISOString(), agentId]
+  );
+  return r.rows[0]?.n ?? 0;
+}
+
 export type AgentHelpPeriodKey = '7d' | '30d' | '90d';
 export const AGENT_HELP_PERIODS: readonly AgentHelpPeriodKey[] = ['7d', '30d', '90d'];
 
@@ -409,6 +430,8 @@ export interface AgentHelpReport {
   conversations: number;
   resolvedAlone: number;
   resolvedAlonePct: number | null;
+  /** web-76: pedidos en que el cliente pidió hablar con una persona (fuera de askedHelp y de resolvedAlonePct). */
+  customerAsked: number;
   /** Pedidos de ayuda por mes, los últimos 6 (el actual va hasta ahora). */
   months: Array<{ year: number; month: number; count: number }>;
   /** Pedidos de ayuda de cada agente de la organización en el período (para elegir el agente). */
@@ -432,14 +455,24 @@ export async function buildAgentHelpReport(input: {
   const months = monthStarts(tz, 6, now);
   const sixStart = months[0]!.start;
   const firstStart = sixStart < b.prevStart ? sixStart : b.prevStart;
-  const [cur, handoffs] = await Promise.all([conversationStats(org, b.start, b.end, tz), handoffRows(org, firstStart, now)]);
+  const [cur, handoffs, askedConvs] = await Promise.all([
+    conversationStats(org, b.start, b.end, tz),
+    handoffRows(org, firstStart, now),
+    input.agentId ? customerAskedConversations(org, input.agentId, b.start, b.end) : Promise.resolve(0),
+  ]);
 
   const helpByAgent: Record<string, number> = {};
   let askedHelp = 0;
   let prevAskedHelp = 0;
   const monthCounts = months.map((m) => ({ year: m.year, month: m.month, count: 0 }));
+  let customerAsked = 0;
   for (const h of handoffs) {
     const t = h.requestedAt.getTime();
+    // web-76: pedir una persona no es algo que el agente no sabe; se cuenta aparte
+    if (h.reason === 'customer_asked') {
+      if (h.agentId === input.agentId && t >= b.start.getTime() && t < b.end.getTime()) customerAsked++;
+      continue;
+    }
     if (t >= b.start.getTime() && t < b.end.getTime() && h.agentId) helpByAgent[h.agentId] = (helpByAgent[h.agentId] ?? 0) + 1;
     if (h.agentId !== input.agentId) continue;
     if (t >= b.start.getTime() && t < b.end.getTime()) askedHelp++;
@@ -459,7 +492,8 @@ export async function buildAgentHelpReport(input: {
     prevAskedHelp,
     conversations: s.conversations,
     resolvedAlone: s.handled,
-    resolvedAlonePct: pct(s.handled, s.conversations),
+    resolvedAlonePct: resolvedAlonePctExcluding(s.handled, s.conversations, askedConvs),
+    customerAsked,
     months: monthCounts,
     helpByAgent,
   };

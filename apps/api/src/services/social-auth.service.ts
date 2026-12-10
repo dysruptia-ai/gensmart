@@ -364,9 +364,11 @@ async function readPendingSignup(token: string, store: KeyValueStore): Promise<P
 export async function getPendingSignup(
   token: string,
   store: KeyValueStore = redis
-): Promise<Pick<PendingSignup, 'email' | 'name' | 'plan' | 'code' | 'lang' | 'intent'>> {
+): Promise<Pick<PendingSignup, 'email' | 'name' | 'plan' | 'code' | 'lang' | 'intent' | 'checkoutPromo'>> {
   const p = await readPendingSignup(token, store);
-  return { email: p.email, name: p.name, plan: p.plan, code: p.code, lang: p.lang, intent: p.intent };
+  // web-76: `checkoutPromo` (el `?promo=` público del sitio) para que la web mande `promo` en `sign_up`
+  // con el mismo criterio que el formulario de correo
+  return { email: p.email, name: p.name, plan: p.plan, code: p.code, lang: p.lang, intent: p.intent, checkoutPromo: p.checkoutPromo };
 }
 
 /** Cuerpo de POST /api/auth/oauth/complete. */

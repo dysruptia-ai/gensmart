@@ -68,9 +68,11 @@ export function contactsApiQuery(f: ContactFilters): string {
 }
 
 /** El cuerpo de `POST /api/contacts/export` (el de producción; con varias etapas, un arreglo). */
-export function exportBody(f: ContactFilters): Record<string, unknown> {
+export function exportBody(f: ContactFilters, lang?: 'es' | 'en'): Record<string, unknown> {
   const range = parseScoreRange(f.score);
   return {
+    // web-76: el CSV sale en el idioma de quien exporta
+    ...(lang && { lang }),
     ...(f.q.trim() && { search: f.q.trim() }),
     ...(f.agent && { agentId: f.agent }),
     ...(f.stages.length === 1 && { funnelStage: f.stages[0] }),
@@ -91,4 +93,36 @@ export function pageRange(page: number, total: number, size = CONTACTS_PAGE_SIZE
   if (total === 0) return { from: 0, to: 0 };
   const from = (page - 1) * size + 1;
   return { from, to: Math.min(total, page * size) };
+}
+
+// ── "Datos capturados" de la ficha (web-76) ──────────────────────────────────
+
+export type KnownVariableField = 'name' | 'email' | 'phone' | 'company' | 'city';
+
+const KNOWN_VARIABLE_KEYS: Record<KnownVariableField, readonly string[]> = {
+  name: ['name', 'nombre', 'full_name', 'nombre_completo', 'customer_name'],
+  email: ['email', 'correo', 'e-mail', 'email_address', 'correo_electronico'],
+  phone: ['phone', 'telefono', 'teléfono', 'celular', 'phone_number', 'mobile', 'whatsapp'],
+  company: ['company', 'empresa', 'company_name', 'nombre_empresa'],
+  city: ['city', 'ciudad'],
+};
+
+/** Campo conocido de una clave capturada (sin importar mayúsculas), o null. */
+export function knownVariableField(key: string): KnownVariableField | null {
+  const k = key.trim().toLowerCase();
+  for (const [field, keys] of Object.entries(KNOWN_VARIABLE_KEYS) as Array<[KnownVariableField, readonly string[]]>) {
+    if (keys.includes(k)) return field;
+  }
+  return null;
+}
+
+/** Clave técnica en formato legible: "plan_cost" → "Plan cost", "preferredDate" → "Preferred date". */
+export function humanizeVariableKey(key: string): string {
+  const words = key
+    .replace(/([a-z\d])([A-Z])/g, '$1 $2')
+    .replace(/[_\-.]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : key;
 }

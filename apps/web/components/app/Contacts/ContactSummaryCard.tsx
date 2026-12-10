@@ -1,5 +1,6 @@
 'use client';
 
+import { knownService } from '@gensmart/shared';
 import React, { useState } from 'react';
 import { RefreshCw, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -13,7 +14,9 @@ export interface ContactSummaryCardProps {
 }
 
 /** Resumen de IA con el servicio detectado y "Volver a analizar" (`POST /analyze`, como producción). */
-export default function ContactSummaryCard({ summary, service, onReanalyze }: ContactSummaryCardProps) {
+export default function ContactSummaryCard({ summary, service: rawService, onReanalyze }: ContactSummaryCardProps) {
+  // web-76: 'unknown' no se muestra
+  const service = knownService(rawService);
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [queued, setQueued] = useState(false);

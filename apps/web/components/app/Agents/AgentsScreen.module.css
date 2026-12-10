@@ -489,3 +489,16 @@
   font-weight: 600;
   line-height: 1.5;
 }
+
+/* web-76: el miembro ve los agentes en solo lectura. */
+.readOnly {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--app-info-bg);
+  color: var(--app-ink);
+  font-size: 13px;
+}

@@ -1,3 +1,4 @@
+import { knownService } from '@gensmart/shared';
 import { renderEmail } from '../layout';
 import { APP_PATHS, webUrl } from '../links';
 import { getStrings } from '../strings';
@@ -20,7 +21,9 @@ export function highScoreLeadEmail(data: HighScoreLeadEmailData, lang: EmailLang
   const contact = data.contactName?.trim() || s.unnamedContact;
   const score = data.score === null || Number.isNaN(data.score) ? '?' : String(data.score);
   const lines: string[] = [];
-  if (data.service?.trim()) lines.push(s.service(data.service.trim()));
+  // web-76: sin la línea cuando la IA no detectó servicio ('unknown')
+  const service = knownService(data.service);
+  if (service) lines.push(s.service(service));
   if (data.agentName?.trim()) {
     lines.push(s.agent(data.channelLabel ? `${data.agentName.trim()} · ${data.channelLabel}` : data.agentName.trim()));
   }

@@ -6,6 +6,8 @@ import {
   contactsApiQuery,
   exportBody,
   hasActiveFilters,
+  humanizeVariableKey,
+  knownVariableField,
   pageRange,
   parseScoreRange,
   readContactFilters,
@@ -66,4 +68,23 @@ test('parseScoreRange, hasActiveFilters y pageRange', () => {
   assert.deepEqual(pageRange(1, 263), { from: 1, to: 20 });
   assert.deepEqual(pageRange(14, 263), { from: 261, to: 263 });
   assert.deepEqual(pageRange(1, 0), { from: 0, to: 0 });
+});
+
+test('web-76: exportBody manda el idioma del CSV', () => {
+  assert.deepEqual(exportBody({ q: '', agent: null, stages: [], score: null, page: 1 }, 'es'), { lang: 'es' });
+  assert.deepEqual(exportBody({ q: '', agent: null, stages: ['lead'], score: null, page: 1 }, 'en'), { lang: 'en', funnelStage: 'lead' });
+});
+
+test('web-76: "Datos capturados" con etiquetas legibles', () => {
+  assert.equal(knownVariableField('name'), 'name');
+  assert.equal(knownVariableField('Nombre'), 'name');
+  assert.equal(knownVariableField('correo'), 'email');
+  assert.equal(knownVariableField('telefono'), 'phone');
+  assert.equal(knownVariableField('empresa'), 'company');
+  assert.equal(knownVariableField('ciudad'), 'city');
+  assert.equal(knownVariableField('plan_cost'), null);
+  assert.equal(humanizeVariableKey('plan_cost'), 'Plan cost');
+  assert.equal(humanizeVariableKey('preferredDate'), 'Preferred date');
+  assert.equal(humanizeVariableKey('TRIAL__period-days'), 'Trial period days');
+  assert.equal(humanizeVariableKey('interés'), 'Interés');
 });

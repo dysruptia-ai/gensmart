@@ -1300,18 +1300,10 @@ async function sendToChannel(
     } catch (err) {
       console.error(`[msg-worker] Email send error for conv ${conversationId}:`, (err as Error).message);
     }
-  } else if (conv.channel === 'web') {
-    // Web widget notification via WebSocket (room per session)
-    try {
-      getIO().to(`conv:${conversationId}`).emit('message:new', {
-        conversationId,
-        role: 'assistant',
-        content: text,
-      });
-    } catch {
-      // WebSocket might not be initialized
-    }
   }
+  // web-76: la web no se envía aquí. El widget lee la base (long-poll) y la Bandeja recibe la fila con
+  // su id en notifyClients. Aquí se emitía un `message:new` sin id a `conv:`, y la Bandeja (que se une
+  // a esa sala) lo pintaba como un mensaje más: la misma respuesta dos veces hasta recargar.
   return outcome;
 }
 

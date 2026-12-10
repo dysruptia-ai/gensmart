@@ -1190,7 +1190,18 @@
       "all": "Todos",
       "sortRecent": "Más recientes",
       "sortMessages": "Más mensajes",
-      "legend": "Estado: Suspendida: la cuenta está bloqueada. Eliminación programada: pidieron borrarla y se borra en esa fecha. Pago vencido: Stripe no está cobrando (pago atrasado, impago, incompleto o en pausa). Subcuenta: usa el plan de su madre. Cancelada: la suscripción terminó sin suspensión ni borrado. Prueba: tiene fecha de fin y todavía no paga. Pagando: suscripción activa en Stripe. Plan asignado: lo puso el equipo a mano o un código promocional.",
+      "stateLegend": {
+        "toggle": "¿Qué significa cada estado?",
+        "trialLabel": "Prueba hasta el…",
+        "paying": "Tiene una suscripción activa en Stripe.",
+        "trial": "Está en la prueba gratis y todavía no paga.",
+        "assigned": "El plan lo puso el equipo a mano o vino de un código promocional. No paga en Stripe.",
+        "past_due": "Stripe no pudo cobrar (pago atrasado, sin pagar, incompleto o en pausa).",
+        "canceled": "La suscripción terminó, sin suspensión ni borrado.",
+        "sub_account": "Usa el plan de su cuenta principal.",
+        "suspended": "La cuenta está bloqueada.",
+        "deletion_scheduled": "Pidió borrar la cuenta; se borra en la fecha indicada."
+      },
       "colOrg": "Organización",
       "colPlan": "Plan",
       "colStatus": "Estado",
@@ -1205,7 +1216,8 @@
       "next": "Siguiente",
       "page": "Página {page} de {pages}",
       "pagination": "Páginas",
-      "messagesLegend": "Mensajes del mes cuenta lo que gasta el plan: uno por cada respuesta de la IA (varios mensajes seguidos del cliente reciben una sola respuesta) y uno por cada ayuda de IA en la Bandeja. No cuentan los mensajes del cliente, del equipo ni del sistema, ni lo que usa la clave propia del proveedor. Por eso es menor que \"Mensajes intercambiados\" del Panel."
+      "messagesHelpLabel": "Qué cuenta en Mensajes del mes",
+      "messagesHelp": "Lo que gasta el plan: una por cada respuesta de la IA (si el cliente manda varios mensajes seguidos, recibe una sola respuesta) y una por cada ayuda de IA en la Bandeja. No cuentan los mensajes del cliente, del equipo ni del sistema, ni lo que se usa con una clave propia del proveedor. Por eso es menor que «Mensajes intercambiados» del Panel."
     },
     "org": {
       "back": "Organizaciones",
@@ -3155,6 +3167,7 @@
   },
   "myAgents": {
     "create": "Crear agente",
+    "readOnly": "Solo la dueña o un administrador pueden cambiar agentes. Tú puedes verlos y probarlos.",
     "search": "Buscar agentes",
     "loading": "Cargando agentes",
     "suspended": "Tu cuenta está suspendida",
@@ -3330,7 +3343,7 @@
   },
   "agentEditor": {
     "loading": "Cargando el agente…",
-    "readOnly": "Solo un administrador puede cambiar este agente. Puedes probarlo.",
+    "readOnly": "Solo la dueña o un administrador pueden cambiar agentes. Puedes probar este.",
     "plans": {
       "solo": "Solo",
       "starter": "Starter",
@@ -3371,6 +3384,10 @@
       "description": "Qué hace, cómo habla y cuándo pide ayuda. Lo lee en cada conversación.",
       "generate": "Generar con IA",
       "placeholder": "Eres el asistente de… Tu trabajo es…",
+      "section": {
+        "wizard": "Del asistente",
+        "training": "Lo que aprendiste de tu equipo"
+      },
       "characters_one": "{formatted} carácter",
       "characters_other": "{formatted} caracteres",
       "model": "Modelo: {model}",
@@ -4193,7 +4210,7 @@
     },
     "blocked": {
       "title": "No puedes crear un agente ahora",
-      "member": "Solo el dueño o un administrador de la cuenta puede crear agentes.",
+      "member": "Solo la dueña o un administrador pueden crear agentes.",
       "suspended": "Tu cuenta está suspendida. Reactívala para crear agentes.",
       "limit": "Tu plan permite {limit} agentes y ya los tienes. Mejora tu plan para crear más.",
       "upgrade": "Mejorar el plan",
@@ -4429,6 +4446,7 @@
       "lede_one": "vez tu agente se detuvo y necesitó a una persona, de {conversations} conversaciones.",
       "lede_other": "veces tu agente se detuvo y necesitó a una persona, de {conversations} conversaciones.",
       "resolved": "Resolvió solo el {pct}.",
+      "customerAsked": "Pidieron una persona: {count}",
       "less": "{pct} menos que {when}",
       "more": "{pct} más que {when}",
       "same": "Igual que {when}",
@@ -4748,7 +4766,14 @@
     },
     "variables": {
       "title": "Datos capturados",
-      "empty": "Tu agente todavía no capturó datos de este contacto."
+      "empty": "Tu agente todavía no capturó datos de este contacto.",
+      "fields": {
+        "name": "Nombre",
+        "email": "Correo",
+        "phone": "Teléfono",
+        "company": "Empresa",
+        "city": "Ciudad"
+      }
     },
     "activity": {
       "title": "Actividad",

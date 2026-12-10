@@ -13,7 +13,7 @@
  */
 import { z } from 'zod';
 import type { PoolClient } from 'pg';
-import { INBOX_AI, PLAN_LIMITS, planLimitsOf } from '@gensmart/shared';
+import { INBOX_AI, PLAN_LIMITS, cleanHandoffSummary, planLimitsOf } from '@gensmart/shared';
 import { getClient, query } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { chat } from './llm.service';
@@ -39,6 +39,14 @@ export const TRAINING = {
   patternMaxChars: 700,
   ruleMaxChars: 1000,
 } as const;
+
+/**
+ * web-76: "el cliente pidió hablar con una persona" no es algo que el agente no sepa. Esos pedidos de ayuda
+ * (reason 'customer_asked') no entran al análisis de causas ni a sus conteos; Entrenamiento los muestra aparte.
+ * Alias `e` = conversation_events.
+ */
+export const CUSTOMER_ASKED_REASON = 'customer_asked';
+export const NOT_CUSTOMER_ASKED_SQL = `COALESCE(e.data->>'reason', '') <> '${CUSTOMER_ASKED_REASON}'`;
 
 export type CauseStatus = 'open' | 'published' | 'dismissed';
 export type TrainingLang = 'es' | 'en';
@@ -272,7 +280,7 @@ export function groupingPrompt(agentPrompt: string, lang: TrainingLang): string 
   return [
     'You help a business improve its AI customer-service agent. Each item below is a time the agent stopped and asked a person on the team for help, with the reason it gave and a short summary written for the team.',
     'Group the requests by topic: the specific thing the agent did not know or could not do. Put each request in ONE of the existing causes only when it is truly the same topic; otherwise create a new cause. Different topics (for example volume discounts, company invoices, out-of-catalog colors, rescheduling an appointment) are always different causes, even with a single request. Do not merge unrelated topics into a broad cause like "pricing" or "general questions".',
-    `For each new cause write, in ${language}: "title" (2 to 5 words), "summary" (one line, what customers ask), "pattern" (2 to 4 sentences: what is happening and why the agent stops), and "rule" (1 or 2 sentences, in second person, addressed to the agent: what it should know or do to solve it WITHOUT asking for help, e.g. which data to collect, what to offer instead, which steps to follow). Do not write rules that only say "tell the customer you can't" or "send it to the team": the point is that the agent stops needing a person. Only when the case really needs a person (for example, the customer explicitly asks to talk to someone) the rule says so and when to hand it over.`,
+    `For each new cause write, in ${language}: "title" (2 to 5 words), "summary" (one line, what customers ask), "pattern" (2 to 4 sentences: what is happening and why the agent stops), and "rule" (1 or 2 sentences, in second person, addressed to the agent: what it should know or do to solve it WITHOUT asking for help, e.g. which data to collect, what to offer instead, which steps to follow). Do not write rules that only say "tell the customer you can't" or "send it to the team": the point is that the agent stops needing a person. Never write a rule about handing the conversation to a person when the customer asks for one: the agent already does that.`,
     'Never invent prices, discounts, policies or facts: if the rule needs a fact the business must decide, write it with a clear blank like "[the business decides: …]". Do not include names, phone numbers or emails.',
     'Respond ONLY with JSON in this exact format: {"assignments": [{"request": "r1", "cause": "c1"}, {"request": "r2", "cause": "n1"}], "newCauses": [{"key": "n1", "title": "…", "summary": "…", "pattern": "…", "rule": "…"}]}',
     'Use the "c*" keys for existing causes and "n1", "n2"… for new ones. Every request must appear exactly once in "assignments".',
@@ -315,7 +323,7 @@ export async function loadPendingRequests(organizationId: string, agentId: strin
               WHERE o.conversation_id = e.conversation_id AND o.kind = 'summary' AND o.anchor_id = e.id) AS ai_summary
      FROM conversation_events e
      JOIN conversations c ON c.id = e.conversation_id
-     WHERE e.organization_id = $1 AND c.agent_id = $2 AND e.type = 'handoff_requested'
+     WHERE e.organization_id = $1 AND c.agent_id = $2 AND e.type = 'handoff_requested' AND ${NOT_CUSTOMER_ASKED_SQL}
        AND ($3::timestamptz IS NULL OR e.created_at > $3)
        AND NOT EXISTS (SELECT 1 FROM training_cause_events t WHERE t.event_id = e.id)
      ORDER BY e.created_at DESC
@@ -327,7 +335,7 @@ export async function loadPendingRequests(organizationId: string, agentId: strin
     conversationId: x.conversation_id,
     createdAt: new Date(x.created_at),
     reason: x.reason,
-    summary: clipAtWord((x.team_summary?.trim() || x.ai_summary?.trim() || ''), TRAINING.summaryMaxChars),
+    summary: clipAtWord((cleanHandoffSummary(x.team_summary) || x.ai_summary?.trim() || ''), TRAINING.summaryMaxChars),
   }));
 }
 
@@ -347,7 +355,7 @@ export async function findDueAgents(limit: number = TRAINING.agentsPerRound, now
        AND (tr.last_run_at IS NULL OR tr.last_run_at <= $2::timestamptz - make_interval(hours => $3))
        AND EXISTS (
          SELECT 1 FROM conversation_events e JOIN conversations c ON c.id = e.conversation_id
-         WHERE e.organization_id = a.organization_id AND c.agent_id = a.id AND e.type = 'handoff_requested'
+         WHERE e.organization_id = a.organization_id AND c.agent_id = a.id AND e.type = 'handoff_requested' AND ${NOT_CUSTOMER_ASKED_SQL}
            AND (tr.last_event_at IS NULL OR e.created_at > tr.last_event_at))
      ORDER BY tr.last_run_at ASC NULLS FIRST
      LIMIT $4`,
@@ -766,7 +774,8 @@ export function sortCauses(list: CauseListItem[]): CauseListItem[] {
 export async function listCauses(organizationId: string, agentId: string, start: Date, end: Date): Promise<CauseListItem[]> {
   const r = await query<{ id: string; title: string; summary: string; status: CauseStatus; published_version: number | null; n: number }>(
     `SELECT tc.id, tc.title, tc.summary, tc.status, tc.published_version,
-            (SELECT COUNT(*)::int FROM training_cause_events te WHERE te.cause_id = tc.id AND te.created_at >= $3 AND te.created_at < $4) AS n
+            (SELECT COUNT(*)::int FROM training_cause_events te JOIN conversation_events e ON e.id = te.event_id
+              WHERE te.cause_id = tc.id AND te.created_at >= $3 AND te.created_at < $4 AND ${NOT_CUSTOMER_ASKED_SQL}) AS n
      FROM training_causes tc
      WHERE tc.organization_id = $1 AND tc.agent_id = $2`,
     [organizationId, agentId, start.toISOString(), end.toISOString()]
@@ -882,7 +891,7 @@ export async function causeExamples(organizationId: string, causeId: string, sta
       conversationId: x.conversation_id,
       at: new Date(x.created_at).toISOString(),
       channel: x.channel,
-      summary: x.team_summary?.trim() || x.ai_summary?.trim() || '',
+      summary: cleanHandoffSummary(x.team_summary) || x.ai_summary?.trim() || '', // web-76: sin "Customer message:"
     }))
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, limit);
@@ -894,7 +903,7 @@ export async function hasPendingAnalysis(organizationId: string, agentId: string
     `SELECT EXISTS (
        SELECT 1 FROM conversation_events e JOIN conversations c ON c.id = e.conversation_id
        LEFT JOIN training_runs tr ON tr.agent_id = c.agent_id
-       WHERE e.organization_id = $1 AND c.agent_id = $2 AND e.type = 'handoff_requested'
+       WHERE e.organization_id = $1 AND c.agent_id = $2 AND e.type = 'handoff_requested' AND ${NOT_CUSTOMER_ASKED_SQL}
          AND (tr.last_event_at IS NULL OR e.created_at > tr.last_event_at)
          AND NOT EXISTS (SELECT 1 FROM training_cause_events t WHERE t.event_id = e.id)
      ) AS pending`,

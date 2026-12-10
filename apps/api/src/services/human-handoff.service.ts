@@ -1,3 +1,4 @@
+import { NAME_VARIABLE_KEYS, sanitizeCustomerName, fillMissingContactIdentityForConversation } from './contact-identity';
 import { HANDOFF_REASONS, type HandoffConfig, type HandoffContact, type HandoffReason } from '@gensmart/shared';
 import { ToolDefinition } from './llm.service';
 import { sendCtaUrlMessage } from './whatsapp.service';
@@ -87,22 +88,8 @@ export function buildHumanHandoffPromptBlock(knownCustomerName: string | null): 
 /** Compatible export: the block when the customer's name is unknown. */
 export const HUMAN_HANDOFF_PROMPT_BLOCK = buildHumanHandoffPromptBlock(null);
 
-const NAME_VARIABLE_KEYS = ['name', 'nombre', 'full_name', 'nombre_completo', 'customer_name'];
-
-const CUSTOMER_NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}'’.\- ]*$/u;
-
-/**
- * The name comes from the customer, so it ends up inside the system prompt: accept only a
- * short, plain name (letters, marks, apostrophes, dots, hyphens, single spaces).
- */
-export function sanitizeCustomerName(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null;
-  // Collapse literal spaces only: a line break or tab inside the name must fail the pattern.
-  const name = raw.trim().replace(/ {2,}/g, ' ');
-  if (!name || name.length > 40) return null;
-  if (name.split(' ').length > 4) return null;
-  return CUSTOMER_NAME_PATTERN.test(name) ? name : null;
-}
+// Validador y claves de nombre: viven en contact-identity (los usa también el análisis y la migración 097).
+export { sanitizeCustomerName };
 
 /** Contact name if it is a plain name; otherwise a captured variable holding the name. */
 export function resolveKnownCustomerName(
@@ -112,7 +99,7 @@ export function resolveKnownCustomerName(
   const fromContact = sanitizeCustomerName(contactName);
   if (fromContact) return fromContact;
   for (const [key, value] of Object.entries(capturedVariables ?? {})) {
-    if (NAME_VARIABLE_KEYS.includes(key.toLowerCase())) {
+    if ((NAME_VARIABLE_KEYS as readonly string[]).includes(key.toLowerCase())) {
       const fromVariable = sanitizeCustomerName(value);
       if (fromVariable) return fromVariable;
     }
@@ -346,8 +333,9 @@ export async function handleHumanHandoff(
     return { success: false, message: 'Error: customer_message and prefill_text are required.' };
   }
   // team_summary is an internal note: if the model omits it, fall back to the prefilled text.
+  // web-76: sin el prefijo "Customer message:", que se pintaba tal cual en la Bandeja y la campana.
   const providedSummary = typeof args.team_summary === 'string' ? args.team_summary.trim() : '';
-  const teamSummary = (providedSummary || `Customer message: ${prefillText}`).slice(0, HANDOFF_TEAM_SUMMARY_MAX);
+  const teamSummary = (providedSummary || prefillText).slice(0, HANDOFF_TEAM_SUMMARY_MAX);
   if (!handoffConfig.enabled || handoffConfig.contacts.length === 0) {
     return {
       success: false,
@@ -512,6 +500,12 @@ export async function handleHumanHandoff(
     // From here the customer already has the button: later failures must not undo that.
     const content = context.channel === 'web' ? `${body}\n${url}` : body;
     const metadata = { handoff: { url, buttonText, contactName: contact.name } };
+
+    // 6b. Name the customer gave: fill the contact's name only if it is empty (never overwrite).
+    if (effectiveName) {
+      fillMissingContactIdentityForConversation(context.conversationId, context.organizationId, { name: effectiveName })
+        .catch((err) => console.error('[human-handoff] Failed to save customer name:', (err as Error).message));
+    }
 
     // 7. Persist the assistant message and notify the dashboard
     try {

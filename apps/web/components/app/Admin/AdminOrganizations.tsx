@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Info, Search } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import Spinner from '@/components/ui/Spinner';
@@ -14,6 +14,7 @@ import {
   ADMIN_FILTER_PLANS,
   ORG_STATUSES,
   statusShortKey,
+  statusLegend,
   formatNumber,
   isAdminFilterPlan,
   pageRange,
@@ -57,6 +58,74 @@ type Sort = 'recent' | 'messages';
 
 function isStatus(v: string | null): v is OrgStatus {
   return v !== null && (ORG_STATUSES as readonly string[]).includes(v);
+}
+
+/** "¿Qué significa cada estado?": desplegable con la misma etiqueta de color que la tabla. */
+function StatusLegend() {
+  const { t } = useTranslation();
+  return (
+    <details className={styles.stateLegend}>
+      <summary className={styles.stateLegendToggle}>
+        {t('admin.orgs.stateLegend.toggle')}
+        <ChevronDown size={14} className={styles.stateLegendChevron} aria-hidden="true" />
+      </summary>
+      <dl className={styles.stateLegendList}>
+        {statusLegend().map((item) => (
+          <div key={item.status} className={styles.stateLegendRow}>
+            <dt>
+              <span className={`${styles.pill} ${styles[`tone_${item.tone}`]}`}>{t(item.labelKey)}</span>
+            </dt>
+            <dd className={styles.cardHelp}>{t(item.descKey)}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
+/** Ícono de información con texto al pasar el cursor, enfocar con teclado o tocar. Esc lo cierra. */
+function InfoTip({ label, text }: { label: string; text: string }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  return (
+    <span
+      className={styles.infoTip}
+      data-open={open || undefined}
+      data-dismissed={dismissed || undefined}
+      onMouseLeave={() => {
+        setOpen(false);
+        setDismissed(false);
+      }}
+    >
+      <button
+        type="button"
+        className={styles.infoTipBtn}
+        aria-label={label}
+        aria-describedby={id}
+        aria-expanded={open}
+        onClick={() => {
+          setDismissed(false);
+          setOpen((v) => !v);
+        }}
+        onBlur={() => {
+          setOpen(false);
+          setDismissed(false);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            setOpen(false);
+            setDismissed(true);
+          }
+        }}
+      >
+        <Info size={13} aria-hidden="true" />
+      </button>
+      <span role="tooltip" id={id} className={styles.infoTipText}>
+        {text}
+      </span>
+    </span>
+  );
 }
 
 /** Los filtros viven en la URL (?q, plan, status, sort, page): el enlace se comparte y Atrás funciona. */
@@ -184,8 +253,7 @@ export default function AdminOrganizations() {
             </select>
           </label>
         </div>
-        <p className={styles.legend}>{t('admin.orgs.legend')}</p>
-        <p className={styles.legend}>{t('admin.orgs.messagesLegend')}</p>
+        <StatusLegend />
 
         <section className={`${styles.card} ${styles.cardFlush}`} aria-label={t('admin.orgs.title')} aria-busy={state === 'loading'}>
           {state === 'loading' && !data ? (
@@ -211,7 +279,12 @@ export default function AdminOrganizations() {
                     <th scope="col">{t('admin.orgs.colStatus')}</th>
                     <th scope="col" className={styles.num}>{t('admin.orgs.colAgents')}</th>
                     <th scope="col" className={styles.num}>{t('admin.orgs.colPeople')}</th>
-                    <th scope="col" className={styles.num}>{t('admin.orgs.colMessages')}</th>
+                    <th scope="col" className={styles.num}>
+                      <span className={styles.thHelp}>
+                        {t('admin.orgs.colMessages')}
+                        <InfoTip label={t('admin.orgs.messagesHelpLabel')} text={t('admin.orgs.messagesHelp')} />
+                      </span>
+                    </th>
                     <th scope="col">{t('admin.orgs.colSignedUp')}</th>
                   </tr>
                 </thead>

@@ -44,6 +44,8 @@ export interface TrainingMetrics {
   conversations: number;
   resolvedAlone: number;
   resolvedAlonePct: number | null;
+  /** web-76: el cliente pidió hablar con una persona (fuera de askedHelp y del %). */
+  customerAsked?: number;
   months: Array<{ year: number; month: number; count: number }>;
 }
 

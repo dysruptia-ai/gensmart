@@ -26,6 +26,19 @@ export function checkoutTrialEnd(trialEndsAt: Date | null, now: Date): number | 
   return Math.floor(trialEndsAt.getTime() / 1000);
 }
 
+/**
+ * web-76: `trial=1` si Checkout difiere el cobro (lleva `trial_end`), `trial=0` si cobra de inmediato.
+ * Solo se agrega al final: la ruta y los demás parámetros (`success=1`, `session_id={CHECKOUT_SESSION_ID}`…)
+ * quedan tal cual (sin `URL`, que codificaría las llaves que Stripe reemplaza).
+ */
+export function withTrialFlag(successUrl: string, trial: boolean): string {
+  const hashAt = successUrl.indexOf('#');
+  const path = hashAt === -1 ? successUrl : successUrl.slice(0, hashAt);
+  const hash = hashAt === -1 ? '' : successUrl.slice(hashAt);
+  const sep = path.includes('?') ? (path.endsWith('?') || path.endsWith('&') ? '' : '&') : '?';
+  return `${path}${sep}trial=${trial ? 1 : 0}${hash}`;
+}
+
 export function checkoutSessionParams(params: {
   orgId: string;
   customerId: string;
@@ -42,7 +55,7 @@ export function checkoutSessionParams(params: {
     customer: params.customerId,
     mode: 'subscription',
     line_items: [{ price: params.priceId, quantity: 1 }],
-    success_url: params.successUrl,
+    success_url: withTrialFlag(params.successUrl, Boolean(params.trialEnd)),
     cancel_url: params.cancelUrl,
     ...(params.promotionCodeId
       ? { discounts: [{ promotion_code: params.promotionCodeId }] }

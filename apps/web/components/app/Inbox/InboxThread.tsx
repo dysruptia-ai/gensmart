@@ -28,6 +28,7 @@ import { HANDOFF_REASONS, isWhatsAppWindowOpen, whatsAppWindowClosesAt } from '@
 import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from './InboxButton';
 import { useHeaderFit } from './useHeaderFit';
+import { attachReleaseSummaries } from './releaseSummary';
 import ThreadBubble from './ThreadBubble';
 import AgentSummary from './AgentSummary';
 import { useSuggestions, type SuggestionsState } from './useSuggestions';
@@ -277,9 +278,11 @@ export default function InboxThread(props: InboxThreadProps) {
     // Con mensajes por cargar, una nota más vieja que el primero cargado espera a que llegue esa parte
     const firstLoaded = hasMore ? messages.find((m) => !m.delivery) : undefined;
     const floor = firstLoaded ? new Date(firstLoaded.createdAt).getTime() : -Infinity;
+    // web-76: el resumen de la devolución va dentro del evento "la devolvió al agente"
+    const merged = attachReleaseSummaries(messages, events);
     const entries: Entry[] = [
-      ...messages.map((m) => ({ at: new Date(m.createdAt).getTime(), msg: m })),
-      ...events.map((e) => ({ at: new Date(e.at).getTime(), event: e })),
+      ...messages.filter((m) => !merged.hiddenMessageIds.has(m.id)).map((m) => ({ at: new Date(m.createdAt).getTime(), msg: m })),
+      ...merged.events.map((e) => ({ at: new Date(e.at).getTime(), event: e })),
       ...notes.filter((n) => new Date(n.createdAt).getTime() >= floor).map((n) => ({ at: new Date(n.createdAt).getTime(), note: n })),
       ...(windowClosedAt && new Date(windowClosedAt).getTime() >= floor ? [{ at: new Date(windowClosedAt).getTime(), windowAt: windowClosedAt }] : []),
     ];

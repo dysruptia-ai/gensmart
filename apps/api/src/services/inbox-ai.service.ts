@@ -7,7 +7,7 @@
  * - Cada generación se reserva en conversation_ai_outputs con UNIQUE (conversation_id, kind, anchor_id)
  *   antes de llamar al modelo: dos pestañas, dos clics o un reintento nunca cobran dos veces.
  */
-import { HANDOFF_REASONS, INBOX_AI, isWhatsAppWindowOpen, type HandoffReason } from '@gensmart/shared';
+import { HANDOFF_REASONS, INBOX_AI, cleanHandoffSummary, isWhatsAppWindowOpen, type HandoffReason } from '@gensmart/shared';
 import { byoCoversProvider } from './byo-coverage';
 import { query } from '../config/database';
 import { chat, type ChatMessage } from './llm.service';
@@ -222,6 +222,8 @@ export async function getHandoffInfo(conversationId: string, organizationId: str
     );
     teamSummary = n.rows[0]?.summary?.trim() || null;
   }
+  // web-76: sin el prefijo "Customer message:" de los pedidos viejos
+  teamSummary = cleanHandoffSummary(teamSummary) || null;
   return { eventId: ev.id, requestedAt: ev.created_at, reason: parseStoredReason(data['reason']), teamSummary };
 }
 

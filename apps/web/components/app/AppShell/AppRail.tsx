@@ -24,6 +24,8 @@ export interface AppRailProps {
   counters: RailCounters;
   shortcut: string;
   plan: string | null;
+  /** web-76: solo owner y admin crean agentes. */
+  canCreateAgent: boolean;
   canAskPermission: boolean;
   onEnableAlerts: () => void;
   onOpenPalette: () => void;
@@ -39,6 +41,7 @@ export default function AppRail({
   counters,
   shortcut,
   plan,
+  canCreateAgent,
   canAskPermission,
   onEnableAlerts,
   onOpenPalette,
@@ -60,10 +63,12 @@ export default function AppRail({
         <kbd className={styles.kbd}>{shortcut}</kbd>
       </button>
 
-      <Link href="/dashboard/agents/new" className={styles.create} onClick={onNavigate}>
-        <Plus size={15} aria-hidden="true" />
-        {t('shell.createAgent')}
-      </Link>
+      {canCreateAgent && (
+        <Link href="/dashboard/agents/new" className={styles.create} onClick={onNavigate}>
+          <Plus size={15} aria-hidden="true" />
+          {t('shell.createAgent')}
+        </Link>
+      )}
 
       <nav className={styles.nav} aria-label={t('shell.navLabel')}>
         {APP_NAV.map((group) => {
