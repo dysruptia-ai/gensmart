@@ -41,7 +41,7 @@ import {
   type DropiSalesBinding,
 } from '../services/dropi-sales/tools';
 import { env } from '../config/env';
-import { agentCreateSchema, agentUpdateSchema, injectConfigVariablesDeep, limitsForAgent, type PlanLimitValues } from '@gensmart/shared';
+import { agentCreateSchema, agentUpdateSchema, injectConfigVariablesDeep, injectContactVariables, PREVIEW_CONTACT_PHONE, limitsForAgent, type PlanLimitValues } from '@gensmart/shared';
 import type { ChatParams, ChatResponse } from '../services/llm.service';
 import { ragQueue, scrapingQueue } from '../config/queues';
 import { query } from '../config/database';
@@ -1891,6 +1891,8 @@ router.post(
       );
       const rawPrompt = systemPrompt ?? agentResult.systemPrompt ?? '';
       let fullSystemPrompt = await injectConfig(agentId, rawPrompt);
+      // web-76a: preview has no real WhatsApp sender — use the example number.
+      fullSystemPrompt = injectContactVariables(fullSystemPrompt, { phone: PREVIEW_CONTACT_PHONE });
       if (variableInstructions) fullSystemPrompt += '\n\n' + variableInstructions;
       const capturedValuesBlock = buildCapturedValuesBlock(
         capturedVars,

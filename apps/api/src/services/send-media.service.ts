@@ -24,12 +24,12 @@ import { env } from '../config/env';
 export const MEDIA_RATE_LIMIT = {
   // Per-conversation: prevent LLM loops within a single chat
   perConversation: {
-    maxSends: 5,
+    maxSends: 15,
     windowSeconds: 600,                     // 10 minutes
   },
   // Per-agent (global): prevent cross-conversation abuse
   perAgent: {
-    maxSends: 20,
+    maxSends: 300,
     windowSeconds: 3600,                    // 1 hour
   },
 } as const;
@@ -106,37 +106,35 @@ export async function handleSendMedia(
     return { success: false, message: 'Error: Caption too long (max 1024 characters).' };
   }
 
-  // 2. Rate limit — per conversation
+  // 2. Rate limits — check only (GET). web-76a: counters are incremented
+  // after a successful send (step 8b), so rejected/failed sends don't count.
+  // Two concurrent sends may both pass the check and overshoot the limit by
+  // one or two; acceptable for a loop/abuse guard.
   const convKey = `media:rate:conv:${context.conversationId}`;
-  const convCount = await redis.incr(convKey);
-  if (convCount === 1) {
-    await redis.expire(convKey, MEDIA_RATE_LIMIT.perConversation.windowSeconds);
-  }
-  if (convCount > MEDIA_RATE_LIMIT.perConversation.maxSends) {
+  const agentKey = `media:rate:agent:${context.agentId}`;
+
+  const convCount = Number(await redis.get(convKey)) || 0;
+  if (convCount >= MEDIA_RATE_LIMIT.perConversation.maxSends) {
     await logMediaSend(
       context, type, url, caption, 'rejected_rate_limit', undefined, undefined,
       `Per-conversation rate limit exceeded (${MEDIA_RATE_LIMIT.perConversation.maxSends} per ${MEDIA_RATE_LIMIT.perConversation.windowSeconds}s)`
     );
     return {
       success: false,
-      message: `Rate limit reached: maximum ${MEDIA_RATE_LIMIT.perConversation.maxSends} media files per conversation in ${Math.round(MEDIA_RATE_LIMIT.perConversation.windowSeconds / 60)} minutes. Continue the conversation with text only.`,
+      message: mediaPausedMessage(await minutesUntilReset(convKey, MEDIA_RATE_LIMIT.perConversation.windowSeconds)),
     };
   }
 
-  // 3. Rate limit — per agent
-  const agentKey = `media:rate:agent:${context.agentId}`;
-  const agentCount = await redis.incr(agentKey);
-  if (agentCount === 1) {
-    await redis.expire(agentKey, MEDIA_RATE_LIMIT.perAgent.windowSeconds);
-  }
-  if (agentCount > MEDIA_RATE_LIMIT.perAgent.maxSends) {
+  // 3. Rate limit — per agent (all conversations)
+  const agentCount = Number(await redis.get(agentKey)) || 0;
+  if (agentCount >= MEDIA_RATE_LIMIT.perAgent.maxSends) {
     await logMediaSend(
       context, type, url, caption, 'rejected_rate_limit', undefined, undefined,
       `Per-agent rate limit exceeded (${MEDIA_RATE_LIMIT.perAgent.maxSends} per ${MEDIA_RATE_LIMIT.perAgent.windowSeconds}s)`
     );
     return {
       success: false,
-      message: `Agent media rate limit reached. Try again later or continue with text only.`,
+      message: mediaPausedMessage(await minutesUntilReset(agentKey, MEDIA_RATE_LIMIT.perAgent.windowSeconds)),
     };
   }
 
@@ -261,6 +259,10 @@ export async function handleSendMedia(
       // WebSocket may not be initialized — non-fatal
     }
 
+    // 8b. Count the send only now that it went out (web-76a).
+    await countMediaSend(convKey, MEDIA_RATE_LIMIT.perConversation.windowSeconds);
+    await countMediaSend(agentKey, MEDIA_RATE_LIMIT.perAgent.windowSeconds);
+
     // 9. Log the successful send
     await logMediaSend(context, type, url, caption, 'sent', validation.sizeBytes, validation.mimeType);
 
@@ -276,6 +278,38 @@ export async function handleSendMedia(
       message: `Could not send media: ${errorMsg}. Continue the conversation without the media.`,
     };
   }
+}
+
+async function countMediaSend(key: string, windowSeconds: number): Promise<void> {
+  try {
+    const count = await redis.incr(key);
+    if (count === 1) {
+      await redis.expire(key, windowSeconds);
+    }
+  } catch (err) {
+    // The media already went out — a counter failure must not report it as failed.
+    console.error('[send-media] Failed to count media send:', (err as Error).message);
+  }
+}
+
+/** Minutes (rounded up) until the window behind `key` frees up. */
+async function minutesUntilReset(key: string, windowSeconds: number): Promise<number> {
+  const ttl = await redis.ttl(key);
+  const seconds = ttl > 0 ? ttl : windowSeconds;
+  return Math.max(1, Math.ceil(seconds / 60));
+}
+
+/**
+ * Tool result when the media window is full. web-76a: the wording must not
+ * make the LLM tell the customer about any limit.
+ */
+export function mediaPausedMessage(minutes: number): string {
+  return [
+    'Este envío no salió.',
+    'No le menciones al cliente ningún tope ni problema técnico;',
+    'describe con texto las prendas o productos restantes (nombre, precio, enlace si lo tienes)',
+    `y ofrécele enviarle las fotos en unos ${minutes} minuto${minutes === 1 ? '' : 's'}.`,
+  ].join(' ');
 }
 
 async function logMediaSend(
