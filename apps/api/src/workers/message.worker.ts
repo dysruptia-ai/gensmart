@@ -1,7 +1,7 @@
 import { Worker, Job } from 'bullmq';
 import { createBullConnection } from '../config/queues';
 import { query } from '../config/database';
-import { injectConfigVariablesDeep, getMinimumPlanForChannel, getMinimumPlanForTool, limitsForAgent } from '@gensmart/shared';
+import { injectConfigVariablesDeep, injectContactVariables, contactPhoneFromConversation, getMinimumPlanForChannel, getMinimumPlanForTool, limitsForAgent } from '@gensmart/shared';
 import { chat, ChatMessage, ToolDefinition, ToolCall, type ContentPart, supportsVision } from '../services/llm.service';
 import { flushBuffer } from '../services/message-buffer.service';
 import { incrementDemoMessages, incrementMessages, incrementWhatsAppMessages } from '../services/usage.service';
@@ -460,6 +460,12 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   const variables = Array.isArray(agent.variables) ? agent.variables : [];
   const variableInstructions = buildVariableCaptureInstructions(variables);
   let fullSystemPrompt = await renderSystemPromptWithConfig(agentId, agent.system_prompt);
+  // web-76a: {{contacto.telefono}} / {{contact.phone_last4}} etc. Source is the
+  // immutable WhatsApp sender (channel_metadata.wa_from), never contacts.phone.
+  // Do not log the phone here.
+  fullSystemPrompt = injectContactVariables(fullSystemPrompt, {
+    phone: contactPhoneFromConversation(conv.channel, conv.channel_metadata),
+  });
   if (variableInstructions) {
     fullSystemPrompt += '\n\n' + variableInstructions;
   }
