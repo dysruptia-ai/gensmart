@@ -823,3 +823,28 @@ p.forNumber {
     animation: none;
   }
 }
+
+/* web-77: aviso de método de pago del WABA, junto al número */
+.paymentWarn {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--app-r-sm);
+  background: var(--app-warn-bg);
+  color: var(--app-warn);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.paymentWarn svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.paymentWarn a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}

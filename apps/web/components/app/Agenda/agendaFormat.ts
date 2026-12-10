@@ -16,9 +16,12 @@ export interface AgendaAppointment {
   status: string;
   contact_name?: string | null;
   contact_phone?: string | null;
+  contact_email?: string | null;
   calendar_name?: string | null;
   calendar_timezone?: string | null;
+  agent_id?: string | null;
   agent_name?: string | null;
+  conversation_id?: string | null;
 }
 
 export interface AgendaFilters {
@@ -217,4 +220,70 @@ export function defaultDay(year: number, month: number, now = new Date()): numbe
 /** AAAA-MM-DD de un día del mes que se ve. */
 export function isoDate(year: number, month: number, day: number): string {
   return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+// ── web-77: para quién es la cita ───────────────────────────────────────────
+
+/** El contacto elegido en "Nueva cita" (o el que llega ya elegido desde la ficha o la Bandeja). */
+export interface AppointmentContactChoice {
+  id: string;
+  name: string | null;
+  phone: string | null;
+}
+
+/** Lo que llega ya elegido al abrir "Agendar cita" desde la ficha del contacto o la Bandeja. */
+export interface AppointmentPreset {
+  contact?: AppointmentContactChoice | null;
+  agentId?: string | null;
+  conversationId?: string | null;
+}
+
+/** Nombre (o teléfono) del contacto de una cita; null si no tiene. */
+export function appointmentContactLabel(a: Pick<AgendaAppointment, 'contact_name' | 'contact_phone'>): string | null {
+  return a.contact_name?.trim() || a.contact_phone?.trim() || null;
+}
+
+/** La ficha del contacto de la cita; null si la cita no tiene contacto. */
+export function appointmentContactHref(a: Pick<AgendaAppointment, 'contact_id'>): string | null {
+  return a.contact_id ? `/dashboard/contacts/${encodeURIComponent(a.contact_id)}` : null;
+}
+
+/** "Nombre · teléfono" para el selector de contacto. */
+export function contactChoiceLabel(c: AppointmentContactChoice): string {
+  const name = c.name?.trim();
+  const phone = c.phone?.trim();
+  return name && phone ? `${name} · ${phone}` : name || phone || '—';
+}
+
+/** Búsqueda de contactos por nombre o teléfono (la de Contactos); null si no hay qué buscar. */
+export function contactSearchPath(q: string, limit = 8): string | null {
+  const text = q.trim();
+  if (text.length < 2) return null;
+  return `/api/contacts?${new URLSearchParams({ search: text, page: '1', limit: String(limit) }).toString()}`;
+}
+
+export interface AppointmentCreateInput {
+  calendarId: string;
+  title: string;
+  description: string;
+  startTime: string;
+  endTime: string;
+  contactId?: string | null;
+  agentId?: string | null;
+  conversationId?: string | null;
+}
+
+/** Cuerpo de `POST /api/appointments`. Contacto, agente y conversación son opcionales: van solo si hay. */
+export function appointmentCreateBody(input: AppointmentCreateInput): Record<string, string | null> {
+  const body: Record<string, string | null> = {
+    calendarId: input.calendarId,
+    title: input.title.trim(),
+    description: input.description.trim() ? input.description : null,
+    startTime: input.startTime,
+    endTime: input.endTime,
+  };
+  if (input.contactId) body['contactId'] = input.contactId;
+  if (input.agentId) body['agentId'] = input.agentId;
+  if (input.conversationId) body['conversationId'] = input.conversationId;
+  return body;
 }

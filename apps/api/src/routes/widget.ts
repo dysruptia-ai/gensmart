@@ -11,7 +11,7 @@ import { injectConfigVariables, limitsForAgent } from '@gensmart/shared';
 import { loadAgentConfigForDeepInject } from '../services/agent-config.service';
 import { recordCartResult } from '../services/add-to-cart-widget.service';
 import { recordCartState } from '../services/get-cart-widget.service';
-import { sanitizeWidgetMessageMetadata } from '../services/widget-metadata.service';
+import { sanitizeWidgetMessageMetadata, sentByUserId, widgetTeamSender, type WidgetTeamSender } from '../services/widget-metadata.service';
 import { clampString, decodedHead, isBase64, isUuid } from '../services/widget-input';
 import { detectImageMime } from '../services/image-sniff';
 import { checkContactLimit } from '../services/contact.service';
@@ -194,11 +194,12 @@ router.get(
         plan: string;
         slug: string | null;
         org_name: string | null;
+        org_language: string | null;
         is_suspended: boolean;
         partner_demo_of: string | null;
       }>(
         `SELECT a.id, a.name, a.avatar_url, a.avatar_initials, a.status, a.channels, a.web_config, a.partner_demo_of,
-                o.plan, o.slug, o.name AS org_name, o.is_suspended
+                o.plan, o.slug, o.name AS org_name, o.settings->>'language' AS org_language, o.is_suspended
          FROM agents a
          JOIN organizations o ON o.id = a.organization_id
          WHERE a.id = $1`,
@@ -228,6 +229,7 @@ router.get(
         plan: agent.plan,
         slug: agent.slug,
         name: agent.org_name,
+        language: agent.org_language,
       });
 
       // Cache for 5 minutes
@@ -752,6 +754,17 @@ router.get(
       while (true) {
         const messages = await fetchMessages();
         if (messages.length > 0) {
+          // web-77: los mensajes del equipo llevan el nombre de pila e iniciales de quien escribe (nunca el
+          // correo ni el id): el widget los muestra como «Genner · Equipo».
+          const senderIds = [...new Set(messages.filter((m) => m.role === 'human').map((m) => sentByUserId(m.metadata)).filter((id): id is string => !!id && isUuid(id)))];
+          const senders = new Map<string, WidgetTeamSender>();
+          if (senderIds.length > 0) {
+            const users = await query<{ id: string; name: string | null; email: string | null }>(
+              'SELECT id, name, email FROM users WHERE id = ANY($1::uuid[])',
+              [senderIds]
+            );
+            for (const u of users.rows) senders.set(u.id, widgetTeamSender(u.name, u.email));
+          }
           res.json({
             messages: messages.map((row) => ({
               id: row.id,
@@ -759,6 +772,9 @@ router.get(
               content: row.content,
               created_at: row.created_at,
               metadata: sanitizeWidgetMessageMetadata(row.metadata),
+              ...(row.role === 'human'
+                ? { team: senders.get(sentByUserId(row.metadata) ?? '') ?? { name: null, initials: '' } }
+                : {}),
             })),
           });
           return;

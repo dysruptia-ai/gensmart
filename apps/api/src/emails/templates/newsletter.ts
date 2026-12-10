@@ -15,6 +15,14 @@ export function newsletterUnsubscribeUrl(token: string, lang: EmailLang): string
   return `${webUrl(SITE_PATHS.newsletterUnsubscribe[lang])}?token=${encodeURIComponent(token)}`;
 }
 
+/**
+ * web-77: en la vista previa y en "Enviarme una prueba" no hay suscriptor ni token. El enlace lleva a
+ * la página de baja con `?test=1`, que explica que es un correo de prueba (antes decía "no sirve").
+ */
+export function newsletterTestUnsubscribeUrl(lang: EmailLang): string {
+  return `${webUrl(SITE_PATHS.newsletterUnsubscribe[lang])}?test=1`;
+}
+
 export interface NewsletterConfirmEmailData {
   token: string;
 }

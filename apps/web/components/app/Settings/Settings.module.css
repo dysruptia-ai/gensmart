@@ -297,3 +297,31 @@
   display: grid;
   gap: 14px;
 }
+
+/* web-77: nombre exacto de la subcuenta con botón de copiar, en el diálogo de borrar */
+.copyRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.copyName {
+  padding: 4px 8px;
+  border: 1px solid var(--app-line-soft);
+  border-radius: var(--app-r-md);
+  background: var(--app-card-2);
+  color: var(--app-ink);
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

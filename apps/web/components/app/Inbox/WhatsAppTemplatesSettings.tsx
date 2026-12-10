@@ -16,6 +16,7 @@ import TemplateNumberPicker from './TemplateNumberPicker';
 import TemplatesMobileList from './TemplatesMobileList';
 import TemplatesTable from './TemplatesTable';
 import {
+  META_BILLING_URL,
   exampleFor,
   settingsTemplates,
   templateLabel,
@@ -278,6 +279,17 @@ export default function WhatsAppTemplatesSettings({
           refreshing={refreshing}
           onRefresh={list.kind === 'ready' ? () => void load(true) : undefined}
         />
+        {data?.paymentWarning && (
+          <p className={styles.paymentWarn} role="status">
+            <TriangleAlert size={15} aria-hidden="true" />
+            <span>
+              {t(`inbox.waTemplates.payment.${data.paymentWarning}`)}{' '}
+              <a href={META_BILLING_URL} target="_blank" rel="noopener noreferrer">
+                {t('inbox.waTemplates.payment.action')}
+              </a>
+            </span>
+          </p>
+        )}
         {data?.stale && (
           <p className={styles.stale} role="status">
             {t('inbox.waTemplates.stale')}

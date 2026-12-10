@@ -2271,6 +2271,7 @@ router.post(
                 await createAppointment(req.org!.id, {
                   calendarId,
                   contactId: null,
+                  agentId,
                   title: `Appointment — ${personName}`,
                   startTime,
                   endTime,

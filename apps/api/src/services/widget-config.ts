@@ -4,10 +4,10 @@ import { PARTNER_PROGRAM, limitsForAgent, widgetBrandColors, type AgentLimitsInp
  * Clave de la caché (5 min) de GET /api/widget/:agentId/config. web-62: `v2` porque la respuesta
  * cambió de forma (available, accepts, colores, org_slug); web-70: `v3` por `org_name`,
  * `privacy_url` y `privacy_contact` (el aviso de IA); web-75: `v4` por `show_ai_notice`. Así no se sirve
- * una copia vieja.
+ * una copia vieja. web-77: `v5` por `language`.
  */
 export function widgetConfigCacheKey(agentId: string): string {
-  return `widget:config:v4:${agentId}`;
+  return `widget:config:v5:${agentId}`;
 }
 
 /** web-75: campos de `web_config` que solo escribe el servidor (quién y cuándo apagó el aviso de IA). */
@@ -87,6 +87,18 @@ export function widgetAccepts(
   return { images: limits.imageVision === true, voice: limits.voiceMessages === true };
 }
 
+/**
+ * web-77: idioma del marco del widget (subtítulo, aviso, campo de texto…). Primero el del agente si tiene
+ * uno propio (`web_config.language`), luego el de la organización (`settings.language`); nunca el del
+ * teléfono del visitante, para que el marco hable el mismo idioma que el agente.
+ */
+export function widgetLanguageFor(agentLanguage: unknown, orgLanguage: unknown): 'es' | 'en' {
+  for (const v of [agentLanguage, orgLanguage]) {
+    if (v === 'es' || v === 'en') return v;
+  }
+  return 'en';
+}
+
 /** web-62: el cuerpo de config cuando el chat no está disponible (no dice por qué). */
 export const WIDGET_UNAVAILABLE_BODY = {
   available: false,
@@ -103,7 +115,7 @@ export function widgetPublicConfig(
   agent: { id: string; name: string; avatar_url: string | null; avatar_initials: string | null; partner_demo_of?: string | null },
   webCfg: Record<string, unknown>,
   welcomeMessage: string,
-  org: { plan?: string | null; slug?: string | null; name?: string | null } = {}
+  org: { plan?: string | null; slug?: string | null; name?: string | null; language?: string | null } = {}
 ) {
   const primaryColor = (webCfg['primary_color'] as string) ?? '#25D366';
   // web-65: en el agente de demo de un socio, "Funciona con GenSmart" va siempre encendido
@@ -133,6 +145,7 @@ export function widgetPublicConfig(
     ...(showPoweredBy && org.slug ? { org_slug: org.slug } : {}),
     accepts: widgetAccepts(org.plan, agent),
     show_ai_notice: showAiNotice,
+    language: widgetLanguageFor(webCfg['language'], org.language),
     ...(orgName ? { org_name: orgName } : {}),
     ...(privacyUrl ? { privacy_url: privacyUrl } : {}),
     ...(privacyContact ? { privacy_contact: privacyContact } : {}),

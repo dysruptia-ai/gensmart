@@ -5,6 +5,8 @@ export interface AppointmentData {
   calendarId: string;
   contactId?: string | null;
   conversationId?: string | null;
+  /** web-77: el agente que agendó la cita (o el elegido en "Nueva cita"). */
+  agentId?: string | null;
   title: string;
   description?: string | null;
   startTime: string; // ISO string
@@ -29,6 +31,7 @@ export interface AppointmentRow {
   // JOINed fields
   contact_name?: string | null;
   contact_phone?: string | null;
+  contact_email?: string | null;
   calendar_name?: string | null;
   calendar_timezone?: string | null;
   agent_id?: string | null;
@@ -49,7 +52,7 @@ interface Queryable {
 
 async function assertOwned(
   db: Queryable,
-  table: 'calendars' | 'contacts' | 'conversations',
+  table: 'calendars' | 'contacts' | 'conversations' | 'agents',
   label: string,
   id: string,
   orgId: string
@@ -76,6 +79,7 @@ export async function createAppointment(
     await assertOwned(client, 'calendars', 'Calendar', data.calendarId, orgId);
     if (data.contactId) await assertOwned(client, 'contacts', 'Contact', data.contactId, orgId);
     if (data.conversationId) await assertOwned(client, 'conversations', 'Conversation', data.conversationId, orgId);
+    if (data.agentId) await assertOwned(client, 'agents', 'Agent', data.agentId, orgId);
 
     const overlapResult = await client.query<{ id: string }>(
       `SELECT id FROM appointments
@@ -92,8 +96,8 @@ export async function createAppointment(
     const result = await client.query<AppointmentRow>(
       `INSERT INTO appointments
          (organization_id, calendar_id, contact_id, conversation_id, title, description,
-          start_time, end_time, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7::timestamptz, $8::timestamptz, COALESCE($9, 'scheduled'))
+          start_time, end_time, status, agent_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::timestamptz, $8::timestamptz, COALESCE($9, 'scheduled'), $10)
        RETURNING *`,
       [
         orgId,
@@ -105,6 +109,7 @@ export async function createAppointment(
         data.startTime,
         data.endTime,
         data.status ?? null,
+        data.agentId ?? null,
       ]
     );
     await client.query('COMMIT');
@@ -142,7 +147,7 @@ export async function getAppointments(
     values.push(filters.toDate);
   }
   if (filters.agentId) {
-    conditions.push(`cal.agent_id = $${idx++}`);
+    conditions.push(`COALESCE(a.agent_id, cal.agent_id) = $${idx++}`);
     values.push(filters.agentId);
   }
 
@@ -150,14 +155,15 @@ export async function getAppointments(
     `SELECT a.*,
             c.name AS contact_name,
             c.phone AS contact_phone,
+            c.email AS contact_email,
             cal.name AS calendar_name,
             COALESCE(cal.timezone, 'UTC') AS calendar_timezone,
-            cal.agent_id,
+            COALESCE(a.agent_id, cal.agent_id) AS agent_id,
             ag.name AS agent_name
      FROM appointments a
      LEFT JOIN contacts c ON c.id = a.contact_id AND c.organization_id = a.organization_id
      LEFT JOIN calendars cal ON cal.id = a.calendar_id AND cal.organization_id = a.organization_id
-     LEFT JOIN agents ag ON ag.id = cal.agent_id AND ag.organization_id = a.organization_id
+     LEFT JOIN agents ag ON ag.id = COALESCE(a.agent_id, cal.agent_id) AND ag.organization_id = a.organization_id
      WHERE ${conditions.join(' AND ')}
      ORDER BY a.start_time ASC`,
     values
@@ -173,14 +179,15 @@ export async function getAppointment(
     `SELECT a.*,
             c.name AS contact_name,
             c.phone AS contact_phone,
+            c.email AS contact_email,
             cal.name AS calendar_name,
             COALESCE(cal.timezone, 'UTC') AS calendar_timezone,
-            cal.agent_id,
+            COALESCE(a.agent_id, cal.agent_id) AS agent_id,
             ag.name AS agent_name
      FROM appointments a
      LEFT JOIN contacts c ON c.id = a.contact_id AND c.organization_id = a.organization_id
      LEFT JOIN calendars cal ON cal.id = a.calendar_id AND cal.organization_id = a.organization_id
-     LEFT JOIN agents ag ON ag.id = cal.agent_id AND ag.organization_id = a.organization_id
+     LEFT JOIN agents ag ON ag.id = COALESCE(a.agent_id, cal.agent_id) AND ag.organization_id = a.organization_id
      WHERE a.id = $1 AND a.organization_id = $2`,
     [appointmentId, orgId]
   );
@@ -193,6 +200,7 @@ export async function updateAppointment(
   data: Partial<AppointmentData>
 ): Promise<AppointmentRow | null> {
   if (data.contactId) await assertOwned({ query }, 'contacts', 'Contact', data.contactId, orgId);
+  if (data.agentId) await assertOwned({ query }, 'agents', 'Agent', data.agentId, orgId);
 
   const setClauses: string[] = ['updated_at = NOW()'];
   const values: unknown[] = [];
@@ -221,6 +229,10 @@ export async function updateAppointment(
   if (data.contactId !== undefined) {
     setClauses.push(`contact_id = $${idx++}`);
     values.push(data.contactId);
+  }
+  if (data.agentId !== undefined) {
+    setClauses.push(`agent_id = $${idx++}`);
+    values.push(data.agentId);
   }
 
   const timesChange = data.startTime !== undefined || data.endTime !== undefined;

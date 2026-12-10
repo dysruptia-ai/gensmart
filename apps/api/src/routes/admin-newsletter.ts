@@ -124,7 +124,7 @@ const previewHandler = h(async (req, res) => {
       post_card_es: d.postCardEs, post_card_en: d.postCardEn,
     },
     lang,
-    'vista-previa'
+    null
   );
   res.json({ subject: email.subject, html: email.html, text: email.text });
 });
@@ -140,7 +140,7 @@ router.post('/campaigns/:id/test', h(async (req, res) => {
   const languages = readyLanguages(row);
   if (languages.length === 0) throw new AppError(400, 'Add a subject and body first', 'CAMPAIGN_EMPTY');
   for (const lang of languages) {
-    const email = renderCampaign(row, lang, 'prueba');
+    const email = renderCampaign(row, lang, null);
     await sendEmail({
       to,
       subject: `[${lang === 'es' ? 'Prueba' : 'Test'}] ${email.subject}`,

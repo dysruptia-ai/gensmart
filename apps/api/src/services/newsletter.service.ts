@@ -24,7 +24,8 @@ export const PENDING_RETENTION_DAYS = 30;
 /** 5 suscripciones por IP cada 15 minutos. */
 export const NEWSLETTER_RATE_LIMIT = { windowSeconds: 15 * 60, maxRequests: 5 } as const;
 
-const SOURCE_RE = /^(blog-index|blog-post:[a-z0-9-]{1,120}|blog-category:[a-z0-9-]{1,60})$/;
+// web-77: `blog-post-<slug>` y `blog-category-<id>`; se aceptan también los valores viejos con `:`
+const SOURCE_RE = /^(blog-index|blog-post[:-][a-z0-9-]{1,120}|blog-category[:-][a-z0-9-]{1,60})$/;
 
 export const subscribeSchema = z.object({
   email: z.string().trim().max(254).email(),

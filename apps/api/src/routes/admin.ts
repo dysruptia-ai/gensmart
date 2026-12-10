@@ -238,6 +238,7 @@ router.get(
           isSuspended: org.is_suspended,
           status: summary?.status ?? 'assigned',
           firstChargeAt: summary?.firstChargeAt ?? null,
+          cancelAt: summary?.cancelAt ?? null,
           parent: summary?.parent ?? null,
           // web-61b: nombre, plan heredado y mensajes del mes de cada subcuenta
           subAccounts: children.map((c) => ({ id: c.id, name: c.name, plan: c.plan, messagesUsed: c.messagesUsed })),
@@ -521,8 +522,9 @@ router.get(
         created_at: string;
         status: string;
         trial_ends_at: string | null;
+        cancel_at: string | null;
       }>(
-        `SELECT o.id, o.name, o.plan, o.created_at, o.trial_ends_at, ${SQL_ORG_STATUS} AS status
+        `SELECT o.id, o.name, o.plan, o.created_at, o.trial_ends_at, o.cancel_at, ${SQL_ORG_STATUS} AS status
            FROM organizations o ORDER BY o.created_at DESC LIMIT 10`
       );
       res.json(result.rows);

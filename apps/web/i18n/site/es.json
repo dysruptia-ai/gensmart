@@ -5286,6 +5286,8 @@
       },
       "unsubscribe": {
         "loadingTitle": "Dándote de baja",
+        "testTitle": "Correo de prueba",
+        "testLead": "Este es un correo de prueba. El enlace para darse de baja funciona en los envíos reales.",
         "doneTitle": "Te diste de baja",
         "doneLead": "No te vamos a escribir más. Si no lo querías, no pasa nada.",
         "mistake": "¿Fue un error? Vuelve a suscribirte desde el blog.",

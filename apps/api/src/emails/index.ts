@@ -35,6 +35,7 @@ export {
   newsletterCampaignEmail,
   newsletterConfirmUrl,
   newsletterUnsubscribeUrl,
+  newsletterTestUnsubscribeUrl,
   type NewsletterConfirmEmailData,
   type NewsletterCampaignEmailData,
   type NewsletterPostCard,

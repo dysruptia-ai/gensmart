@@ -589,6 +589,8 @@ export default function AgentEditorScreen() {
               now={now}
               readOnly={readOnly}
               onGenerate={() => setGeneratorOpen(true)}
+              agentId={agentId}
+              onOpenConfiguration={() => setTab('configuration')}
             />
           )}
           {tab === 'configuration' && (

@@ -54,3 +54,31 @@ export function sanitizeWidgetMessageMetadata(
   }
   return clean;
 }
+
+/**
+ * web-77: cómo ve el cliente del widget a la persona del equipo que le escribe: solo su nombre de pila e
+ * iniciales. Nunca apellidos ni correo. Si no hay nombre, o el nombre es la parte local del correo (así
+ * nacen los invitados, `organization.service.ts`), no se muestra nombre y el widget dice solo «Equipo».
+ */
+export interface WidgetTeamSender {
+  name: string | null;
+  initials: string;
+}
+
+export function widgetTeamSender(name: string | null | undefined, email: string | null | undefined): WidgetTeamSender {
+  const clean = (name ?? '').trim();
+  const local = (email ?? '').split('@')[0]?.trim().toLowerCase() ?? '';
+  if (!clean || clean.includes('@') || (local && clean.toLowerCase() === local)) {
+    return { name: null, initials: '' };
+  }
+  const words = clean.split(/\s+/);
+  const first = words[0]!;
+  const last = words.length > 1 ? words[words.length - 1]! : '';
+  return { name: first, initials: (first.charAt(0) + last.charAt(0)).toUpperCase() };
+}
+
+/** El id de quien escribió un mensaje `human` (metadata.sentBy.id, web-41). */
+export function sentByUserId(metadata: Record<string, unknown> | null): string | null {
+  const sentBy = isPlainObject(metadata) ? metadata['sentBy'] : null;
+  return isPlainObject(sentBy) && typeof sentBy['id'] === 'string' ? sentBy['id'] : null;
+}

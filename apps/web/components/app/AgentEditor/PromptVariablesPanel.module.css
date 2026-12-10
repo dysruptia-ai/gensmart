@@ -1,0 +1,153 @@
+.anchor {
+  position: relative;
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  width: min(420px, 90vw);
+  max-height: 60vh;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
+  box-shadow: 0 8px 28px rgba(12, 16, 20, 0.14);
+}
+
+.group {
+  margin: 4px 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--app-soft);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.row {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--app-r-md, 8px);
+  background: transparent;
+  color: var(--app-ink);
+  font: inherit;
+  text-align: left;
+}
+
+.insert {
+  cursor: pointer;
+}
+
+.insert:hover {
+  background: var(--app-card-2);
+}
+
+.insert:focus-visible,
+.copy:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 1px;
+}
+
+.token {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--app-link);
+  overflow-wrap: anywhere;
+}
+
+.desc {
+  font-size: 13px;
+}
+
+.sub {
+  font-size: 12px;
+  color: var(--app-soft);
+  overflow-wrap: anywhere;
+}
+
+.copy {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  border: 0;
+  border-radius: var(--app-r-md, 8px);
+  background: transparent;
+  color: var(--app-soft);
+  cursor: pointer;
+}
+
+.copy:hover {
+  background: var(--app-card-2);
+  color: var(--app-ink);
+}
+
+.note {
+  margin: 6px 8px 10px;
+  font-size: 12px;
+  color: var(--app-soft);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--app-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.warn {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--app-warn);
+}
+
+.warn li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.warn code {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

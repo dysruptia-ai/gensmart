@@ -14,7 +14,7 @@ import { oauthStartHref, type OAuthErrorCode } from '@/lib/oauth-links';
 import { EMAIL_RE, afterLoginHref, isNetworkError, isRateLimited, safeFrom } from '@/components/auth/authForm';
 import s from '@/components/auth/auth-screens.module.css';
 
-type LoginError = '' | 'bad' | 'unverified' | 'locked' | 'generic' | 'network';
+type LoginError = '' | 'bad' | 'noAccess' | 'unverified' | 'locked' | 'generic' | 'network';
 
 function LoginScreen() {
   const router = useRouter();
@@ -85,6 +85,8 @@ function LoginScreen() {
       if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
         setUnverifiedEmail(trimmed);
         setError('unverified');
+      } else if (err instanceof ApiError && (err.code === 'NO_ORGANIZATION_ACCESS' || err.code === 'NOT_A_MEMBER')) {
+        setError('noAccess');
       } else if (isRateLimited(err)) {
         setError('locked');
       } else if (err instanceof ApiError && (err.code === 'INVALID_CREDENTIALS' || err.status === 401)) {
@@ -130,6 +132,7 @@ function LoginScreen() {
 
       {justReset && !error && <Notice kind="success">{t('access.login.resetDone')}</Notice>}
       {error === 'bad' && <Notice kind="error">{t('access.login.badCredentials')}</Notice>}
+      {error === 'noAccess' && <Notice kind="error">{t('access.login.noAccess')}</Notice>}
       {error === 'locked' && <Notice kind="error">{t('access.login.locked')}</Notice>}
       {error === 'generic' && <Notice kind="error">{t('access.errors.generic')}</Notice>}
       {error === 'network' && <Notice kind="error">{t('access.errors.network')}</Notice>}

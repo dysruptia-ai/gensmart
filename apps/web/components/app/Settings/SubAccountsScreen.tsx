@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { LogIn, Plus, Trash2 } from 'lucide-react';
+import { Check, Copy, LogIn, Plus, Trash2 } from 'lucide-react';
 import { planLimitsOf } from '@gensmart/shared';
 import { api, ApiError, setAccessToken } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
@@ -275,7 +275,19 @@ function DeleteDialog({ sub, onClose, onDeleted }: { sub: SubAccount; onClose: (
   const [typed, setTyped] = useState('');
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
   const ok = confirmMatches(typed, sub.name);
+
+  // web-77: copiar el nombre exacto (con espacios, mayúsculas o signos que cuesta escribir)
+  function copyName() {
+    void navigator.clipboard
+      .writeText(sub.name)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      })
+      .catch(() => undefined);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -312,6 +324,16 @@ function DeleteDialog({ sub, onClose, onDeleted }: { sub: SubAccount; onClose: (
         <p id="sub-delete-text" className={styles.hint}>
           {t('settings.subAccounts.deleteText', { name: sub.name })}
         </p>
+        <div className={styles.copyRow}>
+          <code className={styles.copyName}>{sub.name}</code>
+          <AppButton variant="secondary" size="sm" type="button" onClick={copyName}>
+            {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+            {copied ? t('settings.subAccounts.nameCopied') : t('settings.subAccounts.copyName')}
+          </AppButton>
+          <span className={styles.srOnly} role="status" aria-live="polite">
+            {copied ? t('settings.subAccounts.nameCopied') : ''}
+          </span>
+        </div>
         <TextField
           label={t('settings.subAccounts.deleteType', { name: sub.name })}
           value={typed}

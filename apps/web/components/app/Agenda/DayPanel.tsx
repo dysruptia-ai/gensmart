@@ -1,11 +1,12 @@
 'use client';
 
 import React from 'react';
-import { CalendarDays, Plus } from 'lucide-react';
+import Link from 'next/link';
+import { CalendarDays, Plus, UserRound } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { zoneName } from '@/lib/org-time';
 import InboxButton from '../Inbox/InboxButton';
-import { appointmentTime, dayTitle, durationMinutes, zonesOf, type AgendaAppointment } from './agendaFormat';
+import { appointmentContactHref, appointmentContactLabel, appointmentTime, dayTitle, durationMinutes, zonesOf, type AgendaAppointment } from './agendaFormat';
 import styles from './AgendaScreen.module.css';
 
 export interface DayPanelProps {
@@ -64,9 +65,11 @@ export default function DayPanel({ year, month, day, appointments, canBook, onNe
       ) : (
         <ul className={styles.dayList}>
           {appointments.map((a) => {
-            const who = a.contact_name || a.contact_phone;
+            // web-77: para quién es (con enlace a su ficha) y qué agente
+            const who = appointmentContactLabel(a);
+            const href = appointmentContactHref(a);
             return (
-              <li key={a.id}>
+              <li key={a.id} className={styles.dayItem}>
                 <button type="button" className={styles.apptRow} onClick={() => onOpen(a)}>
                   <span className={styles.apptTime}>
                     <b>{appointmentTime(a, language)}</b>
@@ -76,12 +79,22 @@ export default function DayPanel({ year, month, day, appointments, canBook, onNe
                   <span className={`${styles.apptBar} ${styles[`bar_${a.status}`] ?? ''}`} aria-hidden="true" />
                   <span className={styles.apptInfo}>
                     <b className={styles.apptTitle}>{a.title}</b>
-                    <span className={styles.apptMeta}>{[who, a.calendar_name].filter(Boolean).join(' · ')}</span>
+                    <span className={styles.apptMeta}>{[who ?? t('agenda.appointment.noContact'), a.agent_name, a.calendar_name].filter(Boolean).join(' · ')}</span>
                   </span>
                   <span className={`${styles.status} ${styles[`status_${a.status}`] ?? ''}`}>
                     {t(`agenda.status.${a.status}`)}
                   </span>
                 </button>
+                {href && who && (
+                  <Link
+                    href={href}
+                    className={styles.apptContactLink}
+                    aria-label={t('agenda.appointment.viewContactOf', { name: who })}
+                    title={t('agenda.appointment.viewContactOf', { name: who })}
+                  >
+                    <UserRound size={16} aria-hidden="true" />
+                  </Link>
+                )}
               </li>
             );
           })}

@@ -12,6 +12,7 @@ import { planLimitsOf, welcomeSurveyPatchSchema, type WelcomeSurveyPatch } from 
 import { AppError } from '../middleware/errorHandler';
 import * as orgService from '../services/organization.service';
 import * as subAccountService from '../services/sub-account.service';
+import { cleanSubAccountName } from '../services/sub-account-name';
 import { languageFromRequest } from '../utils/language';
 import { setRefreshCookie } from '../utils/refresh-cookie';
 import * as welcomeSurveyService from '../services/welcome-survey.service';
@@ -54,7 +55,8 @@ const updateRoleSchema = z.object({
 });
 
 const createSubAccountSchema = z.object({
-  name: z.string().min(2).max(255),
+  // web-77: sin espacios ni comillas sueltas al inicio y al final (se copian al pegar el nombre)
+  name: z.preprocess((v) => (typeof v === 'string' ? cleanSubAccountName(v) : v), z.string().min(2).max(255)),
   label: z.string().min(1).max(100),
 });
 

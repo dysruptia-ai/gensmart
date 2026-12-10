@@ -14,6 +14,20 @@ export interface BufferItem {
   receivedAt?: number;
 }
 
+/**
+ * web-77: cuándo llegó el mensaje del cliente que se guarda en este turno. El worker guarda el mensaje
+ * del cliente después de que responde el LLM; con NOW() el cliente y el agente quedaban con la misma
+ * hora y la "primera respuesta" de Informes daba 0 s. Usa la recepción más antigua del lote (el
+ * cliente empezó a escribir ahí), nunca en el futuro. null si ninguna entrada trae receivedAt.
+ */
+export function earliestReceipt(items: Array<Pick<BufferItem, 'receivedAt'>>, nowMs: number = Date.now()): Date | null {
+  const times = items
+    .map((i) => i.receivedAt)
+    .filter((t): t is number => typeof t === 'number' && Number.isFinite(t) && t > 0);
+  if (!times.length) return null;
+  return new Date(Math.min(Math.min(...times), nowMs));
+}
+
 export async function pushToBuffer(
   conversationId: string,
   agentId: string,

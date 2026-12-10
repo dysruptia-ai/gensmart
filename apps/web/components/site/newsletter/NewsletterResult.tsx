@@ -16,7 +16,7 @@ const API_BASE = process.env['NEXT_PUBLIC_API_URL'] ?? '';
 
 export type NewsletterResultKind = 'confirm' | 'unsubscribe';
 
-type State = 'loading' | 'confirmed' | 'expired' | 'invalid' | 'unsubscribed' | 'missing' | 'error';
+type State = 'loading' | 'confirmed' | 'expired' | 'invalid' | 'unsubscribed' | 'missing' | 'test' | 'error';
 
 interface NewsletterResultProps {
   kind: NewsletterResultKind;
@@ -32,7 +32,14 @@ export default function NewsletterResult({ kind, lang, crumbs }: NewsletterResul
   const { t } = useSiteTranslation();
   const params = useSearchParams();
   // Sin token no hay nada que pedir: se sabe desde el primer render
-  const [state, setState] = useState<State>(() => (params.get('token') ? 'loading' : 'missing'));
+  // web-77: el enlace de baja de la vista previa y de "Enviarme una prueba" trae `?test=1`, sin token
+  const [state, setState] = useState<State>(() =>
+    kind === 'unsubscribe' && params.get('test') === '1' && !params.get('token')
+      ? 'test'
+      : params.get('token')
+        ? 'loading'
+        : 'missing'
+  );
   const started = useRef(false);
 
   useEffect(() => {
@@ -82,6 +89,10 @@ export default function NewsletterResult({ kind, lang, crumbs }: NewsletterResul
       title = t(`${k}.invalidTitle`);
       lead = t(`${k}.invalidLead`);
       again = kind === 'confirm';
+      break;
+    case 'test':
+      title = t(`${k}.testTitle`);
+      lead = t(`${k}.testLead`);
       break;
     case 'missing':
       title = t(`${k}.invalidTitle`);

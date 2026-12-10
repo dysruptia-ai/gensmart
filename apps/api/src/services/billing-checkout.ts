@@ -275,3 +275,13 @@ export function subscriptionBillingView(sub: Pick<Stripe.Subscription, 'status' 
   const cancelAt = cancelAtPeriodEnd ? iso(sub.cancel_at) ?? iso(periodEnd) : null;
   return { cancelAtPeriodEnd, cancelAt, firstChargeAt };
 }
+
+/**
+ * web-77: lo que se guarda en `organizations.cancel_at`: la fecha en que termina una
+ * suscripción con cancelación programada, o `null` si no la tiene (o se reactivó).
+ * Misma regla que `subscriptionBillingView`.
+ */
+export function subscriptionCancelAt(sub: Pick<Stripe.Subscription, 'status' | 'trial_end' | 'cancel_at' | 'cancel_at_period_end' | 'items'>): Date | null {
+  const { cancelAt } = subscriptionBillingView(sub);
+  return cancelAt ? new Date(cancelAt) : null;
+}

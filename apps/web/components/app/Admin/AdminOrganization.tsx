@@ -30,6 +30,7 @@ interface OrgDetail {
   created_at: string;
   status: OrgStatus;
   firstChargeAt: string | null;
+  cancelAt?: string | null;
   parent: { id: string; name: string } | null;
   subAccounts: Array<{ id: string; name: string; plan: string; messagesUsed: number }>;
   deletionScheduledAt: string | null;

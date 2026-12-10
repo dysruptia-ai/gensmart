@@ -79,13 +79,13 @@ test('CSV: BOM, cabecera, hora en la zona del calendario y un título con comas,
   const csv = appointmentsToCsv([row(), row({ id: 'x', status: 'cancelled', contact_name: null, title: '=HYPERLINK("x")' })], 'es');
   assert.ok(csv.startsWith('\uFEFF'), 'UTF-8 con BOM para Excel');
   const rows = parseCsv(csv.slice(1));
-  assert.deepEqual(rows[0], ['Fecha', 'Hora', 'Duración (min)', 'Título', 'Contacto', 'Calendario', 'Agente', 'Estado', 'Zona horaria']);
+  assert.deepEqual(rows[0], ['Fecha', 'Hora', 'Duración (min)', 'Título', 'Contacto', 'Teléfono', 'Correo', 'Calendario', 'Agente', 'Estado', 'Zona horaria']);
   // 16:30 UTC = 11:30 en Bogotá
-  assert.deepEqual(rows[1], ['2026-11-28', '11:30', '45', TRICKY, 'Laura Gómez', 'Eventos', 'Ventas', 'Agendada', 'America/Bogota']);
+  assert.deepEqual(rows[1], ['2026-11-28', '11:30', '45', TRICKY, 'Laura Gómez', '+573001234567', '', 'Eventos', 'Ventas', 'Agendada', 'America/Bogota']);
   // sin nombre, el teléfono; una fórmula queda como texto
   assert.equal(rows[2]![4], '+573001234567');
   assert.equal(rows[2]![3], `'=HYPERLINK("x")`);
-  assert.equal(rows[2]![7], 'Cancelada');
+  assert.equal(rows[2]![9], 'Cancelada');
   assert.equal(rows.length, 3);
   assert.equal(parseCsv(appointmentsToCsv([row()], 'en').slice(1))[0]![0], 'Date');
 });

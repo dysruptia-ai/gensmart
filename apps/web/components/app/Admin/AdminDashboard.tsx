@@ -40,6 +40,8 @@ interface RecentSignup {
   created_at: string;
   status: OrgStatus;
   trial_ends_at: string | null;
+  /** web-77: cancelación programada en Stripe. */
+  cancel_at?: string | null;
 }
 
 /** Los 30 días completos (los días sin mensajes también cuentan, en 0). */
@@ -267,7 +269,7 @@ export default function AdminDashboard() {
                             <span className={styles.pill}>{planLabel(s.plan, t)}</span>
                           </td>
                           <td>
-                            <StatusPill org={{ status: s.status, trialEndsAt: s.trial_ends_at }} />
+                            <StatusPill org={{ status: s.status, trialEndsAt: s.trial_ends_at, cancelAt: s.status === 'paying' ? s.cancel_at : null }} />
                           </td>
                           <td className={styles.muted}>{when.key ? t(`admin.common.${when.key}`) : when.text}</td>
                         </tr>

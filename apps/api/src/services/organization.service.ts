@@ -7,6 +7,7 @@ import { canInviteRole } from './access-rules';
 import { ATTEMPT_LIMITS, buildAttemptKey, recordFailure } from './attempt-limiter';
 import { visibleTrialEndsAt } from './trial-banner';
 import { disconnectUserFromOrg } from '../config/websocket';
+import { rememberRemovedMember, forgetRemovedMember } from './removed-member-login.service';
 
 export interface OrgMember {
   id: string;
@@ -249,6 +250,7 @@ export async function inviteMember(
       [orgId, data.email.toLowerCase(), data.email.split('@')[0], tempPasswordHash, data.role, data.language]
     );
     const newUserId = userResult.rows[0]!.id;
+    await forgetRemovedMember(client, data.email);
 
     await client.query(
       `INSERT INTO user_organizations (user_id, organization_id, role, created_at)
@@ -397,6 +399,16 @@ export async function removeMember(
     if (remaining.rows.length === 0) {
       for (const { table, column } of USER_REFERENCE_COLUMNS) {
         await client.query(`UPDATE ${table} SET ${column} = NULL WHERE ${column} = $1`, [targetUserId]);
+      }
+      // web-77: recordar 90 días correo+contraseña (en hash) para que su inicio de sesión diga
+      // "ya no tienes acceso" en vez de "el correo o la contraseña no coinciden"
+      const removedUser = await client.query<{ email: string; password_hash: string; password_set: boolean | null }>(
+        'SELECT email, password_hash, password_set FROM users WHERE id = $1',
+        [targetUserId]
+      );
+      const removedRow = removedUser.rows[0];
+      if (removedRow && removedRow.password_set !== false) {
+        await rememberRemovedMember(client, removedRow.email, removedRow.password_hash);
       }
       await client.query('DELETE FROM users WHERE id = $1', [targetUserId]);
     } else {

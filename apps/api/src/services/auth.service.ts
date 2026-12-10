@@ -25,6 +25,7 @@ import { AppError } from '../middleware/errorHandler';
 import { CHRISTMAS_PROMO, TERMS_VERSION, acceptPromoCode, type PartnerApplicationInput } from '@gensmart/shared';
 import { env } from '../config/env';
 import { pickSessionMembership } from './access-rules';
+import { isRemovedMemberLogin, forgetRemovedMember } from './removed-member-login.service';
 import { resolveEffectiveRole } from '../middleware/effective-role';
 import { getSettingValue } from './platform-settings.service';
 import { resolveWelcomeStatus, WELCOME_SURVEY_COLUMNS, type WelcomeSurveyFlagsRow } from './welcome-survey.service';
@@ -400,6 +401,7 @@ export async function createAccount(input: CreateAccountInput): Promise<CreatedA
       [org.id, email, input.name, input.passwordHash, input.passwordSet, input.emailVerified, input.googleSub ?? null, TERMS_VERSION, input.language]
     );
     const user = userResult.rows[0];
+    await forgetRemovedMember(client, email);
 
     await client.query(
       `INSERT INTO user_organizations (user_id, organization_id, role, created_at)
@@ -561,7 +563,15 @@ export async function login(input: {
 
   const user = result.rows[0];
   if (!user) {
-    await bcrypt.compare(input.password, DUMMY_PASSWORD_HASH); // result ignored: only equalizes timing
+    // web-77: alguien quitado de su última organización (fila borrada) con su contraseña correcta
+    // recibe "ya no tienes acceso". Sin fila guardada o con contraseña incorrecta, la respuesta
+    // genérica de siempre: no se revela si el correo existe.
+    const removed = await isRemovedMemberLogin(emailLower, input.password, DUMMY_PASSWORD_HASH).catch(() => null);
+    if (removed === null) await bcrypt.compare(input.password, DUMMY_PASSWORD_HASH); // only equalizes timing
+    if (removed) {
+      await clearFailures(pairKey).catch(() => undefined);
+      throw new AppError(403, 'You no longer have access to any organization', 'NO_ORGANIZATION_ACCESS');
+    }
     await recordLoginFailure();
     throw new AppError(401, 'Invalid email or password', 'INVALID_CREDENTIALS');
   }
@@ -573,7 +583,15 @@ export async function login(input: {
   }
   await clearFailures(pairKey).catch(() => undefined);
 
-  return completeSignIn(user);
+  try {
+    return await completeSignIn(user);
+  } catch (err) {
+    // Usuario que sigue existiendo pero sin ninguna membresía: mismo aviso que el de arriba
+    if (err instanceof AppError && err.code === 'NOT_A_MEMBER') {
+      throw new AppError(403, 'You no longer have access to any organization', 'NO_ORGANIZATION_ACCESS');
+    }
+    throw err;
+  }
 }
 
 export async function verify2FA(input: {

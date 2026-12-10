@@ -7,6 +7,7 @@ import { validate } from '../middleware/validate';
 import { query } from '../config/database';
 import { updateContactStage } from '../services/contact.service';
 import { AppError } from '../middleware/errorHandler';
+import { REACH_SQL, conversionFromReach } from '../services/funnel-conversion.service';
 import { getFunnelPage, isFunnelStage, parseFunnelCursor, parseFunnelLimit } from '../services/funnel.service';
 
 const router = Router();
@@ -135,15 +136,14 @@ router.get(
       const totalOpportunities = byStage['opportunity'] ?? 0;
       const totalCustomers = byStage['customer'] ?? 0;
 
-      const conversionLeadToOpp =
-        totalLeads + totalOpportunities > 0
-          ? Math.round((totalOpportunities / (totalLeads + totalOpportunities)) * 100)
-          : 0;
-
-      const conversionOppToCustomer =
-        totalOpportunities + totalCustomers > 0
-          ? Math.round((totalCustomers / (totalOpportunities + totalCustomers)) * 100)
-          : 0;
+      // web-77: por recorrido (historial de etapas + etapa actual), no solo por la etapa de hoy.
+      const reach = await query<{ total: number; reached_opportunity: number; reached_customer: number }>(REACH_SQL, [orgId]);
+      const r0 = reach.rows[0];
+      const { leadToOpp: conversionLeadToOpp, oppToCustomer: conversionOppToCustomer } = conversionFromReach({
+        total: r0?.total ?? 0,
+        reachedOpportunity: r0?.reached_opportunity ?? 0,
+        reachedCustomer: r0?.reached_customer ?? 0,
+      });
 
       const avgScore = scoredCount > 0 ? Math.round((totalWeightedScore / scoredCount) * 10) / 10 : 0;
 

@@ -13,6 +13,7 @@ import { isBlogPostPath } from '../emails/links';
 import {
   newsletterCampaignEmail,
   newsletterUnsubscribeUrl,
+  newsletterTestUnsubscribeUrl,
   type NewsletterPostCard,
   type RenderedEmail,
 } from '../emails';
@@ -322,7 +323,8 @@ export async function confirmedCounts(): Promise<Record<NewsletterLang, number>>
 export function renderCampaign(
   c: Pick<CampaignRow, 'id' | 'subject_es' | 'body_es' | 'subject_en' | 'body_en' | 'post_card_es' | 'post_card_en'>,
   lang: NewsletterLang,
-  unsubscribeToken: string
+  /** null en la vista previa y en la prueba: el enlace de baja lleva a la página "correo de prueba". */
+  unsubscribeToken: string | null
 ): RenderedEmail {
   return newsletterCampaignEmail(
     {
@@ -330,7 +332,8 @@ export function renderCampaign(
       body: lang === 'es' ? c.body_es : c.body_en,
       card: lang === 'es' ? c.post_card_es : c.post_card_en,
       campaignRef: campaignRef(c.id),
-      unsubscribeUrl: newsletterUnsubscribeUrl(unsubscribeToken, lang),
+      unsubscribeUrl:
+        unsubscribeToken === null ? newsletterTestUnsubscribeUrl(lang) : newsletterUnsubscribeUrl(unsubscribeToken, lang),
     },
     lang
   );

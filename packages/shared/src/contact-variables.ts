@@ -35,15 +35,100 @@ export function contactPhoneFromConversation(
   return trimmed === '' ? null : trimmed;
 }
 
-const CONTACT_VARIABLE_PATTERN =
-  /\{\{(contacto\.telefono_ultimos4|contacto\.telefono|contact\.phone_last4|contact\.phone)\}\}/g;
+/**
+ * web-77: single source of truth for the contact variables. The server builds
+ * its replacement pattern from this list and the web editor shows it in the
+ * "Variables" panel. `name` is the Spanish form, `alias` the English one; both
+ * work everywhere.
+ */
+export interface ContactVariableDefinition {
+  /** What it resolves to. */
+  kind: 'phone' | 'phone_last4';
+  /** Spanish form, without braces: `contacto.telefono`. */
+  name: string;
+  /** English alias, without braces: `contact.phone`. */
+  alias: string;
+  description_es: string;
+  description_en: string;
+  example: string;
+}
+
+export const CONTACT_VARIABLES: readonly ContactVariableDefinition[] = [
+  {
+    kind: 'phone',
+    name: 'contacto.telefono',
+    alias: 'contact.phone',
+    description_es: 'Teléfono de WhatsApp del cliente',
+    description_en: "Customer's WhatsApp number",
+    example: PREVIEW_CONTACT_PHONE,
+  },
+  {
+    kind: 'phone_last4',
+    name: 'contacto.telefono_ultimos4',
+    alias: 'contact.phone_last4',
+    description_es: 'Últimos 4 dígitos del teléfono',
+    description_en: 'Last 4 digits of the phone number',
+    example: PREVIEW_CONTACT_PHONE.slice(-4),
+  },
+];
+
+/** Note shown with the contact variables in the editor. */
+export const CONTACT_VARIABLES_NOTE = {
+  es: 'Solo en WhatsApp; en otros canales el agente recibe «no disponible».',
+  en: 'WhatsApp only; on other channels the agent gets "no disponible" (not available).',
+} as const;
+
+/** Every accepted placeholder name (Spanish and English), without braces. */
+export const CONTACT_VARIABLE_NAMES: readonly string[] = CONTACT_VARIABLES.flatMap((v) => [v.name, v.alias]);
+
+const escapeRegExp = (v: string): string => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Longest first, so a name that is a prefix of another never wins the alternation.
+const CONTACT_VARIABLE_PATTERN = new RegExp(
+  `\\{\\{(${[...CONTACT_VARIABLE_NAMES].sort((a, b) => b.length - a.length).map(escapeRegExp).join('|')})\\}\\}`,
+  'g'
+);
+
+/** The server's replacement pattern (a fresh copy: callers may use `lastIndex`). */
+export function contactVariablePattern(): RegExp {
+  return new RegExp(CONTACT_VARIABLE_PATTERN.source, 'g');
+}
+
+const KIND_BY_NAME = new Map(CONTACT_VARIABLES.flatMap((v) => [[v.name, v.kind] as const, [v.alias, v.kind] as const]));
+
+/**
+ * web-77: `{{contacto.…}}`, `{{contact.…}}` or `{{config.…}}` placeholders in the
+ * prompt that the server will NOT replace (the agent sees them verbatim).
+ * `configKeys` = keys of the agent's effective config schema; pass null when
+ * unknown and config placeholders are not checked. Unique, in order of appearance.
+ */
+export function findUnknownPromptVariables(prompt: string, configKeys: readonly string[] | null): string[] {
+  const out: string[] = [];
+  if (!prompt) return out;
+  const config = configKeys ? new Set(configKeys) : null;
+  for (const m of prompt.matchAll(/\{\{\s*(contacto|contact|config)\.([^{}]*)\}\}/g)) {
+    const full = m[0];
+    const ns = m[1];
+    const rest = m[2] ?? '';
+    let known: boolean;
+    if (ns === 'config') {
+      if (!config) continue;
+      // Same rule as injectConfigVariables: exact `{{config.<key>}}` with a key in the schema
+      known = full === `{{config.${rest}}}` && /^[a-z][a-z0-9_]*$/.test(rest) && config.has(rest);
+    } else {
+      known = full === `{{${ns}.${rest}}}` && KIND_BY_NAME.has(`${ns}.${rest}`);
+    }
+    if (!known && !out.includes(full)) out.push(full);
+  }
+  return out;
+}
 
 export function injectContactVariables(prompt: string, input: ContactVariablesInput): string {
   if (!prompt) return prompt;
   const phone = typeof input.phone === 'string' && input.phone.trim() !== '' ? input.phone.trim() : null;
-  return prompt.replace(CONTACT_VARIABLE_PATTERN, (_match, name: string) => {
+  return prompt.replace(contactVariablePattern(), (_match, name: string) => {
     if (!phone) return CONTACT_VALUE_UNAVAILABLE;
-    const isLast4 = name === 'contacto.telefono_ultimos4' || name === 'contact.phone_last4';
+    const isLast4 = KIND_BY_NAME.get(name) === 'phone_last4';
     // Fewer than 4 digits → slice(-4) returns whatever there is.
     return isLast4 ? phone.slice(-4) : phone;
   });

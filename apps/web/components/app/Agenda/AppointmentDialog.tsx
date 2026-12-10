@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { CalendarCheck, Save, XCircle } from 'lucide-react';
+import Link from 'next/link';
+import { CalendarCheck, ExternalLink, Save, XCircle } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -11,6 +12,9 @@ import InboxDialog from '../Inbox/InboxDialog';
 import type { CalendarRecord } from '../Calendars/calendarForm';
 import {
   APPOINTMENT_STATUSES,
+  appointmentContactHref,
+  appointmentContactLabel,
+  appointmentCreateBody,
   appointmentTime,
   appointmentUpdateBody,
   dayTitle,
@@ -19,7 +23,10 @@ import {
   slotLabel,
   wallClockToUtc,
   type AgendaAppointment,
+  type AppointmentContactChoice,
+  type AppointmentPreset,
 } from './agendaFormat';
+import ContactPicker from './ContactPicker';
 import f from '../AgentEditor/editorForm.module.css';
 import styles from './AppointmentDialog.module.css';
 
@@ -34,6 +41,8 @@ export interface AppointmentDialogProps {
   /** AAAA-MM-DD del día elegido (nueva cita). */
   defaultDate: string;
   calendars: CalendarRecord[];
+  /** web-77: contacto, agente y conversación ya elegidos (desde la ficha del contacto o la Bandeja). */
+  preset?: AppointmentPreset;
   onClose: () => void;
   onSaved: (message: string) => void;
 }
@@ -43,7 +52,7 @@ export interface AppointmentDialogProps {
  * o una existente (título, descripción y estado; la fecha y la hora no se cambian; Cancelar cita), como
  * producción. web-56: al abrir una cita se carga su descripción y al guardar se manda solo lo que cambió.
  */
-export default function AppointmentDialog({ appointment, defaultDate, calendars, onClose, onSaved }: AppointmentDialogProps) {
+export default function AppointmentDialog({ appointment, defaultDate, calendars, preset, onClose, onSaved }: AppointmentDialogProps) {
   const { t, language } = useTranslation();
   const { isSuspended } = useAuth();
   const ta = (key: string, values?: Record<string, string | number>) => t(`agenda.appointment.${key}`, values);
@@ -54,6 +63,10 @@ export default function AppointmentDialog({ appointment, defaultDate, calendars,
   const [status, setStatus] = useState(appointment?.status ?? 'scheduled');
   const [calendarId, setCalendarId] = useState(calendars[0]?.id ?? '');
   const [date, setDate] = useState(defaultDate);
+  // web-77: para quién es (opcional) y qué agente; no se crean contactos desde aquí
+  const [contact, setContact] = useState<AppointmentContactChoice | null>(preset?.contact ?? null);
+  const [agentId, setAgentId] = useState(preset?.agentId ?? '');
+  const [agents, setAgents] = useState<Array<{ id: string; name: string }> | null>(null);
   // Horarios libres por calendario y fecha: lo cargado vale solo para su clave (sin setState en el efecto)
   const [loadedSlots, setLoadedSlots] = useState<{ key: string; slots: TimeSlot[]; error: boolean }>({ key: '', slots: [], error: false });
   const [picked, setPicked] = useState<{ key: string; start: string }>({ key: '', start: '' });
@@ -79,6 +92,19 @@ export default function AppointmentDialog({ appointment, defaultDate, calendars,
       alive = false;
     };
   }, [slotsKey, calendarId, date]);
+  // Agentes de la organización para el selector (solo al crear)
+  useEffect(() => {
+    if (editing) return;
+    let alive = true;
+    api
+      .get<{ agents: Array<{ id: string; name: string }> }>('/api/agents?limit=100')
+      .then((d) => alive && setAgents((d.agents ?? []).map((a) => ({ id: a.id, name: a.name }))))
+      .catch(() => alive && setAgents([]));
+    return () => {
+      alive = false;
+    };
+  }, [editing]);
+
   const slots = slotsKey && loadedSlots.key === slotsKey ? loadedSlots.slots : null;
   const slotsError = !!slots && loadedSlots.error;
   // Como producción: el primer horario libre queda elegido
@@ -116,13 +142,20 @@ export default function AppointmentDialog({ appointment, defaultDate, calendars,
       } else {
         const start = wallClockToUtc(date, slot, calTz);
         const end = new Date(new Date(start).getTime() + minutes * 60000).toISOString();
-        await api.post('/api/appointments', {
-          calendarId,
-          title: title.trim(),
-          description: description.trim() ? description : null,
-          startTime: start,
-          endTime: end,
-        });
+        await api.post(
+          '/api/appointments',
+          appointmentCreateBody({
+            calendarId,
+            title,
+            description,
+            startTime: start,
+            endTime: end,
+            contactId: contact?.id ?? null,
+            agentId: agentId || null,
+            // La conversación solo acompaña al contacto con el que llegó
+            conversationId: contact && contact.id === preset?.contact?.id ? (preset?.conversationId ?? null) : null,
+          })
+        );
         onSaved(ta('booked'));
       }
     } catch (err) {
@@ -213,12 +246,29 @@ export default function AppointmentDialog({ appointment, defaultDate, calendars,
                 <dd>{appointment.calendar_name}</dd>
               </div>
             )}
-            {(appointment.contact_name || appointment.contact_phone) && (
-              <div>
-                <dt>{ta('contact')}</dt>
-                <dd>{appointment.contact_name || appointment.contact_phone}</dd>
-              </div>
-            )}
+            <div>
+              <dt>{ta('contact')}</dt>
+              <dd>
+                {(() => {
+                  const label = appointmentContactLabel(appointment);
+                  const href = appointmentContactHref(appointment);
+                  if (!label) return ta('noContact');
+                  return href ? (
+                    <Link href={href} className={styles.factLink}>
+                      {label}
+                      <ExternalLink size={12} aria-hidden="true" />
+                    </Link>
+                  ) : (
+                    label
+                  );
+                })()}
+                {appointment.contact_phone && appointment.contact_name && <> · {appointment.contact_phone}</>}
+              </dd>
+            </div>
+            <div>
+              <dt>{ta('agent')}</dt>
+              <dd>{appointment.agent_name || ta('noAgent')}</dd>
+            </div>
           </dl>
         ) : (
           <>
@@ -238,6 +288,20 @@ export default function AppointmentDialog({ appointment, defaultDate, calendars,
                 <input className={f.input} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
               </label>
             </div>
+            <ContactPicker value={contact} onChange={setContact} />
+            <label className={f.field}>
+              <span className={f.label}>{ta('agentOptional')}</span>
+              <select className={f.select} value={agentId} onChange={(e) => setAgentId(e.target.value)}>
+                <option value="">{ta('noAgent')}</option>
+                {/* El agente que llega elegido sale aunque la lista aún no cargue */}
+                {agentId && !(agents ?? []).some((a) => a.id === agentId) && <option value={agentId}>{ta('agent')}</option>}
+                {(agents ?? []).map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
             <fieldset className={styles.slots}>
               <legend className={f.label}>
                 {ta('slots')} · {t('agenda.zone', { zone: zoneName(calTz) })}
