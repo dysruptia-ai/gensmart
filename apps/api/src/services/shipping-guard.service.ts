@@ -55,7 +55,11 @@ export async function correctShippingHallucination(
   const response = await chat({
     provider,
     model,
-    messages: [...currentMessages, { role: 'user', content: correctionPrompt }],
+    // web-76c: sin el bloque del turno (antes tampoco recibía el system): mismo texto que antes
+    messages: [
+      ...currentMessages.map(({ turnContext: _turn, ...m }) => m),
+      { role: 'user', content: correctionPrompt },
+    ],
     maxTokens: 512,
     temperature: 0,
   });

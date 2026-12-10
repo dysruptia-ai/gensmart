@@ -133,8 +133,20 @@ export function lockedModelsByPlan(plan: PlanKey): { plan: PlanKey; labels: stri
   return PLAN_ORDER.filter((p) => groups.has(p)).map((p) => ({ plan: p, labels: groups.get(p)! }));
 }
 
-/** Modelo al cambiar de proveedor: el primero permitido; si no hay, el más básico del proveedor. */
+/** web-76c: modelo que se propone al elegir el proveedor (si el plan lo incluye). */
+export const PREFERRED_MODEL_BY_PROVIDER: Readonly<Record<string, string>> = { anthropic: 'claude-haiku-5-5' };
+
+/** Modelo para los agentes nuevos (asistente de creación), en todos los planes. */
+export const DEFAULT_AGENT_PROVIDER = 'anthropic';
+export const DEFAULT_AGENT_MODEL = 'claude-haiku-5-5';
+
+/**
+ * Modelo al cambiar de proveedor: el preferido si el plan lo incluye; si no, el primero permitido; si no
+ * hay, el más básico del proveedor.
+ */
 export function firstModelFor(provider: string, plan: PlanKey): string {
+  const preferred = PREFERRED_MODEL_BY_PROVIDER[provider];
+  if (preferred && allowedModels(plan).includes(preferred)) return preferred;
   const allowed = ALL_MODELS.find((m) => m.provider === provider && allowedModels(plan).includes(m.value));
   return allowed?.value ?? ALL_MODELS.find((m) => m.provider === provider)?.value ?? 'gpt-4o-mini';
 }

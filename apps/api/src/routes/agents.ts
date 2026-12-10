@@ -1,8 +1,14 @@
 
 import { Router, Request, Response, NextFunction } from 'express';
-import { withPlatformRules } from '../services/platform-rules.service';
 import type { ChatMessage, ToolCall } from '../services/llm.service';
-import { splitSystemPrompt } from '../services/llm.service';
+import { withPlatformRules } from '../services/platform-rules.service';
+import {
+  joinPromptBlocks,
+  buildTurnContext,
+  sortToolDefinitions,
+  fitMessagesToBudget,
+  pruneCatalogResult,
+} from '../services/prompt-assembly.service';
 import { reportLlmProviderFailure } from '../services/llm-provider-alert.service';
 import {
   runToolLoop,
@@ -1898,19 +1904,17 @@ router.post(
       // web-76a: preview has no real WhatsApp sender — use the example number.
       fullSystemPrompt = injectContactVariables(fullSystemPrompt, { phone: PREVIEW_CONTACT_PHONE });
       if (variableInstructions) fullSystemPrompt += '\n\n' + variableInstructions;
-      // web-76b: parte estable (cacheada en Anthropic); lo que sigue cambia por mensaje y va al final.
-      const systemStaticPart = fullSystemPrompt;
-      const capturedValuesBlock = buildCapturedValuesBlock(
-        capturedVars,
-        (variables as Array<{ name: string }>).map((v) => v.name)
+      // web-76c: mismo reparto que el worker: system estable (cacheado) + bloque del turno en el mensaje nuevo.
+      const stableBlocks: string[] = [fullSystemPrompt];
+      const turnBlocks: Array<string | null> = [];
+      turnBlocks.push(
+        buildCapturedValuesBlock(capturedVars, (variables as Array<{ name: string }>).map((v) => v.name)) || null
       );
-      if (capturedValuesBlock) fullSystemPrompt += '\n\n' + capturedValuesBlock;
 
-      // RAG context
+      // RAG context (turno)
       const hasRAG = await hasKnowledgeBase(agentId);
       if (hasRAG) {
-        const ragContext = await queryKnowledgeBase(agentId, message.trim());
-        if (ragContext) fullSystemPrompt += '\n\n' + ragContext;
+        turnBlocks.push((await queryKnowledgeBase(agentId, message.trim())) || null);
       }
 
       // Click-to-WhatsApp Ad referral context — preview has no real conversation
@@ -1918,7 +1922,7 @@ router.post(
       // channel_metadata to read. Kept for parity with message.worker.ts: this
       // always resolves to null in preview, which is the correct behavior.
       const previewReferralContext = buildAdReferralContext(undefined, undefined);
-      if (previewReferralContext) fullSystemPrompt += '\n\n' + previewReferralContext;
+      if (previewReferralContext) stableBlocks.push(previewReferralContext);
 
       // Fetch tools
       const toolsResult = await query<{
@@ -1929,7 +1933,7 @@ router.post(
         config: Record<string, unknown>;
         is_enabled: boolean;
       }>(
-        'SELECT id, type, name, description, config, is_enabled FROM agent_tools WHERE agent_id = $1 AND is_enabled = true',
+        'SELECT id, type, name, description, config, is_enabled FROM agent_tools WHERE agent_id = $1 AND is_enabled = true ORDER BY created_at, id',
         [agentId]
       );
 
@@ -1946,7 +1950,7 @@ router.post(
       if (previewHandoffActive) {
         llmTools.push(requestHumanHandoffToolDef);
         // Preview has no real conversation or contact, so the customer's name is unknown.
-        fullSystemPrompt += '\n\n' + buildHumanHandoffPromptBlock(null);
+        turnBlocks.push(buildHumanHandoffPromptBlock(null));
       }
 
       for (const tool of toolsResult.rows) {
@@ -2142,15 +2146,17 @@ router.post(
           );
           const calList = calResult.rows.map((c) => `- "${c.name}" → calendar_id: ${c.id}`).join('\n');
 
-          fullSystemPrompt += `\n\nToday's date is ${todayDate} (${todayDay}). Always use the current year (${currentYear}) when interpreting user-mentioned dates and always output dates in YYYY-MM-DD format.\n\nYou have access to a scheduling system with multiple calendars:\n${calList}\n\nIMPORTANT: Use your system prompt instructions and the conversation context to determine which calendar to use. Do NOT ask the user which calendar or doctor — infer it from the conversation logic defined in your prompt. When calling check_availability or book_appointment, you MUST include the correct calendar_id based on your reasoning.\n\nScheduling flow:\n1. Determine the correct calendar based on conversation context and your prompt rules\n2. Call check_availability with the date AND the calendar_id\n3. Present the available slots to the user\n4. When the user confirms a slot, call book_appointment with date, time, name, and calendar_id`;
+          stableBlocks.push(`Today's date is ${todayDate} (${todayDay}). Always use the current year (${currentYear}) when interpreting user-mentioned dates and always output dates in YYYY-MM-DD format.\n\nYou have access to a scheduling system with multiple calendars:\n${calList}\n\nIMPORTANT: Use your system prompt instructions and the conversation context to determine which calendar to use. Do NOT ask the user which calendar or doctor — infer it from the conversation logic defined in your prompt. When calling check_availability or book_appointment, you MUST include the correct calendar_id based on your reasoning.\n\nScheduling flow:\n1. Determine the correct calendar based on conversation context and your prompt rules\n2. Call check_availability with the date AND the calendar_id\n3. Present the available slots to the user\n4. When the user confirms a slot, call book_appointment with date, time, name, and calendar_id`);
         } else {
-          fullSystemPrompt += `\n\nToday's date is ${todayDate} (${todayDay}). Always use the current year (${currentYear}) when interpreting user-mentioned dates and always output dates in YYYY-MM-DD format.\n\nYou have access to a scheduling system. When the user wants to book an appointment:\n1. First call check_availability with the requested date (YYYY-MM-DD, year ${currentYear}) to see available time slots\n2. Present the available slots to the user\n3. When the user confirms a slot, call book_appointment with the date, time, and the user's name`;
+          stableBlocks.push(`Today's date is ${todayDate} (${todayDay}). Always use the current year (${currentYear}) when interpreting user-mentioned dates and always output dates in YYYY-MM-DD format.\n\nYou have access to a scheduling system. When the user wants to book an appointment:\n1. First call check_availability with the requested date (YYYY-MM-DD, year ${currentYear}) to see available time slots\n2. Present the available slots to the user\n3. When the user confirms a slot, call book_appointment with the date, time, and the user's name`);
         }
       }
 
       // web-71c: reglas de la plataforma, al final y una sola vez (la misma función en los dos caminos)
+      fullSystemPrompt = joinPromptBlocks(stableBlocks);
       fullSystemPrompt = withPlatformRules(fullSystemPrompt);
-      const systemSplit = splitSystemPrompt(fullSystemPrompt, systemStaticPart);
+      const turnContext = buildTurnContext(turnBlocks);
+      const sortedTools = sortToolDefinitions(llmTools);
 
       // LLM call
       const startTime = Date.now();
@@ -2164,10 +2170,14 @@ router.post(
         agentResult.contextWindowMessages,
         limitsForAgent(req.org!.plan, agentResult).contextWindowMessages
       );
-      const messages: ChatMessage[] = [
+      const fitted = fitMessagesToBudget(fullSystemPrompt, sortedTools, [
         ...buildHistory(history, previewContextWindow),
-        { role: 'user' as const, content: message.trim() },
-      ];
+        { role: 'user' as const, content: message.trim(), ...(turnContext ? { turnContext } : {}) },
+      ]);
+      if (fitted.dropped > 0) {
+        console.warn(`[agents.preview] Input over token budget: dropped ${fitted.dropped} oldest history message(s)`);
+      }
+      const messages: ChatMessage[] = fitted.messages;
 
       let currentMessages = [...messages];
       const deliveredIntermediates: string[] = [];
@@ -2336,7 +2346,7 @@ router.post(
               if (isEmptyShippingZonesResult(tc.name, result.content)) {
                 sawEmptyShippingZones = true;
               }
-              return result.content;
+              return pruneCatalogResult(result.content);
             } catch (err) {
               return `MCP tool execution failed: ${(err as Error).message}`;
             }
@@ -2400,9 +2410,9 @@ router.post(
             provider: agentResult.llmProvider as 'openai' | 'anthropic' | 'openrouter',
             model: agentResult.llmModel,
             system: fullSystemPrompt,
-            ...systemSplit,
+            cacheSystem: true,
             messages: msgs,
-            tools: llmTools.length > 0 ? llmTools : undefined,
+            tools: sortedTools.length > 0 ? sortedTools : undefined,
             temperature: agentResult.temperature,
             maxTokens: effectiveMaxTokens,
           }),
@@ -2438,7 +2448,7 @@ router.post(
             provider: agentResult.llmProvider as 'openai' | 'anthropic' | 'openrouter',
             model: agentResult.llmModel,
             system: fullSystemPrompt,
-            ...systemSplit,
+            cacheSystem: true,
             messages,
             temperature: agentResult.temperature,
             maxTokens: effectiveMaxTokens,
@@ -2488,7 +2498,7 @@ router.post(
             provider: agentResult.llmProvider as 'openai' | 'anthropic' | 'openrouter',
             model: agentResult.llmModel,
             system: fullSystemPrompt,
-            ...systemSplit,
+            cacheSystem: true,
             messages,
             temperature: agentResult.temperature,
             maxTokens: effectiveMaxTokens,
@@ -2549,6 +2559,9 @@ router.post(
           outputTokens: llmUsage.outputTokens,
           cacheReadTokens: llmUsage.cacheReadTokens,
           cacheWriteTokens: llmUsage.cacheWriteTokens,
+          cacheWrite5mTokens: llmUsage.cacheWrite5mTokens,
+          cacheWrite1hTokens: llmUsage.cacheWrite1hTokens,
+          costUsd: llmUsage.costUsd,
           toolsCalled: toolsCalledLog,
           capturedVariables: capturedVars,
           previewMedia,

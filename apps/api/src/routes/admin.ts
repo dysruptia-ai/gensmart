@@ -245,6 +245,9 @@ router.get(
           deletionScheduledAt: summary?.deletionScheduledAt ?? null,
           messagesUsed: summary?.messagesUsed ?? 0,
           familyMessagesUsed: summary?.familyMessagesUsed ?? null,
+          // web-76c: costo IA estimado del mes (la misma suma que la lista)
+          aiCostUsd: summary?.aiCostUsd ?? 0,
+          aiCostPercent: summary?.aiCostPercent ?? null,
           stripeDashboardBase: env.STRIPE_SECRET_KEY.startsWith('sk_test_')
             ? 'https://dashboard.stripe.com/test'
             : 'https://dashboard.stripe.com',

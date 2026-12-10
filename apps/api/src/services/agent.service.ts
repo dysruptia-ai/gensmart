@@ -817,8 +817,8 @@ export async function createFromTemplate(orgId: string, plan: string, templateId
     name: template.name,
     description: template.description ?? undefined,
     systemPrompt: template.system_prompt,
-    llmProvider: template.default_llm_provider ?? 'openai',
-    llmModel: template.default_llm_model ?? 'gpt-4o-mini',
+    llmProvider: template.default_llm_provider ?? 'anthropic',
+    llmModel: template.default_llm_model ?? 'claude-haiku-5-5',
     variables: template.variables as unknown[],
   }, options);
 

@@ -186,3 +186,14 @@ export function parseTrialDays(raw: string): number | null {
 export function parseEvents(raw: string): string[] {
   return [...new Set(raw.split(',').map((s) => s.trim()).filter(Boolean))];
 }
+
+/** web-76c: costo en USD con 2 decimales (o 4 si es menor de un centavo y no es cero). */
+export function formatUsd(usd: number, lang: string): string {
+  const digits = usd > 0 && usd < 0.01 ? 4 : 2;
+  return new Intl.NumberFormat(lang === 'es' ? 'es' : 'en', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(usd);
+}

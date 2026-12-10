@@ -7,6 +7,7 @@
  *   `getMessageCount`), con un solo MGET por página. Antes se leía `usage_logs`, que nunca tuvo filas.
  * - **Personas**: los miembros de `user_organizations`, no `users.organization_id`.
  */
+import { monthlyAiCost, aiCostPercent } from './ai-cost.service';
 import { z } from 'zod';
 import { query } from '../config/database';
 import { redis } from '../config/redis';
@@ -116,6 +117,7 @@ interface OrgRow {
   status: OrgStatus;
   parent_id: string | null;
   parent_name: string | null;
+  parent_plan: string | null;
   agents_count: string;
   users_count: string;
   sub_account_ids: string[] | null;
@@ -145,6 +147,10 @@ export interface AdminOrgListItem {
   messagesUsed: number;
   /** Con subcuentas: la suma de la familia (ella + sus subcuentas). Si no, `null`. */
   familyMessagesUsed: number | null;
+  /** web-76c: costo IA estimado del mes (USD) de esta organización. */
+  aiCostUsd: number;
+  /** web-76c: % del costo sobre el precio mensual del plan (subcuentas: el de la principal); null sin precio. */
+  aiCostPercent: number | null;
   createdAt: string;
 }
 
@@ -177,7 +183,7 @@ const SELECT_ROW = `SELECT
     o.id, o.name, o.slug, o.plan, o.subscription_status, o.trial_ends_at, o.current_period_end, o.cancel_at, o.created_at,
     ${SQL_ORG_STATUS} AS status,
     ${SQL_DELETION_AT} AS deletion_at,
-    par.id AS parent_id, par.name AS parent_name,
+    par.id AS parent_id, par.name AS parent_name, par.plan AS parent_plan,
     (SELECT COUNT(*) FROM agents a WHERE a.organization_id = o.id)::text AS agents_count,
     ${SQL_MEMBERS_COUNT}::text AS users_count,
     ARRAY(SELECT sa_c.child_organization_id FROM sub_accounts sa_c WHERE sa_c.parent_organization_id = o.id) AS sub_account_ids
@@ -188,7 +194,9 @@ const SELECT_ROW = `SELECT
 async function toItems(rows: OrgRow[], counts?: Map<string, number>): Promise<AdminOrgListItem[]> {
   const ids = rows.flatMap((r) => [r.id, ...(r.sub_account_ids ?? [])]);
   const usage = counts ?? (await monthlyMessages(ids));
+  const costs = await monthlyAiCost(rows.map((r) => r.id));
   return rows.map((r) => {
+    const aiCostUsd = costs.get(r.id) ?? 0;
     const children = r.sub_account_ids ?? [];
     const own = usage.get(r.id) ?? 0;
     return {
@@ -208,6 +216,8 @@ async function toItems(rows: OrgRow[], counts?: Map<string, number>): Promise<Ad
       usersCount: parseInt(r.users_count, 10),
       messagesUsed: own,
       familyMessagesUsed: children.length ? own + children.reduce((a, id) => a + (usage.get(id) ?? 0), 0) : null,
+      aiCostUsd,
+      aiCostPercent: aiCostPercent(aiCostUsd, r.parent_plan ?? r.plan),
       createdAt: r.created_at,
     };
   });

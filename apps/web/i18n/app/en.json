@@ -1226,7 +1226,11 @@
       "page": "Page {page} of {pages}",
       "pagination": "Pages",
       "messagesHelpLabel": "What counts in Messages this month",
-      "messagesHelp": "What uses the plan: one per AI reply (if the customer sends several messages in a row, they get a single reply) and one per AI help in the Inbox. Customer, team and system messages don’t count, nor anything used with the organization’s own provider key. That’s why it’s lower than “Messages exchanged” on the Dashboard."
+      "messagesHelp": "What uses the plan: one per AI reply (if the customer sends several messages in a row, they get a single reply) and one per AI help in the Inbox. Customer, team and system messages don’t count, nor anything used with the organization’s own provider key. That’s why it’s lower than “Messages exchanged” on the Dashboard.",
+      "colAiCost": "AI cost this month (est.)",
+      "aiCostHelpLabel": "About AI cost",
+      "aiCostHelp": "Estimated cost of the AI replies this month (UTC), from the per-model price table. Below: share of the monthly price of the plan (for sub-accounts, the main account’s plan). It does not include the editor preview.",
+      "aiCostPercent": "{percent} % of the plan"
     },
     "org": {
       "back": "Organizations",
@@ -1301,7 +1305,8 @@
       "subAccountsTitle": "Sub-accounts",
       "colSubAccount": "Sub-account",
       "colInheritedPlan": "Plan (from parent)",
-      "colMessages": "Messages this month"
+      "colMessages": "Messages this month",
+      "aiCost": "AI cost this month (est.)"
     },
     "mcp": {
       "title": "MCP providers",

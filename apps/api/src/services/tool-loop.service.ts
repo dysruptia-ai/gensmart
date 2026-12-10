@@ -11,6 +11,7 @@
  */
 import type { ChatMessage, ChatResponse, ToolCall } from './llm.service';
 import { stripAndExtractToolCallArtifacts } from '../utils/text';
+import { capToolResult } from './prompt-assembly.service';
 
 export const MAX_TOOL_ITERATIONS = 8;
 /** How many past turns get their tool_use/tool_result pairs re-sent to the LLM. */
@@ -114,10 +115,23 @@ export interface LlmUsageTotals {
   outputTokens: number;
   cacheReadTokens: number;
   cacheWriteTokens: number;
+  /** web-76c: desglose de la escritura en caché (Anthropic). */
+  cacheWrite5mTokens: number;
+  cacheWrite1hTokens: number;
+  /** web-76c: costo estimado en USD, sumado en todas las vueltas (0 si el modelo no tiene precio). */
+  costUsd: number;
 }
 
 export function emptyUsage(): LlmUsageTotals {
-  return { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
+  return {
+    inputTokens: 0,
+    outputTokens: 0,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+    cacheWrite5mTokens: 0,
+    cacheWrite1hTokens: 0,
+    costUsd: 0,
+  };
 }
 
 /** Suma el uso de una respuesta a `acc` (lo modifica y lo devuelve). */
@@ -126,6 +140,9 @@ export function addUsage(acc: LlmUsageTotals, usage: ChatResponse['usage']): Llm
   acc.outputTokens += usage.completionTokens;
   acc.cacheReadTokens += usage.cacheReadTokens ?? 0;
   acc.cacheWriteTokens += usage.cacheWriteTokens ?? 0;
+  acc.cacheWrite5mTokens += usage.cacheWrite5mTokens ?? 0;
+  acc.cacheWrite1hTokens += usage.cacheWrite1hTokens ?? 0;
+  acc.costUsd = Math.round((acc.costUsd + (usage.costUsd ?? 0)) * 1e8) / 1e8;
   return acc;
 }
 
@@ -169,6 +186,8 @@ export async function runToolLoop(opts: ToolLoopOptions): Promise<ToolLoopResult
         result = `Tool execution failed: ${(err as Error).message}`;
       }
       if (typeof result !== 'string') result = String(result ?? '');
+      // web-76c: un resultado enorme no viaja entero en las vueltas siguientes de la misma respuesta.
+      result = capToolResult(result);
       results.push({ toolCallId: tc.id, content: result });
       calls.push(buildTraceCall(tc, result));
     }

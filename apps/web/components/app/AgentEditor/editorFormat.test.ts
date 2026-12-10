@@ -73,7 +73,12 @@ test('lockedModelsByPlan sale de PLAN_LIMITS', () => {
   assert.deepEqual(lockedModelsByPlan('pro'), []);
   // web-76b: Haiku 5.5 está en todos los planes, así que es el primero de Anthropic que Solo puede usar
   assert.equal(firstModelFor('anthropic', 'solo'), 'claude-haiku-5-5');
-  assert.equal(firstModelFor('anthropic', 'pro'), 'claude-haiku-4-5-20251001');
+  // web-76c: al elegir Anthropic se propone Haiku 5.5 en todos los planes; los otros proveedores, igual
+  for (const plan of ['solo', 'starter', 'pro', 'enterprise'] as const) {
+    assert.equal(firstModelFor('anthropic', plan), 'claude-haiku-5-5', plan);
+  }
+  assert.equal(firstModelFor('openai', 'pro'), 'gpt-4o-mini');
+  assert.equal(firstModelFor('openrouter', 'solo'), 'z-ai/glm-4.6');
 });
 
 test('formatDecimal: coma en español', () => {
