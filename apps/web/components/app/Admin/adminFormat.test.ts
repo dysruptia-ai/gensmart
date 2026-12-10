@@ -9,6 +9,7 @@ import {
   shortStripeId,
   signupDate,
   statusShortKey,
+  statusLegend,
   statusView,
   ORG_STATUSES,
 } from './adminFormat';
@@ -88,4 +89,19 @@ test('web-61b: eliminación programada (con fecha) y cancelada', () => {
     [...ORG_STATUSES],
     ['suspended', 'deletion_scheduled', 'past_due', 'sub_account', 'canceled', 'trial', 'paying', 'assigned']
   );
+});
+
+test('statusLegend: orden de lectura, todos los estados y el mismo color que la tabla', () => {
+  const items = statusLegend();
+  assert.deepEqual(
+    items.map((i) => i.status),
+    ['paying', 'trial', 'assigned', 'past_due', 'canceled', 'sub_account', 'suspended', 'deletion_scheduled'],
+  );
+  assert.equal(new Set(items.map((i) => i.status)).size, ORG_STATUSES.length);
+  for (const i of items) {
+    assert.equal(i.tone, statusView({ status: i.status }, () => '').tone);
+    assert.equal(i.descKey, `admin.orgs.stateLegend.${i.status}`);
+  }
+  assert.equal(items[1].labelKey, 'admin.orgs.stateLegend.trialLabel');
+  assert.equal(items[0].labelKey, 'admin.status.paying');
 });

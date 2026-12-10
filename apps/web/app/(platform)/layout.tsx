@@ -5,6 +5,7 @@ import '@/app/fonts/fallbacks.css';
 import './platform.css';
 import './gs-tokens.css';
 import { AuthProvider } from '@/contexts/AuthContext';
+import GoogleSignupTracker from '@/components/auth/GoogleSignupTracker';
 import { LanguageProvider } from '@/contexts/LanguageContext';
 import { ToastProvider } from '@/components/ui/Toast';
 import { APP_BOOT_SCRIPT } from '@/lib/app-theme';
@@ -43,6 +44,8 @@ export default function RootLayout({
       </head>
       <body>
         <AuthProvider>
+          {/* web-76: `sign_up` del registro con Google (`?signup=google` en el destino) */}
+          <GoogleSignupTracker />
           <LanguageProvider>
             <ToastProvider>
               {children}

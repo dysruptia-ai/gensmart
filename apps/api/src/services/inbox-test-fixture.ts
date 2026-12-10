@@ -33,6 +33,7 @@ export async function startInboxFixture(prefix: string) {
   const whatsappRouter = (await import('../routes/whatsapp')).default;
   const messengerRouter = (await import('../routes/messenger')).default;
   const instagramRouter = (await import('../routes/instagram')).default;
+  const emailRouter = (await import('../routes/email')).default;
   const contactsRouter = (await import('../routes/contacts')).default;
   const dashboardRouter = (await import('../routes/dashboard')).default;
   const funnelRouter = (await import('../routes/funnel')).default;
@@ -54,6 +55,7 @@ export async function startInboxFixture(prefix: string) {
   app.use('/api/whatsapp', whatsappRouter);
   app.use('/api/messenger', messengerRouter);
   app.use('/api/instagram', instagramRouter);
+  app.use('/api/email', emailRouter);
   app.use('/api/contacts', contactsRouter);
   app.use('/api/dashboard', dashboardRouter);
   app.use('/api/funnel', funnelRouter);

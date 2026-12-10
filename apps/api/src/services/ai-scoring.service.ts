@@ -1,5 +1,8 @@
 import { query } from '../config/database';
 import { chat } from './llm.service';
+import { knownService } from '@gensmart/shared';
+import { fillMissingContactIdentity, identityFromVariables } from './contact-identity';
+import { orgSummaryLanguage, summaryLanguageRule } from './summary-language';
 
 export interface ScoringResult {
   summary: string;
@@ -7,6 +10,16 @@ export interface ScoringResult {
   service: string;
   variables: Record<string, string>;
 }
+
+/**
+ * Qué puede ir en "variables" (web-76): solo datos que dio la persona, nunca respuestas del agente
+ * ni datos del negocio (precios, horarios, días de prueba...).
+ */
+export const SCORING_VARIABLES_RULES = `Rules for "variables":
+- Only include data the CUSTOMER (USER lines) said about themselves: name, email, phone, company, city, and what they asked for or are interested in.
+- Never include anything the agent (ASSISTANT lines) said, nor business data such as prices, plans, costs, schedules, opening days, trial periods, policies or contact methods offered by the business.
+- Use these keys when they apply: "name", "email", "phone", "company", "city", "interest". Use short snake_case keys for anything else the customer shared.
+- Omit a key when the customer did not give that value. Do not guess. If there is nothing, use {}.`;
 
 export async function scoreConversation(
   conversationId: string,
@@ -64,6 +77,8 @@ export async function scoreConversation(
     .map((m) => `${m.role.toUpperCase()}: ${m.content}`)
     .join('\n');
 
+  // web-76: el resumen, en el idioma de la organización
+  const summaryLang = await orgSummaryLanguage(orgId);
   const scoringPrompt = `You are an AI lead scoring analyst. Analyze the following conversation and extract structured data.
 
 AGENT: ${agentName}
@@ -82,6 +97,10 @@ Analyze the conversation and respond ONLY with valid JSON (no markdown, no extra
   "service": "The main service or product the lead is interested in, or 'unknown'",
   "variables": { "variable_name": "extracted_value" }
 }
+
+${SCORING_VARIABLES_RULES}
+
+Language: ${summaryLanguageRule(summaryLang)} Write "service" in that language too, or 'unknown' if there is none.
 
 Scoring criteria:
 - 0-2: Spam, irrelevant, or just testing
@@ -117,7 +136,7 @@ Scoring criteria:
       variables: raw.variables ?? {},
     };
   } catch {
-    parsed = { summary: 'Analysis failed', score: 5, service: 'unknown', variables: {} };
+    parsed = { summary: summaryLang === 'en' ? 'Analysis failed' : 'No se pudo analizar la conversación.', score: 5, service: 'unknown', variables: {} };
   }
 
   // Update contact with scoring results
@@ -134,11 +153,12 @@ Scoring criteria:
     const setClauses: string[] = [
       'ai_summary = $1',
       'ai_score = $2',
-      'ai_service = $3',
+      // web-76: 'unknown' no se guarda ni borra el servicio que ya se había detectado
+      'ai_service = COALESCE($3, ai_service)',
       'ai_scored_at = NOW()',
       'updated_at = NOW()',
     ];
-    const updateParams: unknown[] = [parsed.summary, parsed.score, parsed.service];
+    const updateParams: unknown[] = [parsed.summary, parsed.score, knownService(parsed.service)];
     let paramIdx = 4;
 
     if (newStage) {
@@ -153,6 +173,9 @@ Scoring criteria:
        WHERE id = $${paramIdx++} AND organization_id = $${paramIdx}`,
       updateParams
     );
+
+    // Name, email and phone go to the contact columns, only where they are still empty.
+    await fillMissingContactIdentity(conv.contact_id, orgId, identityFromVariables(parsed.variables));
 
     // Sync additional extracted variables into custom_variables
     if (Object.keys(parsed.variables).length > 0) {

@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type Stripe from 'stripe';
 import { gaClientIdSchema } from '@gensmart/shared';
-import { GA4_MP_ENDPOINT, buildGa4PurchaseBody, saveGaClientId, sendGa4Purchase, type Ga4PurchaseDeps } from './ga4-purchase.service';
+import { GA4_MP_ENDPOINT, STRIPE_ZERO_DECIMAL_CURRENCIES, buildGa4PurchaseBody, stripeAmountToValue, saveGaClientId, sendGa4Purchase, type Ga4PurchaseDeps } from './ga4-purchase.service';
 
 function invoice(over: Partial<Record<string, unknown>> = {}): Stripe.Invoice {
   return {
@@ -175,4 +175,27 @@ test('gaClientIdSchema y saveGaClientId: solo <a>.<b>; lo demás se descarta sin
   await saveGaClientId('org-1', 'nope', q);
   await saveGaClientId('org-1', '42.17', q);
   assert.deepEqual(saved, [['org-1', '42.17']]);
+});
+
+test('web-76: factura en COP → value = amount_paid/100, currency COP y el mismo valor en items[].price', () => {
+  const ev = buildGa4PurchaseBody(invoice({ amount_paid: 9900000, currency: 'cop' }), '1.2').events[0]!;
+  assert.equal(ev.params.value, 99000);
+  assert.equal(ev.params.currency, 'COP');
+  assert.equal(ev.params.items[0]!.price, 99000);
+});
+
+test('web-76: moneda sin decimales (CLP) → no se divide entre 100', () => {
+  const ev = buildGa4PurchaseBody(invoice({ amount_paid: 25000, currency: 'clp' }), '1.2').events[0]!;
+  assert.equal(ev.params.value, 25000);
+  assert.equal(ev.params.currency, 'CLP');
+  assert.equal(ev.params.items[0]!.price, 25000);
+});
+
+test('web-76: lista de monedas sin decimales de Stripe', () => {
+  for (const c of ['JPY', 'CLP', 'KRW', 'PYG', 'VND', 'BIF', 'DJF', 'GNF', 'KMF', 'MGA', 'RWF', 'UGX', 'VUV', 'XAF', 'XOF', 'XPF']) {
+    assert.ok(STRIPE_ZERO_DECIMAL_CURRENCIES.has(c), c);
+  }
+  for (const c of ['USD', 'COP', 'EUR', 'MXN']) assert.equal(STRIPE_ZERO_DECIMAL_CURRENCIES.has(c), false, c);
+  assert.equal(stripeAmountToValue(1000, 'jpy'), 1000);
+  assert.equal(stripeAmountToValue(2900, 'usd'), 29);
 });

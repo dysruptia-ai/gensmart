@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import type Stripe from 'stripe';
 import { TRIAL_DEFERRED_CHARGE_MIN_HOURS } from '@gensmart/shared';
 import { CHRISTMAS_PROMO, acceptPromoCode } from '@gensmart/shared';
-import { checkoutPromoCandidate, checkoutTrialEnd, listInvoices, runCreateCheckout, subscriptionBillingView, type CheckoutStripeClient, type InvoicesStripeClient } from './billing-checkout';
+import { checkoutPromoCandidate, checkoutTrialEnd, listInvoices, runCreateCheckout, subscriptionBillingView, withTrialFlag, type CheckoutStripeClient, type InvoicesStripeClient } from './billing-checkout';
 
 const NOW = new Date('2026-11-28T12:00:00.000Z');
 const H = 60 * 60 * 1000;
@@ -323,4 +323,36 @@ test('web-73: cancelada ya pagando → sin primer cobro, termina al fin del peri
 
 test('web-73: reactivada en Stripe → vuelve el primer cobro', () => {
   assert.equal(subscriptionBillingView(viewSub({ cancel_at_period_end: false, cancel_at: null })).cancelAtPeriodEnd, false);
+});
+
+describe('web-76: success_url con trial=1 / trial=0', () => {
+  const realSuccess = 'https://app.test/dashboard/billing?success=1&plan=pro&interval=monthly&session_id={CHECKOUT_SESSION_ID}';
+
+  test('checkout con prueba (trial_end) → trial=1, sin tocar los parámetros existentes', async () => {
+    const { client, calls } = fakeStripe();
+    await runCreateCheckout(client, { ...base, successUrl: realSuccess, org: { stripe_subscription_id: null, trial_ends_at: at(10 * 24 * H) } });
+    const s = calls.sessions[0]!;
+    assert.ok(s.subscription_data?.trial_end);
+    assert.equal(s.success_url, `${realSuccess}&trial=1`);
+  });
+
+  test('cobro inmediato (sin trial_end) → trial=0', async () => {
+    const { client, calls } = fakeStripe();
+    await runCreateCheckout(client, { ...base, successUrl: realSuccess, org: { stripe_subscription_id: null, trial_ends_at: at(24 * H) } });
+    const s = calls.sessions[0]!;
+    assert.equal('trial_end' in (s.subscription_data ?? {}), false);
+    assert.equal(s.success_url, `${realSuccess}&trial=0`);
+  });
+
+  test('sin prueba en la base (trial_ends_at null) → trial=0; cancel_url sin cambios', async () => {
+    const { client, calls } = fakeStripe();
+    await runCreateCheckout(client, { ...base, org: { stripe_subscription_id: null, trial_ends_at: null } });
+    assert.equal(calls.sessions[0]!.success_url, 'https://app.test/ok?trial=0');
+    assert.equal(calls.sessions[0]!.cancel_url, 'https://app.test/no');
+  });
+
+  test('withTrialFlag: conserva las llaves de Stripe y el fragmento', () => {
+    assert.equal(withTrialFlag('https://a.test/x?session_id={CHECKOUT_SESSION_ID}#h', true), 'https://a.test/x?session_id={CHECKOUT_SESSION_ID}&trial=1#h');
+    assert.equal(withTrialFlag('https://a.test/x?', false), 'https://a.test/x?trial=0');
+  });
 });

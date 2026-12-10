@@ -1,5 +1,6 @@
 'use client';
 
+import { knownService } from '@gensmart/shared';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -110,14 +111,14 @@ export default function ContactsScreen() {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify(exportBody(filters)),
+        body: JSON.stringify(exportBody(filters, language === 'es' ? 'es' : 'en')),
       });
       if (!res.ok) throw new Error(String(res.status));
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'contacts.csv';
+      a.download = language === 'es' ? 'contactos.csv' : 'contacts.csv';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -245,7 +246,7 @@ export default function ContactsScreen() {
                   <td>
                     <StagePill stage={c.funnel_stage} />
                   </td>
-                  <td className={styles.muted}>{c.ai_service ?? '—'}</td>
+                  <td className={styles.muted}>{knownService(c.ai_service) ?? '—'}</td>
                   <td className={styles.muted}>{relativeTime(c.created_at, language)}</td>
                 </tr>
               ))}
@@ -263,7 +264,7 @@ export default function ContactsScreen() {
                     <b className={styles.cardName}>{nameOf(c)}</b>
                     <ScorePill score={c.ai_score} label={t('contactsList.scoreOf', { score: c.ai_score ?? 0 })} />
                   </span>
-                  {(c.ai_service || c.email || c.phone) && <span className={styles.cardSub}>{c.ai_service || c.email || c.phone}</span>}
+                  {(knownService(c.ai_service) || c.email || c.phone) && <span className={styles.cardSub}>{knownService(c.ai_service) || c.email || c.phone}</span>}
                   <span className={styles.cardMeta}>
                     <StagePill stage={c.funnel_stage} />
                     {c.source_channel && <span className={styles.channel}>{channelLabel(c.source_channel)}</span>}

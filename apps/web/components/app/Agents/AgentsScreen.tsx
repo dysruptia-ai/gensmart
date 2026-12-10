@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Bot, Plus, RotateCcw, Search } from 'lucide-react';
+import { Bot, Eye, Plus, RotateCcw, Search } from 'lucide-react';
 import { planLimitsOf } from '@gensmart/shared';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
@@ -271,6 +271,12 @@ export default function AgentsScreen() {
     <div className={styles.screen}>
       <PageHeader title={t(nav.labelKey)} subtitle={t(nav.subtitleKey)} actions={createButton} />
       <div className={styles.content}>
+        {user && !canManage && (
+          <p className={styles.readOnly} role="note">
+            <Eye size={15} aria-hidden="true" />
+            {t('myAgents.readOnly')}
+          </p>
+        )}
         {agents && agents.length > 0 && (
           <div className={styles.toolbar}>
             <label className={styles.search}>

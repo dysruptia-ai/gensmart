@@ -1,7 +1,8 @@
 import { query, getClient } from '../config/database';
 import { billingFamily } from './billing-family.service';
 import { PARTNER_PROGRAM, planLimitsOf } from '@gensmart/shared';
-import { csvCell } from '../utils/csv';
+import { contactsToCsv } from './contact-export';
+import type { ExportLanguage } from './appointment-export.service';
 
 
 export interface ContactFilters {
@@ -471,28 +472,24 @@ export const EXPORT_MAX_ROWS = 10000;
 
 export async function exportContactsCSV(
   orgId: string,
-  filters: ContactFilters
+  filters: ContactFilters,
+  lang: ExportLanguage = 'en'
 ): Promise<string> {
   // web-55b: antes la lista recortaba a 100 filas; la exportación entrega todos (hasta 10.000)
   const { contacts } = await getContacts(orgId, { ...filters, limit: EXPORT_MAX_ROWS, maxLimit: EXPORT_MAX_ROWS, page: 1 });
+  // web-76: fecha y hora en la zona de la organización (la de Ajustes), como el CSV de la Agenda
+  const tzRes = await query<{ tz: string | null }>(`SELECT settings->>'timezone' AS tz FROM organizations WHERE id = $1`, [orgId]);
+  return contactsToCsv(contacts, lang, validExportZone(tzRes.rows[0]?.tz));
+}
 
-  const escape = (val: unknown): string => csvCell(val);
-
-  const header = 'name,phone,email,agent,score,stage,service,source,created_at';
-  const rows = contacts.map((c) =>
-    [
-      escape(c.name),
-      escape(c.phone),
-      escape(c.email),
-      escape(c.agent_name),
-      escape(c.ai_score),
-      escape(c.funnel_stage),
-      escape(c.ai_service),
-      escape(c.source_channel),
-      escape(c.created_at),
-    ].join(',')
-  );
-  return [header, ...rows].join('\n');
+function validExportZone(tz: string | null | undefined): string {
+  if (!tz) return 'UTC';
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz });
+    return tz;
+  } catch {
+    return 'UTC';
+  }
 }
 
 /**

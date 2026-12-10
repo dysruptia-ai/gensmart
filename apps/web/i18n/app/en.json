@@ -1190,7 +1190,18 @@
       "all": "All",
       "sortRecent": "Newest",
       "sortMessages": "Most messages",
-      "legend": "Status: Suspended: the account is blocked. Deletion scheduled: someone asked to delete it and it will be erased on that date. Payment past due: Stripe isn't charging (past due, unpaid, incomplete or paused). Sub-account: uses its parent's plan. Canceled: the subscription ended without suspension or deletion. Trial: has an end date and doesn't pay yet. Paying: active Stripe subscription. Plan assigned: set by hand by the team or with a promo code.",
+      "stateLegend": {
+        "toggle": "What does each status mean?",
+        "trialLabel": "Trial until…",
+        "paying": "Has an active Stripe subscription.",
+        "trial": "On the free trial and not paying yet.",
+        "assigned": "The team set the plan by hand or it came from a promo code. Not paying in Stripe.",
+        "past_due": "Stripe couldn't charge (past due, unpaid, incomplete or paused).",
+        "canceled": "The subscription ended, without suspension or deletion.",
+        "sub_account": "Uses its main account’s plan.",
+        "suspended": "The account is blocked.",
+        "deletion_scheduled": "Asked to delete the account; it will be erased on the date shown."
+      },
       "colOrg": "Organization",
       "colPlan": "Plan",
       "colStatus": "Status",
@@ -1205,7 +1216,8 @@
       "next": "Next",
       "page": "Page {page} of {pages}",
       "pagination": "Pages",
-      "messagesLegend": "Messages this month counts what uses the plan: one per AI reply (several customer messages sent together get one reply) and one per AI help in the Inbox. Customer, team and system messages don't count, nor anything with the organization's own provider key. That's why it's lower than \"Messages exchanged\" on the Dashboard."
+      "messagesHelpLabel": "What counts in Messages this month",
+      "messagesHelp": "What uses the plan: one per AI reply (if the customer sends several messages in a row, they get a single reply) and one per AI help in the Inbox. Customer, team and system messages don’t count, nor anything used with the organization’s own provider key. That’s why it’s lower than “Messages exchanged” on the Dashboard."
     },
     "org": {
       "back": "Organizations",
@@ -3155,6 +3167,7 @@
   },
   "myAgents": {
     "create": "Create agent",
+    "readOnly": "Only the owner or an admin can change agents. You can view and test them.",
     "search": "Search agents",
     "loading": "Loading agents",
     "suspended": "Your account is suspended",
@@ -3330,7 +3343,7 @@
   },
   "agentEditor": {
     "loading": "Loading the agent…",
-    "readOnly": "Only an admin can change this agent. You can test it.",
+    "readOnly": "Only the owner or an admin can change agents. You can test this one.",
     "plans": {
       "solo": "Solo",
       "starter": "Starter",
@@ -3371,6 +3384,10 @@
       "description": "What it does, how it talks and when it asks for help. It reads them in every conversation.",
       "generate": "Generate with AI",
       "placeholder": "You are the assistant of… Your job is…",
+      "section": {
+        "wizard": "From the assistant",
+        "training": "What you learned from your team"
+      },
       "characters_one": "{formatted} character",
       "characters_other": "{formatted} characters",
       "model": "Model: {model}",
@@ -4429,6 +4446,7 @@
       "lede_one": "time your agent stopped and needed a person, out of {conversations} conversations.",
       "lede_other": "times your agent stopped and needed a person, out of {conversations} conversations.",
       "resolved": "It solved {pct} on its own.",
+      "customerAsked": "Asked for a person: {count}",
       "less": "{pct} fewer than {when}",
       "more": "{pct} more than {when}",
       "same": "Same as {when}",
@@ -4748,7 +4766,14 @@
     },
     "variables": {
       "title": "Captured data",
-      "empty": "Your agent hasn't captured any data from this contact yet."
+      "empty": "Your agent hasn't captured any data from this contact yet.",
+      "fields": {
+        "name": "Name",
+        "email": "Email",
+        "phone": "Phone",
+        "company": "Company",
+        "city": "City"
+      }
     },
     "activity": {
       "title": "Activity",

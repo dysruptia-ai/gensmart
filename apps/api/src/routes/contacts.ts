@@ -1,3 +1,4 @@
+import { parseExportLanguage } from '../services/contact-export';
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/auth';
@@ -44,6 +45,8 @@ router.post(
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const b = req.body as Record<string, unknown>;
+      // web-76: encabezados y valores en el idioma de quien exporta (como el CSV de la Agenda)
+      const lang = parseExportLanguage(b['lang']);
       const csv = await exportContactsCSV(req.org!.id, {
         search: typeof b['search'] === 'string' ? b['search'] : undefined,
         agentId: typeof b['agentId'] === 'string' ? b['agentId'] : undefined,
@@ -53,9 +56,9 @@ router.post(
             : undefined,
         scoreMin: typeof b['scoreMin'] === 'number' ? b['scoreMin'] : undefined,
         scoreMax: typeof b['scoreMax'] === 'number' ? b['scoreMax'] : undefined,
-      });
-      res.setHeader('Content-Type', 'text/csv');
-      res.setHeader('Content-Disposition', 'attachment; filename="contacts.csv"');
+      }, lang);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${lang === 'es' ? 'contactos' : 'contacts'}.csv"`);
       res.send(csv);
     } catch (err) {
       next(err);

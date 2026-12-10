@@ -24,6 +24,12 @@
   color: var(--app-ink);
 }
 
+.asked {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--app-soft);
+}
+
 .lede {
   max-width: 44ch;
   margin: 8px 0 0;

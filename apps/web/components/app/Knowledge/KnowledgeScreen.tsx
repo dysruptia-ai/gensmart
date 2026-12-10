@@ -125,7 +125,7 @@ export default function KnowledgeScreen() {
       uploading={uploading}
       reason={disabledReason}
       showUpgrade={quota.full && canEdit && !noAgents}
-      showCreateAgent={noAgents}
+      showCreateAgent={noAgents && canEdit}
       onFiles={(files) => {
         if (targetAgent) void uploadFiles(targetAgent.id, files);
       }}

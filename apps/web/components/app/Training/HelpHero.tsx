@@ -36,6 +36,9 @@ export default function HelpHero({ metrics: m }: HelpHeroProps) {
             </>
           )}
         </p>
+        {(m.customerAsked ?? 0) > 0 && (
+          <p className={styles.asked}>{t('training.hero.customerAsked', { count: fmt.format(m.customerAsked ?? 0) })}</p>
+        )}
         {delta && (
           <span className={[styles.delta, delta.better === true ? styles.good : delta.better === false ? styles.bad : ''].join(' ')}>
             <DeltaIcon size={14} aria-hidden="true" />

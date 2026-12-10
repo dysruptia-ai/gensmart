@@ -10,17 +10,32 @@ import {
   applyTrainingBlock,
   changeTrainingBlock,
   fingerprint,
+  groupingPrompt,
+  NOT_CUSTOMER_ASKED_SQL,
   parseGrouping,
   sortCauses,
   trainingBlockEdited,
   TRAINING_HEADING,
   type CauseListItem,
 } from './training.service';
-import { monthStarts, periodBounds } from './reports.service';
+import { monthStarts, periodBounds, resolvedAlonePctExcluding } from './reports.service';
 
 const dbEnabled = process.env['TRAINING_DB_TEST'] === '1';
 
 const WIZARD = 'Eres Ana.\n\n<!-- gensmart:wizard 1a2b3c4d -->\n## Objetivo\nVender.\n<!-- /gensmart:wizard -->';
+
+test('web-76: pedir una persona no es una causa ni una regla', () => {
+  assert.equal(NOT_CUSTOMER_ASKED_SQL, "COALESCE(e.data->>'reason', '') <> 'customer_asked'");
+  for (const lang of ['es', 'en'] as const) {
+    const p = groupingPrompt('Eres Ana.', lang);
+    assert.ok(!p.includes('explicitly asks to talk to someone'));
+    assert.ok(p.includes('Never write a rule about handing the conversation to a person when the customer asks for one'));
+  }
+  // 10 conversaciones, 6 resueltas solas, 2 donde el cliente pidió una persona: 6 de 8
+  assert.equal(resolvedAlonePctExcluding(6, 10, 2), 75);
+  assert.equal(resolvedAlonePctExcluding(0, 2, 2), null);
+  assert.equal(resolvedAlonePctExcluding(3, 4, 0), 75);
+});
 
 test('applyTrainingBlock: agrega, reemplaza y quita el bloque sin tocar el resto', () => {
   const one = applyTrainingBlock(WIZARD, [{ title: 'Descuentos', rule: 'Ofrece el 10 %\n a partir de 50.' }], 'es');

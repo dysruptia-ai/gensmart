@@ -32,6 +32,8 @@ export interface CommandPaletteProps {
   onToggleLanguage: () => void;
   onLogout: () => void;
   agents: ShellAgent[] | null;
+  /** web-76: "Crear agente" solo para owner y admin. */
+  canCreateAgent: boolean;
 }
 
 /** Sin tildes ni mayúsculas: "facturacion" encuentra "Facturación". */
@@ -48,6 +50,7 @@ export default function CommandPalette({
   onToggleLanguage,
   onLogout,
   agents,
+  canCreateAgent,
 }: CommandPaletteProps) {
   const { t } = useTranslation();
   const baseId = useId();
@@ -74,7 +77,9 @@ export default function CommandPalette({
         id: 'actions',
         label: t('shell.palette.actions'),
         commands: [
-          { id: 'create-agent', label: t('shell.palette.createAgent'), icon: Plus, run: () => navigate('/dashboard/agents/new') },
+          ...(canCreateAgent
+            ? [{ id: 'create-agent', label: t('shell.palette.createAgent'), icon: Plus, run: () => navigate('/dashboard/agents/new') }]
+            : []),
           { id: 'theme', label: dark ? t('shell.palette.toLight') : t('shell.palette.toDark'), icon: dark ? Sun : Moon, run: onToggleTheme },
           {
             id: 'language',
@@ -106,7 +111,7 @@ export default function CommandPalette({
           : group.commands,
       }))
       .filter((group) => group.commands.length > 0);
-  }, [t, theme, otherLanguage, agents, query, navigate, onToggleTheme, onToggleLanguage, onLogout]);
+  }, [t, theme, otherLanguage, agents, canCreateAgent, query, navigate, onToggleTheme, onToggleLanguage, onLogout]);
 
   const flat = useMemo(() => groups.flatMap((g) => g.commands), [groups]);
   const current = Math.min(activeIndex, Math.max(flat.length - 1, 0));

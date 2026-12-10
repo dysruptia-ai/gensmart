@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Clock, Filter, PauseCircle, RefreshCw, SquareCheck, Trash2, WifiOff, X } from 'lucide-react';
-import { INBOX_LIMITS, limitsForAgent, planLimitsOf } from '@gensmart/shared';
+import { INBOX_LIMITS, limitsForAgent, planLimitsOf, knownService } from '@gensmart/shared';
 import { api } from '@/lib/api';
 import { trapTab } from '@/lib/focus-trap';
 import { useAuth } from '@/contexts/AuthContext';
@@ -422,7 +422,7 @@ export default function InboxScreen() {
             ? {
                 ...c.contact,
                 aiScore: data.score,
-                aiService: data.service || c.contact.aiService,
+                aiService: knownService(data.service) || c.contact.aiService,
                 funnelStage: data.funnelStage ?? c.contact.funnelStage,
               }
             : c.contact,

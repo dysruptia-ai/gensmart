@@ -51,9 +51,10 @@ function ThreadBubble({
 
   if (role === 'system') {
     if (metadata.type !== 'intervention_summary') return null;
+    // web-76: suelto solo si no se encontró su evento (el normal va dentro del evento, en InboxThread)
     return (
       <div className={styles.system}>
-        <span className={styles.systemLabel}>{t('inbox.thread.events.released')}</span>
+        <span className={styles.systemLabel}>{t('inbox.thread.events.releasedPlain')}</span>
         <p className={styles.summary}>{content}</p>
       </div>
     );

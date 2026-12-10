@@ -1,4 +1,5 @@
 import { query } from '../config/database';
+import { cleanHandoffSummary } from '@gensmart/shared';
 import { getIO } from '../config/websocket';
 import { sendRendered } from '../config/email';
 import { highScoreLeadEmail, inboxWaitAlertEmail, orgSuspendedEmail, planLimitEmail, toEmailLang } from '../emails';
@@ -52,6 +53,14 @@ export function notificationLanguage(language: string | null | undefined): 'es' 
   return (language ?? '').split(/[_-]/)[0]?.toLowerCase() === 'es' ? 'es' : 'en';
 }
 
+/**
+ * web-76: avisos ya guardados con el prefijo "Customer message:" (traspaso sin team_summary) o con
+ * "Servicio: unknown" (lead con puntaje alto, antes de web-72). Los nuevos ya salen limpios.
+ */
+export function cleanNotificationMessage(message: string): string {
+  return cleanHandoffSummary(message).replace(/Servicio: unknown\b/i, 'Servicio: sin identificar');
+}
+
 function rowToNotification(row: NotificationRow): Notification {
   return {
     id: row.id,
@@ -59,7 +68,7 @@ function rowToNotification(row: NotificationRow): Notification {
     organizationId: row.organization_id,
     type: row.type,
     title: row.title,
-    message: row.message,
+    message: cleanNotificationMessage(row.message),
     data: row.data,
     read: row.read,
     readAt: row.read_at,

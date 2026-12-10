@@ -68,12 +68,27 @@ export interface Ga4PurchaseBody {
   }>;
 }
 
+/**
+ * Monedas sin decimales en Stripe: el importe ya viene en la unidad (1000 CLP = `amount_paid: 1000`),
+ * así que no se divide entre 100. Lista de https://docs.stripe.com/currencies#zero-decimal
+ */
+export const STRIPE_ZERO_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set([
+  'BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF',
+]);
+
+/** Importe de Stripe (unidad mínima) a valor de GA4 en la moneda de la factura. */
+export function stripeAmountToValue(amount: number, currency: string): number {
+  const rounded = Math.round(amount);
+  return STRIPE_ZERO_DECIMAL_CURRENCIES.has(currency.toUpperCase()) ? rounded : rounded / 100;
+}
+
 const PLAN_LABELS: Record<string, string> = { solo: 'Solo', starter: 'Starter', pro: 'Pro', enterprise: 'Enterprise' };
 
 /** Cuerpo del Measurement Protocol para una factura del plan. Pura (la usan las pruebas). */
 export function buildGa4PurchaseBody(invoice: Stripe.Invoice, clientId: string): Ga4PurchaseBody {
   const facts = planInvoiceFacts(invoice);
-  const value = Math.round(facts.amountPaidCents) / 100;
+  const currency = (invoice.currency ?? 'usd').toUpperCase();
+  const value = stripeAmountToValue(facts.amountPaidCents, currency);
   const plan = facts.plan && PLAN_LABELS[facts.plan] ? facts.plan : 'subscription';
   const item: Ga4PurchaseItem = {
     item_id: plan,
@@ -93,7 +108,7 @@ export function buildGa4PurchaseBody(invoice: Stripe.Invoice, clientId: string):
         params: {
           transaction_id: facts.invoiceId,
           value,
-          currency: (invoice.currency ?? 'usd').toUpperCase(),
+          currency,
           items: [item],
         },
       },

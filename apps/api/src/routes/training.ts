@@ -11,6 +11,7 @@ import { AGENT_ADMIN_ROLES, isRoleAllowed } from '../services/access-rules';
 import { getOrgTimezone } from '../services/conversation-events.service';
 import { buildAgentHelpReport, parseAgentHelpPeriod, periodBounds } from '../services/reports.service';
 import {
+  NOT_CUSTOMER_ASKED_SQL,
   causeEffect,
   causeExamples,
   causeUpdateSchema,
@@ -141,7 +142,8 @@ router.get('/causes/:id', validateUUID('id'), async (req: Request, res: Response
       causeExamples(org.id, cause.id, b.start, b.end),
       cause.published_at ? causeEffect(cause.id, new Date(cause.published_at)) : Promise.resolve(null),
       query<{ n: number }>(
-        'SELECT COUNT(*)::int AS n FROM training_cause_events WHERE cause_id = $1 AND created_at >= $2 AND created_at < $3',
+        `SELECT COUNT(*)::int AS n FROM training_cause_events te JOIN conversation_events e ON e.id = te.event_id
+         WHERE te.cause_id = $1 AND te.created_at >= $2 AND te.created_at < $3 AND ${NOT_CUSTOMER_ASKED_SQL}`,
         [cause.id, b.start.toISOString(), b.end.toISOString()]
       ),
     ]);

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ExternalLink, Megaphone, Plus, Trash2, TriangleAlert, User, X } from 'lucide-react';
-import { INBOX_LIMITS } from '@gensmart/shared';
+import { INBOX_LIMITS, knownService } from '@gensmart/shared';
 import { api } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from './InboxButton';
@@ -327,7 +327,7 @@ export default function ContactPanel({
             <dl className={styles.kv}>
               <div>
                 <dt>{t('inbox.contact.service')}</dt>
-                <dd title={contact?.aiService || undefined}>{contact?.aiService || '—'}</dd>
+                <dd title={knownService(contact?.aiService) ?? undefined}>{knownService(contact?.aiService) ?? '—'}</dd>
               </div>
               <div>
                 <dt>{t('inbox.contact.stage')}</dt>

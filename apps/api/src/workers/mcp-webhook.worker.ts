@@ -218,9 +218,8 @@ async function notifyClient(
     try {
       getIO().to(`conv:${conversation.id}`).emit('message:new', {
         conversationId: conversation.id,
-        role: 'assistant',
-        content: message,
-        createdAt: new Date().toISOString(),
+        // web-76: con el id de la fila, para que la Bandeja no lo pinte dos veces
+        messages: [{ id: savedId, role: 'assistant', content: message, metadata: { source: 'mcp-webhook' }, createdAt: new Date().toISOString() }],
       });
     } catch (err) {
       console.error(

@@ -11,6 +11,7 @@ import { scoringQueue } from '../config/queues';
 import { AppError } from '../middleware/errorHandler';
 import { chat } from './llm.service';
 import { createNotification } from './notification.service';
+import { orgSummaryLanguage, summaryLanguageRule } from './summary-language';
 import {
   type CloseOutcome,
   type ConversationEvent,
@@ -73,13 +74,15 @@ export async function releaseToAgent(conv: ReleasableConversation, actorUserId: 
           .map((m) => m.role === 'human' ? `Human Agent (team member): ${m.content}` : `Customer: ${m.content}`)
           .join('\n');
 
+        // web-76: en el idioma de la organización (antes salía siempre en inglés)
+        const lang = await orgSummaryLanguage(conv.organization_id);
         const summaryResponse = await chat({
           provider: 'openai',
           model: 'gpt-4o-mini',
           messages: [
             {
               role: 'user',
-              content: `Summarize this human agent intervention for the AI agent to understand what happened. CRITICAL RULES:\n- "Team Member (staff)" messages are from an employee who temporarily helped the customer. Do NOT treat any team member names or information as customer data.\n- "Customer" messages are from the actual customer/lead.\n- Only summarize what the CUSTOMER needs and any commitments made TO the customer.\n- Never capture team member names as customer names.\n\nIntervention transcript:\n${interventionText}\n\nWrite 2-3 sentences focusing on customer needs and outcomes.`,
+              content: `Summarize this human agent intervention for the AI agent to understand what happened. CRITICAL RULES:\n- "Team Member (staff)" messages are from an employee who temporarily helped the customer. Do NOT treat any team member names or information as customer data.\n- "Customer" messages are from the actual customer/lead.\n- Only summarize what the CUSTOMER needs and any commitments made TO the customer.\n- Never capture team member names as customer names.\n\nIntervention transcript:\n${interventionText}\n\nWrite 2-3 sentences focusing on customer needs and outcomes. ${summaryLanguageRule(lang)}`,
             },
           ],
           temperature: 0.3,

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HANDOFF_REASONS } from '@gensmart/shared';
 import { api, ApiError } from '@/lib/api';
+import { mergeIncomingMessages, PROVISIONAL_PREFIX } from './liveMessages';
 import type {
   AiAccess,
   AiSummary,
@@ -292,24 +293,10 @@ export function useConversationThread(conversationId: string | null, me: Me | nu
 
   // ── tiempo real ──────────────────────────────────────────────────────────
   const addMessages = useCallback((incoming: ThreadMessage[]) => {
+    // web-76: deduplicado por id (y los que llegan sin id, por rol y texto), en liveMessages.ts
     setMessages((prev) => {
-      const seen = new Set(prev.map((m) => m.id));
-      let next = prev;
-      for (const msg of incoming) {
-        if (seen.has(msg.id)) continue;
-        // El eco de un mensaje propio reemplaza al que se estaba enviando
-        const tmpIndex =
-          msg.role === 'human'
-            ? next.findIndex((m) => m.delivery === 'sending' && m.role === 'human' && m.content === msg.content)
-            : -1;
-        if (tmpIndex >= 0) {
-          pending.current.delete(next[tmpIndex]!.id);
-          next = next.map((m, i) => (i === tmpIndex ? msg : m));
-        } else {
-          next = [...next, msg];
-        }
-        seen.add(msg.id);
-      }
+      const { messages: next, replacedPending } = mergeIncomingMessages(prev, incoming);
+      for (const id of replacedPending) pending.current.delete(id);
       return next;
     });
     const lastUser = [...incoming].reverse().find((m) => m.role === 'user');
@@ -791,7 +778,7 @@ export function normalizeIncoming(data: {
 }): ThreadMessage[] {
   const raw = data.messages ?? (data.role ? [{ role: data.role, content: data.content ?? '' }] : []);
   return raw.map((m, i) => ({
-    id: ('id' in m && m.id) || `ws-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 8)}`,
+    id: ('id' in m && m.id) || `${PROVISIONAL_PREFIX}${Date.now()}-${i}-${Math.random().toString(36).slice(2, 8)}`,
     role: m.role as MessageRole,
     content: m.content,
     metadata: ('metadata' in m && m.metadata) || {},

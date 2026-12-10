@@ -165,11 +165,13 @@ function Shell({ children }: { children: React.ReactNode }) {
     agents: orgAgents ? orgAgents.total : null,
   };
   const plan = org?.plan ?? null;
+  const canCreateAgent = user?.role === 'owner' || user?.role === 'admin';
   const railProps = {
     activeId: active?.id ?? null,
     counters,
     shortcut,
     plan,
+    canCreateAgent,
     canAskPermission,
     onEnableAlerts: () => void enableAlerts(),
     onLogout: () => void handleLogout(),
@@ -276,6 +278,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           onToggleLanguage={toggleLanguage}
           onLogout={() => void handleLogout()}
           agents={orgAgents?.agents ?? null}
+          canCreateAgent={canCreateAgent}
         />
       )}
     </div>

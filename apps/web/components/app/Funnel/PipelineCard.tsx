@@ -1,5 +1,6 @@
 'use client';
 
+import { knownService } from '@gensmart/shared';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
@@ -76,7 +77,7 @@ export default function PipelineCard({ contact, stage, dragging, onDragStart, on
           ]}
         />
       </div>
-      {contact.ai_service && <p className={styles.cardService}>{contact.ai_service}</p>}
+      {knownService(contact.ai_service) && <p className={styles.cardService}>{knownService(contact.ai_service)}</p>}
       <div className={styles.cardMeta}>
         <span className={styles.cardAge}>{relativeTime(contact.created_at, language)}</span>
         {contact.agent_name && (

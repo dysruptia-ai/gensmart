@@ -95,6 +95,40 @@ export function statusShortKey(status: OrgStatus): string {
   return `admin.status.${status}`;
 }
 
+export interface StatusLegendItem {
+  status: OrgStatus;
+  /** Etiqueta del estado tal como se lee en la leyenda. */
+  labelKey: string;
+  /** Frase corta que lo explica. */
+  descKey: string;
+  /** El mismo color que la etiqueta de la tabla. */
+  tone: Tone;
+}
+
+/**
+ * Orden de lectura de la leyenda "¿Qué significa cada estado?" (no el de prioridad).
+ * Para un estado nuevo: añádelo aquí y crea `admin.orgs.stateLegend.<status>`.
+ */
+export const STATUS_LEGEND_ORDER: readonly OrgStatus[] = [
+  'paying',
+  'trial',
+  'assigned',
+  'past_due',
+  'canceled',
+  'sub_account',
+  'suspended',
+  'deletion_scheduled',
+];
+
+export function statusLegend(): StatusLegendItem[] {
+  return STATUS_LEGEND_ORDER.map((status) => ({
+    status,
+    labelKey: status === 'trial' ? 'admin.orgs.stateLegend.trialLabel' : statusShortKey(status),
+    descKey: `admin.orgs.stateLegend.${status}`,
+    tone: statusView({ status }, () => '').tone,
+  }));
+}
+
 const locale = (lang: string): string => (lang === 'es' ? 'es-CO' : 'en-US');
 
 /** "6 dic." / "Dec 6"; con otro año, "12 mar. 2025". */

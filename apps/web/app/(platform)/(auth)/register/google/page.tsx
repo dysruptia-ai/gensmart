@@ -13,7 +13,8 @@ import { AuthHeading, AuthIcon, useAuthScreen } from '@/components/auth';
 import { useOAuthReturn } from '@/components/auth/useOAuthReturn';
 import { afterLoginHref, isNetworkError, isRateLimited, safeFrom } from '@/components/auth/authForm';
 import s from '@/components/auth/auth-screens.module.css';
-import { track } from '@/lib/analytics';
+import { withGoogleSignupMarker } from '@/lib/analytics';
+import { acceptPromoCode } from '@gensmart/shared';
 
 const SELF_SERVICE_PLANS: Record<string, string> = { solo: 'Solo', starter: 'Starter', pro: 'Pro' };
 
@@ -22,6 +23,8 @@ interface PendingSignup {
   name: string;
   plan?: string;
   code?: string;
+  /** web-76: `?promo=` del sitio que viajó por Google (la API lo guarda en la organización). */
+  checkoutPromo?: string;
   lang: 'es' | 'en';
   intent: 'login' | 'register';
 }
@@ -112,9 +115,10 @@ function GoogleSignupScreen() {
         promoCode: promo.trim() || undefined,
         language,
       });
-      // web-67: `flow` partner si la cuenta nació con la solicitud de socio (registro de socio con Google)
-      track('sign_up', { method: 'google', flow: user.partner ? 'partner' : 'normal', promo: promo.trim() ? 'yes' : 'no' });
-      router.replace(afterLoginHref(safeFrom(from), user.welcomeSurvey, user.partner));
+      // web-76: `sign_up` sale en el destino (GoogleSignupTracker), con `?signup=google`: esta URL lleva el
+      // token `t` y GTM no carga mientras esté. `promo` con el mismo criterio que el formulario de correo.
+      const checkoutPromo = acceptPromoCode(pending?.checkoutPromo ?? null, process.env.NEXT_PUBLIC_CHRISTMAS_PROMO_CODE);
+      router.replace(withGoogleSignupMarker(afterLoginHref(safeFrom(from), user.welcomeSurvey, user.partner), Boolean(promo.trim() || checkoutPromo)));
       return;
     } catch (err) {
       if (err instanceof ApiError && err.code === 'ORG_SLUG_TAKEN') {
