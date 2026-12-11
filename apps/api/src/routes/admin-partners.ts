@@ -28,6 +28,7 @@ import { randomUUID } from 'crypto';
 import { sendEmail } from '../config/email';
 import { partnerApprovedEmail, partnerPayoutEmail, partnerRejectedEmail } from '../emails';
 import { webUrl } from '../emails/links';
+import { partnerInvitePath } from '@gensmart/shared';
 import { emailLocale } from '../emails/parts';
 import { AppError } from '../middleware/errorHandler';
 import { requireUuidParam } from '../middleware/uuidParam';
@@ -78,7 +79,7 @@ function formatDateForEmail(isoDate: string, lang: 'es' | 'en'): string {
 
 const statusMailer: StatusMailer = {
   approved: async (to, code) => {
-    const mail = partnerApprovedEmail({ name: to.name, code, link: webUrl(`/?ref=${encodeURIComponent(code)}`) }, to.language);
+    const mail = partnerApprovedEmail({ name: to.name, code, link: webUrl(partnerInvitePath(code, to.language)) }, to.language);
     await sendEmail({ to: to.email, subject: mail.subject, html: mail.html, text: mail.text });
   },
   rejected: async (to, reason) => {

@@ -40,7 +40,8 @@ function CopyText({ value, label }: { value: string; label: string }) {
 export default function PartnerKit({ code }: { code: string }) {
   const { t, language } = useTranslation();
   const [lang, setLang] = useState<KitLang>(language === 'en' ? 'en' : 'es');
-  const link = partnerLink(code);
+  // web-79: el enlace en el idioma de los textos (invitación en español o en inglés)
+  const link = partnerLink(code, lang);
   const text = (item: PartnerKitItem) => t(`partners.kit.texts.${lang}.${item}`, { link, days: SITE_TRIAL_DAYS });
 
   return (

@@ -7,6 +7,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import AgentStepsBlock from '../Inbox/AgentStepsBlock';
 import { capturedInTest } from './editorFormat';
 import { MESSAGE_LINK_REL } from '@/lib/linkify';
+import LinkifiedText from '@/components/app/LinkifiedText/LinkifiedText';
 import styles from './TestChat.module.css';
 
 interface PreviewMedia {
@@ -136,7 +137,8 @@ export default function TestChat({ agentId, systemPrompt, draft, mode, onClose, 
         {messages.map((m) =>
           m.role === 'user' ? (
             <div key={m.id} className={styles.out}>
-              {m.content}
+              {/* web-79: los enlaces se abren con un clic, como en la bandeja (web-78) */}
+              <LinkifiedText text={m.content} linkClassName={styles.textLink} />
             </div>
           ) : (
             <div key={m.id} className={styles.inGroup}>
@@ -155,7 +157,7 @@ export default function TestChat({ agentId, systemPrompt, draft, mode, onClose, 
               ))}
               <div className={m.error ? `${styles.in} ${styles.inError}` : styles.in}>
                 {m.error && <AlertCircle size={14} aria-hidden="true" className={styles.errIcon} />}
-                {m.content}
+                {m.error ? m.content : <LinkifiedText text={m.content} linkClassName={styles.textLink} />}
               </div>
               {m.metadata?.previewMedia?.map((media, idx) => (
                 <div key={idx} className={styles.media}>

@@ -22,8 +22,9 @@ const RULES: Record<Rule, (v: unknown) => boolean> = {
 
 /**
  * Eventos y sus parámetros permitidos (tabla de web-67, con `start_trial` desde web-73). Dónde salen:
- * - sign_up: /register (method email, flow normal), /register/google (method google, flow normal|partner),
- *   formulario de socios del sitio (method email, flow partner). `promo` yes|no.
+ * - sign_up: /register (method email, flow normal), /register/google (method google, flow normal|partner|
+ *   partner_invite), formulario de socios del sitio (method email, flow partner), web-79: invitación del socio
+ *   (method email|google, flow partner_invite). `promo` yes|no.
  * - email_verified: /verify-email al confirmar el correo.
  * - onboarding_completed: último paso del cuestionario de bienvenida.
  * - begin_checkout: Plan y facturación, al pedir el Checkout de Stripe.
@@ -159,25 +160,34 @@ export async function trackSignUp(params: TrackParams<'sign_up'>, email?: string
 /** Marcador en la URL de destino tras crear la cuenta con Google (`?signup=google`, `signup_promo=yes`). */
 export const SIGNUP_MARKER = 'signup';
 export const SIGNUP_PROMO_MARKER = 'signup_promo';
+/** web-79: `signup_flow=partner_invite` cuando la cuenta con Google nació en la invitación del socio. */
+export const SIGNUP_FLOW_MARKER = 'signup_flow';
+export type GoogleSignupFlow = 'normal' | 'partner' | 'partner_invite';
 
 /** Agrega el marcador al destino de siempre (`/welcome`, `/dashboard`, inicio de socio…) sin cambiarlo. */
-export function withGoogleSignupMarker(href: string, promo: boolean): string {
+export function withGoogleSignupMarker(href: string, promo: boolean, inviteFlow = false): string {
   const hashAt = href.indexOf('#');
   const path = hashAt === -1 ? href : href.slice(0, hashAt);
   const hash = hashAt === -1 ? '' : href.slice(hashAt);
-  const extra = `${SIGNUP_MARKER}=google${promo ? `&${SIGNUP_PROMO_MARKER}=yes` : ''}`;
+  const extra = `${SIGNUP_MARKER}=google${promo ? `&${SIGNUP_PROMO_MARKER}=yes` : ''}${inviteFlow ? `&${SIGNUP_FLOW_MARKER}=partner_invite` : ''}`;
   return `${path}${path.includes('?') ? '&' : '?'}${extra}${hash}`;
 }
 
 /** La URL sin los marcadores (para `history.replaceState`). Null si no tenía `signup=google`. */
-export function stripGoogleSignupMarker(pathname: string, search: string, hash = ''): { url: string; promo: boolean } | null {
+export function stripGoogleSignupMarker(
+  pathname: string,
+  search: string,
+  hash = ''
+): { url: string; promo: boolean; inviteFlow: boolean } | null {
   const p = new URLSearchParams(search);
   if (p.get(SIGNUP_MARKER) !== 'google') return null;
   const promo = p.get(SIGNUP_PROMO_MARKER) === 'yes';
+  const inviteFlow = p.get(SIGNUP_FLOW_MARKER) === 'partner_invite';
   p.delete(SIGNUP_MARKER);
   p.delete(SIGNUP_PROMO_MARKER);
+  p.delete(SIGNUP_FLOW_MARKER);
   const q = p.toString();
-  return { url: `${pathname}${q ? `?${q}` : ''}${hash}`, promo };
+  return { url: `${pathname}${q ? `?${q}` : ''}${hash}`, promo, inviteFlow };
 }
 
 /**
@@ -187,7 +197,7 @@ export function stripGoogleSignupMarker(pathname: string, search: string, hash =
  */
 export function trackGoogleSignUpOnce(
   userId: string,
-  params: { flow: 'normal' | 'partner'; promo: boolean },
+  params: { flow: GoogleSignupFlow; promo: boolean },
   email?: string
 ): boolean {
   const mark = `su_${userId}`;

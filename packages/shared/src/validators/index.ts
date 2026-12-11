@@ -31,7 +31,8 @@ export const registerSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters').max(100),
   email: z.string().email('Invalid email address'),
   password: passwordSchema,
-  organizationName: z.string().min(2, 'Organization name must be at least 2 characters').max(255),
+  /** web-79: opcional (el formulario de la invitación del socio no lo pide: la API usa el nombre de la persona). */
+  organizationName: z.string().min(2, 'Organization name must be at least 2 characters').max(255).optional(),
   promoCode: z.string().max(100).optional(),
   plan: z.enum(['solo', 'starter', 'pro']).optional(),
   turnstileToken: z.string().min(1, 'Captcha verification is required'),

@@ -3796,7 +3796,8 @@
           "mcp": "Store",
           "email_notification": "New order confirmed",
           "web_scraping": "Read pages",
-          "rag": "Knowledge base"
+          "rag": "Knowledge base",
+          "link_button": "Checkout button"
         },
         "description": "Description",
         "descriptionHint": "Optional. Helps the agent know when to use it.",
@@ -5065,7 +5066,7 @@
     },
     "link": {
       "title": "Your link",
-      "hint": "It works on any page of the site, in Spanish or English. If the person signs up later, it still counts.",
+      "hint": "It opens your invitation page, in Spanish or English. If the person browses the site and signs up later, it still counts.",
       "linkLabel": "Link",
       "codeLabel": "Code",
       "copy": "Copy",
@@ -5076,7 +5077,8 @@
       "qrAlt": "QR code of your partner link",
       "downloadPng": "PNG",
       "downloadSvg": "SVG",
-      "download": "Download"
+      "download": "Download",
+      "langLabel": "Invitation page language"
     },
     "stats": {
       "title": "Results",

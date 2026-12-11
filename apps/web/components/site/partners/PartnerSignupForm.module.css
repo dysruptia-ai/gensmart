@@ -171,10 +171,6 @@
   display: none;
 }
 
-.live:empty {
-  display: none;
-}
-
 .error {
   margin: 0;
   font-size: 15px;
@@ -235,4 +231,17 @@
   .submit {
     justify-self: stretch;
   }
+}
+
+/* web-79: el mensaje de resultado recibe el foco y no queda bajo el header fijo */
+.result {
+  scroll-margin-top: calc(var(--gs-header-h) + 24px);
+  scroll-margin-bottom: 24px;
+}
+.result:focus {
+  outline: none;
+}
+.result:focus-visible {
+  outline: 3px solid var(--gs-brand-bright);
+  outline-offset: 4px;
 }

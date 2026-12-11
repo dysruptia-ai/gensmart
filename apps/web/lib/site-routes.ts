@@ -17,6 +17,7 @@ import {
 } from './blog-routes';
 import { DOC_ROUTES, docRouteId, type DocRouteId } from './docs-routes';
 import { LEGAL_ROUTES, type LegalRouteId } from './legal-routes';
+import { inviteCounterpart } from './partner-invite';
 
 export const SITE_LANGUAGES = ['es', 'en'] as const satisfies readonly SupportedLanguage[];
 export type SiteLanguage = (typeof SITE_LANGUAGES)[number];
@@ -450,6 +451,9 @@ function matchRewritten(pathname: string): { route: SiteRoute; lang: SiteLanguag
 
 /** La misma página en el otro idioma, o `null` si la ruta no está en el registro. */
 export function counterpart(pathname: string): { lang: SiteLanguage; path: string } | null {
+  // web-79: la invitación del socio no está en el registro (lleva el código): la otra versión lo conserva
+  const invite = inviteCounterpart(pathname);
+  if (invite) return invite;
   const match = matchPublicPath(pathname) ?? matchRewritten(pathname);
   if (!match) return null;
   const lang = otherLanguage(match.lang);

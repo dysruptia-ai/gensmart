@@ -5,7 +5,6 @@ import '@/app/fonts/fallbacks.css';
 import '../site-base.css';
 import { FixedLanguageProvider } from '@/contexts/LanguageContext';
 import SiteDict from '@/components/site/SiteDict';
-import PartnerRefCapture from '@/components/site/PartnerRefCapture';
 import ConsentManager from '@/components/consent/ConsentManager/ConsentManager';
 import { CONSENT_DEFAULT_SCRIPT, parseGtmId } from '@/lib/consent';
 import { SITE_LANGUAGES, SITE_ORIGIN, isSiteLanguage } from '@/lib/site-routes';
@@ -44,7 +43,6 @@ export default async function SiteLayout({
       <body>
         <FixedLanguageProvider language={lang}>
           <SiteDict lang={lang}>{children}</SiteDict>
-          <PartnerRefCapture />
           <ConsentManager />
         </FixedLanguageProvider>
       </body>

@@ -11,6 +11,7 @@
     "lint": "node scripts/check-i18n-keys.mjs && eslint",
     "check:i18n": "node scripts/check-i18n-keys.mjs",
     "test:web77-team-newsletter": "tsx --test lib/analytics.test.ts",
+    "test:web79": "tsx --test lib/partner-invite.test.ts lib/signup-tracking.test.ts lib/partner-ref.test.ts lib/app-i18n-keys.test.ts components/app/Partners/partnersFormat.test.ts lib/linkify.test.ts",
     "test:reports-ui": "tsx --test components/app/Reports/reportsFormat.test.ts",
     "test:legal-ui": "tsx --test lib/legal-web70.test.ts lib/consent.test.ts",
     "test:today-ui": "tsx --test components/app/Today/todayFormat.test.ts components/app/Contacts/contactsFormat.test.ts",

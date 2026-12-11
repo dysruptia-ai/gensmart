@@ -801,6 +801,16 @@
   position: relative;
 }
 
+/*
+ * web-79: con `overflow: hidden`, el editor (hijo de una columna flex de alto fijo) podía encogerse por debajo
+ * de su contenido: en pantallas angostas el catálogo y el formulario quedaban debajo de "Cancelar" y
+ * "Guardar herramienta". Nunca se encoge; la página hace el desplazamiento.
+ */
+.editor,
+.panes {
+  flex-shrink: 0;
+}
+
 /* web-51c: la fila fija de Base de conocimiento abre el gestor de fuentes */
 .nameButton {
   padding: 0;

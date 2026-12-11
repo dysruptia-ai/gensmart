@@ -78,7 +78,7 @@ test('registro nuevo con Google → un sign_up method google (flow, promo, hash)
   const href = withGoogleSignupMarker('/welcome', false);
   assert.equal(href, '/welcome?signup=google');
   const m = stripGoogleSignupMarker('/welcome', '?signup=google');
-  assert.deepEqual(m, { url: '/welcome', promo: false });
+  assert.deepEqual(m, { url: '/welcome', promo: false, inviteFlow: false });
   assert.equal(trackGoogleSignUpOnce('6f1c2a7e-0000-4000-8000-000000000001', { flow: 'normal', promo: m!.promo }, 'J.Smith@gmail.com'), true);
   await flush();
   assert.deepEqual(fakeWindow.dataLayer, [
@@ -103,7 +103,7 @@ test('con ?promo=NAVIDAD25 → signup_promo=yes y promo yes; la URL limpia conse
   const href = withGoogleSignupMarker('/welcome?from=%2Fdashboard%2Fbilling', true);
   assert.equal(href, '/welcome?from=%2Fdashboard%2Fbilling&signup=google&signup_promo=yes');
   const m = stripGoogleSignupMarker('/welcome', href.slice('/welcome'.length));
-  assert.deepEqual(m, { url: '/welcome?from=%2Fdashboard%2Fbilling', promo: true });
+  assert.deepEqual(m, { url: '/welcome?from=%2Fdashboard%2Fbilling', promo: true, inviteFlow: false });
   trackGoogleSignUpOnce('6f1c2a7e-0000-4000-8000-000000000003', { flow: 'partner', promo: true });
   await flush();
   assert.deepEqual(fakeWindow.dataLayer, [{ event: 'sign_up', method: 'google', flow: 'partner', promo: 'yes' }]);
@@ -114,4 +114,14 @@ test('sign_up queda en el dataLayer aunque GTM no esté cargado (sin consentimie
   trackGoogleSignUpOnce('6f1c2a7e-0000-4000-8000-000000000004', { flow: 'normal', promo: false }, 'x@gmail.com');
   await flush();
   assert.deepEqual(fakeWindow.dataLayer, [{ event: 'sign_up', method: 'google', flow: 'normal', promo: 'no' }]);
+});
+
+test('web-79: registro con Google desde la invitación del socio → flow partner_invite y URL limpia', async () => {
+  const href = withGoogleSignupMarker('/welcome', false, true);
+  assert.equal(href, '/welcome?signup=google&signup_flow=partner_invite');
+  const m = stripGoogleSignupMarker('/welcome', href.slice('/welcome'.length));
+  assert.deepEqual(m, { url: '/welcome', promo: false, inviteFlow: true });
+  trackGoogleSignUpOnce('6f1c2a7e-0000-4000-8000-000000000079', { flow: 'partner_invite', promo: false });
+  await flush();
+  assert.deepEqual(fakeWindow.dataLayer.at(-1), { event: 'sign_up', method: 'google', flow: 'partner_invite', promo: 'no' });
 });

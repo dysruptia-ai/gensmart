@@ -38,6 +38,36 @@ export function normalizePartnerCode(raw: string | null | undefined): string | n
   return PARTNER_CODE_REGEX.test(code) ? code : null;
 }
 
+/**
+ * web-79: página de invitación del socio, la única entrada de atribución del sitio (ya no hay `?ref=`).
+ * Español en `/invitacion/CODIGO` e inglés en `/en/invitation/CODIGO`. Es `noindex` y no sale en el sitemap.
+ */
+export const PARTNER_INVITE_PATHS = { es: '/invitacion', en: '/en/invitation' } as const;
+
+/** Ruta de la invitación de un socio (`/invitacion/K7M2QX9PRT`). El código va tal cual, codificado. */
+export function partnerInvitePath(code: string, lang: 'es' | 'en'): string {
+  return `${PARTNER_INVITE_PATHS[lang]}/${encodeURIComponent(code)}`;
+}
+
+/**
+ * Quién invita, para el bloque "Te invita": solo el nombre (decisión de Nilson: sin logo). Nunca el correo
+ * ni otros datos privados del socio.
+ */
+export interface PartnerInviteInfo {
+  /** El nombre de la ficha publicada del directorio o, sin ficha, el del socio (Admin › Socios). */
+  name: string;
+}
+
+/**
+ * GET /api/partners/invite/:code. `partner` es null para un código inexistente, con formato inválido o de
+ * un socio que no está aprobado (la misma respuesta en los tres casos). `trialDays`: los días de prueba de
+ * la configuración (`trial_duration_days`).
+ */
+export interface PartnerInviteResponse {
+  partner: PartnerInviteInfo | null;
+  trialDays: number;
+}
+
 export const PARTNER_STATUSES = ['applied', 'approved', 'rejected', 'suspended'] as const;
 export type PartnerStatus = (typeof PARTNER_STATUSES)[number];
 

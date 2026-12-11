@@ -1,10 +1,10 @@
 'use client';
 
-import React, { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { Suspense, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Link2, Mail, X } from 'lucide-react';
-import { CHRISTMAS_PROMO, acceptPromoCode, normalizePartnerCode, signupRefSchema } from '@gensmart/shared';
+import { CHRISTMAS_PROMO, acceptPromoCode } from '@gensmart/shared';
 import { useAuth } from '@/contexts/AuthContext';
 import { api, ApiError } from '@/lib/api';
 import { appSiteHref } from '@/lib/app-links';
@@ -23,7 +23,7 @@ import {
 import { AuthDivider, AuthHeading, AuthIcon, OAuthButton, useAuthScreen } from '@/components/auth';
 import { useOAuthReturn } from '@/components/auth/useOAuthReturn';
 import { oauthStartHref } from '@/lib/oauth-links';
-import { partnerRefCookie, readPartnerRef } from '@/lib/partner-ref';
+import { readPartnerRef } from '@/lib/partner-ref';
 import { EMAIL_RE, isNetworkError, isRateLimited } from '@/components/auth/authForm';
 import s from '@/components/auth/auth-screens.module.css';
 import { trackSignUp } from '@/lib/analytics';
@@ -46,18 +46,10 @@ type FieldErrors = Partial<Record<FieldKey, string>>;
 
 function RegisterScreen() {
   const searchParams = useSearchParams();
-  // `?ref=` (socios): se manda sin mostrarlo, solo para atribución (si no cumple el formato, no se manda)
-  const refParsed = signupRefSchema.safeParse(searchParams.get('ref') ?? '');
-  const urlRef = refParsed.success ? refParsed.data : undefined;
-  // web-64: sin `?ref=`, el del último enlace de socio abierto en el sitio (cookie `gs_ref`). En el
-  // servidor no hay cookie: se lee al hidratar (el enlace de Google la incluye).
-  const cookieRef = useSyncExternalStore(subscribeNever, readRefCookie, noRefOnServer);
-  useEffect(() => {
-    // `/register?ref=` también es un enlace de socio: pasa a ser el último
-    const fromUrl = normalizePartnerCode(urlRef);
-    if (fromUrl) document.cookie = partnerRefCookie(fromUrl, window.location.protocol === 'https:');
-  }, [urlRef]);
-  const ref = urlRef ?? cookieRef;
+  // web-79: `?ref=` ya no es una entrada pública (la única es la invitación del socio, /invitacion/CODIGO).
+  // Se manda el código de la cookie `gs_ref` que dejó la invitación; en el servidor no hay cookie: se lee
+  // al hidratar (el enlace de Google la incluye).
+  const ref = useSyncExternalStore(subscribeNever, readRefCookie, noRefOnServer);
   const codeFromUrl = (searchParams.get('code') ?? '').trim();
   const planParam = searchParams.get('plan');
   const plan = isPlan(planParam) ? planParam : undefined;

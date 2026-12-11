@@ -116,7 +116,8 @@ const DUMMY_PASSWORD_HASH = '$2a$12$YLq4uYJCenDMzoRwIB2mv.Sl67J5yF68oLfQs3TA2eQa
 /** Falls back to this if the admin setting is missing (should not happen — seeded by migration 065). */
 const DEFAULT_TRIAL_DURATION_DAYS = 15;
 
-async function getTrialDurationDays(): Promise<number> {
+/** Días de prueba de la configuración (`trial_duration_days`); web-79: también los muestra la invitación del socio. */
+export async function getTrialDurationDays(): Promise<number> {
   try {
     const raw = await getSettingValue('trial_duration_days');
     const parsed = parseInt(raw, 10);
@@ -274,6 +275,8 @@ export interface CreateAccountInput {
   email: string;
   name: string;
   organizationName: string;
+  /** web-79: el nombre de la organización es el de la persona (sin nombre de negocio): slug con sufijo al azar. */
+  organizationNameFromPerson?: boolean;
   passwordHash: string;
   /** FALSE si el hash es de una contraseña aleatoria (registro con un proveedor). */
   passwordSet: boolean;
@@ -361,7 +364,11 @@ export async function createAccount(input: CreateAccountInput): Promise<CreatedA
     // organización queda atada a ese socio para siempre. `signup_ref_code` sigue guardando el código tal cual.
     const referredBy = await resolveReferralPartner(client, input.ref, email);
 
-    const orgSlug = slugify(input.organizationName);
+    // web-79: sin nombre de negocio (formulario de la invitación del socio), la organización toma el nombre
+    // de la persona con un sufijo al azar en el slug, para que dos "Ana Pérez" no choquen
+    const orgSlug = input.organizationNameFromPerson
+      ? slugify(`${input.organizationName}-${crypto.randomBytes(3).toString('hex')}`)
+      : slugify(input.organizationName);
     const orgResult = await client.query<OrgRow>(
       `INSERT INTO organizations (id, name, slug, plan, subscription_status, trial_ends_at, onboarding_survey_eligible, signup_ref_code,
                                   referred_by_partner_id, referred_at, created_at, updated_at)
@@ -451,7 +458,8 @@ export async function register(input: {
   email: string;
   password: string;
   name: string;
-  organizationName: string;
+  /** web-79: opcional; sin él (invitación del socio) la organización toma el nombre de la persona. */
+  organizationName?: string;
   promoCode?: string;
   plan?: string;
   acceptTerms: true;
@@ -469,7 +477,8 @@ export async function register(input: {
   const { user, promoValid } = await createAccount({
     email: input.email,
     name: input.name,
-    organizationName: input.organizationName,
+    organizationName: input.organizationName?.trim() || input.name.trim(),
+    organizationNameFromPerson: !input.organizationName?.trim(),
     passwordHash: await bcrypt.hash(input.password, 12),
     passwordSet: true,
     emailVerified: false,

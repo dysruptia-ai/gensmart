@@ -20,7 +20,7 @@ export default function GoogleSignupTracker() {
     if (!user) return;
     const marker = stripGoogleSignupMarker(window.location.pathname, window.location.search, window.location.hash);
     if (!marker) return;
-    trackGoogleSignUpOnce(user.id, { flow: user.partner ? 'partner' : 'normal', promo: marker.promo }, user.email);
+    trackGoogleSignUpOnce(user.id, { flow: marker.inviteFlow ? 'partner_invite' : user.partner ? 'partner' : 'normal', promo: marker.promo }, user.email);
     window.history.replaceState(window.history.state, '', marker.url);
     markUrlClean();
   }, [user, pathname]);

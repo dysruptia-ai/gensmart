@@ -3796,7 +3796,8 @@
           "mcp": "Tienda",
           "email_notification": "Nuevo pedido confirmado",
           "web_scraping": "Leer páginas",
-          "rag": "Base de conocimiento"
+          "rag": "Base de conocimiento",
+          "link_button": "Botón de pago"
         },
         "description": "Descripción",
         "descriptionHint": "Opcional. Le ayuda al agente a saber cuándo usarla.",
@@ -5065,7 +5066,7 @@
     },
     "link": {
       "title": "Tu enlace",
-      "hint": "Sirve en cualquier página del sitio, en español o en inglés. Si la persona se registra después, igual cuenta.",
+      "hint": "Lleva a tu página de invitación, en español o en inglés. Si la persona navega por el sitio y se registra después, igual cuenta.",
       "linkLabel": "Enlace",
       "codeLabel": "Código",
       "copy": "Copiar",
@@ -5076,7 +5077,8 @@
       "qrAlt": "Código QR de tu enlace de socio",
       "downloadPng": "PNG",
       "downloadSvg": "SVG",
-      "download": "Descargar"
+      "download": "Descargar",
+      "langLabel": "Idioma de la página de invitación"
     },
     "stats": {
       "title": "Resultados",
