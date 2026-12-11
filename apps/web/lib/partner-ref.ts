@@ -1,6 +1,6 @@
 /**
  * web-64: código del último enlace de socio en la cookie de primera parte `gs_ref`. web-79: la escribe
- * solo la página de invitación del socio (`/invitacion/CODIGO`; `?ref=` ya no hace nada) y la lee el
+ * solo la página de invitación del socio (`/partner/CODIGO`; `?ref=` ya no hace nada) y la lee el
  * registro (correo y Google). No es httpOnly: el
  * registro la lee en el navegador y la manda como `ref`, porque la API vive en otro subdominio.
  */

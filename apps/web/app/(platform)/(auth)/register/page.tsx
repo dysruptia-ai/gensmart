@@ -46,7 +46,7 @@ type FieldErrors = Partial<Record<FieldKey, string>>;
 
 function RegisterScreen() {
   const searchParams = useSearchParams();
-  // web-79: `?ref=` ya no es una entrada pública (la única es la invitación del socio, /invitacion/CODIGO).
+  // web-79: `?ref=` ya no es una entrada pública (la única es la invitación del socio, /partner/CODIGO).
   // Se manda el código de la cookie `gs_ref` que dejó la invitación; en el servidor no hay cookie: se lee
   // al hidratar (el enlace de Google la incluye).
   const ref = useSyncExternalStore(subscribeNever, readRefCookie, noRefOnServer);

@@ -11,7 +11,10 @@ import {
   handoffToForm,
   hasHandoffErrors,
   injectionPreview,
-  planForModel,
+  ALL_MODELS,
+  allowedModels,
+  editorModel,
+  RECOMMENDED_MODEL,
   mergeVariables,
   moveItem,
   readTab,
@@ -65,10 +68,27 @@ test('savedIsPublished: compara lo guardado con la última publicación', () => 
   assert.equal(savedIsPublished('2026-12-01T10:05:00Z', '2026-12-01T10:00:00Z'), false);
 });
 
-test('planForModel: el primer plan que trae cada modelo bloqueado (etiqueta "Desde …" de web-78)', () => {
-  assert.equal(planForModel('claude-haiku-4-5-20251001', 'solo'), 'starter');
-  assert.equal(planForModel('gpt-4o', 'solo'), 'pro');
-  assert.equal(planForModel('claude-haiku-5-5', 'solo'), 'solo');
+test('web-80: el selector muestra solo los modelos permitidos, los mismos en todos los planes, con Haiku 5.5 recomendado', () => {
+  const values = ALL_MODELS.map((m) => m.value);
+  assert.deepEqual([...values].sort(), ['claude-haiku-5-5', 'deepseek/deepseek-v3.2', 'gpt-4o-mini', 'z-ai/glm-4.6']);
+  for (const plan of ['solo', 'starter', 'pro', 'enterprise'] as const) {
+    assert.deepEqual([...allowedModels(plan)].sort(), [...values].sort(), plan);
+  }
+  assert.equal(RECOMMENDED_MODEL, 'claude-haiku-5-5');
+  assert.equal(values[0], 'claude-haiku-5-5');
+});
+
+test('web-80: un modelo retirado se muestra (y se guarda) como Haiku 5.5', () => {
+  for (const [p, m] of [['anthropic', 'claude-sonnet-5'], ['anthropic', 'claude-haiku-4-5-20251001'], ['openai', 'gpt-4o'], ['anthropic', 'claude-sonnet-4-20250514']]) {
+    assert.deepEqual(editorModel(p!, m!), { llmProvider: 'anthropic', llmModel: 'claude-haiku-5-5' });
+  }
+  assert.deepEqual(editorModel('openai', 'gpt-4o-mini'), { llmProvider: 'openai', llmModel: 'gpt-4o-mini' });
+  const f = formFromAgent({ ...agent, llmProvider: 'anthropic', llmModel: 'claude-sonnet-5' }, 'pro');
+  assert.equal(f.llmProvider, 'anthropic');
+  assert.equal(f.llmModel, 'claude-haiku-5-5');
+});
+
+test('firstModelFor: el modelo al cambiar de proveedor', () => {
   // web-76b: Haiku 5.5 está en todos los planes, así que es el primero de Anthropic que Solo puede usar
   assert.equal(firstModelFor('anthropic', 'solo'), 'claude-haiku-5-5');
   // web-76c: al elegir Anthropic se propone Haiku 5.5 en todos los planes; los otros proveedores, igual

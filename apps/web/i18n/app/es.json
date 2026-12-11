@@ -3541,13 +3541,11 @@
     "settings": {
       "model": {
         "title": "Modelo",
-        "description": "El cerebro del agente. Los modelos disponibles dependen de tu plan.",
+        "description": "El cerebro del agente. Los mismos modelos en todos los planes.",
         "provider": "Proveedor",
         "model": "Modelo",
-        "lockedOption": "{model} (no está en tu plan)",
-        "lockedFrom": "{model} · Desde {plan}",
-        "notInPlan": "Este modelo no está en tu plan. Elige otro o mejora tu plan.",
-        "upgrade": "Ver planes",
+        "recommendedOption": "{model} · Recomendado",
+        "help": "Recomendamos {model}: responde bien y cuida tu consumo. Las demás opciones son alternativas económicas.",
         "creativity": "Creatividad",
         "precise": "Más preciso",
         "creative": "Más creativo",

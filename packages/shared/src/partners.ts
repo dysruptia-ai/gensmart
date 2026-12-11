@@ -40,11 +40,15 @@ export function normalizePartnerCode(raw: string | null | undefined): string | n
 
 /**
  * web-79: página de invitación del socio, la única entrada de atribución del sitio (ya no hay `?ref=`).
- * Español en `/invitacion/CODIGO` e inglés en `/en/invitation/CODIGO`. Es `noindex` y no sale en el sitemap.
+ * web-80 (pedido de Nilson): español en `/partner/CODIGO` e inglés en `/en/partner/CODIGO`. Es `noindex` y
+ * no sale en el sitemap. No choca con `/partners` (la página del programa) ni con sus subpáginas.
  */
-export const PARTNER_INVITE_PATHS = { es: '/invitacion', en: '/en/invitation' } as const;
+export const PARTNER_INVITE_PATHS = { es: '/partner', en: '/en/partner' } as const;
 
-/** Ruta de la invitación de un socio (`/invitacion/K7M2QX9PRT`). El código va tal cual, codificado. */
+/** web-80: las rutas de web-79; redirigen con 301 a `PARTNER_INVITE_PATHS` conservando el código. */
+export const LEGACY_PARTNER_INVITE_PATHS = { es: '/invitacion', en: '/en/invitation' } as const;
+
+/** Ruta de la invitación de un socio (`/partner/K7M2QX9PRT`). El código va tal cual, codificado. */
 export function partnerInvitePath(code: string, lang: 'es' | 'en'): string {
   return `${PARTNER_INVITE_PATHS[lang]}/${encodeURIComponent(code)}`;
 }

@@ -8,6 +8,7 @@ import { ChevronDown, Menu, X } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useSiteTranslation } from '@/hooks/useSiteTranslation';
 import { counterpart, publicPath, type SiteLanguage } from '@/lib/site-routes';
+import { headerTrialTarget } from '@/lib/partner-invite';
 import Container from '../Container';
 import LogoTile from '../LogoTile';
 import SiteButton from '../SiteButton';
@@ -53,6 +54,10 @@ export default function SiteHeader() {
     const self = counterpart(other.path);
     if (self) langHrefs[self.lang] = self.path;
   }
+
+  // web-80: en la invitación del socio, "Empieza la prueba gratis" baja al formulario (#crear) en vez de
+  // llevar a /register (que dejaría la invitación). En el resto del sitio sigue igual.
+  const trialTarget = headerTrialTarget(pathname);
 
   const headerRef = useRef<HTMLElement>(null);
   const navRef = useRef<HTMLElement>(null);
@@ -398,7 +403,7 @@ export default function SiteHeader() {
               </SiteButton>
             </span>
             <span className={styles.trialWrap}>
-              <SiteButton to="register" size="sm">
+              <SiteButton {...trialTarget} size="sm">
                 {t('site.nav.trial')}
               </SiteButton>
             </span>
@@ -446,7 +451,7 @@ export default function SiteHeader() {
           </SiteLink>
           {mobileGroupBlock('resources', t('site.nav.resources'), mobileDrop(RESOURCES_ITEMS))}
           <div className={styles.mActions}>
-            <SiteButton to="register" className={styles.fullBtn}>
+            <SiteButton {...trialTarget} className={styles.fullBtn}>
               {t('site.nav.trial')}
             </SiteButton>
             <SiteButton to="login" variant="ghost" className={styles.fullBtn}>

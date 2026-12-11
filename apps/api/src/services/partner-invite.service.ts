@@ -1,5 +1,5 @@
 /**
- * web-79: quién invita en la página de invitación del socio (`/invitacion/CODIGO`, `/en/invitation/CODIGO`).
+ * web-79: quién invita en la página de invitación del socio (`/partner/CODIGO`, `/en/partner/CODIGO`; web-80).
  *
  * La lee el servidor del sitio (GET /api/partners/invite/:code) y la pinta en el HTML. Solo un socio
  * APROBADO devuelve datos, y solo su nombre (sin logo, decisión de Nilson): el de su ficha publicada del

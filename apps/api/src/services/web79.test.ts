@@ -40,10 +40,10 @@ function memoryStore(): KeyValueStore {
   };
 }
 
-test('ruta de la invitación: /invitacion/CODIGO y /en/invitation/CODIGO', () => {
-  assert.deepEqual(PARTNER_INVITE_PATHS, { es: '/invitacion', en: '/en/invitation' });
-  assert.equal(partnerInvitePath('SBVTKNPP2B', 'es'), '/invitacion/SBVTKNPP2B');
-  assert.equal(partnerInvitePath('SBVTKNPP2B', 'en'), '/en/invitation/SBVTKNPP2B');
+test('ruta de la invitación (web-80): /partner/CODIGO y /en/partner/CODIGO', () => {
+  assert.deepEqual(PARTNER_INVITE_PATHS, { es: '/partner', en: '/en/partner' });
+  assert.equal(partnerInvitePath('SBVTKNPP2B', 'es'), '/partner/SBVTKNPP2B');
+  assert.equal(partnerInvitePath('SBVTKNPP2B', 'en'), '/en/partner/SBVTKNPP2B');
 });
 
 test('quién invita: el nombre de la ficha publicada o, sin ficha, el de Admin; nunca otro dato', () => {
@@ -168,14 +168,14 @@ test('base de datos: invitación, clic y registro atribuido', { skip: !dbEnabled
 
     // Clic: solo socios aprobados
     const meta = { ip: `10.79.${tag.length}.1`, userAgent: 'web79', secret: 'web79-secret' };
-    assert.equal(await recordPartnerClick({ code: withProfile, path: '/invitacion/' + withProfile }, meta), true);
-    assert.equal(await recordPartnerClick({ code: withProfile, path: '/invitacion/' + withProfile }, meta), false, 'una vez por IP y día');
-    assert.equal(await recordPartnerClick({ code: applied, path: '/invitacion/x' }, meta), false);
+    assert.equal(await recordPartnerClick({ code: withProfile, path: '/partner/' + withProfile }, meta), true);
+    assert.equal(await recordPartnerClick({ code: withProfile, path: '/partner/' + withProfile }, meta), false, 'una vez por IP y día');
+    assert.equal(await recordPartnerClick({ code: applied, path: '/partner/x' }, meta), false);
     const clicks = await query<{ landing_path: string }>(
       `SELECT c.landing_path FROM partner_clicks c JOIN partners p ON p.id = c.partner_id WHERE p.code = ANY($1)`,
       [[withProfile, applied]]
     );
-    assert.deepEqual(clicks.rows.map((r) => r.landing_path), ['/invitacion/' + withProfile]);
+    assert.deepEqual(clicks.rows.map((r) => r.landing_path), ['/partner/' + withProfile]);
 
     // Registro desde la invitación: sin nombre de negocio, con el `ref` del socio
     const email = mail('registro');

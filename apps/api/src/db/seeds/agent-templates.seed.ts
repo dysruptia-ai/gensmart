@@ -28,7 +28,8 @@ interface AgentTemplate {
   configVariablesSchema?: ConfigVariableSchema[];
   // LLM used when an agent is created from this template. Optional, falls
   // back to 'anthropic' / 'claude-haiku-5-5' (web-76c; before: 'openai' / 'gpt-4o-mini').
-  // Existing templates set it explicitly and keep their model.
+  // web-80: every template proposes Claude Haiku 5.5 (Sonnet 5 and GPT-4o mini templates moved to it;
+  // migration 107 fixes the rows already in the database).
   defaultLlmProvider?: string;
   defaultLlmModel?: string;
   // Beta gating (agent_templates.allowed_org_ids, migration 072): undefined/null = every
@@ -45,8 +46,8 @@ const templates: AgentTemplate[] = [
     description: 'General customer support agent that handles FAQs, troubleshooting, and escalation.',
     category: 'customer-service',
     language: 'en',
-    defaultLlmProvider: 'openai',
-    defaultLlmModel: 'gpt-4o-mini',
+    defaultLlmProvider: 'anthropic',
+    defaultLlmModel: 'claude-haiku-5-5',
     variables: [
       { name: 'name', type: 'string', required: true, description: 'Customer full name' },
       { name: 'email', type: 'string', required: true, description: 'Customer email address' },
@@ -89,8 +90,8 @@ Always end the conversation by asking: "Is there anything else I can help you wi
     description: 'Agente de soporte al cliente que maneja preguntas frecuentes, resolución de problemas y escalación.',
     category: 'customer-service',
     language: 'es',
-    defaultLlmProvider: 'openai',
-    defaultLlmModel: 'gpt-4o-mini',
+    defaultLlmProvider: 'anthropic',
+    defaultLlmModel: 'claude-haiku-5-5',
     variables: [
       { name: 'name', type: 'string', required: true, description: 'Nombre completo del cliente' },
       { name: 'email', type: 'string', required: true, description: 'Correo electrónico del cliente' },
@@ -135,8 +136,8 @@ Siempre termina la conversación preguntando: "¿Hay algo más en lo que pueda a
     description: 'Sales-focused agent that qualifies leads and captures contact information.',
     category: 'sales',
     language: 'en',
-    defaultLlmProvider: 'openai',
-    defaultLlmModel: 'gpt-4o-mini',
+    defaultLlmProvider: 'anthropic',
+    defaultLlmModel: 'claude-haiku-5-5',
     variables: [
       { name: 'name', type: 'string', required: true, description: 'Prospect full name' },
       { name: 'email', type: 'string', required: true, description: 'Prospect email address' },
@@ -187,8 +188,8 @@ Always end by confirming next steps: a follow-up call, a demo, or resources to r
     description: 'Agente de ventas que califica leads y captura información de contacto.',
     category: 'sales',
     language: 'es',
-    defaultLlmProvider: 'openai',
-    defaultLlmModel: 'gpt-4o-mini',
+    defaultLlmProvider: 'anthropic',
+    defaultLlmModel: 'claude-haiku-5-5',
     variables: [
       { name: 'name', type: 'string', required: true, description: 'Nombre completo del prospecto' },
       { name: 'email', type: 'string', required: true, description: 'Correo electrónico del prospecto' },
@@ -241,8 +242,8 @@ Siempre termina confirmando los próximos pasos: una llamada de seguimiento, una
     description: 'Agent that helps customers book appointments and manage scheduling.',
     category: 'scheduling',
     language: 'en',
-    defaultLlmProvider: 'openai',
-    defaultLlmModel: 'gpt-4o-mini',
+    defaultLlmProvider: 'anthropic',
+    defaultLlmModel: 'claude-haiku-5-5',
     variables: [
       { name: 'name', type: 'string', required: true, description: 'Client full name' },
       { name: 'email', type: 'string', required: true, description: 'Client email for confirmation' },
@@ -292,8 +293,8 @@ End every interaction by confirming next steps and wishing them a great day.`,
     description: 'Agente que ayuda a los clientes a agendar citas y gestionar horarios.',
     category: 'scheduling',
     language: 'es',
-    defaultLlmProvider: 'openai',
-    defaultLlmModel: 'gpt-4o-mini',
+    defaultLlmProvider: 'anthropic',
+    defaultLlmModel: 'claude-haiku-5-5',
     variables: [
       { name: 'name', type: 'string', required: true, description: 'Nombre completo del cliente' },
       { name: 'email', type: 'string', required: true, description: 'Correo electrónico para confirmación' },
@@ -345,8 +346,8 @@ Termina cada interacción confirmando los próximos pasos y deseándole un excel
     description: 'Property inquiry agent that captures buyer/renter preferences and schedules viewings.',
     category: 'real-estate',
     language: 'en',
-    defaultLlmProvider: 'openai',
-    defaultLlmModel: 'gpt-4o-mini',
+    defaultLlmProvider: 'anthropic',
+    defaultLlmModel: 'claude-haiku-5-5',
     variables: [
       { name: 'name', type: 'string', required: true, description: 'Client full name' },
       { name: 'phone', type: 'string', required: true, description: 'Client phone number' },
@@ -396,8 +397,8 @@ End by confirming their preferences and the agreed next steps.`,
     description: 'Agente inmobiliario que captura preferencias de compradores/arrendatarios y agenda visitas.',
     category: 'real-estate',
     language: 'es',
-    defaultLlmProvider: 'openai',
-    defaultLlmModel: 'gpt-4o-mini',
+    defaultLlmProvider: 'anthropic',
+    defaultLlmModel: 'claude-haiku-5-5',
     variables: [
       { name: 'name', type: 'string', required: true, description: 'Nombre completo del cliente' },
       { name: 'phone', type: 'string', required: true, description: 'Teléfono del cliente' },
@@ -449,8 +450,8 @@ Termina confirmando sus preferencias y los próximos pasos acordados.`,
     description: 'Medical office assistant that handles appointment scheduling and basic patient inquiries.',
     category: 'healthcare',
     language: 'en',
-    defaultLlmProvider: 'openai',
-    defaultLlmModel: 'gpt-4o-mini',
+    defaultLlmProvider: 'anthropic',
+    defaultLlmModel: 'claude-haiku-5-5',
     variables: [
       { name: 'patient_name', type: 'string', required: true, description: 'Patient full name' },
       { name: 'phone', type: 'string', required: true, description: 'Patient phone number' },
@@ -498,8 +499,8 @@ End the conversation by confirming the appointment details and wishing them well
     description: 'Asistente de consultorio médico que agenda citas y responde consultas básicas de pacientes.',
     category: 'healthcare',
     language: 'es',
-    defaultLlmProvider: 'openai',
-    defaultLlmModel: 'gpt-4o-mini',
+    defaultLlmProvider: 'anthropic',
+    defaultLlmModel: 'claude-haiku-5-5',
     variables: [
       { name: 'patient_name', type: 'string', required: true, description: 'Nombre completo del paciente' },
       { name: 'phone', type: 'string', required: true, description: 'Teléfono del paciente' },
@@ -549,8 +550,8 @@ Termina la conversación confirmando los detalles de la cita y deseándole lo me
     description: 'Restaurant booking agent that handles reservations and menu inquiries.',
     category: 'hospitality',
     language: 'en',
-    defaultLlmProvider: 'openai',
-    defaultLlmModel: 'gpt-4o-mini',
+    defaultLlmProvider: 'anthropic',
+    defaultLlmModel: 'claude-haiku-5-5',
     variables: [
       { name: 'name', type: 'string', required: true, description: 'Guest name for the reservation' },
       { name: 'phone', type: 'string', required: true, description: 'Contact phone number' },
@@ -604,8 +605,8 @@ End by thanking them for choosing the restaurant and expressing that you look fo
     description: 'Agente de reservaciones de restaurante que gestiona reservas y consultas del menú.',
     category: 'hospitality',
     language: 'es',
-    defaultLlmProvider: 'openai',
-    defaultLlmModel: 'gpt-4o-mini',
+    defaultLlmProvider: 'anthropic',
+    defaultLlmModel: 'claude-haiku-5-5',
     variables: [
       { name: 'name', type: 'string', required: true, description: 'Nombre del invitado para la reservación' },
       { name: 'phone', type: 'string', required: true, description: 'Teléfono de contacto' },
@@ -662,7 +663,7 @@ Termina agradeciendo por elegir el restaurante y expresando que esperan darles l
     category: 'dropshipping',
     language: 'es',
     defaultLlmProvider: 'anthropic',
-    defaultLlmModel: 'claude-sonnet-5',
+    defaultLlmModel: 'claude-haiku-5-5',
     // Capturable variables — extraídas por el LLM durante la conversación vía
     // capture_variable, iguales a las que ya usa Sofía (agente d86af497...).
     variables: [
@@ -1100,7 +1101,7 @@ Eres una vendedora consultiva, no una máquina de hacer preguntas ni una grabado
     category: 'ecommerce',
     language: 'es',
     defaultLlmProvider: 'anthropic',
-    defaultLlmModel: 'claude-sonnet-5',
+    defaultLlmModel: 'claude-haiku-5-5',
     variables: [
       { name: 'nombre_cliente', type: 'string', required: true, description: 'Nombre completo de quien hace el pedido' },
       { name: 'telefono_cliente', type: 'string', required: true, description: 'Teléfono de contacto del cliente' },
@@ -1291,7 +1292,7 @@ Eres una asesora consultiva, no una máquina de hacer preguntas. Escucha, recomi
     category: 'ecommerce',
     language: 'es',
     defaultLlmProvider: 'anthropic',
-    defaultLlmModel: 'claude-sonnet-5',
+    defaultLlmModel: 'claude-haiku-5-5',
     variables: [
       { name: 'nombre_cliente', type: 'string', required: true, description: 'Nombre de quien hace el pedido' },
       { name: 'apellido_cliente', type: 'string', required: true, description: 'Apellido de quien hace el pedido' },
@@ -1505,7 +1506,7 @@ Eres una asesora consultiva, no una máquina de hacer preguntas. Escucha, recomi
     category: 'dropshipping',
     language: 'es',
     defaultLlmProvider: 'anthropic',
-    defaultLlmModel: 'claude-sonnet-5',
+    defaultLlmModel: 'claude-haiku-5-5',
     variables: [
       { name: 'nombre_cliente', type: 'string', required: false, description: 'Nombre del cliente' },
       { name: 'apellido_cliente', type: 'string', required: false, description: 'Apellido del cliente' },
@@ -1790,7 +1791,7 @@ Eres una vendedora consultiva, no una máquina de preguntas. Escucha, recomienda
     category: 'dropshipping',
     language: 'es',
     defaultLlmProvider: 'anthropic',
-    defaultLlmModel: 'claude-sonnet-5',
+    defaultLlmModel: 'claude-haiku-5-5',
     allowedOrgIds: [],
     variables: [
       { name: 'nombre_cliente', type: 'string', required: false, description: 'Nombre del cliente' },

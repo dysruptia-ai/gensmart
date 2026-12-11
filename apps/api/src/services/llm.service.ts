@@ -2,18 +2,17 @@ import OpenAI from 'openai';
 import Anthropic from '@anthropic-ai/sdk';
 import { estimateLlmCallCostUsd } from '@gensmart/shared';
 
+/**
+ * web-80: catálogo de los modelos de los agentes = `AGENT_LLM_MODELS` (los mismos en todos los planes y con
+ * clave propia). Sonnet 5, Sonnet 4, Haiku 4.5 y GPT-4o se quitaron; un agente que aún los tenga responde
+ * con Haiku 5.5 (`resolveAgentLlmModel` en el worker y en el chat de prueba).
+ */
 export const LLM_MODELS = {
   openai: {
-    'gpt-4o': { name: 'GPT-4o', plans: ['pro', 'enterprise'] },
     'gpt-4o-mini': { name: 'GPT-4o Mini', plans: ['solo', 'starter', 'pro', 'enterprise'] },
   },
   anthropic: {
-    'claude-sonnet-5': { name: 'Claude Sonnet 5', plans: ['pro', 'enterprise'] },
-    'claude-haiku-4-5-20251001': { name: 'Claude Haiku 4.5', plans: ['starter', 'pro', 'enterprise'] },
-    // web-76b: rápido y económico, en todos los planes
     'claude-haiku-5-5': { name: 'Claude Haiku 5.5', plans: ['solo', 'starter', 'pro', 'enterprise'] },
-    // Legacy — mantener para retrocompatibilidad con agentes existentes que aún no migraron
-    'claude-sonnet-4-20250514': { name: 'Claude Sonnet 4 (deprecated)', plans: ['pro', 'enterprise'] },
   },
   openrouter: {
     'z-ai/glm-4.6': { name: 'GLM-4.6', plans: ['solo', 'starter', 'pro', 'enterprise'] },
