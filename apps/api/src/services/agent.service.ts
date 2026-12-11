@@ -3,6 +3,7 @@ import path from 'path';
 import type { PoolClient } from 'pg';
 import { query, getClient, pool } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
+import { isAgentLlmModelAllowed, resolveAgentLlmModel } from '@gensmart/shared';
 import { resolveCalendarIds } from './calendar.service';
 import { unlinkInside } from './upload-paths';
 import { prepareWebConfigAiNotice } from './widget-config';
@@ -295,6 +296,13 @@ export async function getAgentById(orgId: string, agentId: string) {
   return { ...formatAgent(agent), tools: toolsResult.rows.map(formatTool) };
 }
 
+/** web-80: el modelo tiene que estar en la lista de GenSmart (la misma en todos los planes y con clave propia). */
+export function assertAgentModelAllowed(model: string): void {
+  if (!isAgentLlmModelAllowed(model)) {
+    throw new AppError(400, 'This model is not available on your plan', 'MODEL_NOT_ALLOWED');
+  }
+}
+
 export async function createAgent(
   orgId: string,
   plan: string,
@@ -346,6 +354,7 @@ export async function createAgent(
     variables = defaultContactVariables(langRes.rows[0]?.language ?? null);
   }
 
+  assertAgentModelAllowed(data.llmModel);
   const initials = makeInitials(data.name);
   const result = await query<AgentRow>(
     `INSERT INTO agents (
@@ -667,6 +676,12 @@ export async function publishAgent(
     ]);
     restored = v.rows[0] ?? null;
     if (!restored) throw new AppError(404, 'Version not found', 'VERSION_NOT_FOUND');
+    // web-80: una versión vieja con un modelo retirado vuelve con Haiku 5.5
+    const m = resolveAgentLlmModel(restored.llm_provider, restored.llm_model);
+    restored = { ...restored, llm_provider: m.provider, llm_model: m.model };
+  } else {
+    // web-80: no se publica un agente con un modelo que ya no está permitido
+    assertAgentModelAllowed(agentResult.rows[0].llm_model);
   }
 
   // Day 21: block publish when required config variables are empty. The
@@ -833,8 +848,11 @@ export async function createFromTemplate(orgId: string, plan: string, templateId
     name: template.name,
     description: template.description ?? undefined,
     systemPrompt: template.system_prompt,
-    llmProvider: template.default_llm_provider ?? 'anthropic',
-    llmModel: template.default_llm_model ?? 'claude-haiku-5-5',
+    // web-80: una plantilla con un modelo retirado crea el agente en Haiku 5.5
+    ...(() => {
+      const m = resolveAgentLlmModel(template.default_llm_provider ?? 'anthropic', template.default_llm_model ?? 'claude-haiku-5-5');
+      return { llmProvider: m.provider, llmModel: m.model };
+    })(),
     // web-78: la plantilla trae nombre, correo y teléfono (sin duplicar los que ya tenga).
     variables: withDefaultContactVariables(Array.isArray(template.variables) ? (template.variables as unknown[]) : [], template.language),
   }, options);
@@ -1415,9 +1433,10 @@ export async function previewAgent(
     { role: 'user' as const, content: message },
   ];
 
+  const m = resolveAgentLlmModel(agent.llm_provider, agent.llm_model);
   const response = await chat({
-    provider: agent.llm_provider as 'openai' | 'anthropic' | 'openrouter',
-    model: agent.llm_model,
+    provider: m.provider as 'openai' | 'anthropic' | 'openrouter',
+    model: m.model,
     system: systemPrompt,
     messages,
     temperature: parseFloat(agent.temperature),

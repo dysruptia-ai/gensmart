@@ -49,10 +49,17 @@ export function proxy(req: NextRequest): NextResponse {
     return NextResponse.rewrite(url);
   }
 
-  // web-79: invitación del socio (`/invitacion/CODIGO`, `/en/invitation/CODIGO`). No está en el registro
+  // web-79/web-80: invitación del socio (`/partner/CODIGO`, `/en/partner/CODIGO`). No está en el registro
   // (lleva el código): se resuelve antes que la 404 de las secciones. `noindex` también en la cabecera.
   const invite = matchInvitePath(pathname);
   if (invite) {
+    // web-80: las rutas de web-79 (enlaces y QR que ya circularon) van con 301 a la nueva, con el código.
+    // La redirección no cuenta el clic: lo cuenta la página final.
+    if (invite.legacy) {
+      const url = req.nextUrl.clone();
+      url.pathname = `${PARTNER_INVITE_PATHS[invite.lang]}/${invite.segment}`;
+      return NextResponse.redirect(url, 301);
+    }
     if (invite.internal) {
       const url = req.nextUrl.clone();
       url.pathname = `${PARTNER_INVITE_PATHS.es}/${invite.segment}`;

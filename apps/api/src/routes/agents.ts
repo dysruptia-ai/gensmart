@@ -51,7 +51,7 @@ import {
   type DropiSalesBinding,
 } from '../services/dropi-sales/tools';
 import { env } from '../config/env';
-import { agentCreateSchema, agentUpdateSchema, injectConfigVariablesDeep, PREVIEW_CONTACT_PHONE, limitsForAgent, type PlanLimitValues } from '@gensmart/shared';
+import { agentCreateSchema, agentUpdateSchema, injectConfigVariablesDeep, PREVIEW_CONTACT_PHONE, limitsForAgent, resolveAgentLlmModel, type PlanLimitValues } from '@gensmart/shared';
 import type { ChatParams, ChatResponse } from '../services/llm.service';
 import { ragQueue, scrapingQueue } from '../config/queues';
 import { query } from '../config/database';
@@ -97,7 +97,7 @@ async function agentLimits(req: Request, agentId: string): Promise<PlanLimitValu
   return limitsForAgent(req.org!.plan, r.rows[0] ?? null);
 }
 
-/** web-50b: el modelo tiene que estar en el plan (guardar un modelo nuevo y el chat de prueba). */
+/** web-50b/web-80: el modelo tiene que estar en el plan (guardar y el chat de prueba); la lista es la misma con clave propia. */
 function assertModelAllowed(limits: PlanLimitValues, model: string): void {
   if (!limits.allowedModels.includes(model)) {
     throw new AppError(400, 'This model is not available on your plan', 'MODEL_NOT_ALLOWED');
@@ -1707,10 +1707,8 @@ router.put(
       const limits = await agentLimits(req, String(req.params['id']));
       clampToPlan(limits, body);
       // web-50b: un modelo nuevo tiene que estar en el plan (el que ya tenía guardado se respeta)
-      if (typeof body['llmModel'] === 'string') {
-        const current = await agentService.getAgentById(req.org!.id, String(req.params['id']));
-        if (body['llmModel'] !== current.llmModel) assertModelAllowed(limits, body['llmModel']);
-      }
+      // web-80: también el que ya tenía guardado (un modelo retirado no se vuelve a guardar)
+      if (typeof body['llmModel'] === 'string') assertModelAllowed(limits, body['llmModel']);
 
       const agent = await agentService.updateAgent(req.org!.id, String(req.params['id']), body, { userId: req.user!.userId });
       // web-51b: el widget lee su configuración (nombre, canales, chat web) de una caché de 5 min: se
@@ -1860,6 +1858,13 @@ router.post(
         ...(await agentService.getAgentById(req.org!.id, agentId)),
         ...(overrides as Partial<Awaited<ReturnType<typeof agentService.getAgentById>>>),
       };
+      // web-80: un modelo guardado que ya no está permitido responde con Haiku 5.5
+      const resolvedModel = resolveAgentLlmModel(agentResult.llmProvider, agentResult.llmModel);
+      if (resolvedModel.replaced) {
+        console.warn('[preview] retired model replaced by the default model');
+        agentResult.llmProvider = resolvedModel.provider;
+        agentResult.llmModel = resolvedModel.model;
+      }
 
       const previewKey = `preview:${agentId}:${req.user!.userId}`;
       const previewSessionKey = `preview-session:${agentId}:${req.user!.userId}`;

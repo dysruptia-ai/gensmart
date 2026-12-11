@@ -1,7 +1,7 @@
 import { Worker, Job } from 'bullmq';
 import { createBullConnection } from '../config/queues';
 import { query } from '../config/database';
-import { injectConfigVariablesDeep, contactPhoneFromConversation, getMinimumPlanForChannel, getMinimumPlanForTool, limitsForAgent, LINK_BUTTON_TOOL_NAME, LINK_BUTTON_TOOL_TYPE } from '@gensmart/shared';
+import { injectConfigVariablesDeep, contactPhoneFromConversation, getMinimumPlanForChannel, getMinimumPlanForTool, limitsForAgent, resolveAgentLlmModel, LINK_BUTTON_TOOL_NAME, LINK_BUTTON_TOOL_TYPE } from '@gensmart/shared';
 import { chat, ChatMessage, ToolDefinition, ToolCall, type ContentPart, supportsVision } from '../services/llm.service';
 import { checkAiCostAlert } from '../services/ai-cost.service';
 import {
@@ -335,13 +335,16 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   // web-59: the BYO key only covers its own provider — read the agent's provider (Step 5 still
   // loads the full agent). web-62: suspension and the usage limit are decided by replyGate, the same
   // rule POST /api/widget/:agentId/message uses to tell the visitor `deferred: true`.
-  const agentProviderResult = await query<{ llm_provider: string; partner_demo_of: string | null }>(
+  const agentProviderResult = await query<{ llm_provider: string; llm_model: string; partner_demo_of: string | null }>(
     SQL_REPLY_GATE_PROVIDER, [agentId, organizationId]
   );
   // web-65: el agente de demo de un socio tiene sus propios límites (funciones de Pro, tope de mensajes propio)
   const isDemoAgent = !!agentProviderResult.rows[0]?.partner_demo_of;
   const planLimits = limitsForAgent(plan, agentProviderResult.rows[0]);
-  const gate = await replyGate(organizationId, org, agentProviderResult.rows[0]?.llm_provider, undefined, {
+  // web-80: con un modelo retirado responde Haiku 5.5 (Anthropic): la puerta mira ese proveedor
+  const gateRow = agentProviderResult.rows[0];
+  const gateProvider = gateRow ? resolveAgentLlmModel(gateRow.llm_provider, gateRow.llm_model).provider : undefined;
+  const gate = await replyGate(organizationId, org, gateProvider, undefined, {
     agentId: isDemoAgent ? agentId : null,
   });
 
@@ -416,6 +419,15 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   if (!agent || agent.status === 'draft') {
     console.error(`[msg-worker] Agent not found or not published: ${agentId}`);
     return;
+  }
+  // web-80: un agente con un modelo retirado nunca deja de responder: usa Haiku 5.5 (sin datos del cliente en el aviso)
+  {
+    const m = resolveAgentLlmModel(agent.llm_provider, agent.llm_model);
+    if (m.replaced) {
+      console.warn(`[msg-worker] Agent ${agentId}: retired model replaced by ${m.model}`);
+      agent.llm_provider = m.provider;
+      agent.llm_model = m.model;
+    }
   }
 
   // Step 6: Fetch enabled tools

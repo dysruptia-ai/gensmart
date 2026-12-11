@@ -1,17 +1,18 @@
 /**
- * web-79: página de invitación del socio. Español en `/invitacion/CODIGO` e inglés en `/en/invitation/CODIGO`;
- * internamente se sirve desde `app/(site)/[lang]/invitation/[code]` (proxy.ts reescribe la ruta en español).
+ * web-79/web-80: página de invitación del socio. Español en `/partner/CODIGO` e inglés en `/en/partner/CODIGO`;
+ * internamente se sirve desde `app/(site)/[lang]/partner/[code]` (proxy.ts reescribe la ruta en español).
+ * Las rutas de web-79 (`/invitacion/CODIGO`, `/en/invitation/CODIGO`) redirigen con 301 a las nuevas.
  *
  * Es `noindex, follow`, sin canonical a sí misma, fuera del sitemap y sin enlaces desde el sitio. Quién
  * invita (solo el nombre) se lee EN EL SERVIDOR (GET /api/partners/invite/:code con el secreto del sitio) y se cachea por
  * código unos minutos.
  */
-import { PARTNER_INVITE_PATHS, partnerInvitePath, type PartnerInviteInfo, type PartnerInviteResponse } from '@gensmart/shared';
+import { LEGACY_PARTNER_INVITE_PATHS, PARTNER_INVITE_PATHS, partnerInvitePath, type PartnerInviteInfo, type PartnerInviteResponse } from '@gensmart/shared';
 import { SITE_TRIAL_DAYS } from '@/components/site/siteTrial';
 import type { SiteLanguage } from './site-routes';
 
-/** Ruta interna (sin idioma) de la página: `/{idioma}/invitation/{código}`. */
-export const INVITE_INTERNAL = '/invitation';
+/** Ruta interna (sin idioma) de la página: `/{idioma}/partner/{código}`. */
+export const INVITE_INTERNAL = '/partner';
 
 /** Cada cuánto se vuelve a pedir quién invita (por código). */
 export const INVITE_REVALIDATE_SECONDS = 300;
@@ -20,22 +21,38 @@ export const INVITE_REVALIDATE_SECONDS = 300;
 const SEGMENT_RE = /^[^/]{1,64}$/;
 
 /**
- * La ruta pública o interna de una invitación, con su idioma y el segmento del código (sin decodificar).
- * `/invitacion/X` → es; `/en/invitation/X` → en; `/es/invitation/X` (la interna en español) → es.
+ * La ruta pública, interna o vieja de una invitación, con su idioma y el segmento del código (sin decodificar).
+ * `/partner/X` → es; `/en/partner/X` → en; `/es/partner/X` (la interna en español) → es, `internal`;
+ * `/invitacion/X`, `/en/invitation/X` y `/es/invitation/X` (web-79) → `legacy` (se redirigen con 301).
+ * `/partners`, `/partners/directory` y `/partners/terms` no son invitaciones.
  */
-export function matchInvitePath(pathname: string): { lang: SiteLanguage; segment: string; internal: boolean } | null {
+export function matchInvitePath(
+  pathname: string
+): { lang: SiteLanguage; segment: string; internal: boolean; legacy: boolean } | null {
   const path = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
-  const cases: Array<[string, SiteLanguage, boolean]> = [
-    [`${PARTNER_INVITE_PATHS.es}/`, 'es', false],
-    [`${PARTNER_INVITE_PATHS.en}/`, 'en', false],
-    [`/es${INVITE_INTERNAL}/`, 'es', true],
+  const cases: Array<[string, SiteLanguage, boolean, boolean]> = [
+    [`${PARTNER_INVITE_PATHS.es}/`, 'es', false, false],
+    [`${PARTNER_INVITE_PATHS.en}/`, 'en', false, false],
+    [`/es${INVITE_INTERNAL}/`, 'es', true, false],
+    [`${LEGACY_PARTNER_INVITE_PATHS.es}/`, 'es', false, true],
+    [`${LEGACY_PARTNER_INVITE_PATHS.en}/`, 'en', false, true],
+    ['/es/invitation/', 'es', true, true],
   ];
-  for (const [prefix, lang, internal] of cases) {
+  for (const [prefix, lang, internal, legacy] of cases) {
     if (!path.startsWith(prefix)) continue;
     const segment = path.slice(prefix.length);
-    return SEGMENT_RE.test(segment) ? { lang, segment, internal } : null;
+    return SEGMENT_RE.test(segment) ? { lang, segment, internal, legacy } : null;
   }
   return null;
+}
+
+/**
+ * web-80: a dónde lleva "Empieza la prueba gratis" del encabezado. En la invitación del socio baja al
+ * formulario (`#crear`, como "Crear mi cuenta") para no sacar al visitante; en el resto del sitio, a /register.
+ */
+export function headerTrialTarget(pathname: string): { anchor: '#crear' } | { to: 'register' } {
+  const invite = matchInvitePath(pathname);
+  return invite && !invite.legacy ? { anchor: '#crear' } : { to: 'register' };
 }
 
 /** La misma invitación en el otro idioma (el selector de idioma conserva el código). */

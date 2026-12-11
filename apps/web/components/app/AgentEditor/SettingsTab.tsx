@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useId } from 'react';
-import Link from 'next/link';
 import { PLAN_LIMITS } from '@gensmart/shared';
 import { useTranslation } from '@/hooks/useTranslation';
 import HandoffConfigurator from '@/components/agents/HandoffConfigurator/HandoffConfigurator';
@@ -14,7 +13,7 @@ import {
   formatDecimal,
   formatInt,
   modelLabel,
-  planForModel,
+  RECOMMENDED_MODEL,
   type EditorForm,
   type HandoffErrors,
   type PlanKey,
@@ -43,8 +42,8 @@ export default function SettingsTab({ agentId, value, onChange, plan, handoffErr
   const limits = PLAN_LIMITS[plan];
   const allowed = allowedModels(plan);
   const providerModels = ALL_MODELS.filter((m) => m.provider === value.llmProvider);
-  const currentAllowed = allowed.includes(value.llmModel);
-  const planName = (p: PlanKey) => t(`agentEditor.plans.${p}`);
+  // web-80: los modelos son los mismos en todos los planes; no hay bloqueos ni "Desde Starter".
+  const providerOptions = providerModels.filter((m) => allowed.includes(m.value));
   const bufferMax = Math.max(BUFFER_MAX, value.bufferSeconds);
 
   return (
@@ -82,35 +81,19 @@ export default function SettingsTab({ agentId, value, onChange, plan, handoffErr
                 className={form.select}
                 value={value.llmModel}
                 disabled={readOnly}
-                aria-describedby={currentAllowed ? undefined : `${ids}-mh`}
-                aria-invalid={currentAllowed ? undefined : true}
+                aria-describedby={`${ids}-mh`}
                 onChange={(e) => onChange({ llmModel: e.target.value })}
               >
-                {!providerModels.some((m) => m.value === value.llmModel) && <option value={value.llmModel}>{modelLabel(value.llmModel)}</option>}
-                {providerModels.map((m) => {
-                  const ok = allowed.includes(m.value);
-                  // web-78: el bloqueo va en cada opción ("· Desde Starter"), no en una nota aparte.
-                  const from = ok ? null : planForModel(m.value, plan);
-                  return (
-                    <option key={m.value} value={m.value} disabled={!ok}>
-                      {ok
-                        ? m.label
-                        : from
-                          ? t('agentEditor.settings.model.lockedFrom', { model: m.label, plan: planName(from) })
-                          : t('agentEditor.settings.model.lockedOption', { model: m.label })}
-                    </option>
-                  );
-                })}
+                {!providerOptions.some((m) => m.value === value.llmModel) && <option value={value.llmModel}>{modelLabel(value.llmModel)}</option>}
+                {providerOptions.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.value === RECOMMENDED_MODEL ? t('agentEditor.settings.model.recommendedOption', { model: m.label }) : m.label}
+                  </option>
+                ))}
               </select>
-              {/* web-78: la nota solo aparece si el modelo ELEGIDO no está en el plan (cuenta que bajó de plan). */}
-              {!currentAllowed && (
-                <span id={`${ids}-mh`} className={form.error}>
-                  {t('agentEditor.settings.model.notInPlan')}{' '}
-                  <Link href="/dashboard/billing" className={form.link}>
-                    {t('agentEditor.settings.model.upgrade')}
-                  </Link>
-                </span>
-              )}
+              <span id={`${ids}-mh`} className={form.help}>
+                {t('agentEditor.settings.model.help', { model: modelLabel(RECOMMENDED_MODEL) })}
+              </span>
             </div>
           </div>
 

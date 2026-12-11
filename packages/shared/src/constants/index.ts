@@ -4,6 +4,36 @@
  */
 export const TERMS_VERSION = '2026-12-10';
 
+/**
+ * web-80 (decisión de Genner y Nilson, 11 dic. 2026): un solo modelo de GenSmart, Claude Haiku 5.5, por
+ * defecto y recomendado en todos los planes; tres alternativas económicas. Es la MISMA lista en todos los
+ * planes y también con clave propia (BYO): una clave propia no habilita modelos caros.
+ * Sonnet 5, Sonnet 4, Haiku 4.5 y GPT-4o quedaron fuera (sus precios siguen en `llm-pricing.ts` para lo histórico).
+ */
+export const DEFAULT_LLM_PROVIDER = 'anthropic' as const;
+export const DEFAULT_LLM_MODEL = 'claude-haiku-5-5' as const;
+export const AGENT_LLM_MODELS = ['claude-haiku-5-5', 'gpt-4o-mini', 'z-ai/glm-4.6', 'deepseek/deepseek-v3.2'] as const;
+/** Proveedor de cada modelo permitido. */
+export const AGENT_LLM_MODEL_PROVIDERS: Record<(typeof AGENT_LLM_MODELS)[number], 'anthropic' | 'openai' | 'openrouter'> = {
+  'claude-haiku-5-5': 'anthropic',
+  'gpt-4o-mini': 'openai',
+  'z-ai/glm-4.6': 'openrouter',
+  'deepseek/deepseek-v3.2': 'openrouter',
+};
+
+export function isAgentLlmModelAllowed(model: string | null | undefined): boolean {
+  return typeof model === 'string' && (AGENT_LLM_MODELS as readonly string[]).includes(model);
+}
+
+/**
+ * web-80: el modelo con el que responde un agente. Si el guardado ya no está permitido, Haiku 5.5:
+ * un agente nunca deja de responder por tener un modelo retirado.
+ */
+export function resolveAgentLlmModel(provider: string, model: string): { provider: string; model: string; replaced: boolean } {
+  if (isAgentLlmModelAllowed(model)) return { provider, model, replaced: false };
+  return { provider: DEFAULT_LLM_PROVIDER, model: DEFAULT_LLM_MODEL, replaced: true };
+}
+
 export const PLAN_LIMITS = {
   solo: {
     agents: 1,
@@ -17,7 +47,7 @@ export const PLAN_LIMITS = {
     humanTakeover: false,
     voiceMessages: false,
     imageVision: false,
-    allowedModels: ['gpt-4o-mini', 'claude-haiku-5-5', 'z-ai/glm-4.6', 'deepseek/deepseek-v3.2'],
+    allowedModels: AGENT_LLM_MODELS,
     contextWindowMessages: 10,
     maxTokensPerResponse: 512,
     byoApiKey: false,
@@ -35,7 +65,7 @@ export const PLAN_LIMITS = {
     humanTakeover: true,
     voiceMessages: true,
     imageVision: false,
-    allowedModels: ['gpt-4o-mini', 'claude-haiku-4-5-20251001', 'claude-haiku-5-5', 'z-ai/glm-4.6', 'deepseek/deepseek-v3.2'],
+    allowedModels: AGENT_LLM_MODELS,
     contextWindowMessages: 15,
     maxTokensPerResponse: 1024,
     byoApiKey: false,
@@ -53,7 +83,7 @@ export const PLAN_LIMITS = {
     humanTakeover: true,
     voiceMessages: true,
     imageVision: true,
-    allowedModels: ['gpt-4o-mini', 'gpt-4o', 'claude-haiku-4-5-20251001', 'claude-sonnet-5', 'claude-haiku-5-5', 'z-ai/glm-4.6', 'deepseek/deepseek-v3.2'],
+    allowedModels: AGENT_LLM_MODELS,
     contextWindowMessages: 25,
     maxTokensPerResponse: 2048,
     byoApiKey: false,
@@ -71,7 +101,7 @@ export const PLAN_LIMITS = {
     humanTakeover: true,
     voiceMessages: true,
     imageVision: true,
-    allowedModels: ['gpt-4o-mini', 'gpt-4o', 'claude-haiku-4-5-20251001', 'claude-sonnet-5', 'claude-haiku-5-5', 'z-ai/glm-4.6', 'deepseek/deepseek-v3.2'],
+    allowedModels: AGENT_LLM_MODELS,
     contextWindowMessages: 50,
     maxTokensPerResponse: 4096,
     byoApiKey: true,

@@ -3541,13 +3541,11 @@
     "settings": {
       "model": {
         "title": "Model",
-        "description": "The agent's brain. The available models depend on your plan.",
+        "description": "The agent's brain. The same models on every plan.",
         "provider": "Provider",
         "model": "Model",
-        "lockedOption": "{model} (not in your plan)",
-        "lockedFrom": "{model} · From {plan}",
-        "notInPlan": "This model isn't in your plan. Pick another one or upgrade your plan.",
-        "upgrade": "See plans",
+        "recommendedOption": "{model} · Recommended",
+        "help": "We recommend {model}: it answers well and keeps costs low. The other options are low-cost alternatives.",
         "creativity": "Creativity",
         "precise": "More precise",
         "creative": "More creative",

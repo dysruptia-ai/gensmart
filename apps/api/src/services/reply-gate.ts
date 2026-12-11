@@ -48,4 +48,4 @@ export async function replyGate(
 /** Lee lo que necesita `replyGate` de la base: la organización y el proveedor del agente. */
 export const SQL_REPLY_GATE_ORG =
   'SELECT plan, is_suspended, byo_openai_key_encrypted, byo_anthropic_key_encrypted FROM organizations WHERE id = $1';
-export const SQL_REPLY_GATE_PROVIDER = 'SELECT llm_provider, partner_demo_of FROM agents WHERE id = $1 AND organization_id = $2';
+export const SQL_REPLY_GATE_PROVIDER = 'SELECT llm_provider, llm_model, partner_demo_of FROM agents WHERE id = $1 AND organization_id = $2';

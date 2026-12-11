@@ -16,7 +16,7 @@
     "test:legal-ui": "tsx --test lib/legal-web70.test.ts lib/consent.test.ts",
     "test:today-ui": "tsx --test components/app/Today/todayFormat.test.ts components/app/Contacts/contactsFormat.test.ts",
     "test:web77-agenda": "tsx --test components/app/Agenda/agendaWeb77.test.ts components/app/Agenda/agendaFormat.test.ts",
-    "test:funnel-agenda-ui":"tsx --test components/app/Funnel/funnelFormat.test.ts components/app/Agenda/agendaFormat.test.ts lib/app-nav.test.ts",
+    "test:funnel-agenda-ui": "tsx --test components/app/Funnel/funnelFormat.test.ts components/app/Agenda/agendaFormat.test.ts lib/app-nav.test.ts",
     "test:training-ui": "tsx --test components/app/Training/trainingFormat.test.ts",
     "test:inbox-ui": "tsx --test components/app/Inbox/quickReplies.test.ts components/app/Inbox/inboxSearch.test.ts components/app/Inbox/inboxFormat.test.ts components/app/Inbox/connectionState.test.ts components/app/Inbox/bulkAssign.test.ts components/app/Inbox/bulkBarFit.test.ts components/app/Inbox/inboxGoal.test.ts components/app/Inbox/agentSteps.test.ts components/app/Inbox/StepsView.test.tsx components/app/Inbox/whatsappTemplates.test.ts components/app/Inbox/channelHealth.test.ts components/app/Inbox/liveMessages.test.ts components/app/Inbox/releaseSummary.test.ts lib/linkify.test.ts lib/translate.test.ts lib/org-time.test.ts lib/app-nav.test.ts",
     "test:billing-ui": "tsx --test components/app/Billing/billingFormat.test.ts components/app/Billing/checkoutReturn.test.ts lib/app-nav.test.ts",
@@ -33,7 +33,8 @@
     "test:csp-ui": "tsx --test lib/csp-web74.test.ts",
     "test:brand-ui": "tsx --require ./scripts/test-css-stub.cjs --test components/site/brand/brand.test.tsx",
     "test:web77-register": "tsx --test components/auth/signupPromo.test.ts lib/signup-tracking.test.ts",
-    "test:web77-prompt-vars": "tsx --require ./scripts/test-css-stub.cjs --test components/app/AgentEditor/promptVariables.test.tsx components/app/AgentEditor/promptSegments.test.ts ../../packages/shared/src/contact-variables.test.ts ../../packages/shared/src/contact-variables-list.test.ts"
+    "test:web77-prompt-vars": "tsx --require ./scripts/test-css-stub.cjs --test components/app/AgentEditor/promptVariables.test.tsx components/app/AgentEditor/promptSegments.test.ts ../../packages/shared/src/contact-variables.test.ts ../../packages/shared/src/contact-variables-list.test.ts",
+    "test:web80": "tsx --test lib/partner-invite.test.ts lib/proxy-web80.test.ts components/app/Partners/partnersFormat.test.ts components/app/AgentEditor/editorFormat.test.ts lib/app-i18n-keys.test.ts"
   },
   "dependencies": {
     "@gensmart/shared": "*",

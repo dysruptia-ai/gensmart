@@ -168,17 +168,17 @@ test('permisos por rol en /api/agents y los canales', { skip: !dbEnabled }, asyn
     const ok = await fx.call(member2.token, 'POST', `/agents/${agent2}/preview`, {
       message: 'hola',
       systemPrompt: 'Borrador',
-      llmProvider: 'anthropic',
-      llmModel: 'claude-haiku-4-5-20251001',
+      llmProvider: 'openrouter',
+      llmModel: 'deepseek/deepseek-v3.2',
       temperature: 0.2,
       variables: [{ name: 'barrio', type: 'string', required: true, description: 'Barrio de entrega' }],
     });
     assert.equal(ok.status, 200);
-    assert.equal(calls[0]!.model, 'claude-haiku-4-5-20251001');
+    assert.equal(calls[0]!.model, 'deepseek/deepseek-v3.2');
     assert.equal(calls[0]!.temperature, 0.2);
     assert.match(calls[0]!.system ?? '', /barrio/);
-    assert.equal((ok.json['metadata'] as { model?: string }).model, 'claude-haiku-4-5-20251001');
-    // fuera del plan Starter: 400, sin llamar al modelo
+    assert.equal((ok.json['metadata'] as { model?: string }).model, 'deepseek/deepseek-v3.2');
+    // un modelo quitado (web-80): 400, sin llamar al modelo
     const n = calls.length;
     const bad = await fx.call(member2.token, 'POST', `/agents/${agent2}/preview`, { message: 'hola', llmModel: 'gpt-4o' });
     assert.equal(bad.status, 400);

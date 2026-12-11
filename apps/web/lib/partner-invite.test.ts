@@ -1,33 +1,56 @@
 /**
- * web-79: página de invitación del socio (rutas, selector de idioma, lectura en el servidor) y el mensaje
+ * web-79/web-80: página de invitación del socio (rutas, selector de idioma, lectura en el servidor) y el mensaje
  * de resultado de los formularios del sitio.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { INVALID_CODE_KEY, decodeInviteSegment, fetchPartnerInvite, inviteCounterpart, matchInvitePath } from './partner-invite';
+import { INVALID_CODE_KEY, decodeInviteSegment, headerTrialTarget, fetchPartnerInvite, inviteCounterpart, matchInvitePath } from './partner-invite';
 import { counterpart } from './site-routes';
 import { revealMessage } from '../components/site/revealMessage';
 import { validateInvite } from '../components/site/invitation/inviteFormat';
 import { SITE_TRIAL_DAYS } from '../components/site/siteTrial';
 
-test('rutas: /invitacion/X (es), /en/invitation/X (en) y la interna /es/invitation/X', () => {
-  assert.deepEqual(matchInvitePath('/invitacion/SBVTKNPP2B'), { lang: 'es', segment: 'SBVTKNPP2B', internal: false });
-  assert.deepEqual(matchInvitePath('/en/invitation/sbvt%20knpp2b/'), { lang: 'en', segment: 'sbvt%20knpp2b', internal: false });
-  assert.deepEqual(matchInvitePath('/es/invitation/SBVTKNPP2B'), { lang: 'es', segment: 'SBVTKNPP2B', internal: true });
-  assert.equal(matchInvitePath('/invitacion'), null);
-  assert.equal(matchInvitePath('/invitacion/'), null);
-  assert.equal(matchInvitePath('/invitacion/a/b'), null);
-  assert.equal(matchInvitePath('/en/invitation'), null);
-  assert.equal(matchInvitePath('/invitacion/' + 'x'.repeat(65)), null);
+test('web-80: rutas /partner/X (es), /en/partner/X (en) y la interna /es/partner/X', () => {
+  assert.deepEqual(matchInvitePath('/partner/SBVTKNPP2B'), { lang: 'es', segment: 'SBVTKNPP2B', internal: false, legacy: false });
+  assert.deepEqual(matchInvitePath('/en/partner/sbvt%20knpp2b/'), { lang: 'en', segment: 'sbvt%20knpp2b', internal: false, legacy: false });
+  assert.deepEqual(matchInvitePath('/es/partner/SBVTKNPP2B'), { lang: 'es', segment: 'SBVTKNPP2B', internal: true, legacy: false });
+  assert.equal(matchInvitePath('/partner'), null);
+  assert.equal(matchInvitePath('/partner/'), null);
+  assert.equal(matchInvitePath('/partner/a/b'), null);
+  assert.equal(matchInvitePath('/en/partner'), null);
+  assert.equal(matchInvitePath('/partner/' + 'x'.repeat(65)), null);
   assert.equal(matchInvitePath('/precios'), null);
 });
 
+test('web-80: /partners (el programa) y sus subpáginas no son invitaciones', () => {
+  for (const p of ['/partners', '/en/partners', '/partners/directory', '/partners/terms', '/en/partners/directory', '/en/partners/terms', '/partners/SBVTKNPP2B']) {
+    assert.equal(matchInvitePath(p), null, p);
+  }
+});
+
+test('web-80: las rutas de web-79 se reconocen como viejas (el proxy las redirige con 301)', () => {
+  assert.deepEqual(matchInvitePath('/invitacion/SBVTKNPP2B'), { lang: 'es', segment: 'SBVTKNPP2B', internal: false, legacy: true });
+  assert.deepEqual(matchInvitePath('/en/invitation/SBVTKNPP2B/'), { lang: 'en', segment: 'SBVTKNPP2B', internal: false, legacy: true });
+  assert.deepEqual(matchInvitePath('/es/invitation/SBVTKNPP2B'), { lang: 'es', segment: 'SBVTKNPP2B', internal: true, legacy: true });
+  assert.equal(matchInvitePath('/invitacion'), null);
+  assert.equal(matchInvitePath('/invitacion/a/b'), null);
+});
+
 test('selector de idioma: la otra versión conserva el código', () => {
-  assert.deepEqual(inviteCounterpart('/invitacion/SBVTKNPP2B'), { lang: 'en', path: '/en/invitation/SBVTKNPP2B' });
-  assert.deepEqual(counterpart('/en/invitation/SBVTKNPP2B'), { lang: 'es', path: '/invitacion/SBVTKNPP2B' });
-  assert.deepEqual(counterpart('/es/invitation/SBVTKNPP2B'), { lang: 'en', path: '/en/invitation/SBVTKNPP2B' });
+  assert.deepEqual(inviteCounterpart('/partner/SBVTKNPP2B'), { lang: 'en', path: '/en/partner/SBVTKNPP2B' });
+  assert.deepEqual(counterpart('/en/partner/SBVTKNPP2B'), { lang: 'es', path: '/partner/SBVTKNPP2B' });
+  assert.deepEqual(counterpart('/es/partner/SBVTKNPP2B'), { lang: 'en', path: '/en/partner/SBVTKNPP2B' });
   // El resto del sitio sigue igual
   assert.deepEqual(counterpart('/precios'), { lang: 'en', path: '/en/pricing' });
+  assert.deepEqual(counterpart('/partners'), { lang: 'en', path: '/en/partners' });
+});
+
+test('web-80: el botón del encabezado baja al formulario en la invitación (los dos idiomas) y en el resto va a /register', () => {
+  assert.deepEqual(headerTrialTarget('/partner/SBVTKNPP2B'), { anchor: '#crear' });
+  assert.deepEqual(headerTrialTarget('/en/partner/SBVTKNPP2B'), { anchor: '#crear' });
+  for (const p of ['/', '/en', '/precios', '/partners', '/en/partners', '/partners/directory']) {
+    assert.deepEqual(headerTrialTarget(p), { to: 'register' }, p);
+  }
 });
 
 test('el segmento se decodifica sin lanzar', () => {

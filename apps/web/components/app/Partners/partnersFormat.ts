@@ -6,8 +6,8 @@ import { SITE_PUBLIC_ORIGIN } from '@/lib/app-links';
 import { formatUsd } from '../Billing/billingFormat';
 
 /**
- * web-79: enlace para compartir, la página de invitación del socio (`/invitacion/CODIGO` o, en inglés,
- * `/en/invitation/CODIGO`). Ya no hay `?ref=`: es la única entrada de atribución.
+ * web-79: enlace para compartir, la página de invitación del socio (web-80: `/partner/CODIGO` o, en inglés,
+ * `/en/partner/CODIGO`). Ya no hay `?ref=`: es la única entrada de atribución.
  */
 export function partnerLink(code: string, lang: 'es' | 'en' = 'es'): string {
   return `${SITE_PUBLIC_ORIGIN}${partnerInvitePath(code, lang)}`;

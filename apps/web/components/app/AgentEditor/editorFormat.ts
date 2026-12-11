@@ -2,7 +2,7 @@
  * Editor del agente (web-50): funciones puras (pestañas, estado con la versión, modelos del plan,
  * datos a capturar y el formulario que se compara para "Cambios sin guardar").
  */
-import { PARTNER_PROGRAM, PLAN_LIMITS, type HandoffConfig } from '@gensmart/shared';
+import { DEFAULT_LLM_MODEL, DEFAULT_LLM_PROVIDER, PARTNER_PROGRAM, PLAN_LIMITS, resolveAgentLlmModel, type HandoffConfig } from '@gensmart/shared';
 import { agentState, type AgentState } from '../Agents/agentsFormat';
 
 export type PlanKey = keyof typeof PLAN_LIMITS;
@@ -85,20 +85,23 @@ export interface ModelOption {
   label: string;
 }
 
+/**
+ * web-80: solo los modelos de GenSmart (`AGENT_LLM_MODELS`, los mismos en todos los planes y con clave
+ * propia). Claude Haiku 5.5 va primero y es el recomendado.
+ */
 export const ALL_MODELS: readonly ModelOption[] = [
-  { provider: 'openai', value: 'gpt-4o-mini', label: 'GPT-4o mini' },
-  { provider: 'openai', value: 'gpt-4o', label: 'GPT-4o' },
-  { provider: 'anthropic', value: 'claude-haiku-4-5-20251001', label: 'Claude Haiku 4.5' },
-  // web-76b: en todos los planes
   { provider: 'anthropic', value: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' },
-  { provider: 'anthropic', value: 'claude-sonnet-5', label: 'Claude Sonnet' },
+  { provider: 'openai', value: 'gpt-4o-mini', label: 'GPT-4o mini' },
   { provider: 'openrouter', value: 'z-ai/glm-4.6', label: 'GLM-4.6' },
   { provider: 'openrouter', value: 'deepseek/deepseek-v3.2', label: 'DeepSeek V3.2' },
 ];
 
+/** web-80: el modelo recomendado (y por defecto) en todos los planes. */
+export const RECOMMENDED_MODEL: string = DEFAULT_LLM_MODEL;
+
 export const LLM_PROVIDERS: readonly { value: string; label: string }[] = [
-  { value: 'openai', label: 'OpenAI' },
   { value: 'anthropic', label: 'Anthropic' },
+  { value: 'openai', label: 'OpenAI' },
   { value: 'openrouter', label: 'OpenRouter' },
 ];
 
@@ -110,30 +113,31 @@ export function allowedModels(plan: PlanKey): readonly string[] {
   return PLAN_LIMITS[plan].allowedModels as readonly string[];
 }
 
-/** Primer plan (desde el actual hacia arriba) que incluye el modelo; null si ninguno. */
-export function planForModel(model: string, from: PlanKey): PlanKey | null {
-  for (const p of PLAN_ORDER.slice(PLAN_ORDER.indexOf(from))) {
-    if (allowedModels(p).includes(model)) return p;
-  }
-  return null;
-}
-
 /** web-76c: modelo que se propone al elegir el proveedor (si el plan lo incluye). */
 export const PREFERRED_MODEL_BY_PROVIDER: Readonly<Record<string, string>> = { anthropic: 'claude-haiku-5-5' };
 
 /** Modelo para los agentes nuevos (asistente de creación), en todos los planes. */
-export const DEFAULT_AGENT_PROVIDER = 'anthropic';
-export const DEFAULT_AGENT_MODEL = 'claude-haiku-5-5';
+export const DEFAULT_AGENT_PROVIDER: string = DEFAULT_LLM_PROVIDER;
+export const DEFAULT_AGENT_MODEL: string = DEFAULT_LLM_MODEL;
 
 /**
  * Modelo al cambiar de proveedor: el preferido si el plan lo incluye; si no, el primero permitido; si no
- * hay, el más básico del proveedor.
+ * hay, el recomendado.
  */
 export function firstModelFor(provider: string, plan: PlanKey): string {
   const preferred = PREFERRED_MODEL_BY_PROVIDER[provider];
   if (preferred && allowedModels(plan).includes(preferred)) return preferred;
   const allowed = ALL_MODELS.find((m) => m.provider === provider && allowedModels(plan).includes(m.value));
-  return allowed?.value ?? ALL_MODELS.find((m) => m.provider === provider)?.value ?? 'gpt-4o-mini';
+  return allowed?.value ?? DEFAULT_AGENT_MODEL;
+}
+
+/**
+ * web-80: el modelo que muestra el editor. Un agente con un modelo retirado (Sonnet, Haiku 4.5, GPT-4o) ya
+ * responde con Haiku 5.5 en el servidor: el editor muestra y guarda Haiku 5.5.
+ */
+export function editorModel(provider: string, model: string): { llmProvider: string; llmModel: string } {
+  const r = resolveAgentLlmModel(provider, model);
+  return { llmProvider: r.provider, llmModel: r.model };
 }
 
 /** "0,4" en español, "0.4" en inglés. */
@@ -407,8 +411,7 @@ export function formFromAgent(a: EditorAgent, plan: PlanKey): EditorForm {
     name: a.name,
     systemPrompt: a.systemPrompt ?? '',
     variables: a.variables ?? [],
-    llmProvider: a.llmProvider,
-    llmModel: a.llmModel,
+    ...editorModel(a.llmProvider, a.llmModel),
     temperature: a.temperature,
     maxTokens: Math.min(a.maxTokens, limits.maxTokensPerResponse),
     contextWindow: Math.min(a.contextWindowMessages, limits.contextWindowMessages),
