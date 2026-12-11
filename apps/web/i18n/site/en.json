@@ -659,6 +659,11 @@
         "title": "Brand and logo guidelines | GenSmart",
         "description": "GenSmart's logo, monogram, color and typography. Download the brand kit.",
         "ogAlt": "GenSmart brand and logo guidelines"
+      },
+      "invite": {
+        "title": "Try GenSmart free for {days} days | Partner invitation",
+        "description": "GenSmart builds AI agents that serve customers and close sales on WhatsApp, Instagram and more channels. Create your account and try it free for {days} days.",
+        "ogAlt": "GenSmart: AI agents that serve and sell on your channels"
       }
     },
     "pricing": {
@@ -4471,7 +4476,7 @@
           },
           {
             "title": "Share your link",
-            "text": "It is a link with your code and it works on any page of the site. Whoever signs up after opening it is attributed to you."
+            "text": "It is a link to your invitation page, with your code. Whoever signs up after opening it is attributed to you."
           },
           {
             "title": "Get paid",
@@ -5474,6 +5479,173 @@
         "download": "Download the zip",
         "site": "Go to gensmart.co"
       }
+    },
+    "invite": {
+      "eyebrowTrial": "{days}-day free trial",
+      "titleBefore": "Turn every message",
+      "titleAccent": "into a sale",
+      "lead": "GenSmart is the platform for building AI agents that serve, qualify and close sales on WhatsApp, Instagram and more channels, in any business. You set it up yourself, no coding.",
+      "demo": {
+        "label": "Example: a customer writes on WhatsApp",
+        "clockLabel": "Customer writes on WhatsApp",
+        "clockTime": "11:48 p.m.",
+        "chatName": "Rosa de Hebrón",
+        "online": "online",
+        "typing": "typing…",
+        "m1": "Hi, how much is a bouquet of lilies?",
+        "m2": "Hi! Welcome to Rosa de Hebrón. Is it for a special occasion and when do you need it?",
+        "m3": "It is for a bachelorette party, this Saturday.",
+        "m4": "What a great occasion! Here are two options:",
+        "m4a": "Elegancia Orquídea · $248,000",
+        "m4b": "Romance Primavera · $367,000",
+        "m4c": "Which one do you like more?",
+        "record": "Record saved: bachelorette party · Opportunity · score 6",
+        "fast": "Replied in seconds"
+      },
+      "ticket": {
+        "invitedLabel": "Invited by",
+        "trialLabel": "Your trial",
+        "trialDays": "{days} days free",
+        "codeLabel": "Partner code"
+      },
+      "form": {
+        "title": "Create your account",
+        "subtitle": "Try it free. Then we ask five short questions to set things up for your business.",
+        "aria": "Create account",
+        "google": "Continue with Google",
+        "or": "or with your email",
+        "name": "First and last name",
+        "namePh": "First and last name",
+        "email": "Email",
+        "emailPh": "you@business.com",
+        "password": "Password",
+        "passwordPh": "Create a password",
+        "show": "Show",
+        "hide": "Hide",
+        "showLabel": "Show password",
+        "hideLabel": "Hide password",
+        "passwordHint": "At least 8 characters, with an uppercase letter and a number",
+        "termsBefore": "I accept the ",
+        "termsLink": "Terms of use",
+        "termsAnd": " and the ",
+        "privacyLink": "Privacy policy",
+        "termsAfter": ".",
+        "submit": "Create my account",
+        "sending": "Creating your account…",
+        "google_busy": "Opening Google…",
+        "have": "Already have an account?",
+        "login": "Sign in",
+        "errors": {
+          "name": "Enter your name (at least 2 letters).",
+          "email": "Enter a valid email.",
+          "password": "Use at least 8 characters, with an uppercase letter and a number.",
+          "terms": "Accept the terms to continue.",
+          "captcha": "Confirm you are not a robot and try again.",
+          "taken": "There is already an account with this email. Sign in with it or use another one.",
+          "rateLimited": "Too many attempts in a row. Wait a few minutes and try again.",
+          "network": "We could not connect. Check your connection and try again.",
+          "generic": "We could not create your account. Try again in a moment."
+        },
+        "done": {
+          "tag": "Almost there",
+          "title": "Check your email",
+          "text": "We sent a link to {email}. Open it to activate your account and start your free trial.",
+          "again": "Use another email"
+        }
+      },
+      "video": {
+        "title": "See how it works",
+        "text": "GenSmart puts your agent to work on the channels where your customers write to you.",
+        "play": "Play video",
+        "label": "GenSmart video",
+        "track": "English"
+      },
+      "compare": {
+        "title": "The same message, with and without an agent",
+        "text": "A customer writes at 11:48 p.m. and asks for a price.",
+        "noLabel": "Without an agent",
+        "noBig": "9 h 17 min",
+        "noText": "A person replies when they open their phone, at 9:05 a.m.",
+        "noFrom": "11:48 p.m.",
+        "noTo": "9:05 a.m.",
+        "yesLabel": "With GenSmart",
+        "yesBig": "Seconds",
+        "yesText": "The agent replies with options and prices, at any hour.",
+        "yesFrom": "11:48 p.m.",
+        "yesTo": "Already replied"
+      },
+      "process": {
+        "title": "One agent for every process in your business",
+        "items": {
+          "sales": {
+            "title": "Sales",
+            "text": "Serves the lead on the channel where they write, advises them, qualifies them and closes the sale or books with your team."
+          },
+          "support": {
+            "title": "Customer support",
+            "text": "Answers with your business information, at any hour and in the same tone on every channel."
+          },
+          "booking": {
+            "title": "Bookings and appointments",
+            "text": "Proposes times and leaves the appointment booked inside the conversation."
+          },
+          "collections": {
+            "title": "Collections",
+            "text": "Follows up on pending payments on the channel where your customer replies."
+          },
+          "hr": {
+            "title": "Human resources",
+            "text": "Serves candidates and your team with the information you teach it."
+          },
+          "more": {
+            "title": "And many more",
+            "text": "If your business has a conversation to handle, the agent adapts. It works in any industry and in any context."
+          }
+        }
+      },
+      "channels": {
+        "title": "Six channels, one agent",
+        "text": "All six are included in all four plans.",
+        "email": "Email",
+        "web": "Your website",
+        "priceBefore": "Plans ",
+        "priceStrong": "from ${price} USD a month",
+        "priceAfter": ". Annual billing is {percent}% off.",
+        "priceLink": "See the plans"
+      },
+      "days": {
+        "title": "Your {days} days, step by step",
+        "s1": {
+          "title": "Create your account",
+          "text": "With your email or with Google. Then we ask five short questions to set things up for your business."
+        },
+        "s2": {
+          "title": "Connect your channels and teach it your business",
+          "text": "Choose where your customers write to you and upload your knowledge files so the agent answers with your information."
+        },
+        "s3": {
+          "title": "Watch it handle your customers",
+          "text": "Your agent answers right away and scores every prospect from 0 to 10. You choose the plan when you finish trying it."
+        }
+      },
+      "faq": {
+        "title": "What people usually ask",
+        "costQ": "How much does the trial cost?",
+        "costA": "Nothing. The {days} days are free on every plan.",
+        "partnerQ": "Who invited me and what do they earn?",
+        "partnerA": "{name}, a GenSmart partner. If you later pay for a plan, they earn a commission. You pay the plan list price, not a dollar more.",
+        "partnerAGeneric": "A GenSmart partner. If you later pay for a plan, the partner earns a commission. You pay the plan list price, not a dollar more.",
+        "planQ": "Can I change plans?",
+        "planA": "Yes. If you upgrade, the change applies right away. If you downgrade, it applies on the next cycle.",
+        "channelsQ": "Which channels are included?",
+        "channelsA": "All six: WhatsApp, web, Instagram, Messenger, Telegram and email, on every plan."
+      },
+      "final": {
+        "title": "Do not make your next customer wait until tomorrow",
+        "text": "Create your account and start your {days} free days.",
+        "cta": "Create my account"
+      },
+      "inviteLine": "{name} invites you to try GenSmart"
     }
   }
 }

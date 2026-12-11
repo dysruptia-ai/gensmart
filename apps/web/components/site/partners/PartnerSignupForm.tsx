@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useMemo, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { AlertCircle, ArrowRight, CheckCircle2, Mail } from 'lucide-react';
 import {
   PARTNER_COUNTRIES,
@@ -17,6 +17,7 @@ import { signupTimeZone } from '@/lib/org-time';
 import { partnerLoginHref } from '@/lib/site-links';
 import SiteLink from '../SiteLink';
 import TurnstileField, { TURNSTILE_SITE_KEY } from '../TurnstileField';
+import { revealMessage } from '../revealMessage';
 import { P } from './partnersData';
 import styles from './PartnerSignupForm.module.css';
 import { track, trackSignUp } from '@/lib/analytics';
@@ -85,6 +86,15 @@ export default function PartnerSignupForm() {
   const [captchaReset, setCaptchaReset] = useState(0);
   const [session, setSession] = useState<Session>('unknown');
   const ref = useSyncExternalStore(subscribeNever, readRefCookie, noRefOnServer);
+  // web-79: el mensaje de resultado (éxito, cuenta existente o error) se ve y recibe el foco
+  const resultRef = useRef<HTMLDivElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (status === 'done' || status === 'exists') revealMessage(resultRef.current);
+  }, [status]);
+  useEffect(() => {
+    if (formError) revealMessage(errorRef.current);
+  }, [formError]);
 
   // ¿Hay sesión? GET /api/auth/session-status no rota el token (solo lo lee) y responde 200 siempre
   useEffect(() => {
@@ -237,7 +247,7 @@ export default function PartnerSignupForm() {
 
   if (status === 'done') {
     return (
-      <div className={styles.form} role="status">
+      <div ref={resultRef} className={`${styles.form} ${styles.result}`} role="status" tabIndex={-1}>
         <p className={styles.success}>
           <CheckCircle2 size={20} aria-hidden="true" />
           {t(`${F}.done.title`)}
@@ -249,7 +259,7 @@ export default function PartnerSignupForm() {
 
   if (status === 'exists') {
     return (
-      <div className={styles.form} role="status">
+      <div ref={resultRef} className={`${styles.form} ${styles.result}`} role="status" tabIndex={-1}>
         <p className={styles.notice}>
           <Mail size={18} aria-hidden="true" />
           {t(`${F}.exists.title`)}
@@ -370,9 +380,11 @@ export default function PartnerSignupForm() {
 
       <TurnstileField onToken={setToken} resetKey={captchaReset} language={lang} className={styles.captcha} />
 
-      <div className={styles.live} aria-live="assertive">
-        {formError && <p className={styles.error}>{formError}</p>}
-      </div>
+      {formError && (
+        <p ref={errorRef} className={`${styles.error} ${styles.result}`} role="alert" tabIndex={-1}>
+          {formError}
+        </p>
+      )}
       <button type="submit" className={styles.submit} disabled={busy} aria-busy={status === 'sending' || undefined}>
         {status === 'sending' ? t(`${F}.sending`) : t(`${F}.submit`)}
         {status !== 'sending' && <ArrowRight size={18} aria-hidden="true" />}

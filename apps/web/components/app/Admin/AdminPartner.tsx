@@ -11,7 +11,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import Spinner from '@/components/ui/Spinner';
 import AppButton from '@/components/app/AppButton/AppButton';
 import InboxDialog from '@/components/app/Inbox/InboxDialog';
-import { formatPartnerUsd } from '@/components/app/Partners/partnersFormat';
+import { formatPartnerUsd, partnerLink } from '@/components/app/Partners/partnersFormat';
 import { ADMIN_PARTNERS_COUNT_EVENT } from './AdminRail';
 import { formatNumber, planLabel, shortDate } from './adminFormat';
 import {
@@ -197,7 +197,7 @@ export default function AdminPartner() {
             <span className={styles.pill}>{t(`admin.partners.tiers.${p.tier}`)}</span>
           </div>
           <p className={styles.orgMeta}>
-            <span className={styles.mono}>{p.code}</span> · {p.userName} · {p.userEmail}
+            <span className={styles.mono}>{p.code}</span> · <span className={styles.mono}>{partnerLink(p.code)}</span> · {p.userName} · {p.userEmail}
           </p>
         </div>
         <div className={styles.orgActions}>

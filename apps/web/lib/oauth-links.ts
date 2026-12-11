@@ -15,6 +15,8 @@ export interface OAuthStartParams {
   checkoutPromo?: string;
   /** web-65: token del formulario de socio guardado en la API (POST /api/auth/partner-draft). */
   partnerDraft?: string;
+  /** web-79: `partner_invite` desde la invitación del socio (vuelve en el registro pendiente para `sign_up`). */
+  source?: 'partner_invite';
 }
 
 /**
@@ -29,6 +31,7 @@ export function oauthStartHref(provider: OAuthProviderId, params: OAuthStartPara
   if (params.ref) qs.set('ref', params.ref);
   if (params.checkoutPromo) qs.set('checkoutPromo', params.checkoutPromo);
   if (params.partnerDraft) qs.set('partnerDraft', params.partnerDraft);
+  if (params.source) qs.set('source', params.source);
   return `${API_BASE_URL}/api/auth/${provider}/start?${qs.toString()}`;
 }
 

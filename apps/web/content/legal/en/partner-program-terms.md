@@ -26,7 +26,7 @@ While your application is approved, you may create one (1) demo agent with the f
 
 ## 2. Your link and your code
 
-When we approve your application, we assign you a unique code and a link like `https://www.gensmart.co/?ref=YOUR-CODE`. The link works on any page of the site, in Spanish or English.
+When we approve your application, we assign you a unique code and a link to your invitation page, like `https://www.gensmart.co/en/invitation/YOUR-CODE` (in Spanish, `https://www.gensmart.co/invitacion/YOUR-CODE`).
 
 When someone opens your link, their browser stores your code in the `{{refCookie}}` cookie for {{refCookieDays}} days (or as long as the browser allows). If that person creates their GenSmart account while the cookie exists, with email and password or with Google, their organization is attributed to you.
 

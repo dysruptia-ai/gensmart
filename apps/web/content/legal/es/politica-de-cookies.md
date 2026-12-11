@@ -36,7 +36,7 @@ GenSmart usa **cookies necesarias**, sin las que el sitio y la plataforma no fun
   - **Compartida solo con los subdominios de gensmart.co:** para que la aplicación y nuestra API, que funcionan en subdominios distintos, mantengan su sesión. No se envía a ningún otro sitio.
   - Se rota automáticamente en cada uso, como seguridad adicional.
 - **gs_consent:** solo guarda su elección (por ejemplo, "analítica sí, publicidad no") y la fecha de esta política. Si cambiamos la política, le volvemos a preguntar.
-- **gs_ref:** solo existe si usted llegó por el enlace de un socio de GenSmart (`?ref=`). Guarda el código del socio, no datos suyos. El último enlace reemplaza al anterior.
+- **gs_ref:** solo existe si usted llegó por el enlace de un socio de GenSmart (su página de invitación). Guarda el código del socio, no datos suyos. El último enlace reemplaza al anterior.
 
 ### Analítica (solo con su consentimiento)
 

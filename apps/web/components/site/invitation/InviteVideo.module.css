@@ -1,0 +1,13 @@
+/* design/web/invitacion.html · Video */
+.vid { position: relative; aspect-ratio: 16 / 9; border-radius: 22px; overflow: hidden; background: #000; border: 1px solid #223028; }
+.vid img, .vid video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.play { position: absolute; inset: 0; display: grid; place-items: center; border: 0; padding: 0; cursor: pointer; background: rgba(4, 12, 8, 0.42); color: #fff; transition: background 0.25s; }
+.play:hover { background: rgba(4, 12, 8, 0.28); }
+.play:focus-visible { outline: 3px solid var(--gs-brand-bright); outline-offset: -6px; }
+.play span { display: flex; flex-direction: column; align-items: center; gap: 16px; font: 700 1.0625rem/1 var(--gs-font-sans); }
+.play i { width: clamp(68px, 9vw, 96px); height: clamp(68px, 9vw, 96px); border-radius: 50%; background: var(--gs-brand-bright); display: grid; place-items: center; transition: transform 0.25s; }
+.play:hover i { transform: scale(1.06); }
+.play i::after { content: ''; margin-left: 7px; border-left: 24px solid var(--gs-brand-ink); border-top: 14px solid transparent; border-bottom: 14px solid transparent; }
+@media (prefers-reduced-motion: reduce) {
+  .play, .play i { transition: none; }
+}

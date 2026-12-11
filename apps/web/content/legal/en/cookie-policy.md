@@ -36,7 +36,7 @@ GenSmart uses **necessary cookies**, without which the website and the platform 
   - **Shared only with gensmart.co subdomains:** So that the app and our API, which run on different subdomains, can keep your session. It is not sent to any other site.
   - Automatically rotated on each use for additional security.
 - **gs_consent:** Only stores your choice (for example, "analytics yes, advertising no") and the date of this policy. If we change the policy, we ask you again.
-- **gs_ref:** Only exists if you arrived through a GenSmart partner's link (`?ref=`). It stores the partner's code, not data about you. The latest link replaces the previous one.
+- **gs_ref:** Only exists if you arrived through a GenSmart partner's link (their invitation page). It stores the partner's code, not data about you. The latest link replaces the previous one.
 
 ### Analytics (only with your consent)
 

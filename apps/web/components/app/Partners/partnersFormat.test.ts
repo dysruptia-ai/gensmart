@@ -4,8 +4,10 @@ import QRCode from 'qrcode';
 import type { PartnerMeResponse } from '@gensmart/shared';
 import { commissionStatusInfo, formatPartnerUsd, partnerLink, partnerView, qrFileName } from './partnersFormat';
 
-test('enlace de socio: la raíz del sitio con ?ref=', () => {
-  assert.equal(partnerLink('K7M2QX9PRT'), 'https://www.gensmart.co/?ref=K7M2QX9PRT');
+test('web-79: enlace de socio = página de invitación, en español por defecto y en inglés', () => {
+  assert.equal(partnerLink('K7M2QX9PRT'), 'https://www.gensmart.co/invitacion/K7M2QX9PRT');
+  assert.equal(partnerLink('K7M2QX9PRT', 'en'), 'https://www.gensmart.co/en/invitation/K7M2QX9PRT');
+  assert.doesNotMatch(partnerLink('K7M2QX9PRT'), /\?ref=/);
 });
 
 test('montos en USD con dos decimales y signo en los ajustes', () => {

@@ -7,6 +7,8 @@ import {
   publicPath,
   siteSectionLanguage,
 } from '@/lib/site-routes';
+import { INVITE_INTERNAL, matchInvitePath } from '@/lib/partner-invite';
+import { PARTNER_INVITE_PATHS } from '@gensmart/shared';
 
 const PUBLIC_PATHS = [
   '/',
@@ -45,6 +47,26 @@ export function proxy(req: NextRequest): NextResponse {
     const url = req.nextUrl.clone();
     url.pathname = '/es/blog/rss.xml';
     return NextResponse.rewrite(url);
+  }
+
+  // web-79: invitación del socio (`/invitacion/CODIGO`, `/en/invitation/CODIGO`). No está en el registro
+  // (lleva el código): se resuelve antes que la 404 de las secciones. `noindex` también en la cabecera.
+  const invite = matchInvitePath(pathname);
+  if (invite) {
+    if (invite.internal) {
+      const url = req.nextUrl.clone();
+      url.pathname = `${PARTNER_INVITE_PATHS.es}/${invite.segment}`;
+      return NextResponse.redirect(url, 308);
+    }
+    const headers = new Headers(req.headers);
+    headers.set(SITE_LANG_HEADER, invite.lang);
+    const url = req.nextUrl.clone();
+    url.pathname = `/${invite.lang}${INVITE_INTERNAL}/${invite.segment}`;
+    const res = invite.lang === 'es'
+      ? NextResponse.rewrite(url, { request: { headers } })
+      : NextResponse.next({ request: { headers } });
+    res.headers.set('X-Robots-Tag', 'noindex, follow');
+    return res;
   }
 
   // Sitio público con rutas por idioma (lib/site-routes): español en la raíz, inglés bajo /en

@@ -42,10 +42,14 @@ function CopyButton({ value, label }: { value: string; label: string }) {
   );
 }
 
-/** Enlace y código con "Copiar", y el QR (generado en el navegador) en PNG y SVG. */
+/**
+ * Enlace y código con "Copiar", y el QR (generado en el navegador) en PNG y SVG. web-79: el enlace es la
+ * invitación del socio; empieza en el idioma de la app y se puede cambiar a la otra versión (el QR la sigue).
+ */
 export default function PartnerLinkCard({ code }: { code: string }) {
-  const { t } = useTranslation();
-  const link = partnerLink(code);
+  const { t, language } = useTranslation();
+  const [linkLang, setLinkLang] = useState<'es' | 'en'>(language === 'en' ? 'en' : 'es');
+  const link = partnerLink(code, linkLang);
   const [svg, setSvg] = useState('');
 
   useEffect(() => {
@@ -62,6 +66,13 @@ export default function PartnerLinkCard({ code }: { code: string }) {
     <section className={styles.card} aria-labelledby="partners-link-title">
       <h2 id="partners-link-title" className={styles.title}>{t('partners.link.title')}</h2>
       <p className={styles.hint}>{t('partners.link.hint')}</p>
+      <div className={styles.langs} role="group" aria-label={t('partners.link.langLabel')}>
+        {(['es', 'en'] as const).map((l) => (
+          <button key={l} type="button" className={styles.lang} aria-pressed={linkLang === l} onClick={() => setLinkLang(l)}>
+            {t(`partners.kit.lang.${l}`)}
+          </button>
+        ))}
+      </div>
       <dl className={styles.rows}>
         <div className={styles.row}>
           <dt>{t('partners.link.linkLabel')}</dt>

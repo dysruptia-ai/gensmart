@@ -1,13 +1,16 @@
 /**
  * web-64: lógica pura del panel Socios (sin React), con pruebas en partnersFormat.test.ts.
  */
-import type { PartnerCommissionView, PartnerMeResponse } from '@gensmart/shared';
+import { partnerInvitePath, type PartnerCommissionView, type PartnerMeResponse } from '@gensmart/shared';
 import { SITE_PUBLIC_ORIGIN } from '@/lib/app-links';
 import { formatUsd } from '../Billing/billingFormat';
 
-/** Enlace para compartir: sirve en cualquier página del sitio. */
-export function partnerLink(code: string): string {
-  return `${SITE_PUBLIC_ORIGIN}/?ref=${encodeURIComponent(code)}`;
+/**
+ * web-79: enlace para compartir, la página de invitación del socio (`/invitacion/CODIGO` o, en inglés,
+ * `/en/invitation/CODIGO`). Ya no hay `?ref=`: es la única entrada de atribución.
+ */
+export function partnerLink(code: string, lang: 'es' | 'en' = 'es'): string {
+  return `${SITE_PUBLIC_ORIGIN}${partnerInvitePath(code, lang)}`;
 }
 
 /** Monto en USD siempre con dos decimales, como Facturación ("US$7,25" / "$7.25"); los ajustes, con signo menos. */

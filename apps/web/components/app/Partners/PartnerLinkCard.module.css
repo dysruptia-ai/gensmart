@@ -132,3 +132,31 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.langs {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-pill);
+}
+
+.lang {
+  padding: 4px 12px;
+  border: 0;
+  border-radius: var(--app-r-pill);
+  background: transparent;
+  color: var(--app-soft);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lang[aria-pressed='true'] {
+  background: var(--app-active);
+  color: var(--app-ink);
+}
+
+.lang:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 1px;
+}

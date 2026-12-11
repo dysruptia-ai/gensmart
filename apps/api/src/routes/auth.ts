@@ -493,6 +493,8 @@ const oauthStartQuerySchema = z.object({
   ref: z.string().optional(),
   checkoutPromo: z.string().trim().max(100).optional().catch(undefined),
   partnerDraft: z.string().max(100).optional().catch(undefined),
+  /** web-79: `partner_invite` desde la invitación del socio (solo para el `sign_up` de la web). */
+  source: z.enum(socialAuth.SIGNUP_SOURCES).optional().catch(undefined),
 });
 
 const oauthHandoffSchema = z.object({ handle: z.string().min(1).max(200) });
@@ -548,6 +550,7 @@ router.get('/:provider/start', oauthLimiter, async (req: Request, res: Response)
       ref: ref.success && ref.data ? ref.data : undefined,
       checkoutPromo: q.checkoutPromo || undefined,
       partnerDraft: q.partnerDraft || undefined,
+      source: q.source,
     });
     // Ata el `state` a este navegador: el retorno exige la misma cookie (contra el login CSRF)
     res.cookie(OAUTH_STATE_COOKIE, state, { ...oauthCookieOptions(), maxAge: 10 * 60 * 1000 });

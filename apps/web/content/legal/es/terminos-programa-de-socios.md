@@ -26,7 +26,7 @@ Mientras su solicitud esté aprobada, usted puede crear un (1) agente de demostr
 
 ## 2. Su enlace y su código
 
-Al aprobar su solicitud le asignamos un código único y un enlace del tipo `https://www.gensmart.co/?ref=SU-CODIGO`. El enlace sirve en cualquier página del sitio, en español o en inglés.
+Al aprobar su solicitud le asignamos un código único y un enlace a su página de invitación, del tipo `https://www.gensmart.co/invitacion/SU-CODIGO` (en inglés, `https://www.gensmart.co/en/invitation/SU-CODIGO`).
 
 Cuando alguien abre su enlace, el navegador guarda su código en la cookie `{{refCookie}}` durante {{refCookieDays}} días (o lo máximo que permita el navegador). Si esa persona crea su cuenta de GenSmart mientras la cookie existe, con correo y contraseña o con Google, su organización queda atribuida a usted.
 

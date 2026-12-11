@@ -27,6 +27,10 @@ import { sendApplicationEmails } from './partner.service';
 export type OAuthIntent = 'login' | 'register';
 export type OAuthLang = 'es' | 'en';
 
+/** web-79: origen del registro con un proveedor que la web necesita para el evento `sign_up`. */
+export const SIGNUP_SOURCES = ['partner_invite'] as const;
+export type SignupSource = (typeof SIGNUP_SOURCES)[number];
+
 /** Lo que se guarda al iniciar y se recupera (una sola vez) al volver del proveedor. */
 export interface OAuthStartState {
   provider: OAuthProviderId;
@@ -40,6 +44,8 @@ export interface OAuthStartState {
   ref?: string;
   /** web-66b: `?promo=` de la barra de anuncio (código de Stripe). */
   checkoutPromo?: string;
+  /** web-79: de dónde sale el registro (`partner_invite` = formulario de la invitación del socio), para `sign_up`. */
+  source?: SignupSource;
   /** web-65: token del formulario de socio guardado antes de salir (partner-signup.service). */
   partnerDraft?: string;
 }
@@ -58,6 +64,8 @@ export interface PendingSignup {
   ref?: string;
   /** web-66b: `?promo=` de la barra de anuncio (código de Stripe). */
   checkoutPromo?: string;
+  /** web-79: de dónde sale el registro (`partner_invite` = formulario de la invitación del socio), para `sign_up`. */
+  source?: SignupSource;
 }
 
 /** Lo mínimo de Redis que usa este servicio (permite un doble en los tests). */
@@ -338,6 +346,7 @@ export async function resolveOAuthIdentity(
     code: state.code,
     ref: state.ref,
     checkoutPromo: state.checkoutPromo,
+    source: state.source,
   };
   await store.set(signupKey(token), JSON.stringify(pending), 'EX', SIGNUP_TTL_SECONDS);
   return { kind: 'signup', token, noAccount: state.intent === 'login', lang: state.lang };
@@ -364,11 +373,11 @@ async function readPendingSignup(token: string, store: KeyValueStore): Promise<P
 export async function getPendingSignup(
   token: string,
   store: KeyValueStore = redis
-): Promise<Pick<PendingSignup, 'email' | 'name' | 'plan' | 'code' | 'lang' | 'intent' | 'checkoutPromo'>> {
+): Promise<Pick<PendingSignup, 'email' | 'name' | 'plan' | 'code' | 'lang' | 'intent' | 'checkoutPromo' | 'source'>> {
   const p = await readPendingSignup(token, store);
   // web-76: `checkoutPromo` (el `?promo=` público del sitio) para que la web mande `promo` en `sign_up`
   // con el mismo criterio que el formulario de correo
-  return { email: p.email, name: p.name, plan: p.plan, code: p.code, lang: p.lang, intent: p.intent, checkoutPromo: p.checkoutPromo };
+  return { email: p.email, name: p.name, plan: p.plan, code: p.code, lang: p.lang, intent: p.intent, checkoutPromo: p.checkoutPromo, source: p.source };
 }
 
 /** Cuerpo de POST /api/auth/oauth/complete. */

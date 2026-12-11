@@ -26,6 +26,8 @@ interface PendingSignup {
   code?: string;
   /** web-76: `?promo=` del sitio que viajó por Google (la API lo guarda en la organización). */
   checkoutPromo?: string;
+  /** web-79: `partner_invite` si el registro empezó en la invitación del socio. */
+  source?: 'partner_invite';
   lang: 'es' | 'en';
   intent: 'login' | 'register';
 }
@@ -126,7 +128,8 @@ function GoogleSignupScreen() {
       const outcome = promoOutcome(promoCode, promoApplied);
       const next = withGoogleSignupMarker(
         afterLoginHref(safeFrom(from), user.welcomeSurvey, user.partner),
-        signupPromoFlag(outcome, checkoutPromo)
+        signupPromoFlag(outcome, checkoutPromo),
+        pending?.source === 'partner_invite'
       );
       if (outcome === 'invalid') {
         setInvalidPromo({ code: promoCode, next });

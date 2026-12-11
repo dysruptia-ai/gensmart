@@ -7,7 +7,7 @@ import type { EmailLang, RenderedEmail } from '../types';
 export interface PartnerApprovedEmailData {
   name: string;
   code: string;
-  /** El enlace para compartir, con `?ref=`. */
+  /** web-79: el enlace para compartir, la página de invitación del socio en el idioma del correo. */
   link: string;
 }
 
