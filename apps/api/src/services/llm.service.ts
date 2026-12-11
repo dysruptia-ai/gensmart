@@ -118,6 +118,12 @@ export interface ChatParams {
    * caché de 5 minutos, como antes.
    */
   cacheSystem?: boolean;
+  /**
+   * web-76d: parte del system igual en toda la conversación pero distinta entre conversaciones (valores de
+   * las variables de contacto, anuncio). Va después de `system`: en Anthropic como bloque aparte sin marca
+   * de caché; en los demás proveedores, concatenada con "\n\n".
+   */
+  conversationSystem?: string;
   byoApiKey?: string; // BYO key overrides system key (Enterprise)
 }
 
@@ -237,8 +243,9 @@ async function chatOpenAICompatible(
 ): Promise<ChatResponse> {
   const messages: OpenAI.ChatCompletionMessageParam[] = [];
 
-  if (params.system) {
-    messages.push({ role: 'system', content: params.system });
+  const systemText = fullSystemText(params);
+  if (systemText) {
+    messages.push({ role: 'system', content: systemText });
   }
 
   for (const m of params.messages) {
@@ -352,13 +359,25 @@ const EPHEMERAL = { type: 'ephemeral' } as const;
 /** web-76c: caché de 1 hora (herramientas y system estable). Debe ir antes que las marcas de 5 minutos. */
 const EPHEMERAL_1H = { type: 'ephemeral', ttl: '1h' } as const;
 
-/** web-76c: el system para Anthropic: con `cacheSystem`, un solo bloque cacheado 1 hora; si no, string. */
-export function buildAnthropicSystem(params: Pick<ChatParams, 'system' | 'cacheSystem'>):
+/** web-76d: system + parte por conversación como un solo texto (sin bloques). */
+function fullSystemText(params: Pick<ChatParams, 'system' | 'conversationSystem'>): string | undefined {
+  const conv = params.conversationSystem?.trim() ? params.conversationSystem : undefined;
+  if (!conv) return params.system;
+  return params.system?.trim() ? `${params.system}\n\n${conv}` : conv;
+}
+
+/**
+ * web-76c/76d: el system para Anthropic. Con `cacheSystem`: el estable con la marca de 1 hora y, si hay,
+ * el bloque por conversación aparte, sin marca (lo cubre la marca del historial). Si no, string.
+ */
+export function buildAnthropicSystem(params: Pick<ChatParams, 'system' | 'cacheSystem' | 'conversationSystem'>):
   | string
   | Anthropic.TextBlockParam[]
   | undefined {
-  if (!params.cacheSystem || !params.system?.trim()) return params.system;
-  return [{ type: 'text', text: params.system, cache_control: EPHEMERAL_1H }];
+  if (!params.cacheSystem || !params.system?.trim()) return fullSystemText(params);
+  const blocks: Anthropic.TextBlockParam[] = [{ type: 'text', text: params.system, cache_control: EPHEMERAL_1H }];
+  if (params.conversationSystem?.trim()) blocks.push({ type: 'text', text: params.conversationSystem });
+  return blocks;
 }
 
 function withCacheControl(

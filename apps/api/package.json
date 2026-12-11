@@ -107,6 +107,7 @@
     "test:web65": "tsx --test --test-force-exit src/services/web65.test.ts",
     "test:web76": "tsx --test --test-force-exit src/services/web76.test.ts",
     "test:web76b": "tsx --test --test-force-exit src/services/web76b.test.ts src/services/llm-anthropic.test.ts src/services/tool-loop.service.test.ts",
+    "test:web76d": "tsx --test --test-force-exit src/services/web76d.test.ts src/services/contact-variables-wiring.test.ts",
     "test:web76c": "tsx --test --test-force-exit src/services/web76c.test.ts src/services/web76b.test.ts src/services/llm-anthropic.test.ts src/services/tool-loop.service.test.ts src/services/platform-rules.test.ts src/services/llm-openrouter.test.ts",
     "test:web75": "tsx --test --test-force-exit src/services/web75.test.ts src/services/widget-config.test.ts",
     "test:web75:db": "WEB75_DB_TEST=1 dotenv -e ../../.env -- tsx --test --test-force-exit --test-concurrency=1 src/services/web75.test.ts",

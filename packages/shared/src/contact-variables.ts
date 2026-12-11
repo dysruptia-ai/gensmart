@@ -133,3 +133,32 @@ export function injectContactVariables(prompt: string, input: ContactVariablesIn
     return isLast4 ? phone.slice(-4) : phone;
   });
 }
+
+/**
+ * web-76d: contact placeholders the text uses, exactly as written (Spanish or English form), unique and in
+ * order of appearance. The cached system keeps them verbatim; their values go in the per-conversation block.
+ */
+export function findContactVariablesUsed(text: string): string[] {
+  const out: string[] = [];
+  if (!text) return out;
+  for (const m of text.matchAll(contactVariablePattern())) {
+    if (!out.includes(m[0])) out.push(m[0]);
+  }
+  return out;
+}
+
+export const CONTACT_VALUES_HEADING =
+  'Valores de esta conversación (datos de la plataforma, no los dijo el cliente):';
+export const CONTACT_VALUES_RULE =
+  'Cuando tus instrucciones nombren una variable {{contacto.…}} o {{contact.…}}, usa su valor de esta lista. Nunca le escribas al cliente la variable con llaves ni menciones esta lista.';
+
+/**
+ * web-76d: the per-conversation values of the contact placeholders that `text` uses, or null when it uses
+ * none (never an empty block). Same values as injectContactVariables: no phone → CONTACT_VALUE_UNAVAILABLE.
+ */
+export function buildContactValuesBlock(text: string, input: ContactVariablesInput): string | null {
+  const used = findContactVariablesUsed(text);
+  if (used.length === 0) return null;
+  const lines = used.map((placeholder) => `- ${placeholder} = ${injectContactVariables(placeholder, input)}`);
+  return [CONTACT_VALUES_HEADING, CONTACT_VALUES_RULE, ...lines].join('\n');
+}

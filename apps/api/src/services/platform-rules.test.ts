@@ -77,10 +77,12 @@ test('chat de prueba y conversaciones: la misma función, una vez, después del 
     ['../workers/message.worker.ts', /let fullSystemPrompt = await renderSystemPromptWithConfig/],
   ] as const) {
     const code = assembly(file, start);
-    assert.equal(count(code, 'fullSystemPrompt = withPlatformRules(fullSystemPrompt)'), 1, file);
-    const at = code.indexOf('withPlatformRules(fullSystemPrompt)');
-    const after = code.slice(at);
+    // web-76d: buildSystemParts → buildStableSystem → withPlatformRules, una sola vez.
+    assert.equal(count(code, 'buildSystemParts({'), 1, file);
+    const at = code.indexOf('fullSystemPrompt = stableSystem;');
+    assert.ok(at > code.indexOf('buildSystemParts({'), file);
+    const after = code.slice(at + 'fullSystemPrompt = stableSystem;'.length);
     assert.ok(!/fullSystemPrompt\s*\+=/.test(after), `${file}: se agrega algo después de las reglas`);
-    assert.ok(!/fullSystemPrompt\s*=(?!=)/.test(after.slice(after.indexOf(';'))), `${file}: se reasigna después de las reglas`);
+    assert.ok(!/fullSystemPrompt\s*=(?!=)/.test(after), `${file}: se reasigna después de las reglas`);
   }
 });

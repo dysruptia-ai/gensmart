@@ -12,6 +12,7 @@
  */
 import sharp from 'sharp';
 import type { ChatMessage, ContentPart, ToolDefinition } from './llm.service';
+import { buildContactValuesBlock } from '@gensmart/shared';
 import { withPlatformRules } from './platform-rules.service';
 
 export const TURN_CONTEXT_NOTICE =
@@ -33,6 +34,36 @@ export function joinPromptBlocks(blocks: Block[]): string {
 /** System estable: los bloques en orden y las reglas de la plataforma al final, una sola vez. */
 export function buildStableSystem(blocks: Block[]): string {
   return withPlatformRules(joinPromptBlocks(blocks));
+}
+
+/**
+ * web-76d: el system en dos partes, igual en el worker y en la vista previa.
+ *  - `system`: estable por agente (herramientas + esto llevan la marca de 1 hora). No contiene nada del
+ *    cliente ni de la conversación: las variables `{{contacto.…}}` quedan escritas tal cual.
+ *  - `conversationSystem`: lo que es igual en toda la conversación pero distinto entre conversaciones
+ *    (valores de las variables de contacto que el system usa, contexto del anuncio). Va después, sin marca
+ *    propia. undefined si no hay nada (Anthropic rechaza un bloque de texto vacío).
+ */
+export interface SystemParts {
+  system: string;
+  conversationSystem: string | undefined;
+}
+
+export function buildSystemParts(input: {
+  stableBlocks: Block[];
+  /** Teléfono del cliente (worker: `channel_metadata.wa_from`; vista previa: número de ejemplo) o null. */
+  contactPhone: string | null;
+  /** Otros bloques por conversación (contexto del anuncio…). */
+  conversationBlocks?: Block[];
+}): SystemParts {
+  const system = buildStableSystem(input.stableBlocks);
+  const parts = present([buildContactValuesBlock(system, { phone: input.contactPhone }), ...(input.conversationBlocks ?? [])]);
+  return { system, conversationSystem: parts.length > 0 ? parts.join('\n\n') : undefined };
+}
+
+/** El system completo como un solo texto (proveedores sin bloques, estimación de tokens). */
+export function joinSystemParts(system: string | undefined, conversationSystem: string | undefined): string {
+  return present([system, conversationSystem]).join('\n\n');
 }
 
 /** El bloque del turno, o undefined si no hay nada que cambie en este mensaje. */

@@ -5,6 +5,9 @@ import {
   contactPhoneFromConversation,
   PREVIEW_CONTACT_PHONE,
   CONTACT_VALUE_UNAVAILABLE,
+  CONTACT_VALUES_HEADING,
+  buildContactValuesBlock,
+  findContactVariablesUsed,
 } from './contact-variables';
 
 const PROMPT =
@@ -53,4 +56,16 @@ test('vista previa usa el número de ejemplo', () => {
     injectContactVariables('{{contact.phone}} {{contacto.telefono_ultimos4}}', { phone: PREVIEW_CONTACT_PHONE }),
     '573001234567 4567'
   );
+});
+
+// web-76d: valores por conversación, sin reemplazar el texto
+test('buildContactValuesBlock: solo las variables usadas, con el nombre que se usó, sin repetir', () => {
+  const prompt = 'Cupón {{contact.phone_last4}} y otra vez {{contact.phone_last4}}; {{config.x}}';
+  const block = buildContactValuesBlock(prompt, { phone: '573001234567' })!;
+  assert.deepEqual(findContactVariablesUsed(prompt), ['{{contact.phone_last4}}']);
+  assert.ok(block.startsWith(CONTACT_VALUES_HEADING));
+  assert.ok(block.endsWith('- {{contact.phone_last4}} = 4567'));
+  assert.ok(!block.includes('{{contacto.telefono}}') && !block.includes('config'));
+  assert.equal(buildContactValuesBlock('Hola {{config.x}}', { phone: '573001234567' }), null);
+  assert.ok(buildContactValuesBlock('{{contacto.telefono}}', { phone: null })!.endsWith(`= ${CONTACT_VALUE_UNAVAILABLE}`));
 });
