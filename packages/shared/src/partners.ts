@@ -20,16 +20,21 @@ export const PARTNER_REF_COOKIE = 'gs_ref';
 export const PARTNER_REF_COOKIE_DAYS = 400;
 
 /**
- * Formato: `NOMBRE-XXX`. El nombre son solo letras (2–12), así que una O o una I no se confunden con
- * un dígito; el sufijo aleatorio mezcla letras y dígitos y por eso va sin 0/O ni 1/I.
+ * web-78: formato del código de socio: 10 caracteres al azar del alfabeto sin I, O, 0 ni 1 (no se
+ * confunden al dictarlo o copiarlo), sin el nombre del socio. Ej.: `K7M2QX9PRT`. Siempre en mayúsculas.
+ * (Antes, web-64: `NOMBRE-XXX`; no queda ninguno: la migración 106 los regeneró.)
  */
 export const PARTNER_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-export const PARTNER_CODE_REGEX = /^[A-Z]{2,12}-[A-HJ-NP-Z2-9]{3,4}$/;
+export const PARTNER_CODE_LENGTH = 10;
+export const PARTNER_CODE_REGEX = /^[A-HJ-NP-Z2-9]{10}$/;
 
-/** Normaliza lo que llega de un enlace (`?ref=genner-4k7`) y valida el formato; null si no sirve. */
+/**
+ * Normaliza un código que llega de un enlace (`?ref=k7m2qx9prt`), de la cookie o escrito a mano
+ * (`k7m2 qx9p rt`, `K7M2-QX9P-RT`): sin espacios ni guiones y en mayúsculas. null si no cumple el formato.
+ */
 export function normalizePartnerCode(raw: string | null | undefined): string | null {
   if (typeof raw !== 'string') return null;
-  const code = raw.trim().toUpperCase();
+  const code = raw.replace(/[\s-]+/g, '').toUpperCase();
   return PARTNER_CODE_REGEX.test(code) ? code : null;
 }
 

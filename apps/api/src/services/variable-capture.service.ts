@@ -3,6 +3,7 @@ import { query } from '../config/database';
 import { ToolDefinition, ToolCall } from './llm.service';
 import type { ExtractedCaptureCall } from '../utils/text';
 import { NAME_FIELD_PATTERNS, EMAIL_FIELD_PATTERNS, PHONE_FIELD_PATTERNS } from './contact-field-patterns';
+import { isPhoneVariable } from '@gensmart/shared';
 import { checkContactLimit } from './contact.service';
 import { notifyContactLimitReached } from './usage.service';
 
@@ -17,15 +18,29 @@ export interface AgentVariable {
   mapsTo?: string;
 }
 
-/** Build variable capture instructions to append to the system prompt */
-export function buildVariableCaptureInstructions(variables: AgentVariable[]): string {
+/**
+ * Build variable capture instructions to append to the system prompt.
+ * web-78: en WhatsApp el teléfono del cliente ya se conoce (`wa_from`), así que el dato de teléfono se marca
+ * para que el agente no lo pida (solo lo guarda si el cliente da otro número). El texto depende solo del
+ * agente y del canal: es estable para todas las conversaciones (caché de web-76d).
+ */
+export function buildVariableCaptureInstructions(
+  variables: AgentVariable[],
+  options: { channel?: string | null } = {}
+): string {
   if (!variables.length) return '';
+  const onWhatsApp = options.channel === 'whatsapp';
 
   const variableLines = variables.map((v) => {
-    let line = `- ${v.name} (${v.type}${v.required ? ', REQUIRED' : ', OPTIONAL'})`;
+    const knownPhone = onWhatsApp && isPhoneVariable(v);
+    let line = `- ${v.name} (${v.type}${v.required && !knownPhone ? ', REQUIRED' : ', OPTIONAL'})`;
     if (v.description) line += `: ${v.description}`;
     if (v.type === 'enum' && v.options?.length) {
       line += ` — options: ${v.options.join(' | ')}`;
+    }
+    if (knownPhone) {
+      line +=
+        " — ALREADY KNOWN: this chat is on WhatsApp, so the customer's number is already saved. Never ask the customer for their phone number; only capture this variable if they give a different number on their own.";
     }
     return line;
   });

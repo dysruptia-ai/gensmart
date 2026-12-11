@@ -6,6 +6,7 @@ import { api, ApiError } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import AgentStepsBlock from '../Inbox/AgentStepsBlock';
 import { capturedInTest } from './editorFormat';
+import { MESSAGE_LINK_REL } from '@/lib/linkify';
 import styles from './TestChat.module.css';
 
 interface PreviewMedia {
@@ -22,6 +23,8 @@ interface PreviewMeta {
   toolsCalled?: string[];
   capturedVariables?: Record<string, string>;
   previewMedia?: PreviewMedia[];
+  /** web-78: mensajes con botón que el agente habría mandado ("Botón con enlace"). */
+  previewLinkButtons?: Array<{ url: string; text: string; body: string }>;
   model?: string;
 }
 
@@ -142,6 +145,14 @@ export default function TestChat({ agentId, systemPrompt, draft, mode, onClose, 
                   <AgentStepsBlock toolsCalled={m.metadata.toolsCalled} />
                 </div>
               )}
+              {m.metadata?.previewLinkButtons?.map((lb, idx) => (
+                <div key={`lb-${idx}`} className={styles.in}>
+                  {lb.body}
+                  <a href={lb.url} target="_blank" rel={MESSAGE_LINK_REL} className={styles.linkButton}>
+                    {lb.text}
+                  </a>
+                </div>
+              ))}
               <div className={m.error ? `${styles.in} ${styles.inError}` : styles.in}>
                 {m.error && <AlertCircle size={14} aria-hidden="true" className={styles.errIcon} />}
                 {m.content}

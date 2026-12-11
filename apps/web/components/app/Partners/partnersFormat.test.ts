@@ -5,7 +5,7 @@ import type { PartnerMeResponse } from '@gensmart/shared';
 import { commissionStatusInfo, formatPartnerUsd, partnerLink, partnerView, qrFileName } from './partnersFormat';
 
 test('enlace de socio: la raíz del sitio con ?ref=', () => {
-  assert.equal(partnerLink('GENNER-4K7'), 'https://www.gensmart.co/?ref=GENNER-4K7');
+  assert.equal(partnerLink('K7M2QX9PRT'), 'https://www.gensmart.co/?ref=K7M2QX9PRT');
 });
 
 test('montos en USD con dos decimales y signo en los ajustes', () => {
@@ -35,10 +35,10 @@ test('estado de cada comisión: pendiente con fecha, anulada con motivo, ajuste 
 });
 
 test('QR: SVG y PNG del enlace, con nombre de archivo', async () => {
-  const link = partnerLink('GENNER-4K7');
+  const link = partnerLink('K7M2QX9PRT');
   const svg = await QRCode.toString(link, { type: 'svg', margin: 2 });
   assert.match(svg, /^<svg[^>]+viewBox/);
   const png = await QRCode.toDataURL(link, { margin: 2, width: 512 });
   assert.match(png, /^data:image\/png;base64,/);
-  assert.equal(qrFileName('GENNER-4K7', 'svg'), 'gensmart-genner-4k7.svg');
+  assert.equal(qrFileName('K7M2QX9PRT', 'svg'), 'gensmart-k7m2qx9prt.svg');
 });

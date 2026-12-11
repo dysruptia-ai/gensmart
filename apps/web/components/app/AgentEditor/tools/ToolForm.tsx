@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Check, Lock, Mail, Save } from 'lucide-react';
-import { PLAN_LIMITS } from '@gensmart/shared';
+import { LINK_BUTTON_TEXT_MAX, PLAN_LIMITS } from '@gensmart/shared';
 import { api, ApiError } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from '../../Inbox/InboxButton';
@@ -128,6 +128,8 @@ export default function ToolForm({
     setKnowledge(false);
     // Cambiar de tipo conserva el nombre y la descripción que ya se escribieron
     const next = { ...emptyForm(type), name: form?.name ?? '', description: form?.description ?? '' };
+    // web-78: el botón nace con un texto por defecto ("Compra aquí") que el dueño puede cambiar
+    if (type === 'link_button') next.linkButtonText = tt('link.defaultText');
     setForm(next);
     if (!dirty) setBaseline(toolFormSignature(next));
     setServerError(null);
@@ -261,12 +263,17 @@ export default function ToolForm({
                     {tt('catalog.full', { count: availability.limit })}
                   </span>
                 )}
+                {availability.kind === 'exists' && (
+                  <span className={styles.catalogLock} id={`cat-${type}-why`}>
+                    {tt('catalog.exists')}
+                  </span>
+                )}
                 {availability.kind === 'ok' && limit !== null && limit !== Infinity && (
                   <span className={styles.catalogUsage}>{tt('catalog.used', { used: usageCount(type, tools), limit })}</span>
                 )}
               </span>
             </button>
-            {blocked && (
+            {(availability.kind === 'locked' || availability.kind === 'full') && (
               <p className={styles.catalogUpgrade}>
                 <Link className={f.link} href="/dashboard/billing">
                   {tt('catalog.upgrade')}
@@ -390,6 +397,40 @@ export default function ToolForm({
               </div>
               <p className={f.help}>{editing ? (dirty ? tt('email.testsSaved') : tt('email.testHint')) : tt('email.saveFirst')}</p>
             </section>
+          </>
+        );
+      case 'link_button':
+        return (
+          <>
+            <label className={f.field}>
+              <span className={f.label}>{tt('link.buttonText')}</span>
+              <input
+                className={f.input}
+                value={v.linkButtonText}
+                maxLength={LINK_BUTTON_TEXT_MAX}
+                placeholder={tt('link.defaultText')}
+                aria-invalid={errors.includes('linkButtonText') || undefined}
+                onChange={(e) => set({ linkButtonText: e.target.value })}
+              />
+              <span className={errors.includes('linkButtonText') ? f.error : f.help}>
+                {tt('link.buttonTextHint', { max: LINK_BUTTON_TEXT_MAX })}
+              </span>
+            </label>
+            <label className={f.field}>
+              <span className={f.label}>{tt('link.allowed')}</span>
+              <textarea
+                className={f.textarea}
+                rows={4}
+                value={v.linkAllowed}
+                placeholder={'https://baulito.co/productos/\nbaulito.co'}
+                aria-invalid={errors.includes('linkAllowed') || errors.includes('linkAllowedInvalid') || undefined}
+                onChange={(e) => set({ linkAllowed: e.target.value })}
+              />
+              {errors.includes('linkAllowed') && <span className={f.error}>{tt('link.allowedRequired')}</span>}
+              {errors.includes('linkAllowedInvalid') && <span className={f.error}>{tt('link.allowedInvalid')}</span>}
+              <span className={f.help}>{tt('link.allowedHint')}</span>
+            </label>
+            <p className={f.help}>{tt('link.howItWorks')}</p>
           </>
         );
       case 'web_scraping':

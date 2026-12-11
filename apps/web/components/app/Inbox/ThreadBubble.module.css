@@ -61,6 +61,21 @@
 .text {
   margin: 0;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* web-78: enlaces del texto del mensaje */
+.textLink {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-all;
+}
+
+.textLink:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 1px;
+  border-radius: 2px;
 }
 
 .meta {

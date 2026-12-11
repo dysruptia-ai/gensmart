@@ -14,3 +14,5 @@ export * from './promo';
 export * from './utm';
 export * from './ai-text';
 export * from './llm-pricing';
+export * from './default-contact-variables';
+export * from './link-button';

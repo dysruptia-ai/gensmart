@@ -198,7 +198,7 @@ const uploadKnowledge = multer({
 // ── Schemas ───────────────────────────────────────────────────────────────────
 
 const toolSchema = z.object({
-  type: z.enum(['scheduling', 'rag', 'custom_function', 'mcp', 'email_notification']),
+  type: z.enum(['scheduling', 'rag', 'custom_function', 'mcp', 'email_notification', 'link_button']),
   name: z.string().min(1).max(255),
   description: z.string().max(1000).optional(),
   config: z.record(z.unknown()),
@@ -1942,6 +1942,11 @@ router.post(
       // send_media is always available in preview (will be mocked — no real send)
       llmTools.push(sendMediaToolDef);
 
+      // web-78: "Botón con enlace" simulado en la vista previa (se valida igual que en producción, no se envía)
+      const { linkButtonToolDef, prepareLinkButton } = await import('../services/link-button.service');
+      const previewLinkTool = toolsResult.rows.find((t) => t.type === 'link_button' && t.is_enabled);
+      if (previewLinkTool) llmTools.push(linkButtonToolDef);
+
       // request_human_handoff is simulated in preview (no send, no Redis, no notifications)
       const previewHandoff = agentResult.handoffConfig;
       const previewHandoffActive =
@@ -2166,6 +2171,8 @@ router.post(
       const startTime = Date.now();
       const toolsCalledLog: string[] = [];
       const previewMedia: Array<{ type: string; url: string; caption?: string; valid: boolean; error?: string }> = [];
+      // web-78: botones con enlace que el agente habría mandado (la pantalla "Probar" los dibuja)
+      const previewLinkButtons: Array<{ url: string; text: string; body: string }> = [];
       let finalResponse = '';
       let totalTokens = 0;
       const llmUsage = emptyUsage();
@@ -2299,6 +2306,12 @@ router.post(
           } else if (tc.name === 'request_human_handoff') {
             // Simulated: nothing is sent, stored or notified.
             return '[Preview] The handoff button would be sent. The customer must TAP the button to start the chat with the team; nobody will contact them on their own. Write ONE short sentence in the customer\'s language reminding them to tap the button from the previous message; do not say where the button is (never above or below). Do not promise a callback or that someone will reach out, do not repeat the link, and do not offer the handoff again.';
+          } else if (tc.name === linkButtonToolDef.name) {
+            if (!previewLinkTool) return 'Error: buttons are not enabled for this agent. Answer normally, without a button.';
+            const prepared = prepareLinkButton(tc.arguments, previewLinkTool.config);
+            if (!prepared.ok) return prepared.message;
+            previewLinkButtons.push({ url: prepared.url, text: prepared.text, body: prepared.body });
+            return '[Preview] The message with the button would be sent. Do not repeat its text or the link; continue with at most ONE short sentence (or a short question) in the customer\'s language. Do not say where the button is.';
           } else if (tc.name === 'send_media') {
             // In preview mode: validate URL but do NOT actually send to WhatsApp/widget.
             const mediaType = String(tc.arguments['type'] ?? 'image');
@@ -2572,6 +2585,7 @@ router.post(
           toolsCalled: toolsCalledLog,
           capturedVariables: capturedVars,
           previewMedia,
+          previewLinkButtons,
           latencyMs,
           model: agentResult.llmModel,
         },

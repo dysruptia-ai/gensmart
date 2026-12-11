@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import type { ConfigVariableSchema } from '@gensmart/shared';
+import { withDefaultContactVariables, type ConfigVariableSchema } from '@gensmart/shared';
 
 interface TemplateVariable {
   name: string;
@@ -1979,7 +1979,8 @@ export async function seedAgentTemplates(pool: Pool): Promise<{ inserted: number
           template.description,
           template.category,
           template.system_prompt,
-          JSON.stringify(template.variables),
+          // web-78: toda plantilla trae nombre, correo y teléfono (sin duplicar los que ya declara)
+          JSON.stringify(withDefaultContactVariables(template.variables, template.language)),
           JSON.stringify(template.tools),
           template.language,
           JSON.stringify(template.configVariablesSchema ?? []),

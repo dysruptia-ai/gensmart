@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useId, useState } from 'react';
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, UserPlus, X } from 'lucide-react';
+import { missingContactFields, withDefaultContactVariables } from '@gensmart/shared';
 import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from '@/components/app/Inbox/InboxButton';
 import InboxDialog from '@/components/app/Inbox/InboxDialog';
@@ -35,12 +36,18 @@ interface Draft {
  * Cada dato se edita en un diálogo; el orden, con flechas. Los cambios se guardan con el editor.
  */
 export default function VariablesEditor({ variables, onChange, readOnly }: VariablesEditorProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [newOption, setNewOption] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
   const ids = useId();
   const preview = injectionPreview(variables);
+  // web-78: si falta nombre, correo o teléfono, se sugiere agregarlos (los agentes existentes no se tocan solos).
+  const missingContact = readOnly ? [] : missingContactFields(variables);
+
+  function addContactDefaults() {
+    onChange(withDefaultContactVariables(variables, language) as AgentVariable[]);
+  }
 
   function openNew() {
     setNameError(null);
@@ -96,6 +103,21 @@ export default function VariablesEditor({ variables, onChange, readOnly }: Varia
           </InboxButton>
         )}
       </div>
+
+      {missingContact.length > 0 && (
+        <div className={styles.suggest}>
+          <p className={form.note}>
+            {t('agentEditor.data.suggest.text', {
+              fields: new Intl.ListFormat(language === 'es' ? 'es' : 'en', { type: 'conjunction' }).format(
+                missingContact.map((f) => t(`agentEditor.data.suggest.fields.${f}`))
+              ),
+            })}
+          </p>
+          <InboxButton icon={UserPlus} onClick={addContactDefaults}>
+            {t('agentEditor.data.suggest.add')}
+          </InboxButton>
+        </div>
+      )}
 
       {variables.length === 0 ? (
         <p className={form.empty}>{t(readOnly ? 'agentEditor.data.emptyMember' : 'agentEditor.data.empty')}</p>

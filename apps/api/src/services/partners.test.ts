@@ -13,28 +13,34 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import type Stripe from 'stripe';
 import { PARTNER_CODE_REGEX, PARTNER_PROGRAM, PRICING, commissionAmount, normalizePartnerCode, partnerListPrice } from '@gensmart/shared';
-import { generatePartnerCode, normalizeEmailForSelfReferral, partnerCodePrefix } from './partner.service';
+import { generatePartnerCode, normalizeEmailForSelfReferral } from './partner.service';
 import { planInvoiceFacts } from './partner-commissions.service';
 
-test('código: primera palabra sin acentos, sufijo sin 0/O/1/I, formato válido', () => {
-  assert.equal(partnerCodePrefix('Genner'), 'GENNER');
-  assert.equal(partnerCodePrefix('José Ñoño'), 'JOSE');
-  assert.equal(partnerCodePrefix('Agencia Verif'), 'AGENCIA');
-  assert.equal(partnerCodePrefix('Comunicaciones Integrales'), 'COMUNICACI');
-  assert.equal(partnerCodePrefix('!!'), 'GS');
-  assert.equal(partnerCodePrefix('A 1'), 'GS');
-  for (let i = 0; i < 200; i++) {
-    const code = generatePartnerCode('Data Solutions');
+test('código (web-78): 10 caracteres al azar sin I, O, 0 ni 1, sin el nombre del socio', () => {
+  const seen = new Set<string>();
+  for (let i = 0; i < 500; i++) {
+    const code = generatePartnerCode();
     assert.match(code, PARTNER_CODE_REGEX);
-    assert.doesNotMatch(code.split('-')[1]!, /[01OI]/);
+    assert.equal(code.length, 10);
+    assert.doesNotMatch(code, /[01OI]/);
+    seen.add(code);
   }
+  assert.equal(seen.size, 500, '32^10 combinaciones: 500 seguidos no se repiten');
+  // con un azar fijo, sale del alfabeto en orden
+  let n = 0;
+  assert.equal(generatePartnerCode(() => n++), 'ABCDEFGHJK');
 });
 
-test('enlace: ?ref= se normaliza a mayúsculas y un formato inválido no sirve', () => {
-  assert.equal(normalizePartnerCode(' genner-4k7 '), 'GENNER-4K7');
-  assert.equal(normalizePartnerCode('GENNER-4K0'), null, 'sin 0 en el sufijo');
-  assert.equal(normalizePartnerCode('JOSE-4K7'), 'JOSE-4K7', 'O en el nombre sí');
-  assert.equal(normalizePartnerCode('SOCIO-9'), null);
+test('normalización: minúsculas, espacios y guiones al escribirlo a mano; el formato viejo ya no sirve', () => {
+  assert.equal(normalizePartnerCode(' k7m2qx9prt '), 'K7M2QX9PRT');
+  assert.equal(normalizePartnerCode('k7m2 qx9p rt'), 'K7M2QX9PRT');
+  assert.equal(normalizePartnerCode('K7M2-QX9P-RT'), 'K7M2QX9PRT');
+  assert.equal(normalizePartnerCode('K7M2QX9PR0'), null, 'sin 0');
+  assert.equal(normalizePartnerCode('K7M2QX9PRI'), null, 'sin I');
+  assert.equal(normalizePartnerCode('K7M2QX9PR'), null, 'corto');
+  assert.equal(normalizePartnerCode('K7M2QX9PRTA'), null, 'largo');
+  assert.equal(normalizePartnerCode('GENNER-3Y2'), null, 'formato viejo');
+  assert.equal(normalizePartnerCode('PRUEBA-JVL'), null, 'formato viejo');
   assert.equal(normalizePartnerCode(null), null);
 });
 
@@ -186,7 +192,7 @@ test('socios con la base', { skip: !dbEnabled }, async (t) => {
       assert.equal(await recordPartnerClick({ code: socio.code.toLowerCase(), path: '/precios' }, meta), true);
       assert.equal(await recordPartnerClick({ code: socio.code }, meta), false, 'misma red, mismo día');
       assert.equal(await recordPartnerClick({ code: socio.code }, { ...meta, ip: '203.0.113.65' }), true);
-      assert.equal(await recordPartnerClick({ code: 'NADIE-ZZZ' }, meta), false, 'inexistente');
+      assert.equal(await recordPartnerClick({ code: 'NADIEZZZZZ' }, meta), false, 'inexistente');
       assert.equal(await recordPartnerClick({ code: pendiente.code }, meta), false, 'no aprobado');
       assert.equal(await recordPartnerClick({ code: '<script>' }, meta), false, 'formato inválido');
       const n = await query<{ n: string }>('SELECT COUNT(*) AS n FROM partner_clicks WHERE partner_id = ANY($1::uuid[])', [[socio.partnerId, pendiente.partnerId]]);
@@ -200,7 +206,7 @@ test('socios con la base', { skip: !dbEnabled }, async (t) => {
       assert.equal(sig.rows[0]!.signup_ref_code, socio.code.toLowerCase(), 'signup_ref_code guarda lo que llegó');
       assert.ok(sig.rows[0]!.referred_at);
       assert.equal(await referredBy((await account('cliente-nop', pendiente.code)).orgId), null, 'socio no aprobado');
-      assert.equal(await referredBy((await account('cliente-raro', 'SOCIO-9')).orgId), null, 'código con otro formato');
+      assert.equal(await referredBy((await account('cliente-raro', 'GENNER-3Y2')).orgId), null, 'código con el formato viejo');
       // autorreferido: el correo del socio con una etiqueta +
       const selfEmail = mail('socio').replace('@', '+yo@');
       assert.equal(await referredBy((await account('autoref', socio.code, selfEmail)).orgId), null, 'autorreferido');

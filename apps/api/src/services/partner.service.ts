@@ -9,6 +9,7 @@ import { randomInt } from 'crypto';
 import type { PoolClient } from 'pg';
 import {
   PARTNER_CODE_ALPHABET,
+  PARTNER_CODE_LENGTH,
   PARTNER_TERMS_VERSION,
   normalizePartnerCode,
   partnerApplicationSchema,
@@ -30,22 +31,15 @@ import { safeReplyTo } from './contact-sales.service';
 import { hashWidgetIp } from './widget-ip-hash';
 import { getDemoAgentView } from './partner-demo.service';
 
-/** Prefijo del código: la primera palabra del nombre en mayúsculas y sin acentos, 2–10 letras. */
-export function partnerCodePrefix(name: string): string {
-  const words = name
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toUpperCase()
-    .split(/[^A-Z]+/)
-    .filter((w) => w.length >= 2);
-  return (words[0] ?? 'GS').slice(0, 10);
-}
-
-/** Código legible: `GENNER-4K7`. El sufijo sale del alfabeto sin 0/O ni 1/I. */
-export function generatePartnerCode(name: string, rand: (max: number) => number = randomInt): string {
-  let suffix = '';
-  for (let i = 0; i < 3; i++) suffix += PARTNER_CODE_ALPHABET[rand(PARTNER_CODE_ALPHABET.length)];
-  return `${partnerCodePrefix(name)}-${suffix}`;
+/**
+ * Código de socio (web-78): 10 caracteres al azar de `PARTNER_CODE_ALPHABET` (sin I, O, 0 ni 1) con
+ * `crypto.randomInt`, sin el nombre del socio. Ej.: `K7M2QX9PRT`. La unicidad la da el UNIQUE de la tabla
+ * (insertPartnerApplication reintenta si choca).
+ */
+export function generatePartnerCode(rand: (max: number) => number = randomInt): string {
+  let code = '';
+  for (let i = 0; i < PARTNER_CODE_LENGTH; i++) code += PARTNER_CODE_ALPHABET[rand(PARTNER_CODE_ALPHABET.length)];
+  return code;
 }
 
 /**
@@ -115,7 +109,7 @@ export async function insertPartnerApplication(
   opts: { rand?: (max: number) => number; signupFromPartners?: boolean } = {}
 ): Promise<PartnerRow> {
   for (let attempt = 0; attempt < 8; attempt++) {
-    const code = generatePartnerCode(input.displayName, opts.rand);
+    const code = generatePartnerCode(opts.rand);
     // Un SAVEPOINT por intento: dentro de una transacción, un choque de código no la aborta entera
     await db.query('SAVEPOINT partner_code');
     try {

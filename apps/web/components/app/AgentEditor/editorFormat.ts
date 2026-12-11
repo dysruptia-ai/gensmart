@@ -118,21 +118,6 @@ export function planForModel(model: string, from: PlanKey): PlanKey | null {
   return null;
 }
 
-/**
- * Los modelos que el plan no incluye, agrupados por el primer plan que los trae, para la nota
- * "Claude Sonnet y GPT-4o están desde el plan Pro". Sale de PLAN_LIMITS: nada escrito a mano.
- */
-export function lockedModelsByPlan(plan: PlanKey): { plan: PlanKey; labels: string[] }[] {
-  const groups = new Map<PlanKey, string[]>();
-  for (const m of ALL_MODELS) {
-    if (allowedModels(plan).includes(m.value)) continue;
-    const p = planForModel(m.value, plan);
-    if (!p) continue;
-    groups.set(p, [...(groups.get(p) ?? []), m.label]);
-  }
-  return PLAN_ORDER.filter((p) => groups.has(p)).map((p) => ({ plan: p, labels: groups.get(p)! }));
-}
-
 /** web-76c: modelo que se propone al elegir el proveedor (si el plan lo incluye). */
 export const PREFERRED_MODEL_BY_PROVIDER: Readonly<Record<string, string>> = { anthropic: 'claude-haiku-5-5' };
 

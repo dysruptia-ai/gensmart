@@ -121,3 +121,16 @@
   flex: 1;
   min-width: 0;
 }
+
+/* web-78: sugerencia "Agregar nombre, correo y teléfono" */
+.suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  border: 1px dashed var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
+}

@@ -32,6 +32,11 @@ import {
   mergeConfigVariablesSchema,
   resolveHandoffConfig,
   validateConfigVariableSchema,
+  defaultContactVariables,
+  withDefaultContactVariables,
+  LINK_BUTTON_TOOL_TYPE,
+  linkButtonConfigErrors,
+  readLinkButtonConfig,
   type ConfigVariableSchema,
   type HandoffConfig,
   type HandoffContact,
@@ -330,6 +335,17 @@ export async function createAgent(
     }
   }
 
+  // web-78: un agente nuevo sin datos a capturar indicados nace con nombre, correo y teléfono (opcionales y
+  // editables), en el idioma de la organización. Si vienen datos (plantilla, duplicar, API), se usan tal cual.
+  let variables = data.variables;
+  if (variables === undefined) {
+    const langRes = await query<{ language: string | null }>(
+      `SELECT settings->>'language' AS language FROM organizations WHERE id = $1`,
+      [orgId]
+    );
+    variables = defaultContactVariables(langRes.rows[0]?.language ?? null);
+  }
+
   const initials = makeInitials(data.name);
   const result = await query<AgentRow>(
     `INSERT INTO agents (
@@ -351,7 +367,7 @@ export async function createAgent(
       data.contextWindowMessages ?? 15,
       JSON.stringify(data.channels ?? []),
       data.messageBufferSeconds ?? 5,
-      JSON.stringify(data.variables ?? []),
+      JSON.stringify(variables),
       partnerDemoOf,
     ]
   ).catch((err: { code?: string; constraint?: string }) => {
@@ -819,7 +835,8 @@ export async function createFromTemplate(orgId: string, plan: string, templateId
     systemPrompt: template.system_prompt,
     llmProvider: template.default_llm_provider ?? 'anthropic',
     llmModel: template.default_llm_model ?? 'claude-haiku-5-5',
-    variables: template.variables as unknown[],
+    // web-78: la plantilla trae nombre, correo y teléfono (sin duplicar los que ya tenga).
+    variables: withDefaultContactVariables(Array.isArray(template.variables) ? (template.variables as unknown[]) : [], template.language),
   }, options);
 
   const templateSchema: ConfigVariableSchema[] = Array.isArray(template.config_variables_schema)
@@ -1074,6 +1091,23 @@ async function assertSchedulingCalendars(orgId: string, config: Record<string, u
   }
 }
 
+/**
+ * web-78: configuración de "Botón con enlace": texto por defecto (1–20) y lista de enlaces permitidos
+ * (dominios o URL https). Se guarda limpia (sin espacios ni entradas vacías o repetidas); 400 si no sirve.
+ */
+export function normalizeLinkButtonConfig(config: unknown): Record<string, unknown> {
+  const cfg = readLinkButtonConfig(config);
+  const clean = {
+    defaultButtonText: cfg.defaultButtonText.replace(/\s+/g, ' ').trim(),
+    allowedLinks: [...new Set(cfg.allowedLinks.map((l) => l.trim()).filter(Boolean))],
+  };
+  const errors = linkButtonConfigErrors(clean);
+  if (errors.length > 0) {
+    throw new AppError(400, `Invalid link button configuration: ${errors.join(', ')}`, 'INVALID_LINK_BUTTON_CONFIG');
+  }
+  return clean;
+}
+
 export async function createTool(
   orgId: string,
   agentId: string,
@@ -1081,8 +1115,19 @@ export async function createTool(
 ) {
   await verifyAgentOwnership(orgId, agentId);
   if (data.type === 'scheduling') await assertSchedulingCalendars(orgId, data.config);
+  if (data.type === LINK_BUTTON_TOOL_TYPE) {
+    // web-78: una sola por agente (el modelo ve una sola herramienta `send_link_button`)
+    if ((await countToolsByType(agentId, LINK_BUTTON_TOOL_TYPE)) > 0) {
+      throw new AppError(409, 'This agent already has a link button tool', 'LINK_BUTTON_EXISTS');
+    }
+  }
   // Credentials of custom functions are stored encrypted (a mask without a stored value is dropped)
-  const storedConfig = data.type === 'custom_function' ? protectCustomFunctionConfig(data.config) : data.config;
+  const storedConfig =
+    data.type === 'custom_function'
+      ? protectCustomFunctionConfig(data.config)
+      : data.type === LINK_BUTTON_TOOL_TYPE
+        ? normalizeLinkButtonConfig(data.config)
+        : data.config;
   const result = await query<ToolRow>(
     `INSERT INTO agent_tools (agent_id, type, name, description, config, created_at, updated_at)
      VALUES ($1,$2,$3,$4,$5,NOW(),NOW()) RETURNING *`,
@@ -1115,6 +1160,7 @@ export async function updateTool(
       // Masked values mean "unchanged": they are resolved against the stored config of this same tool
       configToStore = protectCustomFunctionConfig(data.config, typeRes.rows[0].config);
     }
+    if (typeRes.rows[0]?.type === LINK_BUTTON_TOOL_TYPE) configToStore = normalizeLinkButtonConfig(data.config);
   }
 
   const setClauses: string[] = [];
