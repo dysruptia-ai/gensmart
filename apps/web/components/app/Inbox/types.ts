@@ -184,6 +184,8 @@ export interface MessageMetadata {
   isVoiceMessage?: boolean;
   media?: { type: 'image' | 'video' | 'document'; url: string; caption?: string | null };
   handoff?: { url: string; buttonText: string; contactName?: string };
+  /** web-78: herramienta "Botón con enlace". */
+  link_button?: { url: string; text: string; fallback?: 'text' };
   sentBy?: { id: string; name: string | null };
   /** web-48: plantilla de WhatsApp enviada desde la Bandeja. */
   template?: { id: string; name: string; language: string; category: string | null; params: Record<string, string> };

@@ -5,6 +5,8 @@ import { FileText, Image as ImageIcon, LayoutTemplate, Mic, RefreshCw, X } from 
 import { useTranslation } from '@/hooks/useTranslation';
 import { clockTime } from './inboxFormat';
 import AgentStepsBlock from './AgentStepsBlock';
+import LinkifiedText from '@/components/app/LinkifiedText/LinkifiedText';
+import { MESSAGE_LINK_REL, readLinkButton } from '@/lib/linkify';
 import { deliveryReason, humanTemplateName } from './whatsappTemplates';
 import type { ThreadMessage } from './types';
 import styles from './ThreadBubble.module.css';
@@ -66,6 +68,8 @@ function ThreadBubble({
       : null;
   // En la web la URL del traspaso también va en el texto, en su propia línea: se esconde esa línea
   const text = handoff && content.endsWith(`\n${handoff.url}`) ? content.slice(0, -(handoff.url.length + 1)) : content;
+  // web-78: botón de la herramienta "Botón con enlace" (el texto guardado no lleva el enlace)
+  const linkButton = readLinkButton(metadata);
   const images = metadata.hasImages ? (metadata.images ?? []).filter((img) => img.data) : [];
   const side = role === 'user' ? styles.in : role === 'human' ? styles.human : styles.out;
   const hideText = (text === '[Image]' && metadata.hasImages) || (message.delivery === 'sending' && metadata.isVoiceMessage);
@@ -133,7 +137,18 @@ function ThreadBubble({
               : t('chat_image_indicator')}
           </span>
         ) : null}
-        {!hideText && text && <p className={styles.text}>{text}</p>}
+        {!hideText && text && (
+          <p className={styles.text}>
+            <LinkifiedText text={text} linkClassName={styles.textLink} />
+          </p>
+        )}
+        {linkButton && (
+          <div className={styles.handoff}>
+            <a href={linkButton.url} target="_blank" rel={MESSAGE_LINK_REL} className={styles.handoffButton}>
+              {linkButton.text}
+            </a>
+          </div>
+        )}
         {handoff && (
           <div className={styles.handoff}>
             <a href={handoff.url} target="_blank" rel="noopener noreferrer" className={styles.handoffButton}>

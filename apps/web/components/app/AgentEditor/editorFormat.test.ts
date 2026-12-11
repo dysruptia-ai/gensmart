@@ -11,7 +11,7 @@ import {
   handoffToForm,
   hasHandoffErrors,
   injectionPreview,
-  lockedModelsByPlan,
+  planForModel,
   mergeVariables,
   moveItem,
   readTab,
@@ -65,12 +65,10 @@ test('savedIsPublished: compara lo guardado con la última publicación', () => 
   assert.equal(savedIsPublished('2026-12-01T10:05:00Z', '2026-12-01T10:00:00Z'), false);
 });
 
-test('lockedModelsByPlan sale de PLAN_LIMITS', () => {
-  assert.deepEqual(lockedModelsByPlan('solo'), [
-    { plan: 'starter', labels: ['Claude Haiku 4.5'] },
-    { plan: 'pro', labels: ['GPT-4o', 'Claude Sonnet'] },
-  ]);
-  assert.deepEqual(lockedModelsByPlan('pro'), []);
+test('planForModel: el primer plan que trae cada modelo bloqueado (etiqueta "Desde …" de web-78)', () => {
+  assert.equal(planForModel('claude-haiku-4-5-20251001', 'solo'), 'starter');
+  assert.equal(planForModel('gpt-4o', 'solo'), 'pro');
+  assert.equal(planForModel('claude-haiku-5-5', 'solo'), 'solo');
   // web-76b: Haiku 5.5 está en todos los planes, así que es el primero de Anthropic que Solo puede usar
   assert.equal(firstModelFor('anthropic', 'solo'), 'claude-haiku-5-5');
   // web-76c: al elegir Anthropic se propone Haiku 5.5 en todos los planes; los otros proveedores, igual

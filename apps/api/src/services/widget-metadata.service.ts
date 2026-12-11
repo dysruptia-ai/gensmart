@@ -50,6 +50,13 @@ export function sanitizeWidgetMessageMetadata(
       }
       continue;
     }
+    // web-78: botón de la herramienta "Botón con enlace": solo https, url y texto (nada más pasa)
+    if (key === 'link_button') {
+      if (isPlainObject(value) && typeof value['url'] === 'string' && value['url'].startsWith('https://') && typeof value['text'] === 'string') {
+        clean['link_button'] = { url: value['url'], text: value['text'] };
+      }
+      continue;
+    }
     clean[key] = value;
   }
   return clean;

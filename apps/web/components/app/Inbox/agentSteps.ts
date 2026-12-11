@@ -40,6 +40,7 @@ const FIXED_STEPS: Record<string, string> = {
   book_appointment: 'booked',
   request_human_handoff: 'handoff',
   send_media: 'sentMedia',
+  send_link_button: 'sentLinkButton',
   add_to_cart_widget: 'cartAdd',
   remove_from_cart_widget: 'cartRemove',
   get_cart_widget: 'cartView',

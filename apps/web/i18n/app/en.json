@@ -2783,6 +2783,7 @@
       "booked": "Booked an appointment",
       "handoff": "Asked a person for help",
       "sentMedia": "Sent a photo or a file",
+      "sentLinkButton": "Sent a link button",
       "cartAdd": "Added a product to the cart",
       "cartRemove": "Removed a product from the cart",
       "cartView": "Checked the cart",
@@ -3451,6 +3452,15 @@
       "escHint": "Esc closes the test."
     },
     "data": {
+      "suggest": {
+        "text": "Tip: have the agent also save the customer's {fields} on the contact card.",
+        "fields": {
+          "name": "name",
+          "email": "email",
+          "phone": "phone number"
+        },
+        "add": "Add name, email and phone"
+      },
       "title": "Data the agent asks for and keeps",
       "description": "It asks for the required ones before finishing. They're saved on the contact's profile.",
       "add": "Add data",
@@ -3535,15 +3545,15 @@
         "provider": "Provider",
         "model": "Model",
         "lockedOption": "{model} (not in your plan)",
-        "notInPlan": "{model} isn't in your plan: pick another one to save.",
+        "lockedFrom": "{model} · From {plan}",
+        "notInPlan": "This model isn't in your plan. Pick another one or upgrade your plan.",
+        "upgrade": "See plans",
         "creativity": "Creativity",
         "precise": "More precise",
         "creative": "More creative",
         "creativityHelp": "For sales and support, keep it low.",
         "maxTokens": "Maximum length of each answer",
-        "maxTokensHelp": "tokens · up to {max} on your plan",
-        "lockedNote_one": "{models} is available from the {plan} plan.",
-        "lockedNote_other": "{models} are available from the {plan} plan."
+        "maxTokensHelp": "tokens · up to {max} on your plan"
       },
       "conversation": {
         "title": "Conversation",
@@ -3678,6 +3688,7 @@
         "custom_function": "Custom function",
         "mcp": "Integration",
         "email_notification": "Email alert",
+        "link_button": "Link button",
         "web_scraping": "Page reading"
       },
       "summary": {
@@ -3685,6 +3696,7 @@
         "scheduling_other": "Checks free slots and books on the {calendars} calendars.",
         "schedulingNone": "Checks free slots and books appointments. No calendars yet.",
         "email": "Emails {to} with the summary.",
+        "link": "“{text}” button · {links}",
         "scraping": "Reads pages from {domains}.",
         "scrapingNone": "Reads the pages you point it to."
       },
@@ -3745,12 +3757,24 @@
         "updated": "“{name}” saved",
         "saveFailed": "Couldn't save the tool. Try again."
       },
+      "link": {
+        "defaultText": "Buy here",
+        "buttonText": "Button text",
+        "buttonTextHint": "Used when the agent doesn't pick another one. Up to {max} characters.",
+        "allowed": "Allowed links",
+        "allowedHint": "One per line. A domain (baulito.co) includes its subdomains and all its pages; a full address (https://baulito.co/products/) includes everything under it. https:// only.",
+        "allowedRequired": "Add at least one link.",
+        "allowedInvalid": "Check the links: each one must be a domain or an https:// address with no user, password or port.",
+        "howItWorks": "The agent sends the button when the customer wants to buy or see the catalog, never in every message. A link that isn't on the list is rejected and the agent answers without a button. On WhatsApp, if the button can't be sent, the text goes out with the link at the end."
+      },
       "catalog": {
         "label": "Tool types",
         "scheduling": "Book appointments on your calendars",
         "custom_function": "Call your own API",
         "mcp": "Dropi, Tiendanube and other MCP servers",
         "email_notification": "Email your team when something happens",
+        "link_button": "Send a button to your store or catalog",
+        "exists": "This agent already has one",
         "used": "Used: {used} of {limit}",
         "locked": "Not in your plan",
         "full_one": "You've reached the {count} your plan allows",

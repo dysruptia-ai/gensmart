@@ -313,3 +313,22 @@
   opacity: 0.5;
   cursor: default;
 }
+
+/* web-78: botón de "Botón con enlace" en la prueba */
+.linkButton {
+  display: block;
+  margin-top: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--app-line);
+  border-radius: 8px;
+  background: var(--app-card);
+  color: var(--app-link);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.linkButton:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}

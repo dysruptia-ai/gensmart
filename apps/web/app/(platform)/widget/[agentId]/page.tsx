@@ -5,6 +5,8 @@ import { useParams } from 'next/navigation';
 import Script from 'next/script';
 import { Send, X, MessageCircle, Paperclip, Mic, Square, FileText, AlertTriangle, Users } from 'lucide-react';
 import styles from './widget.module.css';
+import WidgetRichText from './WidgetRichText';
+import { MESSAGE_LINK_REL, readLinkButton } from '@/lib/linkify';
 import {
   aiNotice,
   handoffCardText,
@@ -94,6 +96,11 @@ interface ChatMessage {
       url: string;
       buttonText: string;
     };
+    // web-78: herramienta "Botón con enlace"
+    link_button?: {
+      url: string;
+      text: string;
+    };
   };
 }
 
@@ -129,31 +136,6 @@ function getTurnstile(): TurnstileApi | null {
   return t && typeof t.render === 'function' && typeof t.reset === 'function' && typeof t.remove === 'function'
     ? (t as TurnstileApi)
     : null;
-}
-
-function renderMarkdown(text: string): string {
-  // Escape HTML first to prevent XSS
-  let html = text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-
-  // Headings: ### or ## at start of line
-  html = html.replace(/^#{2,3}\s+(.+)$/gm, '<strong style="display:block;margin:8px 0 4px">$1</strong>');
-
-  // Bold: **text**
-  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-
-  // Italic: *text* (but not inside bold which is already converted)
-  html = html.replace(/(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)/g, '<em>$1</em>');
-
-  // Inline code: `code`
-  html = html.replace(/`([^`]+)`/g, '<code style="background:rgba(0,0,0,.06);padding:1px 4px;border-radius:3px;font-size:0.9em">$1</code>');
-
-  // Line breaks
-  html = html.replace(/\n/g, '<br/>');
-
-  return html;
 }
 
 export default function WidgetPage() {
@@ -1052,24 +1034,28 @@ export default function WidgetPage() {
                   ))}
                 </span>
               ) : msg.content && !msg.content.startsWith('[Image:') ? (
-                msg.role === 'user' ? (
-                  <span>{msg.content}</span>
-                ) : (
-                  <span dangerouslySetInnerHTML={{ __html: renderMarkdown(msg.content) }} />
-                )
+                // web-78: enlaces con un clic, sin HTML crudo (WidgetRichText)
+                <WidgetRichText text={msg.content} markdown={msg.role !== 'user'} />
               ) : msg.content && msg.content.includes('\n') ? (
-                msg.role === 'user' ? (
-                  <span>{msg.content.split('\n').slice(1).join('\n')}</span>
-                ) : (
-                  <span dangerouslySetInnerHTML={{ __html: renderMarkdown(msg.content.split('\n').slice(1).join('\n')) }} />
-                )
+                <WidgetRichText text={msg.content.split('\n').slice(1).join('\n')} markdown={msg.role !== 'user'} />
               ) : !msg.imagePreview ? (
-                msg.role === 'user' ? (
-                  <span>{msg.content}</span>
-                ) : (
-                  <span dangerouslySetInnerHTML={{ __html: renderMarkdown(msg.content) }} />
-                )
+                <WidgetRichText text={msg.content} markdown={msg.role !== 'user'} />
               ) : null}
+              {(() => {
+                // web-78: el botón de "Botón con enlace", igual al de la derivación
+                const linkButton = readLinkButton(msg.metadata);
+                return linkButton ? (
+                  <a
+                    href={linkButton.url}
+                    target="_blank"
+                    rel={MESSAGE_LINK_REL}
+                    className={styles.handoffButton}
+                    style={{ color: brandText, borderColor: config.primary_color }}
+                  >
+                    {linkButton.text}
+                  </a>
+                ) : null;
+              })()}
               {msg.metadata?.handoff?.url?.startsWith(HANDOFF_URL_PREFIX) && (
                 <a
                   href={msg.metadata.handoff.url}

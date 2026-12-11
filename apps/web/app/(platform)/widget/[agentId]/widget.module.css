@@ -750,3 +750,33 @@
   flex-direction: column;
   gap: 6px;
 }
+
+/* web-78: texto de los mensajes (markdown corto y enlaces, dibujado con React) */
+.msgText {
+  overflow-wrap: anywhere;
+}
+
+.msgHeading {
+  display: block;
+  margin: 8px 0 4px;
+}
+
+.msgCode {
+  background: rgba(0, 0, 0, 0.06);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 0.9em;
+}
+
+.msgLink {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-all;
+}
+
+.msgLink:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+  border-radius: 2px;
+}

@@ -243,6 +243,12 @@ export default function ToolsTab({ agentId, agentName, plan, readOnly, refreshKe
       }
       case 'email_notification':
         return t('agentEditor.tools.summary.email', { to: String(cfg['recipientEmail'] ?? '') || '—' });
+      case 'link_button': {
+        // web-78: «"Compra aquí" · baulito.co/productos/, otra.com»
+        const links = Array.isArray(cfg['allowedLinks']) ? (cfg['allowedLinks'] as unknown[]).filter((x): x is string => typeof x === 'string') : [];
+        const shownLinks = links.map((l) => l.replace(/^https:\/\//i, ''));
+        return t('agentEditor.tools.summary.link', { text: String(cfg['defaultButtonText'] ?? ''), links: shownLinks.join(', ') || '—' });
+      }
       case 'web_scraping': {
         const domains = Array.isArray(cfg['allowedDomains']) ? (cfg['allowedDomains'] as string[]) : [];
         return domains.length > 0 ? t('agentEditor.tools.summary.scraping', { domains: domains.join(', ') }) : t('agentEditor.tools.summary.scrapingNone');

@@ -2,21 +2,21 @@
  * Herramientas del agente (web-51): tipos, el formulario por tipo (de la herramienta guardada y de vuelta a
  * su `config`), los límites del plan y las líneas de resumen de la lista. Sin React: se prueba solo.
  */
-import { PLAN_LIMITS } from '@gensmart/shared';
+import { LINK_BUTTON_TOOL_TYPE, PLAN_LIMITS, linkButtonConfigErrors } from '@gensmart/shared';
 import type { PlanKey } from '../editorFormat';
 
 // `rag` existe en la base pero no hace nada (el agente usa sus fuentes siempre); `web_scraping` es viejo:
 // no se crea, pero se puede editar.
-export type ToolType = 'scheduling' | 'rag' | 'web_scraping' | 'custom_function' | 'mcp' | 'email_notification';
-export type CreatableType = 'scheduling' | 'custom_function' | 'mcp' | 'email_notification';
-export const CREATABLE_TYPES: readonly CreatableType[] = ['scheduling', 'custom_function', 'mcp', 'email_notification'];
+export type ToolType = 'scheduling' | 'rag' | 'web_scraping' | 'custom_function' | 'mcp' | 'email_notification' | 'link_button';
+export type CreatableType = 'scheduling' | 'custom_function' | 'mcp' | 'email_notification' | 'link_button';
+export const CREATABLE_TYPES: readonly CreatableType[] = ['scheduling', 'custom_function', 'mcp', 'email_notification', 'link_button'];
 
 /**
  * El catálogo de Agregar herramienta (web-51c): los tipos que se crean y «Base de conocimiento», que no crea
  * ninguna herramienta (abre el gestor de fuentes del agente; las fuentes se guardan al subirlas).
  */
 export type CatalogItem = CreatableType | 'knowledge';
-export const CATALOG_ITEMS: readonly CatalogItem[] = ['scheduling', 'knowledge', 'custom_function', 'mcp', 'email_notification'];
+export const CATALOG_ITEMS: readonly CatalogItem[] = ['scheduling', 'knowledge', 'custom_function', 'mcp', 'email_notification', 'link_button'];
 
 /** Si elegir el ítem lleva a un formulario que se guarda con POST /tools. */
 export function catalogCreatesTool(item: CatalogItem): item is CreatableType {
@@ -96,6 +96,9 @@ export interface ToolForm {
   emailSubject: string;
   emailBody: string;
   emailParams: EmailParam[];
+  // link_button (web-78): texto del botón por defecto y enlaces permitidos, uno por línea
+  linkButtonText: string;
+  linkAllowed: string;
 }
 
 export function emptyForm(type: ToolType = 'custom_function'): ToolForm {
@@ -134,6 +137,8 @@ export function emptyForm(type: ToolType = 'custom_function'): ToolForm {
     emailSubject: '',
     emailBody: '',
     emailParams: [],
+    linkButtonText: '',
+    linkAllowed: '',
   };
 }
 
@@ -212,6 +217,8 @@ export function formFromTool(tool: AgentTool): ToolForm {
             description: str(p.description),
           }))
         : [],
+    linkButtonText: tool.type === 'link_button' ? str(cfg['defaultButtonText']) : '',
+    linkAllowed: tool.type === 'link_button' ? strList(cfg['allowedLinks']).join('\n') : '',
   };
 }
 
@@ -220,6 +227,14 @@ const splitList = (s: string): string[] =>
     .split(',')
     .map((x) => x.trim())
     .filter(Boolean);
+
+/** Enlaces permitidos escritos uno por línea (o separados por comas). */
+export function splitLinks(s: string): string[] {
+  return s
+    .split(/[\n,]/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
 
 /** La `config` que se guarda, igual que la armaba el configurador viejo. */
 export function buildConfig(form: ToolForm): Record<string, unknown> {
@@ -290,6 +305,8 @@ export function buildConfig(form: ToolForm): Record<string, unknown> {
         bodyTemplate: form.emailBody,
         parameters: form.emailParams.filter((p) => p.name.trim()),
       };
+    case 'link_button':
+      return { defaultButtonText: form.linkButtonText.trim(), allowedLinks: splitLinks(form.linkAllowed) };
     default:
       return {};
   }
@@ -300,7 +317,17 @@ export function clampTimeout(seconds: number): number {
   return Math.max(1, Math.min(30, Math.round(seconds)));
 }
 
-export type FormError = 'name' | 'endpointUrl' | 'emailRecipient' | 'mcpServerUrl' | 'authHeaderName' | 'authQueryParam' | 'authSecret';
+export type FormError =
+  | 'name'
+  | 'endpointUrl'
+  | 'emailRecipient'
+  | 'mcpServerUrl'
+  | 'authHeaderName'
+  | 'authQueryParam'
+  | 'authSecret'
+  | 'linkButtonText'
+  | 'linkAllowed'
+  | 'linkAllowedInvalid';
 
 /** Lo que falta antes de guardar (el servidor valida lo demás). */
 export function formErrors(form: ToolForm): FormError[] {
@@ -314,6 +341,12 @@ export function formErrors(form: ToolForm): FormError[] {
   }
   if (form.type === 'email_notification' && !/^\S+@\S+\.\S+$/.test(form.emailRecipient.trim())) errors.push('emailRecipient');
   if (form.type === 'mcp' && !form.mcpServerUrl.trim() && !form.mcpProviderId) errors.push('mcpServerUrl');
+  if (form.type === 'link_button') {
+    const e = linkButtonConfigErrors({ defaultButtonText: form.linkButtonText, allowedLinks: splitLinks(form.linkAllowed) });
+    if (e.includes('buttonText')) errors.push('linkButtonText');
+    if (e.includes('allowedLinks')) errors.push('linkAllowed');
+    if (e.includes('allowedLinkInvalid')) errors.push('linkAllowedInvalid');
+  }
   return errors;
 }
 
@@ -335,10 +368,12 @@ export function typeLimit(plan: PlanKey, type: ToolType): number | null {
   return null;
 }
 
-export type TypeAvailability = { kind: 'ok' } | { kind: 'locked' } | { kind: 'full'; limit: number };
+/** `exists`: el tipo va una sola vez por agente y ya está (web-78, Botón con enlace); no depende del plan. */
+export type TypeAvailability = { kind: 'ok' } | { kind: 'locked' } | { kind: 'full'; limit: number } | { kind: 'exists' };
 
 /** Plan sin el tipo (límite 0) → candado; al límite → lleno. El límite es por agente, como en la API. */
 export function typeAvailability(plan: PlanKey, type: ToolType, tools: readonly AgentTool[]): TypeAvailability {
+  if (type === LINK_BUTTON_TOOL_TYPE) return tools.some((t) => t.type === type) ? { kind: 'exists' } : { kind: 'ok' };
   const limit = typeLimit(plan, type);
   if (limit === null || limit === Infinity) return { kind: 'ok' };
   if (limit === 0) return { kind: 'locked' };

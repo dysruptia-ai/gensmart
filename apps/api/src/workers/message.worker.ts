@@ -1,7 +1,7 @@
 import { Worker, Job } from 'bullmq';
 import { createBullConnection } from '../config/queues';
 import { query } from '../config/database';
-import { injectConfigVariablesDeep, contactPhoneFromConversation, getMinimumPlanForChannel, getMinimumPlanForTool, limitsForAgent } from '@gensmart/shared';
+import { injectConfigVariablesDeep, contactPhoneFromConversation, getMinimumPlanForChannel, getMinimumPlanForTool, limitsForAgent, LINK_BUTTON_TOOL_NAME, LINK_BUTTON_TOOL_TYPE } from '@gensmart/shared';
 import { chat, ChatMessage, ToolDefinition, ToolCall, type ContentPart, supportsVision } from '../services/llm.service';
 import { checkAiCostAlert } from '../services/ai-cost.service';
 import {
@@ -69,6 +69,7 @@ import {
 } from '../services/telegram.service';
 import { sendEmailToConversation } from '../services/email.service';
 import { sendMediaToolDef, handleSendMedia, type SendMediaContext } from '../services/send-media.service';
+import { linkButtonToolDef, handleSendLinkButton } from '../services/link-button.service';
 import {
   requestHumanHandoffToolDef,
   handleHumanHandoff,
@@ -469,7 +470,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   // appended to the substituted prompt — never to the raw one — so the LLM
   // never sees unresolved placeholders. See agent-config.service.ts.
   const variables = Array.isArray(agent.variables) ? agent.variables : [];
-  const variableInstructions = buildVariableCaptureInstructions(variables);
+  const variableInstructions = buildVariableCaptureInstructions(variables, { channel: conv.channel });
   let fullSystemPrompt = await renderSystemPromptWithConfig(agentId, agent.system_prompt);
   // web-76d: {{contacto.telefono}} / {{contact.phone_last4}} etc. quedan escritas tal cual en el system
   // estable (igual para todas las conversaciones del agente, cacheado 1 h); su valor va en el bloque por
@@ -534,6 +535,14 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   // send_media native tool — available on WhatsApp, Messenger, Telegram and Web
   if (conv.channel === 'whatsapp' || conv.channel === 'web' || conv.channel === 'facebook' || conv.channel === 'telegram') {
     llmTools.push(sendMediaToolDef);
+  }
+
+  // web-78: "Botón con enlace" — el dueño la activa en Herramientas (WhatsApp y web)
+  if (
+    (conv.channel === 'whatsapp' || conv.channel === 'web') &&
+    agentTools.some((t) => t.type === LINK_BUTTON_TOOL_TYPE && t.is_enabled)
+  ) {
+    llmTools.push(linkButtonToolDef);
   }
 
   // request_human_handoff native tool — needs a configured contact and a paid plan
@@ -1495,6 +1504,39 @@ async function executeTool(
     }
 
     const result = await handleSendMedia(args, mediaContext);
+    return result.message;
+  }
+
+  // Internal tool: send_link_button (web-78). La lista permitida sale de la herramienta del agente.
+  if (name === LINK_BUTTON_TOOL_NAME) {
+    const tool = agentTools.find((t) => t.type === LINK_BUTTON_TOOL_TYPE && t.is_enabled);
+    if (!tool) return 'Error: buttons are not enabled for this agent. Answer normally, without a button.';
+    const ctxRes = await query<{
+      channel: string;
+      contact_phone: string | null;
+      waba_config: Record<string, unknown> | null;
+    }>(
+      `SELECT c.channel, co.phone AS contact_phone, a.whatsapp_config AS waba_config
+       FROM conversations c
+       JOIN agents a ON a.id = c.agent_id
+       LEFT JOIN contacts co ON co.id = c.contact_id
+       WHERE c.id = $1 AND c.organization_id = $2`,
+      [conversationId, organizationId]
+    );
+    const ctx = ctxRes.rows[0];
+    if (!ctx) return 'Error: conversation not found';
+    const linkContext: Parameters<typeof handleSendLinkButton>[1] = {
+      conversationId,
+      organizationId,
+      channel: ctx.channel,
+      config: tool.config,
+    };
+    if (ctx.channel === 'whatsapp' && ctx.waba_config?.connected && ctx.waba_config?.phone_number_id && ctx.contact_phone) {
+      linkContext.accessToken = await resolveAccessToken(ctx.waba_config);
+      linkContext.phoneNumberId = String(ctx.waba_config.phone_number_id);
+      linkContext.contactPhone = ctx.contact_phone;
+    }
+    const result = await handleSendLinkButton(args, linkContext);
     return result.message;
   }
 
