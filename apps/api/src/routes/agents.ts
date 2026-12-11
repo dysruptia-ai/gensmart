@@ -1,9 +1,9 @@
 
 import { Router, Request, Response, NextFunction } from 'express';
 import type { ChatMessage, ToolCall } from '../services/llm.service';
-import { withPlatformRules } from '../services/platform-rules.service';
 import {
-  joinPromptBlocks,
+  buildSystemParts,
+  joinSystemParts,
   buildTurnContext,
   sortToolDefinitions,
   fitMessagesToBudget,
@@ -51,7 +51,7 @@ import {
   type DropiSalesBinding,
 } from '../services/dropi-sales/tools';
 import { env } from '../config/env';
-import { agentCreateSchema, agentUpdateSchema, injectConfigVariablesDeep, injectContactVariables, PREVIEW_CONTACT_PHONE, limitsForAgent, type PlanLimitValues } from '@gensmart/shared';
+import { agentCreateSchema, agentUpdateSchema, injectConfigVariablesDeep, PREVIEW_CONTACT_PHONE, limitsForAgent, type PlanLimitValues } from '@gensmart/shared';
 import type { ChatParams, ChatResponse } from '../services/llm.service';
 import { ragQueue, scrapingQueue } from '../config/queues';
 import { query } from '../config/database';
@@ -1901,8 +1901,8 @@ router.post(
       );
       const rawPrompt = systemPrompt ?? agentResult.systemPrompt ?? '';
       let fullSystemPrompt = await injectConfig(agentId, rawPrompt);
-      // web-76a: preview has no real WhatsApp sender — use the example number.
-      fullSystemPrompt = injectContactVariables(fullSystemPrompt, { phone: PREVIEW_CONTACT_PHONE });
+      // web-76d: las variables de contacto quedan tal cual en el system estable; su valor (el número de
+      // ejemplo: la vista previa no tiene remitente real de WhatsApp) va en el bloque por conversación.
       if (variableInstructions) fullSystemPrompt += '\n\n' + variableInstructions;
       // web-76c: mismo reparto que el worker: system estable (cacheado) + bloque del turno en el mensaje nuevo.
       const stableBlocks: string[] = [fullSystemPrompt];
@@ -1922,7 +1922,6 @@ router.post(
       // channel_metadata to read. Kept for parity with message.worker.ts: this
       // always resolves to null in preview, which is the correct behavior.
       const previewReferralContext = buildAdReferralContext(undefined, undefined);
-      if (previewReferralContext) stableBlocks.push(previewReferralContext);
 
       // Fetch tools
       const toolsResult = await query<{
@@ -2153,8 +2152,13 @@ router.post(
       }
 
       // web-71c: reglas de la plataforma, al final y una sola vez (la misma función en los dos caminos)
-      fullSystemPrompt = joinPromptBlocks(stableBlocks);
-      fullSystemPrompt = withPlatformRules(fullSystemPrompt);
+      // web-76d: mismo armado que el worker: system estable + bloque por conversación.
+      const { system: stableSystem, conversationSystem } = buildSystemParts({
+        stableBlocks,
+        contactPhone: PREVIEW_CONTACT_PHONE,
+        conversationBlocks: [previewReferralContext],
+      });
+      fullSystemPrompt = stableSystem;
       const turnContext = buildTurnContext(turnBlocks);
       const sortedTools = sortToolDefinitions(llmTools);
 
@@ -2170,7 +2174,7 @@ router.post(
         agentResult.contextWindowMessages,
         limitsForAgent(req.org!.plan, agentResult).contextWindowMessages
       );
-      const fitted = fitMessagesToBudget(fullSystemPrompt, sortedTools, [
+      const fitted = fitMessagesToBudget(joinSystemParts(fullSystemPrompt, conversationSystem), sortedTools, [
         ...buildHistory(history, previewContextWindow),
         { role: 'user' as const, content: message.trim(), ...(turnContext ? { turnContext } : {}) },
       ]);
@@ -2410,6 +2414,7 @@ router.post(
             provider: agentResult.llmProvider as 'openai' | 'anthropic' | 'openrouter',
             model: agentResult.llmModel,
             system: fullSystemPrompt,
+            conversationSystem,
             cacheSystem: true,
             messages: msgs,
             tools: sortedTools.length > 0 ? sortedTools : undefined,
@@ -2448,6 +2453,7 @@ router.post(
             provider: agentResult.llmProvider as 'openai' | 'anthropic' | 'openrouter',
             model: agentResult.llmModel,
             system: fullSystemPrompt,
+            conversationSystem,
             cacheSystem: true,
             messages,
             temperature: agentResult.temperature,
@@ -2498,6 +2504,7 @@ router.post(
             provider: agentResult.llmProvider as 'openai' | 'anthropic' | 'openrouter',
             model: agentResult.llmModel,
             system: fullSystemPrompt,
+            conversationSystem,
             cacheSystem: true,
             messages,
             temperature: agentResult.temperature,

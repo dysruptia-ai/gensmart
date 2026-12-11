@@ -10,8 +10,8 @@
  * una subcuenta puede llamarse distinto de la marca del agente; ese nombre podría llevar al agente a
  * presentarse con la marca equivocada. El nombre que vale es el que dice el prompt del agente.
  *
- * Se refiere solo al texto que se le escribe a la persona: no toca las variables `{{…}}` (ya resueltas
- * antes), las herramientas, los JSON que piden las herramientas ni la captura de datos, ni las listas y
+ * Se refiere solo al texto que se le escribe a la persona: no toca las variables `{{…}}` (`{{config.*}}` ya
+ * resueltas; `{{contacto.*}}` con su valor en el bloque por conversación, web-76d), las herramientas, los JSON que piden las herramientas ni la captura de datos, ni las listas y
  * enlaces que el prompt pide mandar.
  */
 

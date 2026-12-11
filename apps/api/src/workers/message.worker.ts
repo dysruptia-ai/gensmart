@@ -1,12 +1,12 @@
 import { Worker, Job } from 'bullmq';
 import { createBullConnection } from '../config/queues';
 import { query } from '../config/database';
-import { injectConfigVariablesDeep, injectContactVariables, contactPhoneFromConversation, getMinimumPlanForChannel, getMinimumPlanForTool, limitsForAgent } from '@gensmart/shared';
+import { injectConfigVariablesDeep, contactPhoneFromConversation, getMinimumPlanForChannel, getMinimumPlanForTool, limitsForAgent } from '@gensmart/shared';
 import { chat, ChatMessage, ToolDefinition, ToolCall, type ContentPart, supportsVision } from '../services/llm.service';
-import { withPlatformRules } from '../services/platform-rules.service';
 import { checkAiCostAlert } from '../services/ai-cost.service';
 import {
-  joinPromptBlocks,
+  buildSystemParts,
+  joinSystemParts,
   buildTurnContext,
   sortToolDefinitions,
   fitMessagesToBudget,
@@ -471,12 +471,11 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   const variables = Array.isArray(agent.variables) ? agent.variables : [];
   const variableInstructions = buildVariableCaptureInstructions(variables);
   let fullSystemPrompt = await renderSystemPromptWithConfig(agentId, agent.system_prompt);
-  // web-76a: {{contacto.telefono}} / {{contact.phone_last4}} etc. Source is the
-  // immutable WhatsApp sender (channel_metadata.wa_from), never contacts.phone.
-  // Do not log the phone here.
-  fullSystemPrompt = injectContactVariables(fullSystemPrompt, {
-    phone: contactPhoneFromConversation(conv.channel, conv.channel_metadata),
-  });
+  // web-76d: {{contacto.telefono}} / {{contact.phone_last4}} etc. quedan escritas tal cual en el system
+  // estable (igual para todas las conversaciones del agente, cacheado 1 h); su valor va en el bloque por
+  // conversación (buildSystemParts). Fuente: el remitente de WhatsApp (channel_metadata.wa_from), nunca
+  // contacts.phone. No registrar el teléfono en los logs.
+  const contactPhone = contactPhoneFromConversation(conv.channel, conv.channel_metadata);
   if (variableInstructions) {
     fullSystemPrompt += '\n\n' + variableInstructions;
   }
@@ -500,11 +499,9 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   const channelMetadata = conv.channel_metadata ?? {};
   const referral = channelMetadata['referral'] as CTWAReferral | undefined;
   const referredProduct = channelMetadata['referredProduct'];
-  // Se guarda una vez al primer contacto: igual en toda la conversación → system.
+  // Se guarda una vez al primer contacto: igual en la conversación, distinto entre conversaciones →
+  // bloque por conversación (web-76d), no el system estable.
   const referralContext = buildAdReferralContext(referral, referredProduct);
-  if (referralContext) {
-    stableBlocks.push(referralContext);
-  }
 
   // 7c. Conversation history
   const historyResult = await query<MessageRow>(
@@ -845,8 +842,13 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   }
 
   // web-71c: reglas de la plataforma, al final y una sola vez (la misma función en los dos caminos)
-  fullSystemPrompt = joinPromptBlocks(stableBlocks);
-  fullSystemPrompt = withPlatformRules(fullSystemPrompt);
+  // web-76d: system estable (por agente) + bloque por conversación (variables de contacto, anuncio).
+  const { system: stableSystem, conversationSystem } = buildSystemParts({
+    stableBlocks,
+    contactPhone,
+    conversationBlocks: [referralContext],
+  });
+  fullSystemPrompt = stableSystem;
   const turnContext = buildTurnContext(turnBlocks);
   // web-76c: orden determinista de las herramientas (el caché de las herramientas no se pierde)
   const sortedTools = sortToolDefinitions(llmTools);
@@ -898,7 +900,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
 
   // web-76c: tope de tokens de entrada (Haiku 5.5 cobra 5× por encima de 100.000): se quitan los mensajes
   // más viejos del historial. El bloque del turno va en este mensaje y nunca se guarda.
-  const fitted = fitMessagesToBudget(fullSystemPrompt, sortedTools, [
+  const fitted = fitMessagesToBudget(joinSystemParts(fullSystemPrompt, conversationSystem), sortedTools, [
     ...history,
     { role: 'user', content: userContent, ...(turnContext ? { turnContext } : {}) },
   ]);
@@ -949,6 +951,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
           provider: agent.llm_provider as 'openai' | 'anthropic' | 'openrouter',
           model: agent.llm_model,
           system: fullSystemPrompt,
+          conversationSystem,
           cacheSystem: true,
           messages: msgs,
           tools: sortedTools.length > 0 ? sortedTools : undefined,
@@ -1004,6 +1007,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
         provider: agent.llm_provider as 'openai' | 'anthropic' | 'openrouter',
         model: agent.llm_model,
         system: fullSystemPrompt,
+          conversationSystem,
         cacheSystem: true,
         messages,
         temperature: parseFloat(agent.temperature),
@@ -1061,6 +1065,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
         provider: agent.llm_provider as 'openai' | 'anthropic' | 'openrouter',
         model: agent.llm_model,
         system: fullSystemPrompt,
+          conversationSystem,
         cacheSystem: true,
         messages,
         temperature: parseFloat(agent.temperature),

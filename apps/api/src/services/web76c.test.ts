@@ -129,19 +129,21 @@ test('worker y vista previa: lo que cambia por mensaje va al bloque del turno, l
   for (const file of ['../workers/message.worker.ts', '../routes/agents.ts']) {
     const src = readFileSync(join(__dirname, file), 'utf8');
     const from = src.search(/const stableBlocks: string\[\] = \[fullSystemPrompt\];/);
-    const to = src.indexOf('fullSystemPrompt = withPlatformRules(fullSystemPrompt);', from);
+    const to = src.indexOf('buildSystemParts({', from);
     assert.ok(from > 0 && to > from, file);
     const code = src.slice(from, to);
     assert.ok(!/fullSystemPrompt\s*\+=/.test(code), `${file}: nada se agrega al system por el final`);
     assert.match(code, /turnBlocks\.push\(\s*buildCapturedValuesBlock\(/, `${file}: valores capturados → turno`);
     assert.match(code, /turnBlocks\.push\(\(await queryKnowledgeBase\(/, `${file}: RAG → turno`);
     assert.match(code, /turnBlocks\.push\(buildHumanHandoffPromptBlock\(/, `${file}: derivación → turno`);
-    assert.match(code, /stableBlocks\.push\((referralContext|previewReferralContext)\)/, `${file}: anuncio → system`);
+    // web-76d: el anuncio va al bloque por conversación, no al system estable
+    assert.ok(!/stableBlocks\.push\((referralContext|previewReferralContext)\)/.test(code), `${file}: anuncio fuera del system estable`);
+    assert.match(src, /conversationBlocks: \[(referralContext|previewReferralContext)\]/, `${file}: anuncio → por conversación`);
     assert.equal(code.match(/stableBlocks\.push\(`Today's date is/g)?.length, 2, `${file}: agenda (día, sin hora) → system`);
     if (file.includes('worker')) assert.match(code, /turnBlocks\.push\(offHoursBlock\)/, 'horario → turno');
     // el bloque del turno va en el mensaje nuevo; las llamadas usan el system estable con caché
     assert.match(src, /content: (userContent|message\.trim\(\)), \.\.\.\(turnContext \? \{ turnContext \} : \{\}\)/);
-    assert.equal(src.match(/system: fullSystemPrompt,\s*cacheSystem: true,/g)?.length, 3, `${file}: 3 llamadas`);
+    assert.equal(src.match(/system: fullSystemPrompt,\s*conversationSystem,\s*cacheSystem: true,/g)?.length, 3, `${file}: 3 llamadas`);
     assert.ok(!src.includes('splitSystemPrompt') && !src.includes('systemSplit'));
     // herramientas en orden: ORDER BY en la consulta y orden por nombre antes del LLM
     assert.match(src, /FROM agent_tools WHERE agent_id = \$1 AND is_enabled = true ORDER BY created_at, id/);
