@@ -11,7 +11,8 @@ import { CONSENT_POLICY_VERSION } from './consent';
 import { matchPublicPath, SITE_LANGUAGES } from './site-routes';
 
 // web-75: cookies, privacidad y términos pasan a 2026-12-10; los de socios siguen en 2026-12-05
-const LAST_UPDATED: Record<string, string> = { cookies: '2026-12-10', privacy: '2026-12-10', terms: '2026-12-10', partnerTerms: '2026-12-05' };
+// web-82: privacidad pasa a 2026-12-12 (modelos de IA); cookies y términos siguen en 2026-12-10
+const LAST_UPDATED: Record<string, string> = { cookies: '2026-12-10', privacy: '2026-12-12', terms: '2026-12-10', partnerTerms: '2026-12-05' };
 
 test('los 8 documentos cargan sin valores sin resolver y con su fecha', () => {
   for (const lang of SITE_LANGUAGES) {
@@ -29,7 +30,8 @@ test('versiones de Términos, socios y consentimiento = lastUpdated', () => {
     assert.equal(TERMS_VERSION, getLegalDoc('terms', lang).lastUpdated);
     assert.equal(PARTNER_TERMS_VERSION, getLegalDoc('partnerTerms', lang).lastUpdated);
     assert.equal(CONSENT_POLICY_VERSION, getLegalDoc('cookies', lang).lastUpdated);
-    assert.equal(CONSENT_POLICY_VERSION, getLegalDoc('privacy', lang).lastUpdated);
+    // web-82: la versión del consentimiento sigue a la Política de cookies, no a la de privacidad
+    // (el cambio de privacidad del 12 dic. no toca las cookies: el banner no vuelve a salir).
   }
 });
 

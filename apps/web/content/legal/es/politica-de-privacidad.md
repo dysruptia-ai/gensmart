@@ -3,14 +3,14 @@ id: privacy
 slug: politica-de-privacidad
 title: Política de privacidad
 description: "Qué datos recopila GenSmart, cómo los usamos y procesamos con IA, con qué terceros trabajamos, cuánto tiempo los guardamos y sus derechos sobre ellos."
-lastUpdated: "2026-12-10"
+lastUpdated: "2026-12-12"
 ---
 
 # Política de privacidad
 
 **Fecha de entrada en vigor:** 25 de noviembre de 2026
 
-**Última actualización:** 10 de diciembre de 2026
+**Última actualización:** 12 de diciembre de 2026
 
 Dysruptia LLC ("nosotros", "nos", "nuestro") opera GenSmart (www.gensmart.co), una plataforma SaaS para crear y desplegar agentes de IA que conversan con sus clientes. Esta Política de privacidad explica cómo recopilamos, usamos, divulgamos y protegemos su información.
 
@@ -61,11 +61,11 @@ Si usted está en la UE o el EEE, nos basamos en: la ejecución del contrato (pr
 
 Las configuraciones de sus agentes, el contenido de la base de conocimiento y los mensajes de las conversaciones se envían a proveedores de IA externos para su procesamiento:
 
-- **OpenAI** (GPT-4o, GPT-4o mini y transcripción de mensajes de voz): [openai.com/policies/privacy-policy](https://openai.com/policies/privacy-policy)
-- **Anthropic** (modelos Claude): [anthropic.com/privacy](https://www.anthropic.com/privacy)
+- **OpenAI** (GPT-4o mini y transcripción de mensajes de voz): [openai.com/policies/privacy-policy](https://openai.com/policies/privacy-policy)
+- **Anthropic** (modelos Claude; por defecto, Claude Haiku 5.5): [anthropic.com/privacy](https://www.anthropic.com/privacy)
 - **OpenRouter** (acceso a otros modelos, como GLM y DeepSeek): [openrouter.ai/privacy](https://openrouter.ai/privacy)
 
-Estos proveedores procesan los datos según sus propias políticas de privacidad y acuerdos de tratamiento de datos. Usamos únicamente configuraciones y condiciones de API con las que el contenido de las conversaciones de los clientes no se usa para entrenar los modelos de esos proveedores, y no entrenamos modelos propios con ese contenido. En el plan Enterprise, usted puede usar su propia clave de API; en ese caso, también se aplica su acuerdo con ese proveedor.
+Estos proveedores procesan los datos según sus propias políticas de privacidad y acuerdos de tratamiento de datos. Usamos únicamente configuraciones y condiciones de API con las que el contenido de las conversaciones de los clientes no se usa para entrenar los modelos de esos proveedores, y no entrenamos modelos propios con ese contenido. En el plan Enterprise, usted puede usar su propia clave de API, solo con los modelos que GenSmart ofrece; en ese caso, también se aplica su acuerdo con ese proveedor.
 
 ### Aviso en las conversaciones
 

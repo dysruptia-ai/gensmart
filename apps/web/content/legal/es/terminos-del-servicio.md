@@ -46,7 +46,7 @@ GenSmart ofrece los siguientes planes de suscripción. Todos los planes incluyen
 - **Solo ($20 USD al mes):** 1 agente, 200 mensajes al mes y 150 contactos.
 - **Starter ($29 USD al mes):** hasta 3 agentes, 1,000 mensajes al mes, 500 contactos y traspaso a una persona.
 - **Pro ($79 USD al mes):** hasta 10 agentes, 5,000 mensajes al mes, 2,000 contactos, servidores MCP y subcuentas.
-- **Enterprise:** se contrata con nuestro equipo de ventas, con agentes y contactos ilimitados, 25,000 mensajes al mes y la opción de usar su propia clave de API del proveedor de IA. El precio y las condiciones se acuerdan por escrito.
+- **Enterprise:** se contrata con nuestro equipo de ventas, con agentes y contactos ilimitados, 25,000 mensajes al mes y la opción de usar su propia clave de API del proveedor de IA, con los modelos que GenSmart ofrece. El precio y las condiciones se acuerdan por escrito.
 
 La facturación trimestral tiene un 10% de descuento y la anual, un 20%. La [página de Precios](/precios) muestra los límites y las funciones vigentes de cada plan; si difiere de este resumen, prevalece la página de Precios vigente en el momento de su compra.
 
