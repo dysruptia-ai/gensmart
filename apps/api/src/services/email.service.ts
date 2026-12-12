@@ -184,7 +184,8 @@ export function signatureToText(signatureHtml: string): string {
   return htmlToText(signatureHtml);
 }
 
-function bodyToHtml(text: string): string {
+/** Exportada para las pruebas (web-81b). */
+export function bodyToHtml(text: string): string {
   return escapeHtmlWithBreaks(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 }
 

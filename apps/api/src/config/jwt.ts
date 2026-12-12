@@ -7,12 +7,16 @@ export interface AccessTokenPayload {
   role: string;
   email: string;
   isSuperAdmin?: boolean;
+  /** web-81b: session id (kept across refresh rotations), used to revoke the session on logout. */
+  sid?: string;
 }
 
 export interface RefreshTokenPayload {
   userId: string;
   orgId: string;
   tokenId: string;
+  /** web-81b: session id; absent in refresh tokens issued before web-81b. */
+  sid?: string;
 }
 
 export interface TempTokenPayload {
@@ -34,8 +38,8 @@ export function generateTempToken(payload: TempTokenPayload): string {
   return jwt.sign(payload, env.JWT_TEMP_SECRET, { expiresIn: '5m' });
 }
 
-export function verifyAccessToken(token: string): AccessTokenPayload {
-  const payload = jwt.verify(token, env.JWT_ACCESS_SECRET) as AccessTokenPayload & { purpose?: unknown };
+export function verifyAccessToken(token: string): AccessTokenPayload & { iat?: number } {
+  const payload = jwt.verify(token, env.JWT_ACCESS_SECRET) as AccessTokenPayload & { purpose?: unknown; iat?: number };
   // Defense in depth: temporary tokens (e.g. the 2FA step) are signed with their own secret, but must never act as a session.
   if (typeof payload === 'object' && payload !== null && 'purpose' in payload) {
     throw new Error('Invalid token purpose');

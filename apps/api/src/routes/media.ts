@@ -4,6 +4,7 @@ import {
   detectImageMimeFromBytes,
   MEDIA_LIMITS,
 } from '../services/media-validator.service';
+import { rateLimiter } from '../middleware/rateLimiter';
 import { assertSafeUrl, safeFetch, UnsafeUrlError } from '../services/safe-url';
 
 const router = Router();
@@ -30,7 +31,13 @@ router.use('/proxy', (_req: Request, res: Response, next: NextFunction): void =>
   next();
 });
 
-router.get('/proxy', async (req: Request, res: Response) => {
+// web-81: per-IP limit. Generous on purpose: Meta downloads every image of a catalog send from a few
+// addresses. Fails open like the other public limiters (Redis down must not break image sends).
+// web-81b: 1.200/min (decisión de Genner); cada 429 deja un aviso en el log para ver si alcanza.
+export const MEDIA_PROXY_RATE_LIMIT = { windowSeconds: 60, maxRequests: 1200 } as const;
+const proxyLimiter = rateLimiter({ ...MEDIA_PROXY_RATE_LIMIT, keyPrefix: 'media-proxy', logLabel: 'media proxy' });
+
+router.get('/proxy', proxyLimiter, async (req: Request, res: Response) => {
   const raw = req.query['url'];
   if (typeof raw !== 'string' || !raw) {
     res.status(400).json({ error: 'Missing required query parameter: url' });

@@ -3763,6 +3763,9 @@
         "allowedHint": "Uno por línea. Un dominio (baulito.co) incluye sus subdominios y todas sus páginas; una dirección completa (https://baulito.co/productos/) incluye lo que cuelga de ella. Solo https://.",
         "allowedRequired": "Agrega al menos un enlace.",
         "allowedInvalid": "Revisa los enlaces: cada uno debe ser un dominio o una dirección https:// sin usuario, contraseña ni puerto.",
+        "readableTitle": "Cómo se leen tus dominios",
+        "readableWildcard": "con subdominios",
+        "otherScript": "Usa letras de otro alfabeto: revisa que no sea un dominio que imita a otro.",
         "howItWorks": "El agente manda el botón cuando el cliente quiere comprar o ver el catálogo, nunca en todos los mensajes. Un enlace que no esté en la lista se rechaza y el agente responde sin botón. En WhatsApp, si el botón no se puede enviar, se manda el texto con el enlace al final."
       },
       "catalog": {

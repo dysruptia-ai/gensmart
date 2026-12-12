@@ -99,9 +99,9 @@ test('servicios: GET pide solo un booleano; DELETE pone NULL por organización',
   assert.deepEqual(seen.map((s) => s.params), [['org-x'], ['org-x']]);
 });
 
-test('montaje: /analytics-id va con requireAuth + orgContext y antes del control de suspensión', () => {
+test('montaje: /analytics-id va con requireAuth + orgContext + Dueño/Admin (web-81b) y antes del control de suspensión', () => {
   const src = readFileSync(join(__dirname, 'organization.ts'), 'utf8');
-  const mount = src.indexOf("router.use('/analytics-id', requireAuth, orgContext, createAnalyticsIdRouter());");
+  const mount = src.indexOf("router.use('/analytics-id', requireAuth, orgContext, requireRole('owner', 'admin'), createAnalyticsIdRouter());");
   const gate = src.indexOf('router.use(requireAuth, orgContext, requireActiveSubscription());');
   assert.ok(mount > 0 && gate > 0 && mount < gate);
 });

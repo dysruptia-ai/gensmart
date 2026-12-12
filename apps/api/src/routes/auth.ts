@@ -1,3 +1,5 @@
+import { revokeSession } from '../services/session-revocation';
+import { verifyAccessToken } from '../config/jwt';
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { rateLimiter } from '../middleware/rateLimiter';
@@ -269,12 +271,22 @@ router.post(
       if (refreshToken) {
         await authService.logout(refreshToken);
       }
+      // web-81b: also the session of the access token sent with the request (when it is valid)
+      const bearer = req.headers.authorization;
+      if (bearer?.startsWith('Bearer ')) {
+        try {
+          await revokeSession(verifyAccessToken(bearer.slice(7)).sid);
+        } catch {
+          // invalid or expired: nothing to revoke
+        }
+      }
       const isProduction = process.env['NODE_ENV'] === 'production';
       res.clearCookie('refresh_token', {
         path: '/',
         ...(isProduction && { domain: '.gensmart.co' }),
       });
-      res.json({ message: 'Logged out successfully' });
+      // web-81: 204 without a body, with or without a session (nothing to tell the caller)
+      res.status(204).end();
     } catch (err) {
       next(err);
     }

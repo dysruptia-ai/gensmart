@@ -57,3 +57,29 @@ test('configuración: errores', () => {
   assert.deepEqual(linkButtonConfigErrors({ defaultButtonText: '', allowedLinks: [] }), ['buttonText', 'allowedLinks']);
   assert.deepEqual(linkButtonConfigErrors({ defaultButtonText: 'x'.repeat(21), allowedLinks: ['http://a.co'] }), ['buttonText', 'allowedLinkInvalid']);
 });
+
+// web-81b: forma legible de cada dominio y aviso de letras de otro alfabeto
+test('describeAllowedLinks: punycode a Unicode, comodín y alfabeto', async () => {
+  const { describeAllowedLinks, hostToUnicode, hostHasNonLatinLetters } = await import('./link-button');
+  assert.equal(hostToUnicode('xn--mnchen-3ya.de'), 'münchen.de');
+  assert.equal(hostToUnicode('xn--80ak6aa92e.com'), 'аррӏе.com'); // «apple» con letras cirílicas
+  assert.equal(hostToUnicode('xn--bcher-kva.example'), 'bücher.example');
+  assert.equal(hostToUnicode('xn--zz.com'), 'xn--zz.com', 'si no decodifica, queda como está');
+  assert.equal(hostHasNonLatinLetters('münchen.de'), false);
+  assert.equal(hostHasNonLatinLetters('españa.co'), false);
+  assert.equal(hostHasNonLatinLetters('аррӏе.com'), true);
+  assert.equal(hostHasNonLatinLetters('baulito.co'), false);
+
+  const d = describeAllowedLinks(['baulito.co', '*.tienda.co', 'xn--80ak6aa92e.com', 'https://bücher.example/x/', 'http://malo.co', '']);
+  assert.deepEqual(
+    d.map((x) => [x.entry, x.host, x.unicodeHost, x.wildcard, x.otherScript]),
+    [
+      ['baulito.co', 'baulito.co', 'baulito.co', false, false],
+      ['*.tienda.co', 'tienda.co', 'tienda.co', true, false],
+      ['xn--80ak6aa92e.com', 'xn--80ak6aa92e.com', 'аррӏе.com', false, true],
+      ['https://bücher.example/x/', 'xn--bcher-kva.example', 'bücher.example', false, false],
+    ]
+  );
+  // escrito en Unicode con letras cirílicas: también avisa
+  assert.equal(describeAllowedLinks(['аррӏе.com'])[0]!.otherScript, true);
+});

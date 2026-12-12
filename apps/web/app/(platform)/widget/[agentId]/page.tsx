@@ -436,9 +436,8 @@ export default function WidgetPage() {
         { signal: AbortSignal.timeout(35000) }
       );
 
-      // Unreachable by design: /messages returns 200 [] for unknown sessions
-      // (never 404). Stale sessions are detected once in init() via
-      // GET /session/:sessionId instead of on every poll.
+      // web-81: /messages answers 404 for an unknown session (deleted, or of
+      // another agent): start a new one, as init() does via GET /session/:sessionId.
       if (res.status === 404) {
         resetSession();
         return;
