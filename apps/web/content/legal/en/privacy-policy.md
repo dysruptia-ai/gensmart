@@ -3,14 +3,14 @@ id: privacy
 slug: privacy-policy
 title: Privacy Policy
 description: "What data GenSmart collects, how we use it and process it with AI, which third parties we work with, how long we keep it and your rights over it."
-lastUpdated: "2026-12-10"
+lastUpdated: "2026-12-12"
 ---
 
 # Privacy Policy
 
 **Effective Date:** November 25, 2026
 
-**Last Updated:** December 10, 2026
+**Last Updated:** December 12, 2026
 
 Dysruptia LLC ("we", "us", "our") operates GenSmart (www.gensmart.co), a SaaS platform for creating and deploying AI agents that talk with your customers. This Privacy Policy explains how we collect, use, disclose, and safeguard your information.
 
@@ -61,11 +61,11 @@ If you are in the EU or EEA, we rely on: performance of a contract (providing th
 
 Your agent configurations, knowledge base content, and conversation messages are sent to third-party AI providers for processing:
 
-- **OpenAI** (GPT-4o, GPT-4o mini, and voice message transcription): [openai.com/policies/privacy-policy](https://openai.com/policies/privacy-policy)
-- **Anthropic** (Claude models): [anthropic.com/privacy](https://www.anthropic.com/privacy)
+- **OpenAI** (GPT-4o mini and voice message transcription): [openai.com/policies/privacy-policy](https://openai.com/policies/privacy-policy)
+- **Anthropic** (Claude models; by default, Claude Haiku 5.5): [anthropic.com/privacy](https://www.anthropic.com/privacy)
 - **OpenRouter** (access to other models, such as GLM and DeepSeek): [openrouter.ai/privacy](https://openrouter.ai/privacy)
 
-These providers process data according to their respective privacy policies and data processing agreements. We use only settings and API terms under which customers' conversation content is not used to train those providers' models, and we do not train our own models on that content. On the Enterprise plan, you can use your own API key; in that case, your agreement with that provider also applies.
+These providers process data according to their respective privacy policies and data processing agreements. We use only settings and API terms under which customers' conversation content is not used to train those providers' models, and we do not train our own models on that content. On the Enterprise plan, you can use your own API key, only with the models GenSmart offers; in that case, your agreement with that provider also applies.
 
 ### Notice in Conversations
 

@@ -36,6 +36,8 @@ export const SITE_PATHS = {
   home: { es: '/', en: '/en' },
   contact: { es: '/contacto', en: '/en/contact' },
   privacy: { es: '/legal/politica-de-privacidad', en: '/en/legal/privacy-policy' },
+  terms: { es: '/legal/terminos-del-servicio', en: '/en/legal/terms-of-service' },
+  cookies: { es: '/legal/politica-de-cookies', en: '/en/legal/cookie-policy' },
   docs: { es: '/docs', en: '/en/docs' },
   docFirstAgent: { es: '/docs/crear-tu-primer-agente', en: '/en/docs/create-your-first-agent' },
   blogStartPyme: {

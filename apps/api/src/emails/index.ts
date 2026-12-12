@@ -17,6 +17,7 @@ export {
   type PartnerRejectedEmailData,
 } from './templates/partner-status';
 export { planLimitEmail, type PlanLimitEmailData } from './templates/plan-limit';
+export { legalNoticeEmail, LEGAL_NOTICE_ID, LEGAL_NOTICE_REPLY_TO, type LegalNoticeEmailData } from './templates/legal-notice';
 export { orgSuspendedEmail, type OrgSuspendedEmailData, type SuspensionReason } from './templates/org-suspended';
 export { appointmentNewEmail, type AppointmentNewEmailData } from './templates/appointment-new';
 export { appointmentConfirmedEmail, type AppointmentConfirmedEmailData } from './templates/appointment-confirmed';

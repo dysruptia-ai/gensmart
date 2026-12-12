@@ -46,7 +46,7 @@ GenSmart offers the following subscription plans. All plans include the six chan
 - **Solo ($20 USD/month):** 1 agent, 200 messages/month, and 150 contacts.
 - **Starter ($29 USD/month):** Up to 3 agents, 1,000 messages/month, 500 contacts, and human handover.
 - **Pro ($79 USD/month):** Up to 10 agents, 5,000 messages/month, 2,000 contacts, MCP servers, and sub-accounts.
-- **Enterprise:** Contracted through our sales team, with unlimited agents and contacts, 25,000 messages/month, and the option to use your own AI provider API key. Price and terms are agreed in writing.
+- **Enterprise:** Contracted through our sales team, with unlimited agents and contacts, 25,000 messages/month, and the option to use your own AI provider API key, with the models GenSmart offers. Price and terms are agreed in writing.
 
 Quarterly billing has a 10% discount and yearly billing has a 20% discount. The [Pricing page](/en/pricing) shows the current limits and features of each plan; if it differs from this summary, the Pricing page in effect when you purchase prevails.
 
