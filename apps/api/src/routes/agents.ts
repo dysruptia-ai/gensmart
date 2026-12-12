@@ -1,4 +1,5 @@
 
+import { clampWebConfigToPlan } from '../services/plan-web-config';
 import { Router, Request, Response, NextFunction } from 'express';
 import type { ChatMessage, ToolCall } from '../services/llm.service';
 import {
@@ -110,6 +111,8 @@ function clampToPlan(limits: PlanLimitValues, body: Record<string, unknown>): vo
   if (typeof body['contextWindowMessages'] === 'number') {
     body['contextWindowMessages'] = Math.min(body['contextWindowMessages'], limits.contextWindowMessages);
   }
+  // web-81b: flags de voz e imagen del webConfig en false si el plan no los incluye
+  if ('webConfig' in body) body['webConfig'] = clampWebConfigToPlan(body['webConfig'], limits);
 }
 
 /**

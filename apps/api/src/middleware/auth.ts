@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken } from '../config/jwt';
+import { isAccessTokenRevoked } from '../services/session-revocation';
 
 export interface JwtPayload {
   userId: string;
@@ -7,6 +8,7 @@ export interface JwtPayload {
   role: string;
   email: string;
   isSuperAdmin?: boolean;
+  sid?: string;
 }
 
 declare global {
@@ -17,7 +19,7 @@ declare global {
   }
 }
 
-export function requireAuth(req: Request, res: Response, next: NextFunction): void {
+export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   const authHeader = req.headers.authorization;
 
   if (!authHeader?.startsWith('Bearer ')) {
@@ -27,11 +29,18 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
 
   const token = authHeader.substring(7);
 
+  let payload: ReturnType<typeof verifyAccessToken>;
   try {
-    const payload: JwtPayload = verifyAccessToken(token);
-    req.user = payload;
-    next();
+    payload = verifyAccessToken(token);
   } catch {
     res.status(401).json({ error: { message: 'Invalid or expired token', code: 'INVALID_TOKEN' } });
+    return;
   }
+  // web-81b: logout / refresh reuse / password reset revoke the token before it expires (fail-open on Redis)
+  if (await isAccessTokenRevoked(payload)) {
+    res.status(401).json({ error: { message: 'Invalid or expired token', code: 'INVALID_TOKEN' } });
+    return;
+  }
+  req.user = payload;
+  next();
 }

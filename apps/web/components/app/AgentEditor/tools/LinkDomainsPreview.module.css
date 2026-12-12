@@ -1,0 +1,62 @@
+/* web-81b: forma legible de los dominios permitidos. Tokens --app-*, los dos temas. */
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-md, 8px);
+  background: var(--app-card);
+}
+
+.title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--app-mute);
+  overflow-wrap: anywhere;
+}
+
+.written {
+  font-family: var(--app-font-mono, ui-monospace, monospace);
+  font-size: 12px;
+}
+
+.readable {
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.note {
+  color: var(--app-mute);
+}
+
+.warn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-basis: 100%;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--app-warn);
+  background: var(--app-warn-bg);
+}

@@ -1,3 +1,4 @@
+import { revokeAllUserSessions } from './session-revocation';
 import crypto from 'crypto';
 import { z } from 'zod';
 import { gaClientIdSchema, signupTimezoneSchema, userLanguageSchema } from '@gensmart/shared';
@@ -238,6 +239,8 @@ async function linkUser(
       await client.query('UPDATE refresh_tokens SET used = TRUE WHERE user_id = $1 AND used = FALSE', [user.id]);
     }
     await client.query('COMMIT');
+    // web-81b: tampoco los tokens de acceso ya emitidos con la contraseña anterior
+    if (decision.resetPassword) await revokeAllUserSessions(user.id);
 
     if (decision.notify) {
       sendAccountLinkedEmail({ name: row.name, email: row.email, language: row.language }, provider.label).catch((err) =>

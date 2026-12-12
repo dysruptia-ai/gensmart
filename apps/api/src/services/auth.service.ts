@@ -1,4 +1,6 @@
 import crypto from 'crypto';
+import jwt from 'jsonwebtoken';
+import { revokeAllUserSessions, revokeSession } from './session-revocation';
 import { insertPartnerApplication, resolveReferralPartner } from './partner.service';
 import { partnerSessionInfo, type PartnerSessionInfo } from './partner-plan.service';
 import bcrypt from 'bcryptjs';
@@ -165,11 +167,14 @@ async function resolveSessionMembership(user: UserRow): Promise<{ organization_i
   return { organization_id: membership.organization_id, role: membership.role };
 }
 
-async function buildAuthTokens(user: UserRow, org: OrgRow): Promise<AuthTokens> {
+async function buildAuthTokens(user: UserRow, org: OrgRow, sessionId?: string): Promise<AuthTokens> {
   // Note: user.totp_enabled is included in the returned user object so the frontend
   // can correctly show the 2FA status without an extra API call
   const tokenId = crypto.randomUUID();
+  // web-81b: one id per session (login, org switch), kept across refresh rotations
+  const sid = sessionId ?? crypto.randomUUID();
   const accessToken = generateAccessToken({
+    sid,
     userId: user.id,
     orgId: user.organization_id,
     role: user.role,
@@ -181,6 +186,7 @@ async function buildAuthTokens(user: UserRow, org: OrgRow): Promise<AuthTokens> 
     userId: user.id,
     orgId: user.organization_id,
     tokenId,
+    sid,
   });
 
   const tokenHash = hashToken(refreshTokenRaw);
@@ -704,8 +710,9 @@ async function rejectUsedRefreshToken(tokenId: string, userId: string): Promise<
   if ((await justRotated()) || (await new Promise((r) => setTimeout(r, 75)).then(justRotated))) {
     throw new AppError(401, 'Refresh token already rotated', 'TOKEN_ROTATED');
   }
-  // Invalidate all tokens for this user (possible token theft)
+  // Invalidate all tokens for this user (possible token theft), access tokens included (web-81b)
   await query('UPDATE refresh_tokens SET used = true WHERE user_id = $1', [userId]);
+  await revokeAllUserSessions(userId);
   throw new AppError(401, 'Refresh token reuse detected. Please log in again.', 'TOKEN_REUSE');
 }
 
@@ -823,7 +830,7 @@ export async function refreshToken(currentRefreshToken: string): Promise<AuthTok
   // primary column here would silently switch a multi-org user back to
   // their primary org on every refresh, regardless of which org they
   // actually logged into (this was the CAØS Studio / Dysruptia bug).
-  let payload: { userId: string; orgId: string; tokenId: string };
+  let payload: { userId: string; orgId: string; tokenId: string; sid?: string };
   try {
     payload = verifyRefreshToken(currentRefreshToken);
   } catch {
@@ -873,12 +880,26 @@ export async function refreshToken(currentRefreshToken: string): Promise<AuthTok
   }
 
   const targetUser: UserRow = { ...user, organization_id: payload.orgId, role };
-  return buildAuthTokens(targetUser, org);
+  // web-81b: the session keeps its id (tokens from before web-81b adopt their token id)
+  return buildAuthTokens(targetUser, org, payload.sid ?? payload.tokenId);
+}
+
+/** Session id of a refresh token (signature checked; expiry ignored: logging out is always allowed). */
+export function sessionIdOfRefreshToken(token: string): string | null {
+  try {
+    const p = jwt.verify(token, env.JWT_REFRESH_SECRET, { ignoreExpiration: true }) as { sid?: unknown; tokenId?: unknown };
+    const sid = typeof p.sid === 'string' ? p.sid : typeof p.tokenId === 'string' ? p.tokenId : null;
+    return sid;
+  } catch {
+    return null;
+  }
 }
 
 export async function logout(currentRefreshToken: string): Promise<void> {
   const tokenHash = hashToken(currentRefreshToken);
   await query('UPDATE refresh_tokens SET used = true WHERE token_hash = $1', [tokenHash]);
+  // web-81b: the access tokens of this session stop working now, not when they expire
+  await revokeSession(sessionIdOfRefreshToken(currentRefreshToken));
 }
 
 export async function generateEmailVerificationToken(userId: string, promoCode?: string): Promise<string> {
@@ -1118,6 +1139,8 @@ export async function resetPassword(input: {
     await client.query('UPDATE refresh_tokens SET used = true WHERE user_id = $1', [row.user_id]);
 
     await client.query('COMMIT');
+    // web-81b: and every open access token (new password = every other session ends now)
+    await revokeAllUserSessions(row.user_id);
   } catch (err) {
     await client.query('ROLLBACK').catch(() => undefined);
     throw err;

@@ -3763,6 +3763,9 @@
         "allowedHint": "One per line. A domain (baulito.co) includes its subdomains and all its pages; a full address (https://baulito.co/products/) includes everything under it. https:// only.",
         "allowedRequired": "Add at least one link.",
         "allowedInvalid": "Check the links: each one must be a domain or an https:// address with no user, password or port.",
+        "readableTitle": "How your domains read",
+        "readableWildcard": "with subdomains",
+        "otherScript": "Uses letters from another alphabet: make sure it is not a look-alike of another domain.",
         "howItWorks": "The agent sends the button when the customer wants to buy or see the catalog, never in every message. A link that isn't on the list is rejected and the agent answers without a button. On WhatsApp, if the button can't be sent, the text goes out with the link at the end."
       },
       "catalog": {

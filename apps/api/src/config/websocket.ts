@@ -1,6 +1,7 @@
 import { Server as HttpServer } from 'http';
 import { Server as SocketIOServer, Socket } from 'socket.io';
 import { verifyAccessToken } from './jwt';
+import { isAccessTokenRevoked } from '../services/session-revocation';
 import { env } from './env';
 import { query } from './database';
 import { resolveEffectiveRole } from '../middleware/effective-role';
@@ -134,6 +135,11 @@ export function initWebSocket(httpServer: HttpServer): SocketIOServer {
 
     try {
       const payload = verifyAccessToken(token);
+      // web-81b: a token revoked by logout cannot open a socket either
+      if (await isAccessTokenRevoked(payload)) {
+        next(new Error('Invalid token'));
+        return;
+      }
       // The token only says which organization was asked for: the membership must still exist
       const role = await resolveSocketRole(payload.userId, payload.orgId);
       if (!role) {

@@ -127,3 +127,100 @@ export function linkButtonConfigErrors(config: LinkButtonConfig): Array<'buttonT
   if (links.some((l) => parseAllowedLink(l) === null)) errors.push('allowedLinkInvalid');
   return errors;
 }
+
+// ── web-81b: cómo se ve cada dominio de la lista (pentest B) ─────────────────────────────────────────────
+// La lista acepta dominios en punycode (`xn--...`) y comodines (`*.dominio`): es configuración del propio
+// dueño, no se restringe. El editor muestra la forma legible (Unicode) junto a la escrita y avisa si un
+// dominio usa letras de otro alfabeto (posible dominio que imita a otro, p. ej. una «а» cirílica).
+
+/** Decodifica una etiqueta punycode (RFC 3492, sin el prefijo `xn--`). null si no es válida. */
+function punycodeDecodeLabel(input: string): string | null {
+  const base = 36, tMin = 1, tMax = 26, skew = 38, damp = 700;
+  const adapt = (delta: number, numPoints: number, first: boolean): number => {
+    let d = first ? Math.floor(delta / damp) : delta >> 1;
+    d += Math.floor(d / numPoints);
+    let k = 0;
+    while (d > ((base - tMin) * tMax) >> 1) {
+      d = Math.floor(d / (base - tMin));
+      k += base;
+    }
+    return k + Math.floor(((base - tMin + 1) * d) / (d + skew));
+  };
+  const digit = (c: number): number =>
+    c >= 48 && c <= 57 ? c - 22 : c >= 65 && c <= 90 ? c - 65 : c >= 97 && c <= 122 ? c - 97 : base;
+  const out: number[] = [];
+  const delim = input.lastIndexOf('-');
+  for (let j = 0; j < Math.max(delim, 0); j++) {
+    const c = input.charCodeAt(j);
+    if (c >= 0x80) return null;
+    out.push(c);
+  }
+  let n = 128, i = 0, bias = 72;
+  for (let idx = delim > 0 ? delim + 1 : 0; idx < input.length; ) {
+    const oldi = i;
+    for (let w = 1, k = base; ; k += base) {
+      if (idx >= input.length) return null;
+      const d = digit(input.charCodeAt(idx++));
+      if (d >= base) return null;
+      i += d * w;
+      const t = k <= bias ? tMin : k >= bias + tMax ? tMax : k - bias;
+      if (d < t) break;
+      w *= base - t;
+      if (i > 0x10ffff * 4) return null;
+    }
+    bias = adapt(i - oldi, out.length + 1, oldi === 0);
+    n += Math.floor(i / (out.length + 1));
+    i %= out.length + 1;
+    if (n > 0x10ffff) return null;
+    out.splice(i++, 0, n);
+  }
+  return String.fromCodePoint(...out);
+}
+
+/** El host en forma legible: cada etiqueta `xn--` decodificada (si alguna no decodifica, queda como está). */
+export function hostToUnicode(host: string): string {
+  return host
+    .split('.')
+    .map((label) => {
+      if (!label.toLowerCase().startsWith('xn--')) return label;
+      return punycodeDecodeLabel(label.slice(4)) ?? label;
+    })
+    .join('.');
+}
+
+/** true si el host tiene letras que no son del alfabeto latino (con tildes y ñ incluidas). */
+export function hostHasNonLatinLetters(unicodeHost: string): boolean {
+  return /(?=\p{L})\P{Script=Latin}/u.test(unicodeHost);
+}
+
+export interface AllowedLinkDisplay {
+  /** Lo que escribió el dueño. */
+  entry: string;
+  /** El host tal como se compara (minúsculas, punycode). */
+  host: string;
+  /** El mismo host en forma legible. */
+  unicodeHost: string;
+  /** La entrada usa un comodín `*.`. */
+  wildcard: boolean;
+  /** Letras de otro alfabeto: posible dominio que imita a otro. */
+  otherScript: boolean;
+}
+
+/** Para el editor: cómo se lee cada entrada válida de la lista. Las inválidas no aparecen. */
+export function describeAllowedLinks(entries: readonly string[]): AllowedLinkDisplay[] {
+  const out: AllowedLinkDisplay[] = [];
+  for (const raw of entries) {
+    const entry = raw.trim();
+    const parsed = parseAllowedLink(entry);
+    if (!parsed) continue;
+    const unicodeHost = hostToUnicode(parsed.host);
+    out.push({
+      entry,
+      host: parsed.host,
+      unicodeHost,
+      wildcard: entry.startsWith('*.'),
+      otherScript: hostHasNonLatinLetters(unicodeHost),
+    });
+  }
+  return out;
+}

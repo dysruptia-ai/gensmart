@@ -75,7 +75,8 @@ interface PartnerRow {
   created_at: Date;
 }
 
-function buildApplicationEmail(input: PartnerApplicationInput, user: { email: string; name: string }, code: string): { subject: string; html: string } {
+/** Exportada para las pruebas (web-81b: todo valor del usuario va escapado). */
+export function buildApplicationEmail(input: PartnerApplicationInput, user: { email: string; name: string }, code: string): { subject: string; html: string } {
   const row = (label: string, value: string) =>
     `<tr><td style="padding: 8px 0; color: #4b5753; width: 140px;">${label}</td><td style="padding: 8px 0; color: #0c1014;">${value}</td></tr>`;
   const html = `

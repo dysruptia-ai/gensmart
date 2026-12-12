@@ -25,6 +25,7 @@ import {
   type WidgetVerifyDeps,
 } from '../services/widget-verify.service';
 import { env } from '../config/env';
+import { noStore } from '../middleware/security';
 import {
   WIDGET_DEDUP_PENDING,
   WIDGET_DEDUP_TTL_SECONDS,
@@ -168,8 +169,11 @@ router.get(
 );
 
 // ── GET /api/widget/:agentId/config ──────────────────────────────────────────
+// web-81: no-store. The config is read once per page load and Redis already caches it for 5 min; a
+// browser copy would only delay a change of colors, texts or an agent switched off.
 router.get(
   '/:agentId/config',
+  noStore,
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const agentId = req.params['agentId'];
@@ -713,15 +717,14 @@ router.get(
       const sessionId = rawSessionId;
       const afterParam = rawAfter as string | undefined;
 
-      // Validate session — return empty messages if session was deleted (not 404)
+      // web-81: unknown session (or one of another agent) → 404, like the other session routes
       const convResult = await query<{ id: string; agent_id: string }>(
         'SELECT id, agent_id FROM conversations WHERE id = $1 AND agent_id = $2 AND channel = $3',
         [sessionId, agentId, 'web']
       );
 
       if (!convResult.rows[0]) {
-        res.json({ messages: [] });
-        return;
+        throw new AppError(404, 'Session not found', 'NOT_FOUND');
       }
 
       const after = afterParam ? new Date(afterParam) : new Date(0);

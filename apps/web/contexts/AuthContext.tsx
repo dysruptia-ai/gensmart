@@ -300,7 +300,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 
   // web-73b: retirar o no aceptar la analítica borra el client_id de GA4 de la organización
-  useGaClientIdSync(user?.orgId ?? null);
+  // web-81b: la API solo deja a Dueño o Administrador (el client_id se guarda al registrarse o al pagar)
+  useGaClientIdSync(user && (user.role === 'owner' || user.role === 'admin') ? user.orgId : null);
 
   return (
     <AuthContext.Provider

@@ -35,12 +35,15 @@ router.post('/switch-to-parent', requireAuth, orgContext, async (req: Request, r
 
 // web-73b: GET/DELETE /analytics-id (client_id de GA4). Antes del control de suspensión: retirar el
 // consentimiento no puede depender de que la cuenta esté al día.
-router.use('/analytics-id', requireAuth, orgContext, createAnalyticsIdRouter());
+// web-81b: solo Dueño o Administrador, como el resto de ajustes de la organización (Miembro → 403)
+router.use('/analytics-id', requireAuth, orgContext, requireRole('owner', 'admin'), createAnalyticsIdRouter());
 
 // All org routes require auth
 router.use(requireAuth, orgContext, requireActiveSubscription());
 
 const updateOrgSchema = z.object({
+  /** web-81b: si viene, tiene que ser la organización de la sesión (se comprueba en la ruta → 400). */
+  id: z.string().optional(),
   name: z.string().min(2).max(255).optional(),
   settings: z.record(z.unknown()).optional(),
 });
@@ -97,7 +100,12 @@ router.put(
   validate(updateOrgSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const org = await orgService.updateOrganization(req.user!.orgId, req.body);
+      const { id, ...changes } = req.body as z.infer<typeof updateOrgSchema>;
+      // web-81b: la organización sale siempre del token; un `id` distinto en el cuerpo es ambiguo → 400
+      if (id !== undefined && id !== req.user!.orgId) {
+        throw new AppError(400, 'Organization id does not match the session', 'VALIDATION_ERROR');
+      }
+      const org = await orgService.updateOrganization(req.user!.orgId, changes);
       res.json(org);
     } catch (err) {
       next(err);

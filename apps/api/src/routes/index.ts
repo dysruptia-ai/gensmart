@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { noStore } from '../middleware/security';
 import authRouter from './auth';
 import agentsRouter from './agents';
 import conversationsRouter from './conversations';
@@ -37,9 +38,9 @@ import internalTiendanubeRouter from './internal-tiendanube';
 
 const router = Router();
 
-router.get('/health', (_req, res) => res.json({ status: 'ok', timestamp: new Date().toISOString() }));
+router.get('/health', noStore, (_req, res) => res.json({ status: 'ok', timestamp: new Date().toISOString() }));
 
-router.use('/auth', authRouter);
+router.use('/auth', noStore, authRouter);
 router.use('/agents', agentsRouter);
 router.use('/conversations', conversationsRouter);
 router.use('/quick-replies', quickRepliesRouter);

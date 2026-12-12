@@ -14,6 +14,7 @@ import McpFields, { type McpProvider, type McpValue } from './McpFields';
 import ParamsTable from './ParamsTable';
 import SchedulingFields from './SchedulingFields';
 import KnowledgeManager from './KnowledgeManager';
+import LinkDomainsPreview from './LinkDomainsPreview';
 import { TOOL_ICONS } from './toolIcons';
 import {
   CATALOG_ITEMS,
@@ -430,6 +431,7 @@ export default function ToolForm({
               {errors.includes('linkAllowedInvalid') && <span className={f.error}>{tt('link.allowedInvalid')}</span>}
               <span className={f.help}>{tt('link.allowedHint')}</span>
             </label>
+            <LinkDomainsPreview value={v.linkAllowed} tt={tt} />
             <p className={f.help}>{tt('link.howItWorks')}</p>
           </>
         );

@@ -5,19 +5,16 @@ import http from 'http';
 dotenv.config({ path: path.resolve(process.cwd(), '../../.env') });
 
 import express from 'express';
-import cors from 'cors';
 import { redactUrlForLog } from './utils/log-redact';
 import { parseTrustProxyHops } from './utils/trust-proxy';
 import { computeAllowedOrigins } from './utils/cors-origins';
-import helmet from 'helmet';
+import { securityHeaders, credentialedCors } from './middleware/security';
 import compression from 'compression';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
-import Stripe from 'stripe';
-import { stripe } from './config/stripe';
 import { env } from './config/env';
 import router from './routes/index';
-import { handleWebhookEvent } from './services/stripe.service';
+import { stripeWebhookHandler } from './routes/stripe-webhook';
 import { errorHandler } from './middleware/errorHandler';
 import { initWebSocket } from './config/websocket';
 import { createNotification } from './services/notification.service';
@@ -44,14 +41,13 @@ const app = express();
 app.set('trust proxy', parseTrustProxyHops(process.env['TRUST_PROXY_HOPS'], env.NODE_ENV === 'production'));
 
 // Security middleware
-app.use(helmet());
+// web-81: HSTS 365 days with includeSubDomains (helmet's default is 180 days)
+app.use(securityHeaders());
 // Always allow both www and non-www variants
 const corsOrigins = computeAllowedOrigins(env.FRONTEND_URL);
 
-const restrictedCors = cors({
-  origin: corsOrigins,
-  credentials: true,
-});
+// web-81: unknown origins get no CORS headers at all (no Access-Control-Allow-Credentials either)
+const restrictedCors = credentialedCors(corsOrigins);
 // /api/widget is public and embeddable from any origin; widget.ts applies its
 // own cors(origin: '*'). The restricted cors must not answer its preflights.
 app.use((req, res, next) => {
@@ -86,36 +82,7 @@ app.use('/api/email/webhook', express.raw({ type: 'application/json' }));
 // Stripe webhook — registered BEFORE express.json() so the stream is consumed
 // as a raw Buffer by express.raw(). The handler is inline (not via a router)
 // to guarantee no other middleware intercepts the body first.
-app.post('/api/billing/webhook', express.raw({ type: 'application/json' }), async (req, res): Promise<void> => {
-  const sig = req.headers['stripe-signature'] as string;
-  const secret = process.env['STRIPE_WEBHOOK_SECRET'];
-
-  if (!sig || !secret) {
-    res.status(400).json({ error: 'Missing stripe-signature header or STRIPE_WEBHOOK_SECRET' });
-    return;
-  }
-
-  let event: Stripe.Event;
-  try {
-    event = stripe.webhooks.constructEvent(req.body as Buffer, sig, secret);
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err);
-    console.error('[webhook] Signature verification failed:', msg);
-    res.status(400).json({ error: msg });
-    return;
-  }
-
-  console.log('[webhook] Event received:', event.type);
-
-  try {
-    await handleWebhookEvent(event);
-  } catch (err) {
-    console.error(`[webhook] Error handling ${event.type}:`, err);
-    // Return 200 — Stripe retries on 5xx, not on 2xx
-  }
-
-  res.json({ received: true });
-});
+app.post('/api/billing/webhook', express.raw({ type: 'application/json' }), stripeWebhookHandler);
 
 // ─── MCP Webhook Endpoint ────────────────────────────────────────────────────
 // Inbound side of the Mastershop MCP integration. Receives signed events from

@@ -10,6 +10,8 @@ interface RateLimitOptions {
   /** When Redis fails, answer 503 instead of letting the request through. */
   failClosed?: boolean;
   message?: string;
+  /** web-81b: when set, every 429 leaves a warning in the log with this label (the IP is not logged). */
+  logLabel?: string;
 }
 
 export function rateLimiter(options: RateLimitOptions) {
@@ -25,6 +27,9 @@ export function rateLimiter(options: RateLimitOptions) {
       }
 
       if (current > options.maxRequests) {
+        if (options.logLabel) {
+          console.warn(`[rate-limit] ${options.logLabel}: 429 (${current}/${options.maxRequests} in ${options.windowSeconds}s)`);
+        }
         res.status(429).json({
           error: {
             message: options.message ?? 'Too many requests, please try again later',
