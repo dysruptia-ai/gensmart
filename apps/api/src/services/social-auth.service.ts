@@ -153,7 +153,8 @@ export async function consumeOAuthState(
 // ---------- retorno ----------
 
 export type OAuthCallbackOutcome =
-  | { kind: 'session'; tokens: AuthTokens; from: string; lang: OAuthLang }
+  /** `newAccount`: la cuenta se creó en este retorno (socio con Google): la web marca `?signup=google`. */
+  | { kind: 'session'; tokens: AuthTokens; from: string; lang: OAuthLang; newAccount?: true }
   | { kind: 'twoFactor'; handle: string; from: string; lang: OAuthLang }
   | { kind: 'signup'; token: string; noAccount: boolean; lang: OAuthLang };
 
@@ -333,7 +334,9 @@ export async function resolveOAuthIdentity(
       organizationName: created.org.name,
     }).catch((err) => console.error('[Email] Failed to send welcome email:', err instanceof Error ? err.message : 'unknown'));
     await sendApplicationEmails(applicationFromDraft(draft), { email: created.user.email, name: created.user.name }, created.partnerCode ?? '', applicationMailer);
-    return sessionOrTwoFactor(created.user, PARTNER_HOME_FROM, state.lang, store);
+    // Sin esto, el `sign_up` de este camino nunca salía (no pasa por /register/google)
+    const out = await sessionOrTwoFactor(created.user, PARTNER_HOME_FROM, state.lang, store);
+    return out.kind === 'session' ? { ...out, newAccount: true } : out;
   }
 
   const token = randomToken();

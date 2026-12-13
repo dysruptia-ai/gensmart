@@ -637,6 +637,8 @@ test('web-65 con la base', { skip: !dbEnabled }, async (t) => {
       const out = await resolveOAuthIdentity(provider, { sub: `sub-w65-${tag}`, email: mail('google'), emailVerified: true, name: 'G' }, state, kv);
       assert.equal(out.kind, 'session');
       if (out.kind === 'session') assert.equal(out.from, '/dashboard/partners');
+      // sign_up: cuenta nueva → la web recibe `signup=google` en /auth/google/done
+      if (out.kind === 'session') assert.equal(out.newAccount, true);
       const u = (await query<{ id: string; organization_id: string }>('SELECT id, organization_id FROM users WHERE email = $1', [mail('google')])).rows[0]!;
       userIds.push(u.id);
       orgIds.push(u.organization_id);
