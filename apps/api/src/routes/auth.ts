@@ -609,7 +609,8 @@ router.get('/:provider/callback', oauthLimiter, async (req: Request, res: Respon
     const from = outcome.kind === 'signup' ? undefined : outcome.from !== '/dashboard' ? outcome.from : undefined;
     if (outcome.kind === 'session') {
       setRefreshCookie(res, outcome.tokens.refreshToken);
-      res.redirect(303, frontendUrl('/auth/google/done', { from }));
+      // sign_up: GoogleSignupTracker (web) lee `signup=google` en esta página, una vez por usuario
+      res.redirect(303, frontendUrl('/auth/google/done', { from, signup: outcome.newAccount ? 'google' : undefined }));
     } else if (outcome.kind === 'twoFactor') {
       res.redirect(303, frontendUrl('/login', { g2fa: outcome.handle, from, lang: outcome.lang }));
     } else {
