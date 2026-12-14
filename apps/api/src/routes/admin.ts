@@ -13,6 +13,7 @@ import { requireUuidParam } from '../middleware/uuidParam';
 import { env } from '../config/env';
 import adminNewsletterRouter from './admin-newsletter';
 import adminPartnersRouter from './admin-partners';
+import adminFinanceRouter from './admin-finance';
 import {
   countByStatus,
   getOrganizationSummary,
@@ -47,6 +48,9 @@ router.use('/newsletter', adminNewsletterRouter);
 
 // Socios (web-65): solicitudes, condiciones, comisiones, pagos y directorio
 router.use('/partners', adminPartnersRouter);
+
+// Finanzas y KPIs (web-83): solo lectura
+router.use('/finance', adminFinanceRouter);
 
 // ─── Platform Settings ───────────────────────────────────────
 

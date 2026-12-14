@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Building2, Handshake, LayoutDashboard, LogOut, Mail, Plug, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, Building2, Handshake, LayoutDashboard, LogOut, Mail, Plug, SlidersHorizontal, Wallet } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import ShellThemeButton from '@/components/app/AppShell/ShellThemeButton';
@@ -11,6 +11,7 @@ import styles from './AdminShell.module.css';
 export const ADMIN_NAV = [
   { id: 'dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
   { id: 'organizations', href: '/admin/organizations', icon: Building2 },
+  { id: 'finance', href: '/admin/finance', icon: Wallet },
   { id: 'partners', href: '/admin/partners', icon: Handshake },
   { id: 'newsletter', href: '/admin/newsletter', icon: Mail },
   { id: 'settings', href: '/admin/settings', icon: SlidersHorizontal },
