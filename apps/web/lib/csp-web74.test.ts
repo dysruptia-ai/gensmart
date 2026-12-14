@@ -56,3 +56,18 @@ test('WIDGET_CSP no cambia (sin GTM ni Ads)', async () => {
   const connect = (csp.get('connect-src') ?? []).filter((d) => !d.includes('localhost'));
   assert.deepEqual(connect, ["'self'", 'https://api.gensmart.co', 'wss://api.gensmart.co', 'https://challenges.cloudflare.com']);
 });
+
+const TIKTOK = ['https://analytics.tiktok.com', 'https://analytics-ipv6.tiktokw.us', 'https://*.tiktokw.us'];
+
+test('web-84: BASE_CSP permite el píxel de TikTok', async () => {
+  const csp = await cspFor(BASE);
+  assert.ok((csp.get('script-src') ?? []).includes('https://analytics.tiktok.com'));
+  const connect = csp.get('connect-src') ?? [];
+  for (const d of TIKTOK) assert.ok(connect.includes(d), `connect-src sin ${d}`);
+});
+
+test('web-84: WIDGET_CSP sin dominios de TikTok', async () => {
+  const csp = await cspFor('/widget/:path*');
+  const all = [...csp.values()].flat();
+  for (const d of TIKTOK) assert.ok(!all.includes(d), `widget con ${d}`);
+});
