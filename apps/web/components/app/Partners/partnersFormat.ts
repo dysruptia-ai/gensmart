@@ -55,3 +55,60 @@ export function demoResetAvailableAt(resetAt: string | null, now: number): strin
 
 export const PARTNER_KIT_ITEMS = ['whatsapp', 'email', 'social', 'bio'] as const;
 export type PartnerKitItem = (typeof PARTNER_KIT_ITEMS)[number];
+
+// ── web-85 ───────────────────────────────────────────────────────────────────
+
+/**
+ * Variación contra el mes anterior: `{ kind: 'up' | 'down', percent }`, `same` (igual) o `new` (el mes
+ * anterior fue 0 y este no). El porcentaje va redondeado a entero.
+ */
+export type PeriodChange = { kind: 'up' | 'down'; percent: number } | { kind: 'same' } | { kind: 'new' };
+
+export function periodChange(current: number, previous: number): PeriodChange {
+  if (current === previous) return { kind: 'same' };
+  if (previous === 0) return { kind: 'new' };
+  const percent = Math.round((Math.abs(current - previous) / previous) * 100);
+  return { kind: current > previous ? 'up' : 'down', percent };
+}
+
+/** "Compartir por WhatsApp": `https://wa.me/?text=` con el texto ya codificado (sin número: elige el socio). */
+export function whatsappShareHref(text: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+/** WhatsApp de soporte (`NEXT_PUBLIC_SUPPORT_WHATSAPP`, solo dígitos); null si no está configurado. */
+export function supportWhatsappHref(rawNumber: string | undefined, text: string): string | null {
+  const digits = (rawNumber ?? '').replace(/\D/g, '');
+  if (digits.length < 8) return null;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+}
+
+/** Marca local de "este navegador es del socio": la página de invitación no avisa el clic propio. */
+export { PARTNER_SELF_CODE_KEY } from '../../site/invitation/inviteClick';
+
+/** Query string de los filtros (sin vacíos). */
+export function filterQuery(filters: Record<string, string | number | undefined | null>): string {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(filters)) if (v !== undefined && v !== null && v !== '') q.set(k, String(v));
+  const s = q.toString();
+  return s ? `?${s}` : '';
+}
+
+/** Páginas de una lista paginada (al menos 1). */
+export function pageCount(total: number, pageSize: number): number {
+  return Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
+}
+
+/** Descarga un CSV autenticado de la API (el token va en memoria: no sirve un enlace normal). */
+export async function downloadCsv(path: string, fallbackName: string): Promise<void> {
+  const { api } = await import('@/lib/api');
+  const { blob, filename } = await api.download(path);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename ?? fallbackName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

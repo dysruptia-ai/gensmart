@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import type { PartnerMeResponse } from '@gensmart/shared';
 import { useTranslation } from '@/hooks/useTranslation';
 import { getNavItem } from '@/lib/app-nav';
@@ -13,13 +13,20 @@ import { formatOrgDate } from '../Billing/billingFormat';
 import PartnerJoin from './PartnerJoin';
 import PartnerLinkCard from './PartnerLinkCard';
 import PartnerStats from './PartnerStats';
-import PartnerCommissions from './PartnerCommissions';
 import PartnerTermsCard from './PartnerTermsCard';
 import PartnerDemoCard from './PartnerDemoCard';
 import PartnerKit from './PartnerKit';
-import PartnerPayouts from './PartnerPayouts';
+import PartnerClients from './PartnerClients';
+import PartnerMovements from './PartnerMovements';
+import PartnerCalculator from './PartnerCalculator';
+import PartnerResources from './PartnerResources';
+import PartnerSupport from './PartnerSupport';
 import { partnerView } from './partnersFormat';
 import styles from './PartnersScreen.module.css';
+
+/** web-85: las pestañas del panel aprobado. */
+const TABS = ['home', 'clients', 'commissions', 'resources', 'support'] as const;
+type PartnerTab = (typeof TABS)[number];
 
 /**
  * Socios (web-64; web-65: agente de demo, pagos y kit de textos). El programa es del usuario: lo ve cualquier rol y también con la cuenta
@@ -36,6 +43,21 @@ export default function PartnersScreen() {
   const fmtDate = (iso: string) => formatOrgDate(iso, org?.timeZone, language);
   // Un día (AAAA-MM-DD) sin zona: la fecha de la transferencia tal cual la registró Admin
   const fmtDay = (day: string) => formatOrgDate(`${day}T12:00:00Z`, 'UTC', language);
+  const [tab, setTab] = useState<PartnerTab>('home');
+  const tabRefs = useRef<Partial<Record<PartnerTab, HTMLButtonElement | null>>>({});
+
+  function onTabKey(e: React.KeyboardEvent) {
+    const i = TABS.indexOf(tab);
+    let next: PartnerTab | undefined;
+    if (e.key === 'ArrowRight') next = TABS[(i + 1) % TABS.length];
+    else if (e.key === 'ArrowLeft') next = TABS[(i - 1 + TABS.length) % TABS.length];
+    else if (e.key === 'Home') next = TABS[0];
+    else if (e.key === 'End') next = TABS[TABS.length - 1];
+    if (!next) return;
+    e.preventDefault();
+    setTab(next);
+    tabRefs.current[next]?.focus();
+  }
 
   return (
     <>
@@ -64,22 +86,66 @@ export default function PartnersScreen() {
         )}
 
         {view === 'approved' && data?.partner && 'dashboard' in data && data.dashboard && (
-          <div className={styles.grid}>
-            <div className={styles.col}>
-              <PartnerLinkCard code={data.partner.code} />
-              <PartnerDemoCard demo={data.dashboard.demoAgent} formatDate={fmtDate} onChanged={reload} />
-              <PartnerStats month={data.dashboard.month} total={data.dashboard.total} />
-              <PartnerTermsCard tier={data.partner.tier} terms={data.partner.terms} />
+          <>
+            <div className={styles.tabs} role="tablist" aria-label={t('partners.tabs.label')} onKeyDown={onTabKey}>
+              {TABS.map((id) => (
+                <button
+                  key={id}
+                  ref={(el) => {
+                    tabRefs.current[id] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`partners-tabbtn-${id}`}
+                  aria-selected={tab === id}
+                  aria-controls={`partners-tab-${id}`}
+                  tabIndex={tab === id ? 0 : -1}
+                  className={styles.tab}
+                  onClick={() => setTab(id)}
+                >
+                  {t(`partners.tabs.${id}`)}
+                </button>
+              ))}
             </div>
-            <div className={styles.col}>
-              <PartnerCommissions totals={data.dashboard.totals} commissions={data.dashboard.commissions} formatDate={fmtDate} />
-              <PartnerPayouts payouts={data.dashboard.payouts} formatDay={fmtDay} />
-              <PartnerKit code={data.partner.code} />
-              <p className={styles.help}>
-                {t('partners.help.text')} <a className={styles.link} href={contactHref}>{t('partners.help.link')}</a>
-              </p>
+            <div role="tabpanel" id={`partners-tab-${tab}`} aria-labelledby={`partners-tabbtn-${tab}`} className={styles.panel}>
+              {tab === 'home' && (
+                <div className={styles.grid}>
+                  <div className={styles.col}>
+                    <PartnerLinkCard code={data.partner.code} />
+                    <PartnerStats
+                      month={data.dashboard.month}
+                      prevMonth={data.dashboard.prevMonth}
+                      total={data.dashboard.total}
+                      clicksByDay={data.dashboard.clicksByDay}
+                    />
+                  </div>
+                  <div className={styles.col}>
+                    <PartnerDemoCard demo={data.dashboard.demoAgent} formatDate={fmtDate} onChanged={reload} />
+                    <PartnerTermsCard tier={data.partner.tier} terms={data.partner.terms} />
+                    <PartnerCalculator terms={data.partner.terms} />
+                    <p className={styles.help}>{t('partners.help.selfReferral')}</p>
+                  </div>
+                </div>
+              )}
+              {tab === 'clients' && <PartnerClients formatDate={fmtDate} />}
+              {tab === 'commissions' && <PartnerMovements code={data.partner.code} formatDate={fmtDate} formatDay={fmtDay} />}
+              {tab === 'resources' && (
+                <div className={styles.grid}>
+                  <PartnerKit code={data.partner.code} />
+                  <PartnerResources />
+                </div>
+              )}
+              {tab === 'support' && (
+                <div className={styles.col}>
+                  <PartnerSupport code={data.partner.code} />
+                  <p className={styles.help}>
+                    {t('partners.help.text')} <a className={styles.link} href={contactHref}>{t('partners.help.link')}</a>
+                  </p>
+                  <p className={styles.help}>{t('partners.help.selfReferral')}</p>
+                </div>
+              )}
             </div>
-          </div>
+          </>
         )}
       </div>
     </>

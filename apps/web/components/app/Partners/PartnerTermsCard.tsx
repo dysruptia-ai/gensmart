@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import type { PartnerTerms, PartnerTier } from '@gensmart/shared';
+import { PARTNER_HOLD_DAYS, type PartnerTerms, type PartnerTier } from '@gensmart/shared';
 import { useTranslation } from '@/hooks/useTranslation';
 import { appSiteHref } from '@/lib/app-links';
 import { formatPercent } from '@/lib/formatters';
@@ -23,6 +23,7 @@ export default function PartnerTermsCard({ tier, terms }: { tier: PartnerTier; t
     [t('partners.terms.percent'), t('partners.terms.percentValue', v)],
     [t('partners.terms.invoices'), t('partners.terms.invoicesValue', v)],
     [t('partners.terms.bonus'), t('partners.terms.bonusValue', v)],
+    [t('partners.terms.hold'), t('partners.terms.holdValue', { days: PARTNER_HOLD_DAYS })],
     [t('partners.terms.payout'), t('partners.terms.payoutValue')],
   ];
   return (

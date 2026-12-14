@@ -4459,7 +4459,7 @@
         "label": "What being a partner includes",
         "kicker": "Being a partner includes",
         "commission": "of every plan invoice, on the first {months}",
-        "bonus": "bonus per customer, on their {ordinal} invoice",
+        "bonus": "activation bonus per customer, on their {ordinal} invoice",
         "trial": "free days for the people you refer",
         "panelValue": "Dashboard",
         "panel": "with your link, your QR and every commission",
@@ -4507,8 +4507,8 @@
         "lead": "The essentials. The full terms are in the Partner Program Terms.",
         "commissionTitle": "of every plan invoice your customer pays",
         "commissionText": "Calculated on the list price of the plan your customer chooses, on each of their first {months} invoices, starting with the first. A quarterly or yearly payment is one invoice; message packs do not count.",
-        "bonusTitle": "bonus for each customer",
-        "bonusText": "You earn it when your customer pays their {ordinal} invoice at full price, with no discount. It is one bonus per customer and it is paid with your commissions on the next monthly payout.",
+        "bonusTitle": "activation bonus for each customer",
+        "bonusText": "You earn it when your customer pays their {ordinal} plan invoice at full price, with no discount. It is one bonus per customer and it is paid with your commissions on the 10th of every month.",
         "termsLink": "Read the Partner Program Terms"
       },
       "kit": {
@@ -4554,16 +4554,24 @@
             "answer": "It is {percent} of the list price of every plan invoice your customer pays, for their first {months} invoices, starting with the first. A quarterly or yearly payment is one invoice and message packs do not count. Each plan's price is on the Pricing page."
           },
           "q2": {
-            "question": "When do I earn the {bonus} dollar bonus and when is it paid?",
-            "answer": "You earn it when your customer pays their {ordinal} invoice at full price, with no discount. It is one bonus per customer. It is approved and paid the same way as your commissions, on the next monthly payout. If that invoice is refunded before we pay you, the bonus is voided. In your dashboard you see each bonus with its status and date."
+            "question": "When do I earn the {bonus} dollar activation bonus and when is it paid?",
+            "answer": "You earn it when your customer pays their {ordinal} plan invoice at full price, with no discount. It is one bonus per customer. It is approved like your commissions, {hold} days after the payment, and paid on the 10th of every month. If that invoice is refunded before we pay you, the bonus is voided. In your dashboard you see each bonus with its status and date."
           },
           "q3": {
             "question": "Where can I see the full terms?",
-            "answer": "In the Partner Program Terms: which invoices count, the {hold} day holding period, refunds, the monthly payment and the attribution rules. Your own terms (tier, percentage and invoices) also show up in your dashboard."
+            "answer": "In the Partner Program Terms: which invoices count, the {hold} day holding period, refunds, the payout on the 10th of every month and the attribution rules. Your own terms (tier, percentage and invoices) also show up in your dashboard."
           },
           "q4": {
             "question": "Can I be a partner if I am already a customer?",
             "answer": "Yes. It is the same account and the same session: you get into the partner dashboard without logging in again."
+          },
+          "q5": {
+            "question": "When do I get paid, and is there a minimum amount?",
+            "answer": "We pay on the 10th of every month, with no minimum amount, everything approved by that cutoff (commissions and bonuses past their {hold} day holding period, minus pending adjustments). If the 10th is not a business day, we pay on the next business day."
+          },
+          "q6": {
+            "question": "If my customer uses the Christmas promotion, do I earn less?",
+            "answer": "No. The Christmas promotion (25% off) only discounts your customer's first invoice, and your commission is calculated on the list price, so you still earn your {percent}. The activation bonus still depends on them paying their {ordinal} invoice at full price."
           }
         }
       },
@@ -4637,6 +4645,25 @@
         },
         "serviceTermsLabel": "I accept the GenSmart Terms of Service and Privacy Policy",
         "programTermsLabel": "I accept the Partner Program Terms"
+      },
+      "calc": {
+        "title": "How much you can earn",
+        "lead": "Pick the plan, how it's paid and how many new customers you bring each month.",
+        "plan": "Plan",
+        "interval": "Billing",
+        "clients": "New customers per month",
+        "intervals": {
+          "monthly": "Monthly",
+          "quarterly": "Quarterly",
+          "yearly": "Yearly"
+        },
+        "total": "In 12 months",
+        "commission": "Commissions",
+        "bonus": "Activation bonuses",
+        "month": "Month",
+        "monthN": "Month {n}",
+        "amount": "Estimate",
+        "note": "This is an estimate, not a promise of income. It assumes each customer pays from the month they arrive and doesn't cancel."
       }
     },
     "partnerDirectory": {

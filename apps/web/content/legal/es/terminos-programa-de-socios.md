@@ -2,15 +2,15 @@
 id: partnerTerms
 slug: terminos-programa-de-socios
 title: Términos del programa de socios
-description: "Cómo funciona el programa de socios de GenSmart: atribución de clientes, qué facturas generan comisión, el bono, la retención, los reembolsos y el pago mensual."
-lastUpdated: "2026-12-05"
+description: "Cómo funciona el programa de socios de GenSmart: atribución de clientes, qué facturas generan comisión, el Bono de activación, la retención, los reembolsos y el pago del 10 de cada mes."
+lastUpdated: "2026-12-14"
 ---
 
 # Términos del programa de socios
 
 **Fecha de entrada en vigor:** 3 de diciembre de 2026
 
-**Última actualización:** 5 de diciembre de 2026
+**Última actualización:** 14 de diciembre de 2026
 
 Estos Términos regulan el programa de socios de GenSmart, operado por Dysruptia LLC ("nosotros"). Se suman a los [Términos del servicio](/legal/terms-of-service) y a la [Política de privacidad](/legal/privacy-policy), que siguen aplicando a su cuenta de GenSmart.
 
@@ -51,9 +51,9 @@ Usted gana el **{{percent}}** del **precio de lista** del plan y del período fa
 
 Según su nivel (Referido, Expert o Elite), podemos acordar con usted por escrito un porcentaje o un número de facturas distinto. Sus condiciones vigentes aparecen siempre en la sección Socios de la plataforma.
 
-## 5. El bono
+## 5. El Bono de activación
 
-Además de la comisión, gana un bono único de **{{bonus}}** por cada organización atribuida que pague su factura número **{{bonusOn}}** del plan **a precio completo**, sin cupón ni descuento. Hay un solo bono por cliente. El bono se anula si esa factura se reembolsa antes de que le paguemos.
+Además de la comisión, gana un Bono de activación único de **{{bonus}}** por cada organización atribuida que pague su factura número **{{bonusOn}}** del plan **a precio completo**, sin cupón ni descuento. Hay un solo Bono de activación por cliente. El bono se anula si esa factura se reembolsa antes de que le paguemos.
 
 ## 6. Retención y estados
 
@@ -66,7 +66,7 @@ Cada comisión o bono nace **pendiente**. Pasa a **aprobado** {{holdDays}} días
 
 ## 8. Pago
 
-Pagamos una vez al mes, por transferencia, las comisiones y bonos aprobados, menos los ajustes pendientes. Coordinamos con usted los datos para la transferencia por correo electrónico; no los guardamos en la plataforma. Usted es responsable de los impuestos que le correspondan por lo que recibe.
+Pagamos el día 10 de cada mes, por transferencia y sin monto mínimo, las comisiones y bonos aprobados hasta ese día, menos los ajustes pendientes. Si el día 10 no es un día hábil, pagamos el siguiente día hábil. Coordinamos con usted los datos para la transferencia por correo electrónico; no los guardamos en la plataforma. Usted es responsable de los impuestos que le correspondan por lo que recibe.
 
 ## 9. Lo que no está permitido
 

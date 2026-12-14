@@ -8,8 +8,11 @@ import { PARTNER_PROGRAM, PRICING } from './constants/index';
 import { passwordSchema, signupTimezoneSchema } from './validators/index';
 import { signupRefSchema } from './welcome-survey';
 
-/** Versión de los Términos del programa de socios (`lastUpdated` de content/legal/*partner*). */
-export const PARTNER_TERMS_VERSION = '2026-12-05';
+/**
+ * Versión de los Términos del programa de socios (`lastUpdated` de content/legal/*partner*).
+ * web-85: 2026-12-14 (día de pago el 10, sin mínimo; "Bono de activación").
+ */
+export const PARTNER_TERMS_VERSION = '2026-12-14';
 
 /** Días de retención: una comisión nace `pending` y pasa a `approved` si no hubo reembolso. */
 export const PARTNER_HOLD_DAYS = 15;
@@ -261,7 +264,11 @@ export type PartnerMeResponse =
       /** Solo con `status: 'approved'`. */
       dashboard: {
         month: PartnerPeriodStats;
+        /** web-85: el mes anterior (para la variación). */
+        prevMonth: PartnerPeriodStats;
         total: PartnerPeriodStats;
+        /** web-85: clics por día de los últimos 30 días. */
+        clicksByDay: PartnerDailyClicks[];
         totals: Record<PartnerCommissionStatus, number>;
         commissions: PartnerCommissionView[];
         /** web-65: pagos registrados por Admin (transferencias). */
@@ -368,3 +375,232 @@ export interface PublicDirectoryPartner {
   tag: string;
   description: string;
 }
+
+// ── web-85: día de pago, clientes referidos, movimientos, calculadora y soporte ──
+
+/** Día de pago: el 10 de cada mes, sin monto mínimo (decidido el 14 dic. 2026). */
+export const PARTNER_PAYOUT_DAY = 10;
+
+/** AAAA-MM-DD de una fecha en UTC. */
+function ymdUtc(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Día de pago de un mes (AAAA-MM-DD): el 10 o, si cae en sábado o domingo, el lunes siguiente.
+ * Los festivos no se conocen aquí: si el 10 es festivo, Admin paga el siguiente día hábil (Términos, sección 8).
+ */
+export function partnerPayoutDay(year: number, monthIndex: number): string {
+  const d = new Date(Date.UTC(year, monthIndex, PARTNER_PAYOUT_DAY, 12));
+  const dow = d.getUTCDay();
+  if (dow === 6) d.setUTCDate(d.getUTCDate() + 2);
+  else if (dow === 0) d.setUTCDate(d.getUTCDate() + 1);
+  return ymdUtc(d);
+}
+
+/** El próximo día de pago desde `now` (hoy incluido), AAAA-MM-DD. */
+export function nextPartnerPayoutDay(now: Date): string {
+  const today = ymdUtc(now);
+  const thisMonth = partnerPayoutDay(now.getUTCFullYear(), now.getUTCMonth());
+  if (thisMonth >= today) return thisMonth;
+  return partnerPayoutDay(now.getUTCFullYear(), now.getUTCMonth() + 1);
+}
+
+/**
+ * Estado de un cliente referido en el panel del socio (pestaña Clientes):
+ * - `trial`: todavía no pagó ninguna factura del plan (con los días de prueba que le quedan);
+ * - `month1`: pagó una factura del plan;
+ * - `active`: pagó dos o más;
+ * - `canceled`: la suscripción se canceló, o tiene una cancelación programada (`cancelAt`);
+ * - `flagged`: Admin anuló una comisión o bono de ese cliente, o el dueño del cliente es el mismo socio.
+ * El orden de prioridad es flagged > canceled > trial > month1 > active.
+ */
+export const PARTNER_CLIENT_STATUSES = ['trial', 'month1', 'active', 'canceled', 'flagged'] as const;
+export type PartnerClientStatus = (typeof PARTNER_CLIENT_STATUSES)[number];
+
+export interface PartnerClientView {
+  id: string;
+  /** Nombre de la organización. */
+  business: string;
+  /** El correo del dueño enmascarado en la API (`a***@dominio.co`); nunca el correo completo. */
+  ownerEmail: string;
+  plan: string | null;
+  /** null si todavía no se conoce (prueba sin pago). */
+  interval: PartnerInterval | null;
+  signedUpAt: string;
+  status: PartnerClientStatus;
+  /** Días de prueba que le quedan (solo `trial`; 0 = la prueba terminó sin pago). */
+  trialDaysLeft: number | null;
+  /** Fecha de la cancelación (programada o ya hecha), si la hay. */
+  cancelAt: string | null;
+  /** Facturas que ya generaron comisión, de `commissionInvoicesMax`. */
+  commissionInvoices: number;
+  commissionInvoicesMax: number;
+  /** Comisiones, bonos y ajustes de este cliente que no están anulados. */
+  earnedUsd: number;
+  /** La próxima comisión estimada (precio de lista × porcentaje, más el bono si le toca), o null. */
+  next: { date: string; amountUsd: number; includesBonus: boolean } | null;
+}
+
+export const PARTNER_CLIENTS_PAGE_SIZE = 25;
+
+export const partnerClientsQuerySchema = z.object({
+  status: z.enum(PARTNER_CLIENT_STATUSES).optional(),
+  plan: z.string().trim().max(40).regex(/^[a-z_]*$/).optional(),
+  page: z.coerce.number().int().min(1).max(10000).default(1),
+});
+
+/** GET /api/partners/me/clients */
+export interface PartnerClientsResponse {
+  clients: PartnerClientView[];
+  total: number;
+  page: number;
+  pageSize: number;
+  /** Planes de sus clientes (para el filtro). */
+  plans: string[];
+}
+
+/** Tipo de un movimiento: factura 1 (`month1`), facturas 2 en adelante (`recurring`), bono de activación o ajuste. */
+export const PARTNER_MOVEMENT_TYPES = ['month1', 'recurring', 'bonus', 'adjustment'] as const;
+export type PartnerMovementType = (typeof PARTNER_MOVEMENT_TYPES)[number];
+
+export function partnerMovementType(kind: PartnerCommissionKind, invoiceNumber: number | null): PartnerMovementType {
+  if (kind === 'bonus') return 'bonus';
+  if (kind === 'adjustment') return 'adjustment';
+  return invoiceNumber === 1 ? 'month1' : 'recurring';
+}
+
+export interface PartnerMovementView {
+  id: string;
+  createdAt: string;
+  /** Nombre de la organización; vacío en un ajuste manual. */
+  customer: string;
+  type: PartnerMovementType;
+  invoiceNumber: number | null;
+  /** Precio de lista de la factura (null en un ajuste manual). */
+  baseUsd: number | null;
+  /** Porcentaje (null en un bono o un ajuste manual). */
+  percent: number | null;
+  amountUsd: number;
+  status: PartnerCommissionStatus;
+  holdUntil: string;
+  voidReason: string | null;
+  note: string | null;
+}
+
+export interface PartnerPayoutHistoryItem extends PartnerPayoutView {
+  /** Hasta web-86 todos los pagos son transferencias. */
+  method: 'transfer';
+  status: 'paid';
+}
+
+export interface PartnerMovementsSummary {
+  /** Aprobado menos los ajustes pendientes (lo que entra en el próximo pago). */
+  readyUsd: number;
+  /** Comisiones y bonos pendientes (en retención). */
+  pendingUsd: number;
+  /** La próxima liberación (`hold_until` más cercano de lo pendiente), o null. */
+  nextReleaseAt: string | null;
+  /** La suma de los pagos registrados. */
+  paidUsd: number;
+  /** El próximo día de pago (AAAA-MM-DD). */
+  nextPayoutDay: string;
+}
+
+export const partnerMovementsQuerySchema = z.object({
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional(),
+  status: z.enum(PARTNER_COMMISSION_STATUSES).optional(),
+});
+
+/** GET /api/partners/me/commissions */
+export interface PartnerMovementsResponse {
+  summary: PartnerMovementsSummary;
+  movements: PartnerMovementView[];
+  payouts: PartnerPayoutHistoryItem[];
+  /** Meses (AAAA-MM) con movimientos, del más reciente al más antiguo (para el filtro). */
+  months: string[];
+}
+
+/** Clics por día de los últimos 30 días (AAAA-MM-DD, UTC), con los días en cero. */
+export interface PartnerDailyClicks {
+  date: string;
+  count: number;
+}
+
+// Calculadora "Cuánto puedes ganar"
+
+export const PARTNER_INTERVAL_MONTHS: Record<PartnerInterval, number> = { monthly: 1, quarterly: 3, yearly: 12 };
+
+export interface PartnerEstimateMonth {
+  month: number;
+  commissionUsd: number;
+  bonusUsd: number;
+  totalUsd: number;
+}
+
+export interface PartnerEstimate {
+  months: PartnerEstimateMonth[];
+  commissionUsd: number;
+  bonusUsd: number;
+  totalUsd: number;
+}
+
+const cents = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Estimación de 12 meses: `newClientsPerMonth` clientes nuevos cada mes, todos en el mismo plan e
+ * intervalo, que pagan su primera factura el mes en que llegan y renuevan cada intervalo. Comisión en
+ * las facturas 1..`terms.invoices` sobre el precio de lista y el bono en la factura `bonusOnInvoice`.
+ * No descuenta cancelaciones ni la prueba gratis: es una estimación, no una promesa de ingresos.
+ */
+export function partnerEarningsEstimate(input: {
+  plan: string;
+  interval: PartnerInterval;
+  newClientsPerMonth: number;
+  terms?: PartnerTerms;
+  months?: number;
+}): PartnerEstimate {
+  const terms = input.terms ?? partnerTerms({ commissionPercent: null, commissionInvoices: null });
+  const horizon = input.months ?? 12;
+  const n = Math.max(0, Math.floor(input.newClientsPerMonth));
+  const price = partnerListPrice(input.plan, input.interval) ?? 0;
+  const step = PARTNER_INTERVAL_MONTHS[input.interval];
+  const perInvoice = commissionAmount(price, terms.percent);
+  const rows: PartnerEstimateMonth[] = [];
+  for (let m = 1; m <= horizon; m++) {
+    let commission = 0;
+    let bonus = 0;
+    // Cohortes que llegaron en el mes c (1..m): pagan la factura k en el mes c + (k - 1) * step
+    for (let c = 1; c <= m; c++) {
+      const elapsed = m - c;
+      if (elapsed % step !== 0) continue;
+      const k = elapsed / step + 1;
+      if (k <= terms.invoices) commission += perInvoice * n;
+      if (k === terms.bonusOnInvoice) bonus += terms.bonusUsd * n;
+    }
+    rows.push({ month: m, commissionUsd: cents(commission), bonusUsd: cents(bonus), totalUsd: cents(commission + bonus) });
+  }
+  const commissionUsd = cents(rows.reduce((s, r) => s + r.commissionUsd, 0));
+  const bonusUsd = cents(rows.reduce((s, r) => s + r.bonusUsd, 0));
+  return { months: rows, commissionUsd, bonusUsd, totalUsd: cents(commissionUsd + bonusUsd) };
+}
+
+// Soporte del panel
+
+export const PARTNER_SUPPORT_SUBJECTS = ['attribution', 'commission', 'payout', 'taxDocument', 'other'] as const;
+export type PartnerSupportSubject = (typeof PARTNER_SUPPORT_SUBJECTS)[number];
+
+/** POST /api/partners/me/support: llega a hello@gensmart.co con el código del socio. */
+export const partnerSupportSchema = z.object({
+  subject: z.enum(PARTNER_SUPPORT_SUBJECTS),
+  message: z.string().trim().min(10).max(4000),
+});
+
+/**
+ * web-85: páginas del sitio con las que se entrena el agente de demo del socio (inicio y precios), en el
+ * idioma del socio. "Actualizar conocimiento" agrega las que falten sin borrar nada.
+ */
+export const PARTNER_DEMO_KNOWLEDGE_URLS: Record<'es' | 'en', readonly string[]> = {
+  es: ['https://www.gensmart.co/', 'https://www.gensmart.co/precios'],
+  en: ['https://www.gensmart.co/en', 'https://www.gensmart.co/en/pricing'],
+};

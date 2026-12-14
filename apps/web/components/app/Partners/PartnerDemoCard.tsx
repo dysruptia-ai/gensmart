@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Bot } from 'lucide-react';
+import { Bot, RefreshCw } from 'lucide-react';
+import { api } from '@/lib/api';
 import type { PartnerDemoAgentView } from '@gensmart/shared';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useNow } from '../Inbox/useInboxEnv';
-import { AppButtonLink, Notice } from '..';
+import { AppButton, AppButtonLink, Notice } from '..';
 import DemoResetButton from './DemoResetButton';
 import { formatCount } from '../Billing/billingFormat';
 import { demoResetAvailableAt } from './partnersFormat';
@@ -26,6 +27,22 @@ export default function PartnerDemoCard({ demo, formatDate, onChanged }: Partner
   const now = useNow(60000);
   const { t, language } = useTranslation();
   const [done, setDone] = useState(false);
+  // web-85: "Actualizar conocimiento" (inicio y precios del sitio, sin borrar nada)
+  const [kb, setKb] = useState<{ busy: boolean; msg: string; kind: 'success' | 'error' } | null>(null);
+
+  async function refreshKnowledge(agentId: string) {
+    setKb({ busy: true, msg: '', kind: 'success' });
+    try {
+      const r = await api.post<{ added: string[] }>(`/api/partners/demo/${encodeURIComponent(agentId)}/knowledge`, {});
+      setKb({
+        busy: false,
+        kind: 'success',
+        msg: r.added.length ? t('partners.demo.refreshDone', { count: r.added.length }) : t('partners.demo.refreshNone'),
+      });
+    } catch {
+      setKb({ busy: false, kind: 'error', msg: t('partners.demo.refreshError') });
+    }
+  }
   const n = (v: number) => formatCount(v, language);
   const nextAt = demo ? demoResetAvailableAt(demo.resetAt, now) : null;
 
@@ -63,6 +80,7 @@ export default function PartnerDemoCard({ demo, formatDate, onChanged }: Partner
             </div>
           </dl>
           {done && <Notice kind="success">{t('partners.demo.resetDone')}</Notice>}
+          {kb?.msg && <Notice kind={kb.kind}>{kb.msg}</Notice>}
           <div className={styles.actions}>
             <AppButtonLink href={`/dashboard/agents/${encodeURIComponent(demo.id)}`} size="sm" fullWidth={false}>
               {t('partners.demo.open')}
@@ -77,6 +95,17 @@ export default function PartnerDemoCard({ demo, formatDate, onChanged }: Partner
                 onChanged();
               }}
             />
+            <AppButton
+              size="sm"
+              variant="secondary"
+              fullWidth={false}
+              disabled={kb?.busy}
+              title={t('partners.demo.refreshHint')}
+              onClick={() => void refreshKnowledge(demo.id)}
+            >
+              <RefreshCw size={14} aria-hidden="true" />
+              {kb?.busy ? t('partners.demo.refreshing') : t('partners.demo.refresh')}
+            </AppButton>
           </div>
           {nextAt && <p className={styles.hint}>{t('partners.demo.resetNext', { date: formatDate(nextAt) })}</p>}
         </>

@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { partnerRefCookie } from '@/lib/partner-ref';
+import { readSelfCode, shouldReportClick } from './inviteClick';
 
 const API_BASE = process.env['NEXT_PUBLIC_API_URL'] ?? '';
 
@@ -18,8 +19,11 @@ export default function InviteAttribution({ code }: { code: string }) {
     document.cookie = partnerRefCookie(code, window.location.protocol === 'https:');
     if (counted.has(code)) return;
     counted.add(code);
+    // web-85: el socio que abre su propio enlace no suma clics (la API también lo descarta con su sesión)
+    if (!shouldReportClick(code, readSelfCode())) return;
     void fetch(`${API_BASE}/api/partners/click`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ code, path: window.location.pathname }),
       keepalive: true,

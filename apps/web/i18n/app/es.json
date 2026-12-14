@@ -982,6 +982,7 @@
         "button": "Eliminar la cuenta",
         "scheduled": "La cuenta se eliminará el {date}.",
         "scheduledHint": "Hasta ese día puedes cancelar la eliminación.",
+        "scheduledNext": "Tu suscripción ya está cancelada. Hasta esa fecha puedes descargar tus datos desde esta página; ese día se borran el negocio, los agentes y las conversaciones de forma permanente.",
         "cancel": "Cancelar eliminación",
         "now": "Eliminar ya",
         "cancelled": "Eliminación cancelada",
@@ -5299,8 +5300,8 @@
       "title": "Recomienda GenSmart y gana {percent} por cada cliente",
       "lead": "Comparte tu enlace. Cuando alguien se registra con él y paga su plan, ganas una comisión.",
       "commission": "{percent} de las primeras {invoices} facturas del plan de cada cliente, sobre el precio de lista.",
-      "bonus": "{bonus} extra cuando el cliente paga su factura número {bonusOn} a precio completo.",
-      "hold": "Cada comisión se aprueba {days} días después del pago si no hubo reembolso. Pagamos una vez al mes.",
+      "bonus": "Bono de activación: {bonus} cuando el cliente paga su factura número {bonusOn} del plan a precio completo.",
+      "hold": "Cada comisión se aprueba {days} días después del pago si no hubo reembolso. Pagamos el 10 de cada mes, sin monto mínimo.",
       "formTitle": "Pide unirte",
       "displayName": "Tu nombre o el de tu empresa",
       "country": "País",
@@ -5351,7 +5352,9 @@
       "downloadPng": "PNG",
       "downloadSvg": "SVG",
       "download": "Descargar",
-      "langLabel": "Idioma de la página de invitación"
+      "langLabel": "Idioma de la página de invitación",
+      "whatsapp": "Compartir por WhatsApp",
+      "whatsappText": "Te recomiendo GenSmart: un agente de IA que atiende a tus clientes por WhatsApp y en tu web. Pruébalo gratis aquí: {link}"
     },
     "stats": {
       "title": "Resultados",
@@ -5359,7 +5362,17 @@
       "total": "Desde el inicio",
       "clicks": "Clics",
       "signups": "Registros",
-      "paying": "Clientes que pagan"
+      "paying": "Clientes que pagan",
+      "change": "{change} vs. el mes anterior",
+      "changeSame": "Igual que el mes anterior",
+      "changeNew": "Nuevo este mes",
+      "chartTitle": "Clics por día · últimos 30 días",
+      "chartAlt": "Clics por día del {from} al {to}: {total} en total, máximo {max} en un día.",
+      "chartEmpty": "Todavía no hay clics en los últimos 30 días.",
+      "tooltip": "{date}: {count} clics",
+      "day": "Día",
+      "clicksCol": "Clics",
+      "max": "Máx. {max}"
     },
     "commissions": {
       "title": "Comisiones",
@@ -5376,7 +5389,7 @@
       },
       "kinds": {
         "commission": "Comisión · factura {n}",
-        "bonus": "Bono · factura {n}",
+        "bonus": "Bono de activación · factura {n}",
         "adjustment": "Ajuste por reembolso · factura {n}",
         "manual": "Ajuste manual"
       },
@@ -5401,15 +5414,18 @@
       "percentValue": "{percent} de cada factura del plan",
       "invoices": "Facturas con comisión",
       "invoicesValue": "Las primeras {invoices} de cada cliente",
-      "bonus": "Bono",
-      "bonusValue": "{bonus} en la factura {bonusOn} a precio completo",
+      "bonus": "Bono de activación",
+      "bonusValue": "{bonus} cuando el cliente paga su factura {bonusOn} del plan a precio completo",
       "payout": "Pago",
-      "payoutValue": "Una vez al mes, por transferencia",
-      "read": "Leer los términos del programa"
+      "payoutValue": "El 10 de cada mes (o el siguiente día hábil), por transferencia y sin monto mínimo",
+      "read": "Leer los términos del programa",
+      "hold": "Retención",
+      "holdValue": "{days} días desde el pago de cada factura"
     },
     "help": {
       "text": "¿Algo no cuadra?",
-      "link": "Escríbenos"
+      "link": "Escríbenos",
+      "selfReferral": "Los registros con tu propio correo, también con un alias + (como tu+prueba@…), no se atribuyen a ti. Es intencional: así se evitan los autorreferidos."
     },
     "demo": {
       "title": "Tu agente de demo",
@@ -5429,14 +5445,28 @@
       "confirmTitle": "¿Limpiar los datos de la demo?",
       "confirmText": "Se borran las conversaciones, los mensajes, los contactos, los datos capturados, las citas y las notas de {name}. Su configuración, base de conocimiento, herramientas y canales se quedan. Puedes hacerlo una vez al día.",
       "confirm": "Limpiar datos",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "refresh": "Actualizar conocimiento",
+      "refreshing": "Actualizando…",
+      "refreshDone": "Listo: agregamos {count} páginas del sitio (inicio y precios). Se leen en unos minutos.",
+      "refreshNone": "Tu agente ya tiene las páginas de inicio y precios.",
+      "refreshError": "No pudimos actualizar el conocimiento. Inténtalo de nuevo.",
+      "refreshHint": "Agrega las páginas de inicio y de precios del sitio sin borrar nada."
     },
     "payouts": {
-      "title": "Pagos",
+      "title": "Historial de pagos",
       "empty": "Todavía no hay pagos. Te avisamos por correo cuando registremos una transferencia.",
       "date": "Fecha",
       "reference": "Referencia",
-      "amount": "Monto"
+      "amount": "Monto",
+      "method": "Método",
+      "status": "Estado",
+      "methods": {
+        "transfer": "Transferencia"
+      },
+      "statuses": {
+        "paid": "Pagado"
+      }
     },
     "kit": {
       "title": "Textos listos para copiar",
@@ -5467,6 +5497,166 @@
           "bio": "AI agents for WhatsApp and your website with GenSmart · Free trial: {link}"
         }
       }
+    },
+    "tabs": {
+      "label": "Secciones de Socios",
+      "home": "Inicio",
+      "clients": "Clientes",
+      "commissions": "Comisiones",
+      "resources": "Recursos",
+      "support": "Soporte"
+    },
+    "clients": {
+      "title": "Clientes referidos",
+      "lead": "Las organizaciones que se registraron con tu enlace. Por privacidad no ves sus conversaciones, contactos ni mensajes, ni el correo completo del dueño.",
+      "filters": "Filtros",
+      "status": "Estado",
+      "plan": "Plan",
+      "all": "Todos",
+      "allPlans": "Todos los planes",
+      "exportCsv": "Exportar CSV",
+      "business": "Negocio",
+      "owner": "Dueño",
+      "planCol": "Plan",
+      "signedUp": "Registro",
+      "statusCol": "Estado",
+      "invoices": "Facturas con comisión",
+      "earned": "Comisión hasta hoy",
+      "next": "Próxima comisión",
+      "invoicesValue": "{count} de {max}",
+      "nextValue": "{amount} el {date}",
+      "nextBonus": "incluye el bono de activación",
+      "none": "—",
+      "empty": "Todavía no tienes clientes referidos. Aparecen aquí cuando alguien se registra con tu enlace.",
+      "emptyFiltered": "Ningún cliente cumple estos filtros.",
+      "loadError": "No pudimos cargar tus clientes.",
+      "retry": "Reintentar",
+      "page": "Página {page} de {pages}",
+      "prev": "Anterior",
+      "nextPage": "Siguiente",
+      "count_one": "{count} cliente",
+      "count_other": "{count} clientes",
+      "intervals": {
+        "monthly": "mensual",
+        "quarterly": "trimestral",
+        "yearly": "anual"
+      },
+      "statuses": {
+        "trial": "En prueba",
+        "month1": "Mes 1",
+        "active": "Activo",
+        "canceled": "Cancelado",
+        "flagged": "Marcado"
+      },
+      "trialLeft_one": "En prueba · queda {count} día",
+      "trialLeft_other": "En prueba · quedan {count} días",
+      "trialEnded": "Prueba terminada sin pago",
+      "canceledOn": "Cancelación el {date}",
+      "flaggedHint": "Revisado por GenSmart: no genera comisión."
+    },
+    "movements": {
+      "title": "Movimientos de comisión",
+      "ready": "Listo para cobrar",
+      "readyHint": "Aprobado menos los ajustes pendientes.",
+      "pending": "Pendiente de liberarse",
+      "pendingHint": "Próxima liberación: {date}",
+      "pendingNone": "Nada en retención.",
+      "paid": "Pagado hasta hoy",
+      "payday": "Próximo día de pago",
+      "paydayHint": "Incluye lo aprobado hasta el corte, sin monto mínimo.",
+      "month": "Mes",
+      "allMonths": "Todos los meses",
+      "status": "Estado",
+      "allStatuses": "Todos",
+      "exportCsv": "CSV",
+      "exportPdf": "PDF",
+      "printTitle": "Movimientos de comisión · {code}",
+      "date": "Fecha",
+      "customer": "Cliente",
+      "type": "Tipo",
+      "base": "Base (precio de lista)",
+      "rate": "Tasa",
+      "amount": "Comisión",
+      "statusCol": "Estado",
+      "release": "Liberación",
+      "types": {
+        "month1": "Mes 1",
+        "recurring": "Recurrente",
+        "bonus": "Bono de activación",
+        "adjustment": "Ajuste"
+      },
+      "statuses": {
+        "pending": "Pendiente",
+        "approved": "Aprobado",
+        "paid": "Pagado",
+        "voided": "Anulado"
+      },
+      "voidReasons": {
+        "refunded": "Anulado por reembolso",
+        "admin": "Anulado por GenSmart"
+      },
+      "invoice": "factura {n}",
+      "manual": "Ajuste manual",
+      "empty": "Todavía no tienes movimientos. Aparecen aquí cuando un cliente que referiste paga su plan.",
+      "emptyFiltered": "No hay movimientos con estos filtros.",
+      "loadError": "No pudimos cargar tus comisiones.",
+      "retry": "Reintentar",
+      "none": "—"
+    },
+    "calc": {
+      "title": "Cuánto puedes ganar",
+      "lead": "Elige un plan, cómo paga y cuántos clientes nuevos traes al mes.",
+      "plan": "Plan",
+      "interval": "Pago",
+      "clients": "Clientes nuevos al mes",
+      "intervals": {
+        "monthly": "Mensual",
+        "quarterly": "Trimestral",
+        "yearly": "Anual"
+      },
+      "total": "En 12 meses",
+      "commission": "Comisiones",
+      "bonus": "Bonos de activación",
+      "month": "Mes",
+      "monthN": "Mes {n}",
+      "amount": "Estimado",
+      "note": "Es una estimación, no una promesa de ingresos. Supone que cada cliente paga desde el mes en que llega y no cancela."
+    },
+    "resources": {
+      "title": "Recursos",
+      "logos": "Kit de logos",
+      "logosHint": "El logo de GenSmart para fondos claros y oscuros, en SVG.",
+      "light": "Para fondo claro",
+      "dark": "Para fondo oscuro",
+      "mark": "Isotipo",
+      "download": "Descargar SVG",
+      "templates": "Plantillas",
+      "templatesHint": "Piezas para redes y presentaciones.",
+      "guide": "Guía de inicio",
+      "guideHint": "Cómo presentar GenSmart a tus clientes paso a paso.",
+      "soon": "Próximamente"
+    },
+    "support": {
+      "title": "Soporte de socios",
+      "lead": "Cuéntanos qué pasó. Te respondemos al correo de tu cuenta con el detalle.",
+      "subject": "Asunto",
+      "message": "Mensaje",
+      "messageHint": "Incluye el nombre del negocio y la fecha si es sobre un cliente o un pago.",
+      "subjects": {
+        "attribution": "Una atribución no quedó",
+        "commission": "Una comisión no cuadra",
+        "payout": "Un pago no llegó",
+        "taxDocument": "Duda sobre el documento fiscal",
+        "other": "Otro"
+      },
+      "send": "Enviar",
+      "sending": "Enviando…",
+      "sent": "Recibimos tu mensaje. Te respondemos por correo.",
+      "error": "No pudimos enviar tu mensaje. Inténtalo de nuevo.",
+      "tooShort": "Escribe al menos 10 caracteres.",
+      "tooMany": "Enviaste varios mensajes seguidos. Inténtalo en una hora.",
+      "whatsapp": "Escribir por WhatsApp",
+      "whatsappText": "Hola, soy socio de GenSmart (código {code})."
     }
   }
 }

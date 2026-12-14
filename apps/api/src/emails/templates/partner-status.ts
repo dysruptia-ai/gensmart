@@ -1,3 +1,4 @@
+import { PARTNER_HOLD_DAYS, PARTNER_PROGRAM } from '@gensmart/shared';
 import { renderEmail } from '../layout';
 import { APP_PATHS, webUrl } from '../links';
 import { contactParagraph } from '../parts';
@@ -24,6 +25,18 @@ export function partnerApprovedEmail(data: PartnerApprovedEmailData, lang: Email
       { type: 'paragraph', parts: [s.body(data.name)] },
       { type: 'details', rows: [{ label: s.linkLabel, value: data.link }, { label: s.codeLabel, value: data.code }] },
       { type: 'paragraph', parts: [s.next] },
+      {
+        type: 'paragraph',
+        parts: [
+          s.rules({
+            percent: PARTNER_PROGRAM.commissionPercent,
+            invoices: PARTNER_PROGRAM.commissionInvoices,
+            bonus: PARTNER_PROGRAM.bonusUsd,
+            bonusOn: PARTNER_PROGRAM.bonusOnInvoice,
+            hold: PARTNER_HOLD_DAYS,
+          }),
+        ],
+      },
       { type: 'button', label: s.cta, href: webUrl(APP_PATHS.partners) },
       contactParagraph(lang),
     ],

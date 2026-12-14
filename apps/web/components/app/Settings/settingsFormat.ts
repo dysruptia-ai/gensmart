@@ -202,3 +202,31 @@ export function formatMonthYear(iso: string, timeZone: string | undefined, langu
     ...(timeZone ? { timeZone } : {}),
   }).format(date);
 }
+
+/** Borrado de cuenta programado, tal como lo usa la pantalla Datos y cuenta. */
+export interface DeletionRequest {
+  id: string;
+  status: 'pending' | 'cancelled' | 'completed';
+  scheduled_at: string;
+  reason: string | null;
+}
+
+/**
+ * Normaliza la respuesta de la API de borrado (web-85). `POST /api/account/delete` respondía
+ * `scheduledAt` (camelCase) y `GET /delete/status` `scheduled_at`: la pantalla leía `scheduled_at`
+ * → `undefined` → `formatOrgDate` reventaba (`undefined.getTime()`). Acepta ambas formas y
+ * devuelve null si no hay una fecha válida (nunca se renderiza una solicitud sin fecha).
+ */
+export function normalizeDeletionRequest(raw: unknown): DeletionRequest | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const at = typeof r.scheduled_at === 'string' ? r.scheduled_at : typeof r.scheduledAt === 'string' ? r.scheduledAt : null;
+  if (!at || Number.isNaN(new Date(at).getTime())) return null;
+  const status = r.status === 'cancelled' || r.status === 'completed' ? r.status : 'pending';
+  return {
+    id: typeof r.id === 'string' ? r.id : '',
+    status,
+    scheduled_at: at,
+    reason: typeof r.reason === 'string' ? r.reason : null,
+  };
+}

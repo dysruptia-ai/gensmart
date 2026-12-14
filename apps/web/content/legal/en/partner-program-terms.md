@@ -2,15 +2,15 @@
 id: partnerTerms
 slug: partner-program-terms
 title: Partner Program Terms
-description: "How the GenSmart partner program works: customer attribution, which invoices earn a commission, the bonus, the holding period, refunds and the monthly payment."
-lastUpdated: "2026-12-05"
+description: "How the GenSmart partner program works: customer attribution, which invoices earn a commission, the activation bonus, the holding period, refunds and the payment on the 10th of every month."
+lastUpdated: "2026-12-14"
 ---
 
 # Partner Program Terms
 
 **Effective Date:** December 3, 2026
 
-**Last Updated:** December 5, 2026
+**Last Updated:** December 14, 2026
 
 These Terms govern the GenSmart partner program, operated by Dysruptia LLC ("we", "us"). They add to the [Terms of Service](/legal/terms-of-service) and the [Privacy Policy](/legal/privacy-policy), which still apply to your GenSmart account.
 
@@ -51,9 +51,9 @@ You earn **{{percent}}** of the plan's **list price** for the billed period, on 
 
 Depending on your tier (Referral, Expert or Elite), we may agree with you in writing on a different percentage or number of invoices. Your current terms always appear in the Partners section of the platform.
 
-## 5. The bonus
+## 5. The activation bonus
 
-On top of the commission, you earn a one-time bonus of **{{bonus}}** for every attributed organization that pays its plan invoice number **{{bonusOn}}** **at full price**, with no coupon or discount. There is one bonus per customer. The bonus is voided if that invoice is refunded before we pay you.
+On top of the commission, you earn a one-time activation bonus of **{{bonus}}** for every attributed organization that pays its plan invoice number **{{bonusOn}}** **at full price**, with no coupon or discount. There is one activation bonus per customer. The bonus is voided if that invoice is refunded before we pay you.
 
 ## 6. Holding period and statuses
 
@@ -66,7 +66,7 @@ Every commission or bonus starts as **pending**. It becomes **approved** {{holdD
 
 ## 8. Payment
 
-Once a month we pay, by bank transfer, the approved commissions and bonuses, minus any pending adjustments. We arrange the transfer details with you by email; we do not store them on the platform. You are responsible for any taxes on what you receive.
+We pay on the 10th of every month, by bank transfer and with no minimum amount, the commissions and bonuses approved by that day, minus any pending adjustments. If the 10th is not a business day, we pay on the next business day. We arrange the transfer details with you by email; we do not store them on the platform. You are responsible for any taxes on what you receive.
 
 ## 9. What is not allowed
 

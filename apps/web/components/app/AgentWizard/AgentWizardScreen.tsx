@@ -51,9 +51,11 @@ import {
   stepsFor,
   storeProviderOf,
   STORES,
+  templateChoiceValid,
   type TemplateLite,
   type WizardStep,
 } from './wizardFormat';
+import { anyProcessing, type KnowledgeSource } from '../Knowledge/knowledgeFormat';
 import {
   composeFaq,
   composePrompt,
@@ -238,14 +240,23 @@ export default function AgentWizardScreen() {
   const savedHandoffOn = plan !== 'solo' && !!agent?.handoffConfig?.enabled;
 
   // ── Fuentes, FAQ, herramientas y configuración ────────────────────────────
-  const [sourcesCount, setSourcesCount] = useState<number | null>(null);
+  // web-85: la lista (no solo el número) para mostrar qué fuentes hay en el paso Conocimiento
+  const [sources, setSources] = useState<KnowledgeSource[] | null>(null);
+  const sourcesCount = sources ? sources.length : null;
   const refreshSources = useCallback(() => {
     if (!agentId) return;
     api
-      .get<{ sources: unknown[] }>(`/api/knowledge?agentId=${encodeURIComponent(agentId)}`)
-      .then((d) => setSourcesCount(d.sources.length))
+      .get<{ sources: KnowledgeSource[] }>(`/api/knowledge?agentId=${encodeURIComponent(agentId)}`)
+      .then((d) => setSources(d.sources))
       .catch(() => undefined);
   }, [agentId]);
+  // Mientras alguna se procesa, el estado se vuelve a pedir (igual que en Conocimiento)
+  const sourcesProcessing = !!sources && anyProcessing(sources);
+  useEffect(() => {
+    if (!sourcesProcessing || step !== 'knowledge') return;
+    const id = setInterval(refreshSources, 4000);
+    return () => clearInterval(id);
+  }, [sourcesProcessing, step, refreshSources]);
 
   const [faq, setFaq] = useState<FaqPair[]>([]);
   const [faqFileId, setFaqFileId] = useState<string | null>(null);
@@ -386,7 +397,8 @@ export default function AgentWizardScreen() {
   async function saveStep(): Promise<{ ok: boolean; id: string | null }> {
     switch (step) {
       case 'template':
-        if (!tplChoice) {
+        // web-85: sin elegir (o con una plantilla que ya no existe) se explica junto a «Continuar»
+        if (agent ? !tplChoice : !templateChoiceValid(tplChoice, templates)) {
           setStepError(t('agentWizard.template.pick'));
           return { ok: false, id: null };
         }
@@ -766,7 +778,6 @@ export default function AgentWizardScreen() {
               language={lang}
               value={tplChoice}
               locked={!!agent}
-              error={typeof stepError === 'string' ? stepError : null}
               onChange={(id) => {
                 setTplChoice(id);
                 setStepError(null);
@@ -815,6 +826,7 @@ export default function AgentWizardScreen() {
               readOnly={readOnly}
               notify={notify}
               sourcesCount={sourcesCount}
+              sources={sources}
               onSourcesChanged={refreshSources}
               faq={faq}
               onFaqChange={(pairs) => {
@@ -875,7 +887,7 @@ export default function AgentWizardScreen() {
             />
           )}
 
-          {stepError && step !== 'template' && <Notice kind="error">{stepError}</Notice>}
+          {stepError && <Notice kind="error">{stepError}</Notice>}
 
           <div className={s.foot}>
             {stepIndex > 0 ? (

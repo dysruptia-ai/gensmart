@@ -9,6 +9,9 @@
  * - web-79: GET /invite/:code: quién invita en la página de invitación. La llama el servidor del
  *   sitio con `x-site-secret` (= REVALIDATE_SECRET); sin el secreto, con límite por IP. La misma respuesta
  *   para un código inexistente, inválido o de un socio no aprobado.
+ * - web-85 (socio aprobado; si no, 403): GET /me/clients, /me/clients.csv, /me/commissions,
+ *   /me/commissions.csv, POST /me/support y POST /demo/:agentId/knowledge ("Actualizar conocimiento").
+ *   /click no cuenta el clic propio: con un token de acceso o la cookie de sesión del mismo socio.
  */
 import crypto from 'crypto';
 import { Router, Request, Response, NextFunction } from 'express';
@@ -23,6 +26,16 @@ import { getPublicDirectory } from '../services/partner-directory.service';
 import { getPartnerInvite } from '../services/partner-invite.service';
 import { resetDemoData } from '../services/partner-demo.service';
 import { validateUUID } from '../middleware/validateUUID';
+import { verifyAccessToken, verifyRefreshToken } from '../config/jwt';
+import {
+  getPartnerMovements,
+  listPartnerClients,
+  partnerClientsCsv,
+  partnerMovementsCsv,
+  refreshDemoKnowledge,
+  sendPartnerSupport,
+} from '../services/partner-panel.service';
+import { enqueueDemoScrape } from './agents';
 
 const router = Router();
 
@@ -49,12 +62,37 @@ const applyLimiter = rateLimiter({
   keyFn: (req) => req.user?.userId ?? null,
 });
 
+/**
+ * web-85: quién abre el enlace, si trae una sesión válida: el token de acceso (`Authorization`) o la cookie
+ * de sesión (`refresh_token`, firma verificada; no se rota ni se consulta). null si no hay o no es válida.
+ */
+export function viewerUserId(req: Pick<Request, 'headers' | 'cookies'>): string | null {
+  const auth = req.headers.authorization;
+  if (auth?.startsWith('Bearer ')) {
+    try {
+      return verifyAccessToken(auth.slice(7)).userId;
+    } catch {
+      /* sigue con la cookie */
+    }
+  }
+  const cookie = (req.cookies as Record<string, unknown> | undefined)?.['refresh_token'];
+  if (typeof cookie === 'string' && cookie) {
+    try {
+      return verifyRefreshToken(cookie).userId;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 router.post('/click', clickLimiter, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     await recordPartnerClick(req.body, {
       ip: req.ip,
       userAgent: req.get('user-agent'),
       secret: env.ENCRYPTION_KEY,
+      viewerUserId: viewerUserId(req),
     });
     res.status(204).end();
   } catch (err) {
@@ -66,6 +104,74 @@ router.get('/me', requireAuth, async (req: Request, res: Response, next: NextFun
   try {
     res.set('Cache-Control', 'no-store');
     res.json(await getPartnerMe(req.user!.userId));
+  } catch (err) {
+    next(err);
+  }
+});
+
+const supportLimiter = rateLimiter({
+  windowSeconds: 60 * 60,
+  maxRequests: 5,
+  keyPrefix: 'partner-support',
+  keyFn: (req) => req.user?.userId ?? null,
+});
+
+function sendCsv(res: Response, name: string, csv: string): void {
+  const day = new Date().toISOString().slice(0, 10);
+  res.set('Cache-Control', 'no-store');
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="gensmart-${name}-${day}.csv"`);
+  res.send(csv);
+}
+
+router.get('/me/clients', requireAuth, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json(await listPartnerClients(req.user!.userId, req.query));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/me/clients.csv', requireAuth, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    sendCsv(res, 'partner-clients', await partnerClientsCsv(req.user!.userId, req.query));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/me/commissions', requireAuth, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json(await getPartnerMovements(req.user!.userId, req.query));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/me/commissions.csv', requireAuth, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    sendCsv(res, 'partner-commissions', await partnerMovementsCsv(req.user!.userId, req.query));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/me/support', requireAuth, supportLimiter, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    await sendPartnerSupport(req.user!.userId, req.body, (mail) =>
+      sendEmail({ to: CONTACT_RECIPIENT, subject: mail.subject, html: wrapInternalHtml(mail.html), replyTo: mail.replyTo })
+    );
+    res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/demo/:agentId/knowledge', requireAuth, validateUUID('agentId'), async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    res.json(await refreshDemoKnowledge(req.user!.userId, String(req.params['agentId']), enqueueDemoScrape));
   } catch (err) {
     next(err);
   }

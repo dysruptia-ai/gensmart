@@ -132,3 +132,13 @@ export function joinRules(suggestions: readonly string[], on: readonly boolean[]
   }
   return out;
 }
+
+/**
+ * Paso 1 (web-85): se puede seguir con «Desde cero» (`scratch`) o con una plantilla que existe. Sin elegir no se
+ * avanza: se muestra «Elige una plantilla o «Desde cero» para seguir» junto al botón.
+ */
+export function templateChoiceValid(choice: string | null, templates: readonly Pick<TemplateLite, 'id'>[] | null): boolean {
+  if (!choice) return false;
+  if (choice === 'scratch') return true;
+  return !!templates && templates.some((x) => x.id === choice);
+}

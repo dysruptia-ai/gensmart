@@ -4459,7 +4459,7 @@
         "label": "Lo que incluye ser socio",
         "kicker": "Ser socio incluye",
         "commission": "de cada factura del plan, en las primeras {months}",
-        "bonus": "de bono por cliente, en su {ordinal} factura",
+        "bonus": "de Bono de activación por cliente, en su {ordinal} factura",
         "trial": "días gratis para quien recomiendas",
         "panelValue": "Panel",
         "panel": "con tu link, tu QR y cada comisión",
@@ -4507,8 +4507,8 @@
         "lead": "Lo esencial. Las condiciones completas están en los Términos del programa de socios.",
         "commissionTitle": "de cada factura del plan que paga tu cliente",
         "commissionText": "Calculado sobre el precio de lista del plan que elija tu cliente, en cada una de sus primeras {months} facturas, empezando por la primera. Un pago trimestral o anual es una factura; los paquetes de mensajes no cuentan.",
-        "bonusTitle": "de bono por cada cliente",
-        "bonusText": "Lo ganas cuando tu cliente paga su {ordinal} factura a precio completo, sin descuento. Es un solo bono por cliente y se paga con tus comisiones en el siguiente corte mensual.",
+        "bonusTitle": "de Bono de activación por cada cliente",
+        "bonusText": "Lo ganas cuando tu cliente paga su {ordinal} factura del plan a precio completo, sin descuento. Es un solo bono por cliente y se paga con tus comisiones el 10 de cada mes.",
         "termsLink": "Leer los Términos del programa de socios"
       },
       "kit": {
@@ -4554,16 +4554,24 @@
             "answer": "Es el {percent} del precio de lista de cada factura del plan que paga tu cliente, durante sus primeras {months} facturas y empezando por la primera. Un pago trimestral o anual es una factura y los paquetes de mensajes no cuentan. El precio de cada plan está en la página de Precios."
           },
           "q2": {
-            "question": "¿Cuándo gano el bono de {bonus} dólares y cuándo se paga?",
-            "answer": "Lo ganas cuando tu cliente paga su {ordinal} factura a precio completo, sin descuento. Es un solo bono por cliente. Se aprueba y se paga igual que tus comisiones, en el siguiente corte mensual. Si esa factura se reembolsa antes de que te paguemos, el bono se anula. En tu panel ves cada bono con su estado y su fecha."
+            "question": "¿Cuándo gano el Bono de activación de {bonus} dólares y cuándo se paga?",
+            "answer": "Lo ganas cuando tu cliente paga su {ordinal} factura del plan a precio completo, sin descuento. Es un solo bono por cliente. Se aprueba igual que tus comisiones, {hold} días después del pago, y se paga el 10 de cada mes. Si esa factura se reembolsa antes de que te paguemos, el bono se anula. En tu panel ves cada bono con su estado y su fecha."
           },
           "q3": {
             "question": "¿Dónde veo las condiciones completas?",
-            "answer": "En los Términos del programa de socios: qué facturas cuentan, la retención de {hold} días, los reembolsos, el pago mensual y las reglas de atribución. Tus condiciones (nivel, porcentaje y facturas) aparecen también en tu panel."
+            "answer": "En los Términos del programa de socios: qué facturas cuentan, la retención de {hold} días, los reembolsos, el pago del 10 de cada mes y las reglas de atribución. Tus condiciones (nivel, porcentaje y facturas) aparecen también en tu panel."
           },
           "q4": {
             "question": "¿Puedo ser socio si ya soy cliente?",
             "answer": "Sí. Es la misma cuenta y la misma sesión: entras al panel de socio sin volver a iniciar sesión."
+          },
+          "q5": {
+            "question": "¿Cuándo me pagan y hay un monto mínimo?",
+            "answer": "Pagamos el 10 de cada mes, sin monto mínimo, todo lo aprobado hasta ese corte (comisiones y bonos que ya pasaron sus {hold} días de retención, menos los ajustes pendientes). Si el 10 no es día hábil, pagamos el siguiente día hábil."
+          },
+          "q6": {
+            "question": "Si mi cliente usa la promoción de Navidad, ¿gano menos?",
+            "answer": "No. La promoción de Navidad (25 % de descuento) solo descuenta la primera factura de tu cliente, y tu comisión se calcula sobre el precio de lista, así que ganas tu {percent} igual. El Bono de activación sigue dependiendo de que pague su {ordinal} factura a precio completo."
           }
         }
       },
@@ -4637,6 +4645,25 @@
         },
         "serviceTermsLabel": "Acepto los Términos del servicio y la Política de privacidad de GenSmart",
         "programTermsLabel": "Acepto los Términos del programa de socios"
+      },
+      "calc": {
+        "title": "Cuánto puedes ganar",
+        "lead": "Elige el plan, cómo paga y cuántos clientes nuevos traes al mes.",
+        "plan": "Plan",
+        "interval": "Pago",
+        "clients": "Clientes nuevos al mes",
+        "intervals": {
+          "monthly": "Mensual",
+          "quarterly": "Trimestral",
+          "yearly": "Anual"
+        },
+        "total": "En 12 meses",
+        "commission": "Comisiones",
+        "bonus": "Bonos de activación",
+        "month": "Mes",
+        "monthN": "Mes {n}",
+        "amount": "Estimado",
+        "note": "Es una estimación, no una promesa de ingresos. Supone que cada cliente paga desde el mes en que llega y no cancela."
       }
     },
     "partnerDirectory": {

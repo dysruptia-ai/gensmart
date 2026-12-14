@@ -7,6 +7,10 @@ import InboxButton from '../Inbox/InboxButton';
 import Notice from '../Notice/Notice';
 import AddPageDialog from '../Knowledge/AddPageDialog';
 import KnowledgeManager from '../AgentEditor/tools/KnowledgeManager';
+import KnowledgeTable from '../Knowledge/KnowledgeTable';
+import { useNow } from '../Inbox/useInboxEnv';
+import { useOrgInfo } from '../useOrgInfo';
+import type { KnowledgeSource } from '../Knowledge/knowledgeFormat';
 import type { PlanKey } from '../AgentEditor/editorFormat';
 import type { FaqPair } from './wizardPrompt';
 import f from '../AgentEditor/editorForm.module.css';
@@ -20,6 +24,8 @@ export interface KnowledgeStepProps {
   notify: (text: string) => void;
   /** null = todavía no se sabe. */
   sourcesCount: number | null;
+  /** web-85: las fuentes cargadas (nombre o URL, tipo y estado), no solo cuántas. */
+  sources: KnowledgeSource[] | null;
   onSourcesChanged: () => void;
   faq: FaqPair[];
   onFaqChange: (pairs: FaqPair[]) => void;
@@ -38,6 +44,7 @@ export default function KnowledgeStep({
   readOnly,
   notify,
   sourcesCount,
+  sources,
   onSourcesChanged,
   faq,
   onFaqChange,
@@ -48,6 +55,8 @@ export default function KnowledgeStep({
   const tk = (k: string, v?: Record<string, string | number>) => t(`agentWizard.knowledge.${k}`, v);
   const [panel, setPanel] = useState<Panel>(faq.length > 0 ? 'faq' : null);
   const [pageOpen, setPageOpen] = useState(false);
+  const org = useOrgInfo();
+  const now = useNow(60000);
 
   const toggle = (p: Exclude<Panel, null>) => {
     setPanel((cur) => (cur === p ? null : p));
@@ -137,6 +146,18 @@ export default function KnowledgeStep({
       <p className={s.count} role="status">
         {sourcesCount === null ? '' : sourcesCount > 0 ? tk('sources', { count: sourcesCount }) : tk('none')}
       </p>
+      {/* Con «Documento» abierto el gestor ya muestra la misma tabla (con acciones) */}
+      {panel !== 'document' && sources && sources.length > 0 && (
+        <KnowledgeTable
+          sources={sources}
+          canEdit={false}
+          timeZone={org?.timeZone}
+          now={now}
+          showAgent={false}
+          onReprocess={() => undefined}
+          onDelete={() => undefined}
+        />
+      )}
 
       {pageOpen && (
         <AddPageDialog

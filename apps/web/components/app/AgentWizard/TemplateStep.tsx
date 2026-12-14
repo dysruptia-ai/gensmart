@@ -42,11 +42,10 @@ export interface TemplateStepProps {
   onChange: (id: string) => void;
   /** Con el borrador creado ya no se cambia. */
   locked: boolean;
-  error: string | null;
 }
 
 /** Paso 1: las plantillas reales del idioma de la organización (más las de tiendas), filtros y «Desde cero». */
-export default function TemplateStep({ templates, language, value, onChange, locked, error }: TemplateStepProps) {
+export default function TemplateStep({ templates, language, value, onChange, locked }: TemplateStepProps) {
   const { t } = useTranslation();
   const tw = (k: string, v?: Record<string, string | number>) => t(`agentWizard.template.${k}`, v);
   const shown = useMemo(() => visibleTemplates(templates, language), [templates, language]);
@@ -95,7 +94,6 @@ export default function TemplateStep({ templates, language, value, onChange, loc
   return (
     <>
       {locked && <Notice kind="info">{tw('locked')}</Notice>}
-      {error && <Notice kind="error">{error}</Notice>}
       {categories.length > 1 && (
         <div className={s.filters} role="group" aria-label={tw('filter')}>
           <button type="button" className={s.chip} aria-pressed={filter === null} onClick={() => setFilter(null)}>
