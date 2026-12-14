@@ -51,16 +51,19 @@ const ADS_CONNECT_SRC = [
   'https://www.google.com.co',
   'https://*.google.com.co',
 ].join(' ');
+// web-84: píxel de TikTok (cargado por GTM con consentimiento). Solo en la CSP del sitio, no en la del widget.
+const TIKTOK_SCRIPT_SRC = 'https://analytics.tiktok.com';
+const TIKTOK_CONNECT_SRC = 'https://analytics.tiktok.com https://analytics-ipv6.tiktokw.us https://*.tiktokw.us';
 const ADS_FRAME_SRC = 'https://td.doubleclick.net https://www.googletagmanager.com';
 
 const BASE_CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://connect.facebook.net ${GTM_SCRIPT_SRC} ${ADS_SCRIPT_SRC}`,
+  `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://connect.facebook.net ${GTM_SCRIPT_SRC} ${ADS_SCRIPT_SRC} ${TIKTOK_SCRIPT_SRC}`,
   // web-66: las fuentes son locales (app/fonts); ya no hace falta Google Fonts
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   `img-src 'self' data: blob: https: ${GTM_IMG_SRC}${DEV_IMG_SOURCES}`,
-  `connect-src 'self' https://api.gensmart.co wss://api.gensmart.co https://challenges.cloudflare.com https://connect.facebook.net ${GTM_CONNECT_SRC} ${ADS_CONNECT_SRC}${DEV_API_SOURCES}`,
+  `connect-src 'self' https://api.gensmart.co wss://api.gensmart.co https://challenges.cloudflare.com https://connect.facebook.net ${GTM_CONNECT_SRC} ${ADS_CONNECT_SRC} ${TIKTOK_CONNECT_SRC}${DEV_API_SOURCES}`,
   // 'self': el widget del sitio (public/widget.js) abre /widget/:agentId en un iframe del mismo origen
   // youtube-nocookie: el video de la base de conocimiento (solo se carga al hacer clic)
   `frame-src 'self' https://challenges.cloudflare.com https://www.facebook.com https://www.youtube-nocookie.com ${ADS_FRAME_SRC}`,
