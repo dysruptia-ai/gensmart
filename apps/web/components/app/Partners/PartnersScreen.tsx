@@ -129,7 +129,7 @@ export default function PartnersScreen() {
                     }
                   >
                     <strong>{t(`partners.payout.home.${payoutNotice.key}.title`)}</strong> {t(`partners.payout.home.${payoutNotice.key}.text`)}
-                    {payoutNotice.extra > 0 && <> {t('partners.payout.home.more', { n: payoutNotice.extra })}</>}
+                    {payoutNotice.extra > 0 && <> {t('partners.payout.home.more', { count: payoutNotice.extra })}</>}
                   </Notice>
                 </div>
               )}

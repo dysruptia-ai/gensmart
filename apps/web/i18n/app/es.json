@@ -1704,9 +1704,10 @@
         "save": "Registrar pago",
         "paid": "Pago registrado: {name}, {amount}",
         "mailNote": "El socio recibe un correo con el monto, la fecha y la referencia.",
-        "via": "Por {{method}}",
+        "via": "Por {method}",
         "excluded": "No sale:",
-        "excludedNotice": "{{count}} socio(s) con saldo quedan fuera de este pago por falta de documento fiscal aprobado o de método de pago. Sus comisiones se acumulan.",
+        "excludedNotice_one": "{count} socio con saldo queda fuera de este pago por falta de documento fiscal aprobado o de método de pago. Sus comisiones se acumulan.",
+        "excludedNotice_other": "{count} socios con saldo quedan fuera de este pago por falta de documento fiscal aprobado o de método de pago. Sus comisiones se acumulan.",
         "notReady": "Este socio no tiene documento fiscal aprobado o método de pago: no se puede registrar el pago."
       },
       "directory": {
@@ -1868,30 +1869,30 @@
         },
         "us": "EE. UU.",
         "nonUs": "Fuera de EE. UU.",
-        "reviewedBy": "revisado por {{name}} el {{date}}",
-        "reason": "Motivo: {{reason}}",
+        "reviewedBy": "revisado por {name} el {date}",
+        "reason": "Motivo: {reason}",
         "download": "Ver PDF",
         "downloadHint": "El PDF se abre con un enlace que vence en 5 minutos. Cada apertura queda registrada.",
         "approve": "Aprobar",
         "reject": "Rechazar",
         "approvedDone": "Documento aprobado. Le avisamos al socio por correo.",
         "rejectedDone": "Documento rechazado. Le enviamos el motivo al socio.",
-        "rejectTitle": "Rechazar {{doc}}",
+        "rejectTitle": "Rechazar {doc}",
         "rejectText": "El socio verá este motivo en su panel y lo recibirá por correo. Sus comisiones siguen acumulándose.",
         "reasonLabel": "Motivo (lo ve el socio)",
-        "older": "Documentos anteriores ({{n}})",
+        "older": "Documentos anteriores ({n})",
         "method": "Método de pago",
         "noMethod": "No ha guardado su método de pago.",
-        "since": "Guardado el {{date}}",
+        "since": "Guardado el {date}",
         "holderMismatch": "El titular de la cuenta no coincide con el nombre del socio. Confírmalo antes de pagar.",
         "reveal": "Ver datos de pago",
         "revealHint": "Muestra los datos completos. Queda registrado quién y cuándo.",
         "revealTitle": "Datos de pago",
-        "revealLogged": "Registramos esta consulta ({{date}}). No copies estos datos fuera del lugar donde haces el pago.",
+        "revealLogged": "Registramos esta consulta ({date}). No copies estos datos fuera del lugar donde haces el pago.",
         "tooMany": "Demasiadas consultas seguidas. Intenta más tarde.",
-        "history": "Cambios del método ({{n}})",
+        "history": "Cambios del método ({n})",
         "current": "actual",
-        "reveals": "Consultas de los datos completos ({{n}})"
+        "reveals": "Consultas de los datos completos ({n})"
       }
     },
     "finance": {
@@ -5765,7 +5766,8 @@
       },
       "home": {
         "cta": "Ir a Pagos",
-        "more": "Y {{n}} cosa más en Pagos.",
+        "more_one": "Y {count} cosa más en Pagos.",
+        "more_other": "Y {count} cosas más en Pagos.",
         "missing_document": {
           "title": "Falta tu documento fiscal.",
           "text": "Súbelo en Pagos para que te podamos pagar."
@@ -5816,21 +5818,21 @@
         "q2Company": "¿Tu empresa está constituida en EE. UU.?",
         "yes": "Sí",
         "no": "No",
-        "yourForm": "Tu formulario: {{form}}",
+        "yourForm": "Tu formulario: {form}",
         "explain": {
           "W-9": "El W-9 es para personas y empresas de EE. UU.: nos da tu nombre y tu número de identificación fiscal (SSN o EIN).",
           "W-8BEN": "El W-8BEN es para personas fuera de EE. UU.: certifica que no eres residente fiscal de EE. UU.",
           "W-8BEN-E": "El W-8BEN-E es para empresas constituidas fuera de EE. UU.: certifica el país y el tipo de la empresa."
         },
-        "download": "Descargar el {{form}} (IRS)",
+        "download": "Descargar el {form} (IRS)",
         "instructions": "Instrucciones del IRS",
         "disclaimer": "Esta guía no es asesoría fiscal. Si tienes dudas sobre qué formulario o qué datos te corresponden, consulta a un contador.",
-        "choose": "Elegir el {{form}} firmado",
+        "choose": "Elegir el {form} firmado",
         "replace": "Subir otro formulario",
         "inReview": "Recibimos tu formulario. Lo revisamos y te escribimos por correo.",
         "approved": "Tu formulario está aprobado.",
         "rejected": "No pudimos aprobar tu formulario.",
-        "reason": "Motivo: {{reason}}"
+        "reason": "Motivo: {reason}"
       },
       "invoice": {
         "title": "Cuenta de cobro o factura",
@@ -5896,8 +5898,8 @@
       },
       "history": {
         "title": "Cambios del método de pago",
-        "current": "Desde {{from}} (actual)",
-        "range": "{{from}} – {{to}}"
+        "current": "Desde {from} (actual)",
+        "range": "{from} – {to}"
       }
     }
   }
