@@ -163,8 +163,28 @@ export const es = {
     amount: 'Monto',
     date: 'Fecha',
     reference: 'Referencia de la transferencia',
+    // web-86: por dónde salió el pago
+    method: 'Método',
+    methods: { wise: 'Wise', paypal: 'PayPal', bank: 'Transferencia bancaria' },
     next: 'El detalle de cada comisión incluida está en tu panel de socio.',
     cta: 'Ver mis comisiones',
+  },
+  // web-86: revisión del formulario fiscal o de la cuenta de cobro
+  partnerDocument: {
+    approvedSubject: 'Aprobamos tu documento de socio',
+    rejectedSubject: 'Tu documento de socio necesita un cambio',
+    approvedPreheader: 'Ya está listo para tus pagos.',
+    rejectedPreheader: 'Te contamos qué corregir.',
+    approvedHeading: 'Documento aprobado',
+    rejectedHeading: 'Revisa tu documento',
+    approvedBody: (name: string, doc: string) => `Hola, ${name}: revisamos y aprobamos tu ${doc}.`,
+    rejectedBody: (name: string, doc: string) => `Hola, ${name}: revisamos tu ${doc} y no pudimos aprobarlo.`,
+    taxForm: (form: string) => `formulario fiscal ${form}`,
+    invoice: 'cuenta de cobro o factura',
+    reasonLabel: 'Motivo',
+    approvedNext: 'Si también tienes tu método de pago guardado, tus comisiones aprobadas salen en el próximo pago del día 10.',
+    rejectedNext: 'Sube una versión corregida en Socios › Pagos. Mientras tanto, tus comisiones aprobadas se acumulan y no se vencen.',
+    cta: 'Abrir Pagos',
   },
   planLimit: {
     subject: 'Llegaste al límite de mensajes de tu plan',

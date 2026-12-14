@@ -12,7 +12,7 @@ import { signupRefSchema } from './welcome-survey';
  * Versión de los Términos del programa de socios (`lastUpdated` de content/legal/*partner*).
  * web-85: 2026-12-14 (día de pago el 10, sin mínimo; "Bono de activación").
  */
-export const PARTNER_TERMS_VERSION = '2026-12-14';
+export const PARTNER_TERMS_VERSION = '2026-12-15';
 
 /** Días de retención: una comisión nace `pending` y pasa a `approved` si no hubo reembolso. */
 export const PARTNER_HOLD_DAYS = 15;
@@ -284,6 +284,8 @@ export interface PartnerPayoutView {
   /** AAAA-MM-DD */
   paidAt: string;
   reference: string;
+  /** web-86: método usado (null en pagos registrados antes). */
+  method: 'wise' | 'paypal' | 'bank' | null;
 }
 
 export interface PartnerDemoAgentView {
@@ -488,9 +490,9 @@ export interface PartnerMovementView {
   note: string | null;
 }
 
-export interface PartnerPayoutHistoryItem extends PartnerPayoutView {
-  /** Hasta web-86 todos los pagos son transferencias. */
-  method: 'transfer';
+export interface PartnerPayoutHistoryItem extends Omit<PartnerPayoutView, 'method'> {
+  /** web-86: el método usado; `transfer` para los pagos registrados antes de guardarlo. */
+  method: 'wise' | 'paypal' | 'bank' | 'transfer';
   status: 'paid';
 }
 

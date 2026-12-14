@@ -10,6 +10,7 @@ export * from './businessHours';
 export * from './whatsapp';
 export * from './widget-contrast';
 export * from './partners';
+export * from './partner-payout';
 export * from './promo';
 export * from './utm';
 export * from './ai-text';

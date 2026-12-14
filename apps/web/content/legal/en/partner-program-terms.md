@@ -3,14 +3,14 @@ id: partnerTerms
 slug: partner-program-terms
 title: Partner Program Terms
 description: "How the GenSmart partner program works: customer attribution, which invoices earn a commission, the activation bonus, the holding period, refunds and the payment on the 10th of every month."
-lastUpdated: "2026-12-14"
+lastUpdated: "2026-12-15"
 ---
 
 # Partner Program Terms
 
 **Effective Date:** December 3, 2026
 
-**Last Updated:** December 14, 2026
+**Last Updated:** December 15, 2026
 
 These Terms govern the GenSmart partner program, operated by Dysruptia LLC ("we", "us"). They add to the [Terms of Service](/legal/terms-of-service) and the [Privacy Policy](/legal/privacy-policy), which still apply to your GenSmart account.
 
@@ -66,7 +66,18 @@ Every commission or bonus starts as **pending**. It becomes **approved** {{holdD
 
 ## 8. Payment
 
-We pay on the 10th of every month, by bank transfer and with no minimum amount, the commissions and bonuses approved by that day, minus any pending adjustments. If the 10th is not a business day, we pay on the next business day. We arrange the transfer details with you by email; we do not store them on the platform. You are responsible for any taxes on what you receive.
+We pay on the 10th of every month, with no minimum amount, the commissions and bonuses approved by that day, minus any pending adjustments, through the payout method you saved: Wise, PayPal or bank transfer. If the 10th is not a business day, we pay on the next business day.
+
+**Requirements to receive a payout.** To pay you we need two things in Partners › Payouts on the platform:
+
+- **Your approved tax document:** the US IRS form that applies to you (W-9 if you are a US individual or company; W-8BEN if you are an individual outside the US; W-8BEN-E if you are a company incorporated outside the US), signed, as a PDF. We review it and email you whether we approved it or, if not, the reason.
+- **Your payout method:** a single active account in your name or your company's name.
+
+Until both are in place, we cannot send your payout: approved commissions and bonuses keep adding up, do not expire, and are paid on the next 10th after everything is complete. If you issue an invoice, you can upload it too; in Colombia, statutory withholdings may apply.
+
+**How we store this data.** Your payout method details (your Wise or PayPal email, or the account holder, bank, country, account type and number, and SWIFT, ABA or IBAN codes) are stored encrypted (AES-256) on the platform, with a key that is not kept in the database; you and the rest of the team only see a masked version (for example, `p***@gmail.com` or `****1234`). Your tax document is stored encrypted in private Amazon Web Services storage in the United States. Only authorized GenSmart staff who handle payouts can see the full details or open the document, solely to pay you, verify your tax status and meet tax and accounting obligations, and every access is logged. When you change your method or replace a document, we keep the previous one as a record. We keep this data while you take part in the program and for up to 7 years after it ends, as tax and accounting rules require; after that we delete it. Our [Privacy Policy](/legal/privacy-policy) explains your rights over it.
+
+You are responsible for any taxes on what you receive, and for keeping your tax document and payout method accurate and up to date.
 
 ## 9. What is not allowed
 

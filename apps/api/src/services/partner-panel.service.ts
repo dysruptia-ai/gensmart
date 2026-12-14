@@ -237,8 +237,8 @@ export async function getPartnerMovements(userId: string, raw: unknown, now: Dat
        FROM partner_commissions WHERE partner_id = $1 ORDER BY created_at DESC, id DESC LIMIT 5000`,
       [partner.id]
     ),
-    query<{ id: string; amount_usd: string; paid_at: string; reference: string }>(
-      `SELECT id, amount_usd, to_char(paid_at, 'YYYY-MM-DD') AS paid_at, reference
+    query<{ id: string; amount_usd: string; paid_at: string; reference: string; method: 'wise' | 'paypal' | 'bank' | null }>(
+      `SELECT id, amount_usd, to_char(paid_at, 'YYYY-MM-DD') AS paid_at, reference, method
        FROM partner_payouts WHERE partner_id = $1 ORDER BY paid_at DESC, created_at DESC LIMIT 500`,
       [partner.id]
     ),
@@ -254,7 +254,7 @@ export async function getPartnerMovements(userId: string, raw: unknown, now: Dat
       amountUsd: Number(p.amount_usd),
       paidAt: p.paid_at,
       reference: p.reference,
-      method: 'transfer' as const,
+      method: p.method ?? ('transfer' as const),
       status: 'paid' as const,
     })),
     months: [...new Set(all.map((m) => monthOf(m.createdAt)))].sort().reverse(),

@@ -342,8 +342,8 @@ export async function getPartnerMe(userId: string, now: Date = new Date()): Prom
   ]);
   // web-65: pagos registrados por Admin y el agente de demo
   const [payouts, demoAgent] = await Promise.all([
-    query<{ id: string; amount_usd: string; paid_at: string; reference: string }>(
-      `SELECT id, amount_usd, to_char(paid_at, 'YYYY-MM-DD') AS paid_at, reference
+    query<{ id: string; amount_usd: string; paid_at: string; reference: string; method: 'wise' | 'paypal' | 'bank' | null }>(
+      `SELECT id, amount_usd, to_char(paid_at, 'YYYY-MM-DD') AS paid_at, reference, method
        FROM partner_payouts WHERE partner_id = $1 ORDER BY paid_at DESC, created_at DESC LIMIT 100`,
       [row.id]
     ),
@@ -375,7 +375,7 @@ export async function getPartnerMe(userId: string, now: Date = new Date()): Prom
         voidReason: c.void_reason,
         createdAt: c.created_at.toISOString(),
       })),
-      payouts: payouts.rows.map((p) => ({ id: p.id, amountUsd: Number(p.amount_usd), paidAt: p.paid_at, reference: p.reference })),
+      payouts: payouts.rows.map((p) => ({ id: p.id, amountUsd: Number(p.amount_usd), paidAt: p.paid_at, reference: p.reference, method: p.method })),
       demoAgent,
     },
   };

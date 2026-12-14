@@ -3,14 +3,14 @@ id: privacy
 slug: politica-de-privacidad
 title: Política de privacidad
 description: "Qué datos recopila GenSmart, cómo los usamos y procesamos con IA, con qué terceros trabajamos, cuánto tiempo los guardamos y sus derechos sobre ellos."
-lastUpdated: "2026-12-12"
+lastUpdated: "2026-12-15"
 ---
 
 # Política de privacidad
 
 **Fecha de entrada en vigor:** 25 de noviembre de 2026
 
-**Última actualización:** 12 de diciembre de 2026
+**Última actualización:** 15 de diciembre de 2026
 
 Dysruptia LLC ("nosotros", "nos", "nuestro") opera GenSmart (www.gensmart.co), una plataforma SaaS para crear y desplegar agentes de IA que conversan con sus clientes. Esta Política de privacidad explica cómo recopilamos, usamos, divulgamos y protegemos su información.
 
@@ -21,6 +21,7 @@ Dysruptia LLC ("nosotros", "nos", "nuestro") opera GenSmart (www.gensmart.co), u
 - **Información de la cuenta:** nombre, dirección de correo electrónico y contraseña al registrarse.
 - **Información de la organización:** nombre de la empresa, dirección de facturación e identificadores fiscales.
 - **Información de pago:** la procesa de forma segura Stripe. No almacenamos números de tarjetas de crédito en nuestros servidores.
+- **Datos de pago y documentos fiscales de los socios:** si participa en nuestro programa de socios, el método por el que le pagamos sus comisiones (el correo de su cuenta de Wise o PayPal, o el titular, el banco, el país, el tipo y el número de cuenta y los códigos SWIFT, ABA o IBAN) y su formulario fiscal del IRS de los Estados Unidos (W-9, W-8BEN o W-8BEN-E), que puede incluir su número de identificación fiscal, su dirección y su país de residencia fiscal; y, si la emite, su cuenta de cobro o factura.
 - **Contenido de los agentes:** los prompts, los documentos de la base de conocimiento y las configuraciones que crea para sus agentes de IA, incluidas las integraciones que conecta.
 - **Formularios de contacto y comentarios:** el nombre, el correo, la empresa y el mensaje que envía mediante el formulario de contacto con ventas de nuestro sitio, y las valoraciones y comentarios que deja en nuestras guías de ayuda.
 
@@ -54,6 +55,8 @@ Usamos la información que recopilamos para:
 - Responder a solicitudes de soporte, consultas comerciales y comentarios.
 - Proteger nuestros formularios y servicios contra el spam y el abuso.
 - Cumplir las obligaciones legales.
+
+Los datos de pago y los documentos fiscales de los socios los usamos solo para pagarles sus comisiones, verificar su situación fiscal y cumplir nuestras obligaciones tributarias y contables, sobre la base de la ejecución de los Términos del programa de socios y del cumplimiento de obligaciones legales. Se guardan cifrados: los datos de pago, en nuestra plataforma con una llave que no está en la base de datos; los documentos, en un almacenamiento privado de Amazon Web Services (AWS) en los Estados Unidos. Solo el personal autorizado que gestiona los pagos puede verlos completos, y cada consulta queda registrada.
 
 Si usted está en la UE o el EEE, nos basamos en: la ejecución del contrato (prestar el servicio y procesar pagos); el cumplimiento de obligaciones legales (registros fiscales y contables); nuestro interés legítimo (seguridad, prevención del abuso y mejora del servicio); y su consentimiento (analítica, publicidad, newsletter y comunicaciones opcionales), que puede retirar en cualquier momento.
 
@@ -102,6 +105,7 @@ Le avisaremos con al menos 30 días de anticipación antes de añadir un proveed
 - **Datos de la cuenta:** se conservan mientras su cuenta esté activa y durante 30 días después de la solicitud de eliminación (período de gracia para recuperarla).
 - **Datos de conversaciones:** se conservan mientras su cuenta esté activa. Usted puede exportar o eliminar los datos de conversaciones en cualquier momento desde Ajustes > Datos y cuenta.
 - **Registros de pago:** se conservan durante 7 años, según lo exigen las normas tributarias y contables.
+- **Datos de pago y documentos fiscales de los socios:** se conservan mientras participe en el programa de socios y hasta 7 años después de que termine, según las normas tributarias y contables. Si cambia su método de pago o reemplaza un documento, el anterior se conserva como histórico durante el mismo plazo.
 - **Registros del servidor:** se conservan durante 90 días por motivos de seguridad y depuración.
 - **Límite de frecuencia de los formularios:** para limitar el abuso de nuestros formularios, guardamos por un período corto un hash irreversible de su dirección IP, nunca la dirección IP en sí.
 
@@ -131,6 +135,7 @@ Si usted es usuario final del agente de uno de nuestros clientes, ese cliente co
 Aplicamos medidas técnicas y organizativas adecuadas para proteger sus datos, entre ellas:
 
 - Cifrado en tránsito (TLS 1.2 o superior) y en reposo (AES-256).
+- Datos de pago de los socios cifrados con una llave propia, visibles completos solo para el personal autorizado, con registro de cada consulta.
 - Tokens de acceso almacenados solo en memoria (nunca en localStorage).
 - Tokens de actualización en cookies seguras y httpOnly, con rotación.
 - Consultas SQL parametrizadas para prevenir inyecciones.

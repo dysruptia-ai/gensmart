@@ -1676,7 +1676,8 @@
         "date": "Fecha",
         "reference": "Referencia",
         "note": "Nota",
-        "amount": "Monto"
+        "amount": "Monto",
+        "method": "Método"
       },
       "cut": {
         "title": "Corte de pagos",
@@ -1702,7 +1703,11 @@
         "nothing": "Ya no hay nada por pagar a este socio.",
         "save": "Registrar pago",
         "paid": "Pago registrado: {name}, {amount}",
-        "mailNote": "El socio recibe un correo con el monto, la fecha y la referencia."
+        "mailNote": "El socio recibe un correo con el monto, la fecha y la referencia.",
+        "via": "Por {{method}}",
+        "excluded": "No sale:",
+        "excludedNotice": "{{count}} socio(s) con saldo quedan fuera de este pago por falta de documento fiscal aprobado o de método de pago. Sus comisiones se acumulan.",
+        "notReady": "Este socio no tiene documento fiscal aprobado o método de pago: no se puede registrar el pago."
       },
       "directory": {
         "title": "Directorio de socios",
@@ -1803,6 +1808,90 @@
           "es": "Latinoamérica",
           "en": "Latin America"
         }
+      },
+      "colPayout": "Pagos",
+      "payoutFilter": "Datos de pago",
+      "payoutFilters": {
+        "all": "Todos",
+        "missing_document": "Falta documento",
+        "in_review": "En revisión",
+        "missing_method": "Falta método de pago"
+      },
+      "payoutBlockers": {
+        "missing_document": "Falta documento",
+        "document_in_review": "Documento en revisión",
+        "document_rejected": "Documento rechazado",
+        "missing_method": "Falta método de pago"
+      },
+      "payoutMethods": {
+        "wise": "Wise",
+        "paypal": "PayPal",
+        "bank": "Banco"
+      },
+      "accountTypes": {
+        "checking": "Corriente",
+        "savings": "Ahorros"
+      },
+      "docStatuses": {
+        "pending": "Pendiente",
+        "in_review": "En revisión",
+        "approved": "Aprobado",
+        "rejected": "Rechazado"
+      },
+      "payoutFields": {
+        "method": "Método",
+        "email": "Correo",
+        "holderName": "Titular",
+        "bankName": "Banco",
+        "country": "País",
+        "accountType": "Tipo de cuenta",
+        "iban": "IBAN",
+        "accountNumber": "Número de cuenta",
+        "swift": "SWIFT / BIC",
+        "aba": "ABA"
+      },
+      "payoutSetup": {
+        "title": "Documento fiscal y método de pago",
+        "ready": "Listo para pagar",
+        "blocked": "No sale el pago",
+        "excluded": "Queda fuera del pago del día 10 (sus comisiones aprobadas se acumulan):",
+        "missingKey": "Falta PARTNER_PAYOUT_ENCRYPTION_KEY en el servidor: los socios no pueden guardar su método de pago.",
+        "missingBucket": "Falta el bucket de documentos (PARTNER_DOCS_*): los socios no pueden subir su documento fiscal.",
+        "unavailable": "El almacenamiento de documentos no está configurado.",
+        "documents": "Documentos",
+        "noDocument": "No ha subido su formulario fiscal.",
+        "taxForm": "Formulario",
+        "invoice": "Cuenta de cobro / factura",
+        "entity": {
+          "person": "Persona",
+          "company": "Empresa"
+        },
+        "us": "EE. UU.",
+        "nonUs": "Fuera de EE. UU.",
+        "reviewedBy": "revisado por {{name}} el {{date}}",
+        "reason": "Motivo: {{reason}}",
+        "download": "Ver PDF",
+        "downloadHint": "El PDF se abre con un enlace que vence en 5 minutos. Cada apertura queda registrada.",
+        "approve": "Aprobar",
+        "reject": "Rechazar",
+        "approvedDone": "Documento aprobado. Le avisamos al socio por correo.",
+        "rejectedDone": "Documento rechazado. Le enviamos el motivo al socio.",
+        "rejectTitle": "Rechazar {{doc}}",
+        "rejectText": "El socio verá este motivo en su panel y lo recibirá por correo. Sus comisiones siguen acumulándose.",
+        "reasonLabel": "Motivo (lo ve el socio)",
+        "older": "Documentos anteriores ({{n}})",
+        "method": "Método de pago",
+        "noMethod": "No ha guardado su método de pago.",
+        "since": "Guardado el {{date}}",
+        "holderMismatch": "El titular de la cuenta no coincide con el nombre del socio. Confírmalo antes de pagar.",
+        "reveal": "Ver datos de pago",
+        "revealHint": "Muestra los datos completos. Queda registrado quién y cuándo.",
+        "revealTitle": "Datos de pago",
+        "revealLogged": "Registramos esta consulta ({{date}}). No copies estos datos fuera del lugar donde haces el pago.",
+        "tooMany": "Demasiadas consultas seguidas. Intenta más tarde.",
+        "history": "Cambios del método ({{n}})",
+        "current": "actual",
+        "reveals": "Consultas de los datos completos ({{n}})"
       }
     },
     "finance": {
@@ -5455,14 +5544,17 @@
     },
     "payouts": {
       "title": "Historial de pagos",
-      "empty": "Todavía no hay pagos. Te avisamos por correo cuando registremos una transferencia.",
+      "empty": "Todavía no hay pagos. Te avisamos por correo cada vez que registremos uno.",
       "date": "Fecha",
       "reference": "Referencia",
       "amount": "Monto",
       "method": "Método",
       "status": "Estado",
       "methods": {
-        "transfer": "Transferencia"
+        "transfer": "Transferencia",
+        "wise": "Wise",
+        "paypal": "PayPal",
+        "bank": "Transferencia bancaria"
       },
       "statuses": {
         "paid": "Pagado"
@@ -5503,6 +5595,7 @@
       "home": "Inicio",
       "clients": "Clientes",
       "commissions": "Comisiones",
+      "payouts": "Pagos",
       "resources": "Recursos",
       "support": "Soporte"
     },
@@ -5657,6 +5750,155 @@
       "tooMany": "Enviaste varios mensajes seguidos. Inténtalo en una hora.",
       "whatsapp": "Escribir por WhatsApp",
       "whatsappText": "Hola, soy socio de GenSmart (código {code})."
+    },
+    "payout": {
+      "rule": "Mientras falte el documento fiscal aprobado o el método de pago, no sale el pago. Las comisiones aprobadas se acumulan y no se vencen.",
+      "loadError": "No pudimos cargar tus datos de pago.",
+      "unavailable": "No disponible por ahora. Tus comisiones siguen acumulándose; escríbenos si necesitas ayuda.",
+      "cancel": "Cancelar",
+      "missingTitle": "Para recibir tus pagos falta:",
+      "blockers": {
+        "missing_document": "Subir tu formulario fiscal firmado.",
+        "document_in_review": "Que aprobemos tu formulario fiscal (lo estamos revisando).",
+        "document_rejected": "Subir de nuevo tu formulario fiscal, con la corrección que te pedimos.",
+        "missing_method": "Guardar tu método de pago."
+      },
+      "home": {
+        "cta": "Ir a Pagos",
+        "more": "Y {{n}} cosa más en Pagos.",
+        "missing_document": {
+          "title": "Falta tu documento fiscal.",
+          "text": "Súbelo en Pagos para que te podamos pagar."
+        },
+        "document_in_review": {
+          "title": "Estamos revisando tu documento fiscal.",
+          "text": "Te escribimos cuando lo aprobemos."
+        },
+        "document_rejected": {
+          "title": "Tu documento fiscal necesita un cambio.",
+          "text": "Mira el motivo y súbelo de nuevo en Pagos."
+        },
+        "missing_method": {
+          "title": "Falta tu método de pago.",
+          "text": "Guárdalo en Pagos para que te podamos pagar."
+        }
+      },
+      "docs": {
+        "status": "Estado",
+        "uploadedAt": "Subido",
+        "statuses": {
+          "pending": "Pendiente",
+          "in_review": "En revisión",
+          "approved": "Aprobado",
+          "rejected": "Rechazado"
+        },
+        "fileHint": "Solo PDF, hasta 5 MB. Lo guardamos cifrado en un almacenamiento privado; solo el equipo de GenSmart puede verlo.",
+        "upload": "Subir PDF",
+        "uploading": "Subiendo…",
+        "errors": {
+          "FILE_TOO_LARGE": "El archivo pesa más de 5 MB.",
+          "INVALID_PDF": "El archivo no es un PDF válido.",
+          "PARTNER_DOCS_UNAVAILABLE": "La subida de documentos no está disponible por ahora.",
+          "RATE_LIMIT_EXCEEDED": "Subiste muchos archivos seguidos. Intenta de nuevo en una hora.",
+          "generic": "No pudimos subir el archivo. Intenta de nuevo."
+        }
+      },
+      "tax": {
+        "title": "Documento fiscal",
+        "lead": "Para pagarte necesitamos un formulario fiscal del IRS de EE. UU. firmado. Responde dos preguntas y te decimos cuál.",
+        "form": "Formulario",
+        "q1": "¿Recibes los pagos como persona o como empresa?",
+        "entity": {
+          "person": "Persona",
+          "company": "Empresa"
+        },
+        "q2Person": "¿Eres ciudadano o residente de EE. UU.?",
+        "q2Company": "¿Tu empresa está constituida en EE. UU.?",
+        "yes": "Sí",
+        "no": "No",
+        "yourForm": "Tu formulario: {{form}}",
+        "explain": {
+          "W-9": "El W-9 es para personas y empresas de EE. UU.: nos da tu nombre y tu número de identificación fiscal (SSN o EIN).",
+          "W-8BEN": "El W-8BEN es para personas fuera de EE. UU.: certifica que no eres residente fiscal de EE. UU.",
+          "W-8BEN-E": "El W-8BEN-E es para empresas constituidas fuera de EE. UU.: certifica el país y el tipo de la empresa."
+        },
+        "download": "Descargar el {{form}} (IRS)",
+        "instructions": "Instrucciones del IRS",
+        "disclaimer": "Esta guía no es asesoría fiscal. Si tienes dudas sobre qué formulario o qué datos te corresponden, consulta a un contador.",
+        "choose": "Elegir el {{form}} firmado",
+        "replace": "Subir otro formulario",
+        "inReview": "Recibimos tu formulario. Lo revisamos y te escribimos por correo.",
+        "approved": "Tu formulario está aprobado.",
+        "rejected": "No pudimos aprobar tu formulario.",
+        "reason": "Motivo: {{reason}}"
+      },
+      "invoice": {
+        "title": "Cuenta de cobro o factura",
+        "optional": "Opcional",
+        "lead": "Si emites cuenta de cobro o factura por tus comisiones, súbela aquí en PDF.",
+        "withholding": "En Colombia, sobre los pagos pueden aplicar las retenciones de ley (retención en la fuente y, si corresponde, ICA o IVA). Esta nota no es asesoría fiscal.",
+        "choose": "Elegir PDF",
+        "replace": "Subir otra"
+      },
+      "method": {
+        "title": "Método de pago",
+        "lead": "Dónde te enviamos tus comisiones. Una sola cuenta activa.",
+        "encrypted": "Guardado cifrado",
+        "how": "¿Cómo quieres recibir tus pagos?",
+        "methods": {
+          "wise": "Wise",
+          "paypal": "PayPal",
+          "bank": "Cuenta bancaria"
+        },
+        "method": "Método",
+        "email": "Correo",
+        "account": "Cuenta",
+        "updated": "Actualizado",
+        "change": "Cambiar método de pago",
+        "emailFor": {
+          "wise": "Correo de tu cuenta Wise",
+          "paypal": "Correo de tu cuenta PayPal"
+        },
+        "holderName": "Titular de la cuenta",
+        "holderHint": "Como aparece en el banco. Debe coincidir con tu nombre o el de tu empresa.",
+        "bankName": "Banco",
+        "country": "País del banco",
+        "chooseCountry": "Elige el país",
+        "otherCountry": "Otro país",
+        "countryCode": "Código del país (2 letras)",
+        "countryCodeHint": "Por ejemplo: US, ES, DE.",
+        "accountType": "Tipo de cuenta",
+        "accountTypes": {
+          "checking": "Corriente",
+          "savings": "Ahorros"
+        },
+        "accountNumber": "Número de cuenta",
+        "accountNumberHint": "Solo números (y guiones si tu banco los usa).",
+        "aba": "Número de ruta (ABA)",
+        "swiftOptional": "SWIFT / BIC (opcional)",
+        "privacy": "Lo guardamos cifrado. Después solo verás los últimos caracteres; para cambiarlo, lo escribes completo otra vez.",
+        "save": "Guardar método de pago",
+        "saving": "Guardando…",
+        "saved": "Guardamos tu método de pago.",
+        "holderMismatch": "El titular no coincide con tu nombre. Si la cuenta es de tu empresa, está bien; si no, revisa el dato: podemos pedirte que lo confirmes antes de pagar.",
+        "tooMany": "Hiciste muchos cambios seguidos. Intenta de nuevo en una hora.",
+        "error": "No pudimos guardar tu método de pago. Intenta de nuevo."
+      },
+      "errors": {
+        "INVALID_EMAIL": "Escribe un correo válido.",
+        "INVALID_IBAN": "El IBAN no es válido (revisa el largo y los dígitos).",
+        "IBAN_COUNTRY_MISMATCH": "El IBAN no es del país que elegiste.",
+        "INVALID_ABA": "El número de ruta debe tener 9 dígitos válidos.",
+        "INVALID_SWIFT": "El SWIFT/BIC tiene 8 u 11 caracteres (letras y números).",
+        "INVALID_ACCOUNT_NUMBER": "Solo números (y guiones), entre 4 y 34 dígitos.",
+        "INVALID_COUNTRY": "Elige el país del banco.",
+        "REQUIRED": "Completa este campo."
+      },
+      "history": {
+        "title": "Cambios del método de pago",
+        "current": "Desde {{from}} (actual)",
+        "range": "{{from}} – {{to}}"
+      }
     }
   }
 }

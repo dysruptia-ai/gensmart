@@ -3,14 +3,14 @@ id: privacy
 slug: privacy-policy
 title: Privacy Policy
 description: "What data GenSmart collects, how we use it and process it with AI, which third parties we work with, how long we keep it and your rights over it."
-lastUpdated: "2026-12-12"
+lastUpdated: "2026-12-15"
 ---
 
 # Privacy Policy
 
 **Effective Date:** November 25, 2026
 
-**Last Updated:** December 12, 2026
+**Last Updated:** December 15, 2026
 
 Dysruptia LLC ("we", "us", "our") operates GenSmart (www.gensmart.co), a SaaS platform for creating and deploying AI agents that talk with your customers. This Privacy Policy explains how we collect, use, disclose, and safeguard your information.
 
@@ -21,6 +21,7 @@ Dysruptia LLC ("we", "us", "our") operates GenSmart (www.gensmart.co), a SaaS pl
 - **Account Information:** Name, email address, and password when you register.
 - **Organization Information:** Company name, billing address, and tax identifiers.
 - **Payment Information:** Processed securely by Stripe. We do not store credit card numbers on our servers.
+- **Partner Payout Details and Tax Documents:** If you take part in our partner program, the method we use to pay your commissions (your Wise or PayPal account email, or the account holder, bank, country, account type and number, and SWIFT, ABA or IBAN codes) and your US IRS tax form (W-9, W-8BEN or W-8BEN-E), which may include your taxpayer identification number, address and country of tax residence; and, if you issue one, your invoice.
 - **Agent Content:** Prompts, knowledge base documents, and configurations you create for your AI agents, including the integrations you connect.
 - **Contact Forms and Feedback:** The name, email, company, and message you send through our website's sales contact form, and the ratings and comments you leave on our help guides.
 
@@ -54,6 +55,8 @@ We use the information we collect to:
 - Respond to support requests, sales inquiries, and feedback.
 - Protect our forms and services against spam and abuse.
 - Comply with legal obligations.
+
+We use partner payout details and tax documents only to pay partners their commissions, verify their tax status and meet our tax and accounting obligations, based on the performance of the Partner Program Terms and compliance with legal obligations. They are stored encrypted: payout details on our platform, with a key that is not kept in the database; documents in private Amazon Web Services (AWS) storage in the United States. Only authorized staff who handle payouts can see them in full, and every access is logged.
 
 If you are in the EU or EEA, we rely on: performance of a contract (providing the service and processing payments); compliance with legal obligations (tax and accounting records); our legitimate interests (security, abuse prevention, and improving the service); and your consent (analytics, advertising, the newsletter, and optional communications), which you may withdraw at any time.
 
@@ -102,6 +105,7 @@ We will give at least 30 days' notice before adding a provider that processes th
 - **Account Data:** Retained while your account is active and for 30 days after deletion request (grace period for recovery).
 - **Conversation Data:** Retained while your account is active. You can export or delete conversation data at any time from Settings > Data & account.
 - **Payment Records:** Retained for 7 years as required by tax and accounting regulations.
+- **Partner Payout Details and Tax Documents:** Retained while you take part in the partner program and for up to 7 years after it ends, as tax and accounting rules require. If you change your payout method or replace a document, the previous one is kept as a record for the same period.
 - **Server Logs:** Retained for 90 days for security and debugging purposes.
 - **Form Rate Limiting:** To limit abuse of our forms, we keep a one-way hash of your IP address for a short period, never the IP address itself.
 
@@ -131,6 +135,7 @@ If you are an end-user of one of our customers' agents, that customer controls y
 We implement appropriate technical and organizational measures to protect your data, including:
 
 - Encryption in transit (TLS 1.2+) and at rest (AES-256).
+- Partner payout details encrypted with a dedicated key, visible in full only to authorized staff, with every access logged.
 - Access tokens stored in memory only (never in localStorage).
 - Refresh tokens in httpOnly, secure cookies with rotation.
 - Parameterized SQL queries to prevent injection.

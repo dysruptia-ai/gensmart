@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import type { PartnerMeResponse } from '@gensmart/shared';
+import type { PartnerMeResponse, PartnerPayoutSetupResponse } from '@gensmart/shared';
 import { useTranslation } from '@/hooks/useTranslation';
 import { getNavItem } from '@/lib/app-nav';
 import { appSiteHref } from '@/lib/app-links';
@@ -21,11 +21,13 @@ import PartnerMovements from './PartnerMovements';
 import PartnerCalculator from './PartnerCalculator';
 import PartnerResources from './PartnerResources';
 import PartnerSupport from './PartnerSupport';
+import PartnerPayouts from './PartnerPayouts';
+import { homePayoutNotice } from './payoutFormat';
 import { partnerView } from './partnersFormat';
 import styles from './PartnersScreen.module.css';
 
-/** web-85: las pestañas del panel aprobado. */
-const TABS = ['home', 'clients', 'commissions', 'resources', 'support'] as const;
+/** web-85: las pestañas del panel aprobado (web-86: Pagos). */
+const TABS = ['home', 'clients', 'commissions', 'payouts', 'resources', 'support'] as const;
 type PartnerTab = (typeof TABS)[number];
 
 /**
@@ -44,6 +46,14 @@ export default function PartnersScreen() {
   // Un día (AAAA-MM-DD) sin zona: la fecha de la transferencia tal cual la registró Admin
   const fmtDay = (day: string) => formatOrgDate(`${day}T12:00:00Z`, 'UTC', language);
   const [tab, setTab] = useState<PartnerTab>('home');
+  // web-86: documento fiscal y método de pago (el aviso de Inicio y la pestaña Pagos)
+  const approved = view === 'approved';
+  const payout = useApiData<PartnerPayoutSetupResponse>(approved ? '/api/partners/me/payout-setup' : null);
+  const payoutNotice = payout.data ? homePayoutNotice(payout.data.blockers) : null;
+  const goTo = (next: PartnerTab) => {
+    setTab(next);
+    requestAnimationFrame(() => tabRefs.current[next]?.focus());
+  };
   const tabRefs = useRef<Partial<Record<PartnerTab, HTMLButtonElement | null>>>({});
 
   function onTabKey(e: React.KeyboardEvent) {
@@ -108,6 +118,21 @@ export default function PartnersScreen() {
               ))}
             </div>
             <div role="tabpanel" id={`partners-tab-${tab}`} aria-labelledby={`partners-tabbtn-${tab}`} className={styles.panel}>
+              {tab === 'home' && payoutNotice && (
+                <div className={styles.notice}>
+                  <Notice
+                    kind={payoutNotice.kind}
+                    action={
+                      <button type="button" className={styles.linkButton} onClick={() => goTo('payouts')}>
+                        {t('partners.payout.home.cta')}
+                      </button>
+                    }
+                  >
+                    <strong>{t(`partners.payout.home.${payoutNotice.key}.title`)}</strong> {t(`partners.payout.home.${payoutNotice.key}.text`)}
+                    {payoutNotice.extra > 0 && <> {t('partners.payout.home.more', { n: payoutNotice.extra })}</>}
+                  </Notice>
+                </div>
+              )}
               {tab === 'home' && (
                 <div className={styles.grid}>
                   <div className={styles.col}>
@@ -129,6 +154,7 @@ export default function PartnersScreen() {
               )}
               {tab === 'clients' && <PartnerClients formatDate={fmtDate} />}
               {tab === 'commissions' && <PartnerMovements code={data.partner.code} formatDate={fmtDate} formatDay={fmtDay} />}
+              {tab === 'payouts' && <PartnerPayouts setup={payout.data} error={payout.error} reload={payout.reload} formatDate={fmtDate} />}
               {tab === 'resources' && (
                 <div className={styles.grid}>
                   <PartnerKit code={data.partner.code} />

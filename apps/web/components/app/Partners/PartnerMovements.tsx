@@ -13,6 +13,7 @@ import { formatPercent } from '@/lib/formatters';
 import { AppButton, Notice } from '..';
 import { useApiData } from '../useApiData';
 import { downloadCsv, filterQuery, formatPartnerUsd } from './partnersFormat';
+import { PayoutRule } from './PartnerPayouts';
 import table from './PartnerCommissions.module.css';
 import styles from './PartnerPanel.module.css';
 
@@ -75,6 +76,9 @@ export default function PartnerMovements({ code, formatDate, formatDay }: Partne
   return (
     <div className={`${styles.stack} ${styles.printArea}`}>
       <h2 className={styles.printTitle}>{t('partners.movements.printTitle', { code })}</h2>
+      <div className={styles.noPrint}>
+        <PayoutRule />
+      </div>
       <dl className={styles.cards}>
         <div className={styles.stat}>
           <dt>{t('partners.movements.ready')}</dt>

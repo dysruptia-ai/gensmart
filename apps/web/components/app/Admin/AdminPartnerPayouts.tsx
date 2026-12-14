@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, Download } from 'lucide-react';
-import type { PartnerStatus } from '@gensmart/shared';
+import type { PartnerPayoutBlocker, PartnerStatus } from '@gensmart/shared';
 import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -31,6 +31,9 @@ interface CutRow {
   items: number;
   payable: boolean;
   openRefundAlerts: number;
+  /** web-86: sin documento fiscal aprobado o sin método de pago, no sale (se acumula). */
+  payoutBlockers: PartnerPayoutBlocker[];
+  method: 'wise' | 'paypal' | 'bank' | null;
 }
 
 interface CutAlert {
@@ -102,7 +105,9 @@ export default function AdminPartnerPayouts() {
           ? t('admin.partners.cut.mismatchServer')
           : err instanceof ApiError && err.code === 'NOTHING_TO_PAY'
             ? t('admin.partners.cut.nothing')
-            : t('admin.common.loadError')
+            : err instanceof ApiError && err.code === 'PAYOUT_NOT_READY'
+              ? t('admin.partners.cut.notReady')
+              : t('admin.common.loadError')
       );
       load();
     } finally {
@@ -164,6 +169,11 @@ export default function AdminPartnerPayouts() {
             </button>
           </div>
           <p className={`${styles.legend} ${ps.flushPad}`}>{t('admin.partners.cut.legend')}</p>
+          {rows && rows.some((r) => r.totalUsd > 0 && r.payoutBlockers.length > 0) && (
+            <p className={`${styles.warnBox} ${ps.flushPad}`} role="status">
+              {t('admin.partners.cut.excludedNotice', { count: rows.filter((r) => r.totalUsd > 0 && r.payoutBlockers.length > 0).length })}
+            </p>
+          )}
           {state === 'loading' && !rows ? (
             <div className={styles.center}><Spinner size="md" /></div>
           ) : state === 'error' ? (
@@ -198,6 +208,7 @@ export default function AdminPartnerPayouts() {
                         {r.openRefundAlerts > 0 && (
                           <span className={styles.sub}><AlertTriangle size={12} aria-hidden="true" /> {t('admin.partners.alertsCount', { count: r.openRefundAlerts })}</span>
                         )}
+                        {r.method && <span className={styles.sub}>{t('admin.partners.cut.via', { method: t(`admin.partners.payoutMethods.${r.method}`) })}</span>}
                       </td>
                       <td className={styles.num}>{usd(r.commissionsUsd)}</td>
                       <td className={styles.num}>{usd(r.bonusesUsd)}</td>
@@ -206,6 +217,11 @@ export default function AdminPartnerPayouts() {
                       <td>
                         {r.payable ? (
                           <AppButton size="sm" fullWidth={false} onClick={() => openPay(r)}>{t('admin.partners.cut.register')}</AppButton>
+                        ) : r.totalUsd > 0 && r.payoutBlockers.length > 0 ? (
+                          <span className={styles.muted}>
+                            {t('admin.partners.cut.excluded')}{' '}
+                            {r.payoutBlockers.map((b) => t(`admin.partners.payoutBlockers.${b}`)).join(' · ')}
+                          </span>
                         ) : (
                           <span className={styles.muted}>{t('admin.partners.cut.carries')}</span>
                         )}

@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AlertTriangle, Search } from 'lucide-react';
-import type { PartnerStatus, PartnerTier } from '@gensmart/shared';
+import type { PartnerPayoutBlocker, PartnerStatus, PartnerTier } from '@gensmart/shared';
 import { api } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import Spinner from '@/components/ui/Spinner';
@@ -13,7 +13,15 @@ import AppButton from '@/components/app/AppButton/AppButton';
 import { formatPartnerUsd } from '@/components/app/Partners/partnersFormat';
 import AdminPartnersTabs from './AdminPartnersTabs';
 import { formatNumber, shortDate } from './adminFormat';
-import { PARTNER_STATUSES, PARTNER_TIERS, isPartnerStatus, isPartnerTier, partnerStatusTone } from './partnersAdminFormat';
+import {
+  PARTNER_PAYOUT_FILTERS,
+  PARTNER_STATUSES,
+  PARTNER_TIERS,
+  isPartnerPayoutFilter,
+  isPartnerStatus,
+  isPartnerTier,
+  partnerStatusTone,
+} from './partnersAdminFormat';
 import styles from './Admin.module.css';
 import ps from './AdminPartners.module.css';
 
@@ -31,6 +39,8 @@ interface PartnerRow {
   approvedUnpaidUsd: number;
   openRefundAlerts: number;
   createdAt: string;
+  /** web-86: qué falta para que salga su pago. */
+  payoutBlockers: PartnerPayoutBlocker[];
 }
 
 /**
@@ -47,6 +57,8 @@ export default function AdminPartners() {
   const tierParam = params.get('tier');
   const tier = isPartnerTier(tierParam) ? tierParam : '';
   const q = params.get('q') ?? '';
+  const payoutParam = params.get('payout');
+  const payout = isPartnerPayoutFilter(payoutParam) ? payoutParam : '';
 
   const [searchText, setSearchText] = useState(q);
   const [rows, setRows] = useState<PartnerRow[] | null>(null);
@@ -77,6 +89,7 @@ export default function AdminPartners() {
     if (status) sp.set('status', status);
     if (tier) sp.set('tier', tier);
     if (q) sp.set('q', q);
+    if (payout) sp.set('payout', payout);
     api
       .get<{ partners: PartnerRow[] }>(`/api/admin/partners${sp.size ? `?${sp}` : ''}`)
       .then((r) => {
@@ -88,7 +101,7 @@ export default function AdminPartners() {
     return () => {
       cancelled = true;
     };
-  }, [status, tier, q, reloadKey]);
+  }, [status, tier, q, payout, reloadKey]);
 
   const n = (v: number) => formatNumber(v, language);
   const applied = rows?.filter((r) => r.status === 'applied').length ?? 0;
@@ -135,6 +148,15 @@ export default function AdminPartners() {
               ))}
             </select>
           </label>
+          <label className={styles.filter}>
+            {t('admin.partners.payoutFilter')}
+            <select className={styles.select} value={payout} onChange={(e) => setParams({ payout: e.target.value })}>
+              <option value="">{t('admin.partners.payoutFilters.all')}</option>
+              {PARTNER_PAYOUT_FILTERS.map((f) => (
+                <option key={f} value={f}>{t(`admin.partners.payoutFilters.${f}`)}</option>
+              ))}
+            </select>
+          </label>
         </div>
 
         <section className={`${styles.card} ${styles.cardFlush}`} aria-label={t('admin.partners.title')} aria-busy={state === 'loading'}>
@@ -160,6 +182,7 @@ export default function AdminPartners() {
                     <th scope="col" className={styles.num}>{t('admin.partners.colSignups')}</th>
                     <th scope="col" className={styles.num}>{t('admin.partners.colPaying')}</th>
                     <th scope="col" className={styles.num}>{t('admin.partners.colUnpaid')}</th>
+                    <th scope="col">{t('admin.partners.colPayout')}</th>
                     <th scope="col">{t('admin.partners.colApplied')}</th>
                   </tr>
                 </thead>
@@ -186,6 +209,17 @@ export default function AdminPartners() {
                       <td className={styles.num}>{n(r.signups)}</td>
                       <td className={styles.num}>{n(r.payingCustomers)}</td>
                       <td className={`${styles.num} ${r.approvedUnpaidUsd < 0 ? ps.negative : ''}`}>{formatPartnerUsd(r.approvedUnpaidUsd, language)}</td>
+                      <td>
+                        {r.status !== 'approved' ? (
+                          <span className={styles.muted}>—</span>
+                        ) : r.payoutBlockers.length === 0 ? (
+                          <span className={`${styles.pill} ${styles.tone_ok}`}>{t('admin.partners.payoutSetup.ready')}</span>
+                        ) : (
+                          r.payoutBlockers.map((b) => (
+                            <span key={b} className={styles.sub}>{t(`admin.partners.payoutBlockers.${b}`)}</span>
+                          ))
+                        )}
+                      </td>
                       <td className={styles.muted}>{shortDate(r.createdAt, language)}</td>
                     </tr>
                   ))}

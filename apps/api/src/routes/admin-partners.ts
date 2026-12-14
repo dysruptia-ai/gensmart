@@ -18,7 +18,11 @@
  * - POST   /:id/commissions/:commissionId/void   anular con motivo
  * - POST   /:id/adjustments          ajuste manual
  * - POST   /:id/refund-alerts/:alertId/review    marcar "Revisado"
- * - POST   /:id/payouts              registrar pago
+ * - POST   /:id/payouts              registrar pago (web-86: exige documento aprobado y método de pago)
+ * - web-86: GET  /:id/payout-setup                         documento, método enmascarado, historial
+ *           POST /:id/payout-method/reveal                  "Ver datos de pago" (registrado)
+ *           POST /:id/documents/:documentId/download        URL firmada de 5 minutos (registrada)
+ *           POST /:id/documents/:documentId/review          aprobar / rechazar con motivo
  */
 import { Router, Request, Response, NextFunction } from 'express';
 import fs from 'fs';
@@ -26,7 +30,15 @@ import multer from 'multer';
 import path from 'path';
 import { randomUUID } from 'crypto';
 import { sendEmail } from '../config/email';
-import { partnerApprovedEmail, partnerPayoutEmail, partnerRejectedEmail } from '../emails';
+import { partnerApprovedEmail, partnerDocumentEmail, partnerPayoutEmail, partnerRejectedEmail } from '../emails';
+import { rateLimiter } from '../middleware/rateLimiter';
+import {
+  documentDownloadUrl,
+  getAdminPayoutSetup,
+  revealPayoutMethod,
+  reviewPartnerDocument,
+  type DocumentReviewMailer,
+} from '../services/partner-payout-setup.service';
 import { webUrl } from '../emails/links';
 import { partnerInvitePath } from '@gensmart/shared';
 import { emailLocale } from '../emails/parts';
@@ -96,12 +108,27 @@ const payoutMailer: PayoutMailer = {
         amount: formatUsdForEmail(payout.amountUsd, to.language),
         date: formatDateForEmail(payout.paidAt, to.language),
         reference: payout.reference,
+        method: payout.method,
       },
       to.language
     );
     await sendEmail({ to: to.email, subject: mail.subject, html: mail.html, text: mail.text });
   },
 };
+
+const documentMailer: DocumentReviewMailer = {
+  reviewed: async (to, review) => {
+    const mail = partnerDocumentEmail({ name: to.name, ...review }, to.language);
+    await sendEmail({ to: to.email, subject: mail.subject, html: mail.html, text: mail.text });
+  },
+};
+
+const byAdmin = (req: Request): string | null => req.user?.userId ?? null;
+/** web-86: ver datos completos y descargar PDF: pocas veces por hora y por superadmin; cada una queda registrada. */
+const revealLimiter = rateLimiter({ windowSeconds: 60 * 60, maxRequests: 30, keyPrefix: 'admin-partner-reveal', keyFn: byAdmin, logLabel: 'admin payout reveal' });
+const downloadLimiter = rateLimiter({ windowSeconds: 60 * 60, maxRequests: 60, keyPrefix: 'admin-partner-doc', keyFn: byAdmin, logLabel: 'admin partner document' });
+const reviewLimiter = rateLimiter({ windowSeconds: 60 * 60, maxRequests: 120, keyPrefix: 'admin-partner-review', keyFn: byAdmin });
+const setupReadLimiter = rateLimiter({ windowSeconds: 10 * 60, maxRequests: 300, keyPrefix: 'admin-partner-setup', keyFn: byAdmin });
 
 type Handler = (req: Request, res: Response) => Promise<void>;
 const wrap = (fn: Handler) => (req: Request, res: Response, next: NextFunction): void => {
@@ -251,6 +278,25 @@ router.post('/:id/adjustments', wrap(async (req, res) => {
 router.post('/:id/refund-alerts/:alertId/review', requireUuidParam('alertId', 'Alert not found'), wrap(async (req, res) => {
   await reviewRefundAlert(String(req.params['id']), String(req.params['alertId']), req.user!.userId);
   res.status(204).end();
+}));
+
+router.get('/:id/payout-setup', setupReadLimiter, wrap(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(await getAdminPayoutSetup(String(req.params['id'])));
+}));
+
+router.post('/:id/payout-method/reveal', revealLimiter, wrap(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(await revealPayoutMethod(String(req.params['id']), req.user!.userId));
+}));
+
+router.post('/:id/documents/:documentId/download', requireUuidParam('documentId', 'Document not found'), downloadLimiter, wrap(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(await documentDownloadUrl(String(req.params['id']), String(req.params['documentId']), req.user!.userId));
+}));
+
+router.post('/:id/documents/:documentId/review', requireUuidParam('documentId', 'Document not found'), reviewLimiter, wrap(async (req, res) => {
+  res.json({ document: await reviewPartnerDocument(String(req.params['id']), String(req.params['documentId']), req.body, req.user!.userId, documentMailer) });
 }));
 
 router.post('/:id/payouts', wrap(async (req, res) => {

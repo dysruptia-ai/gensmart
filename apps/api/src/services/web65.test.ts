@@ -361,6 +361,23 @@ test('web-65 con la base', { skip: !dbEnabled }, async (t) => {
       await admin.addAdjustment(s.partnerId, { amountUsd: -9.5, note: 'Reembolso parcial de la factura 2' }, superAdmin.userId);
       await admin.addAdjustment(s.partnerId, { amountUsd: 5, note: 'Bono por evento' }, superAdmin.userId);
 
+      // web-86: sin documento fiscal aprobado ni método de pago no sale el pago (ni se puede registrar)
+      const blocked = (await admin.payoutCut()).rows.find((r) => r.partnerId === s.partnerId)!;
+      assert.deepEqual([blocked.payable, blocked.payoutBlockers], [false, ['missing_document', 'missing_method']]);
+      await assert.rejects(
+        admin.registerPayout(s.partnerId, { paidAt: '2027-01-05', amountUsd: 55, reference: 'TRX-0' }, superAdmin.userId, payoutMailer),
+        { code: 'PAYOUT_NOT_READY' }
+      );
+      await query(
+        `INSERT INTO partner_documents (partner_id, kind, form_type, entity_type, us_person, status, storage_key, size_bytes, sha256)
+         VALUES ($1, 'tax_form', 'W-8BEN', 'person', false, 'approved', $2, 10, 'x')`,
+        [s.partnerId, `w65/${s.partnerId}.pdf`]
+      );
+      await query(
+        `INSERT INTO partner_payout_methods (partner_id, method, masked, ciphertext, iv, key_version) VALUES ($1, 'wise', 'a***@b.co', $2, $3, 1)`,
+        [s.partnerId, Buffer.alloc(32), Buffer.alloc(12)]
+      );
+
       const cut = await admin.payoutCut();
       const row = cut.rows.find((r) => r.partnerId === s.partnerId)!;
       assert.equal(row.totalUsd, 55); // 19.75 + 19.75 + 20 - 9.5 + 5
