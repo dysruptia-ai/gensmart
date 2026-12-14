@@ -1704,9 +1704,10 @@
         "save": "Record payout",
         "paid": "Payout recorded: {name}, {amount}",
         "mailNote": "The partner gets an email with the amount, the date and the reference.",
-        "via": "Via {{method}}",
+        "via": "Via {method}",
         "excluded": "On hold:",
-        "excludedNotice": "{{count}} partner(s) with a balance are left out of this payout because they lack an approved tax document or a payout method. Their commissions keep adding up.",
+        "excludedNotice_one": "{count} partner with a balance is left out of this payout because they lack an approved tax document or a payout method. Their commissions keep adding up.",
+        "excludedNotice_other": "{count} partners with a balance are left out of this payout because they lack an approved tax document or a payout method. Their commissions keep adding up.",
         "notReady": "This partner has no approved tax document or payout method: the payout can't be recorded."
       },
       "directory": {
@@ -1868,30 +1869,30 @@
         },
         "us": "US",
         "nonUs": "Outside the US",
-        "reviewedBy": "reviewed by {{name}} on {{date}}",
-        "reason": "Reason: {{reason}}",
+        "reviewedBy": "reviewed by {name} on {date}",
+        "reason": "Reason: {reason}",
         "download": "View PDF",
         "downloadHint": "The PDF opens with a link that expires in 5 minutes. Every opening is logged.",
         "approve": "Approve",
         "reject": "Reject",
         "approvedDone": "Document approved. We emailed the partner.",
         "rejectedDone": "Document rejected. We sent the reason to the partner.",
-        "rejectTitle": "Reject {{doc}}",
+        "rejectTitle": "Reject {doc}",
         "rejectText": "The partner will see this reason in their dashboard and get it by email. Their commissions keep adding up.",
         "reasonLabel": "Reason (the partner sees it)",
-        "older": "Previous documents ({{n}})",
+        "older": "Previous documents ({n})",
         "method": "Payout method",
         "noMethod": "No payout method saved yet.",
-        "since": "Saved on {{date}}",
+        "since": "Saved on {date}",
         "holderMismatch": "The account holder doesn't match the partner's name. Confirm it before paying.",
         "reveal": "View payout details",
         "revealHint": "Shows the full details. Who and when is logged.",
         "revealTitle": "Payout details",
-        "revealLogged": "We logged this view ({{date}}). Don't copy these details anywhere other than where you make the payment.",
+        "revealLogged": "We logged this view ({date}). Don't copy these details anywhere other than where you make the payment.",
         "tooMany": "Too many views in a row. Try again later.",
-        "history": "Method changes ({{n}})",
+        "history": "Method changes ({n})",
         "current": "current",
-        "reveals": "Full-detail views ({{n}})"
+        "reveals": "Full-detail views ({n})"
       }
     },
     "finance": {
@@ -5765,7 +5766,8 @@
       },
       "home": {
         "cta": "Go to Payouts",
-        "more": "Plus {{n}} more thing in Payouts.",
+        "more_one": "Plus {count} more thing in Payouts.",
+        "more_other": "Plus {count} more things in Payouts.",
         "missing_document": {
           "title": "Your tax document is missing.",
           "text": "Upload it in Payouts so we can pay you."
@@ -5816,21 +5818,21 @@
         "q2Company": "Is your company incorporated in the US?",
         "yes": "Yes",
         "no": "No",
-        "yourForm": "Your form: {{form}}",
+        "yourForm": "Your form: {form}",
         "explain": {
           "W-9": "Form W-9 is for US individuals and companies: it gives us your name and taxpayer identification number (SSN or EIN).",
           "W-8BEN": "Form W-8BEN is for individuals outside the US: it certifies that you are not a US tax resident.",
           "W-8BEN-E": "Form W-8BEN-E is for companies incorporated outside the US: it certifies the company's country and type."
         },
-        "download": "Download Form {{form}} (IRS)",
+        "download": "Download Form {form} (IRS)",
         "instructions": "IRS instructions",
         "disclaimer": "This guide is not tax advice. If you're unsure which form or details apply to you, ask an accountant.",
-        "choose": "Choose your signed {{form}}",
+        "choose": "Choose your signed {form}",
         "replace": "Upload another form",
         "inReview": "We received your form. We'll review it and email you.",
         "approved": "Your form is approved.",
         "rejected": "We couldn't approve your form.",
-        "reason": "Reason: {{reason}}"
+        "reason": "Reason: {reason}"
       },
       "invoice": {
         "title": "Invoice",
@@ -5896,8 +5898,8 @@
       },
       "history": {
         "title": "Payout method changes",
-        "current": "Since {{from}} (current)",
-        "range": "{{from}} – {{to}}"
+        "current": "Since {from} (current)",
+        "range": "{from} – {to}"
       }
     }
   }

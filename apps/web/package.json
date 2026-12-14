@@ -37,6 +37,7 @@
     "test:web77-prompt-vars": "tsx --require ./scripts/test-css-stub.cjs --test components/app/AgentEditor/promptVariables.test.tsx components/app/AgentEditor/promptSegments.test.ts ../../packages/shared/src/contact-variables.test.ts ../../packages/shared/src/contact-variables-list.test.ts",
     "test:web85": "tsx --test components/app/Settings/deletionRequest.test.ts components/app/AgentEditor/handoffValidation.test.ts components/app/AgentWizard/wizardWeb85.test.ts components/app/AgentEditor/editorFormat.test.ts components/app/Partners/web85Format.test.ts components/app/Partners/partnersFormat.test.ts lib/legal-web70.test.ts lib/app-i18n-keys.test.ts",
     "test:web80": "tsx --test lib/partner-invite.test.ts lib/proxy-web80.test.ts components/app/Partners/partnersFormat.test.ts components/app/AgentEditor/editorFormat.test.ts lib/app-i18n-keys.test.ts",
+    "test:web86b": "tsx --test lib/i18n-braces-web86b.test.ts lib/translate.test.ts lib/app-i18n-keys.test.ts",
     "test:web86": "tsx --test components/app/Partners/web86Format.test.ts components/app/Admin/partnersAdminFormat.test.ts lib/legal-web70.test.ts lib/app-i18n-keys.test.ts"
   },
   "dependencies": {
