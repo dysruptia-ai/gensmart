@@ -2,7 +2,7 @@
  * Editor del agente (web-50): funciones puras (pestañas, estado con la versión, modelos del plan,
  * datos a capturar y el formulario que se compara para "Cambios sin guardar").
  */
-import { DEFAULT_LLM_MODEL, DEFAULT_LLM_PROVIDER, PARTNER_PROGRAM, PLAN_LIMITS, resolveAgentLlmModel, type HandoffConfig } from '@gensmart/shared';
+import { DEFAULT_LLM_MODEL, DEFAULT_LLM_PROVIDER, HANDOFF_BUTTON_TEXT_MAX, PARTNER_PROGRAM, PLAN_LIMITS, resolveAgentLlmModel, type HandoffConfig } from '@gensmart/shared';
 import { agentState, type AgentState } from '../Agents/agentsFormat';
 
 export type PlanKey = keyof typeof PLAN_LIMITS;
@@ -243,7 +243,33 @@ export function digitsOnly(value: string): string {
   return value.replace(/\D/g, '');
 }
 
-export function handoffPayload(form: HandoffForm) {
+/**
+ * Lo que se manda a la API. web-85: con el traspaso apagado no se valida nada; se guardan solo los contactos
+ * completos (sin repetir el número) y los ajustes válidos, para no recibir un 400 por un campo vacío.
+ */
+export function handoffPayload(form: HandoffForm, buttonTextMax = HANDOFF_BUTTON_TEXT_MAX) {
+  if (!form.enabled) {
+    const seen = new Set<string>();
+    const contacts = form.contacts.filter((c) => {
+      const d = digitsOnly(c.phone);
+      const name = c.name.trim();
+      if (name.length < 1 || name.length > 60 || d.length < 10 || d.length > 15 || seen.has(d)) return false;
+      seen.add(d);
+      return true;
+    });
+    return {
+      enabled: false,
+      ...(form.buttonText.length >= 1 && form.buttonText.length <= buttonTextMax ? { buttonText: form.buttonText } : {}),
+      ...(intInRange(form.cooldownMinutes, 1, 1440) ? { cooldownMinutes: Number(form.cooldownMinutes) } : {}),
+      ...(intInRange(form.labelTtlHours, 1, 720) ? { labelTtlHours: Number(form.labelTtlHours) } : {}),
+      contacts: contacts.map((c) => ({
+        ...(c.id ? { id: c.id } : {}),
+        name: c.name.trim(),
+        phone: digitsOnly(c.phone),
+        calendarIds: c.calendarIds,
+      })),
+    };
+  }
   return {
     enabled: form.enabled,
     buttonText: form.buttonText,
@@ -284,6 +310,8 @@ export interface HandoffErrors {
 
 /** Las mismas reglas que el servidor (y que el HandoffConfigurator de antes). */
 export function handoffErrors(form: HandoffForm, buttonTextMax: number): HandoffErrors {
+  // web-85: apagado, no se valida (el WhatsApp vacío no bloquea guardar ni continuar)
+  if (!form.enabled) return { contacts: {} };
   const contacts: HandoffErrors['contacts'] = {};
   const seen = new Map<string, number>();
   for (const c of form.contacts) {

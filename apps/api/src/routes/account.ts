@@ -295,7 +295,14 @@ router.post(
         console.error('[account] Failed to create notification:', (notifErr as Error).message);
       }
 
-      res.status(201).json({ id: deletionReq.id, scheduledAt: deletionReq.scheduled_at, status: 'pending' });
+      // web-85: misma forma que GET /delete/status (scheduled_at); scheduledAt se mantiene por compatibilidad
+      res.status(201).json({
+        id: deletionReq.id,
+        status: 'pending',
+        scheduled_at: deletionReq.scheduled_at,
+        scheduledAt: deletionReq.scheduled_at,
+        reason: reason ?? null,
+      });
     } catch (err) {
       next(err);
     }

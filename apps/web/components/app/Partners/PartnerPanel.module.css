@@ -1,0 +1,381 @@
+/* web-85: piezas comunes de las pestañas Clientes, Comisiones, Recursos, Soporte y la calculadora. */
+
+.card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--app-font-display);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.lead {
+  margin: 0;
+  font-size: 13px;
+  color: var(--app-soft);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  min-width: 140px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--app-soft);
+}
+
+.select,
+.input,
+.textarea {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-sm);
+  background: var(--app-card);
+  color: var(--app-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.select:focus-visible,
+.input:focus-visible,
+.textarea:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 1px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pill {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-pill);
+  background: var(--app-card);
+  color: var(--app-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pill:hover {
+  background: var(--app-active);
+}
+
+.pill:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.pill:disabled,
+.pill[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.count {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--app-soft);
+}
+
+.sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--app-soft);
+  white-space: normal;
+}
+
+.struck {
+  text-decoration: line-through;
+  color: var(--app-soft);
+}
+
+.pager {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  font-size: 12.5px;
+  color: var(--app-soft);
+}
+
+.flagged {
+  background: var(--app-err-bg);
+  color: var(--app-err);
+}
+
+.trial {
+  background: var(--app-info-bg);
+  color: var(--app-info);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.stat {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
+}
+
+.stat dt {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--app-soft);
+}
+
+.stat dd {
+  margin: 0;
+}
+
+.statValue {
+  display: block;
+  font-family: var(--app-font-display);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--app-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.statHint {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--app-soft);
+}
+
+.stack {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+/* Calculadora */
+.calcTotals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.bars {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  align-items: end;
+  height: 110px;
+}
+
+.bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+}
+
+.barFill {
+  min-height: 2px;
+  border-radius: 3px 3px 0 0;
+  background: var(--app-chart-bar-hi);
+}
+
+.barBonus {
+  background: var(--app-chart-bar);
+}
+
+.barLabels {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  font-size: 10.5px;
+  color: var(--app-soft);
+  text-align: center;
+}
+
+.note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--app-soft);
+}
+
+/* Recursos */
+.logos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.logo {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-md);
+}
+
+.logoPreview {
+  display: grid;
+  place-items: center;
+  height: 72px;
+  padding: 10px;
+  border-radius: var(--app-r-sm);
+  background: #ffffff;
+}
+
+.logoPreviewDark {
+  background: #0c1014;
+}
+
+.logoPreview img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.logoName {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.soon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  border: 1px dashed var(--app-line);
+  border-radius: var(--app-r-md);
+}
+
+.soonBadge {
+  padding: 2px 8px;
+  border-radius: var(--app-r-pill);
+  background: var(--app-line-soft);
+  color: var(--app-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+}
+
+.error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--app-err);
+}
+
+@media (max-width: 1199.98px) {
+  .grid2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .cards,
+  .calcTotals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .logos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .field {
+    flex: 1 1 140px;
+  }
+}
+
+/* PDF de Comisiones: la impresión del navegador solo saca la zona marcada */
+.printTitle {
+  display: none;
+}
+
+@media print {
+  :global(body *) {
+    visibility: hidden;
+  }
+
+  .printArea,
+  .printArea * {
+    visibility: visible;
+  }
+
+  .printArea {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    color: #000;
+  }
+
+  .printTitle {
+    display: block;
+    margin: 0 0 12px;
+    font-size: 16px;
+  }
+
+  .noPrint {
+    display: none !important;
+  }
+}

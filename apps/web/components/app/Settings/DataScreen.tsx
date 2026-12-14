@@ -16,7 +16,7 @@ import InboxToast, { type ToastData } from '../Inbox/InboxToast';
 import { validTimeZone } from '../Inbox/inboxFormat';
 import { formatOrgDate } from '../Billing/billingFormat';
 import { useSettingsOrg } from './SettingsContext';
-import { daysLeft, settingsPermissions } from './settingsFormat';
+import { daysLeft, normalizeDeletionRequest, settingsPermissions, type DeletionRequest } from './settingsFormat';
 import type { SubAccount } from './SubAccountsScreen';
 import styles from './Settings.module.css';
 
@@ -25,13 +25,6 @@ interface ExportRequest {
   status: 'queued' | 'processing' | 'completed' | 'failed' | 'expired';
   expires_at: string | null;
   created_at: string;
-}
-
-interface DeletionRequest {
-  id: string;
-  status: 'pending' | 'cancelled' | 'completed';
-  scheduled_at: string;
-  reason: string | null;
 }
 
 const REASONS = ['tooExpensive', 'notUseful', 'switchingProvider', 'other'] as const;
@@ -131,8 +124,8 @@ export default function DataScreen() {
 
   useEffect(() => {
     api
-      .get<DeletionRequest | null>('/api/account/delete/status')
-      .then(setDeletion)
+      .get<unknown>('/api/account/delete/status')
+      .then((d) => setDeletion(normalizeDeletionRequest(d)))
       .catch(() => undefined)
       .finally(() => setDelLoading(false));
     if (perms.deleteAccount) {
@@ -254,6 +247,7 @@ export default function DataScreen() {
               {t('settings.data.delete.scheduled', { date: formatOrgDate(deletion.scheduled_at, timeZone, language) })}{' '}
               {perms.deleteAccount && t('settings.data.delete.scheduledHint')}
             </Notice>
+            <p className={styles.small}>{t('settings.data.delete.scheduledNext')}</p>
             {perms.deleteAccount ? (
               <div className={`${styles.actions} ${styles.actionsStart}`}>
                 <AppButton size="sm" variant="secondary" onClick={() => void cancelDeletion()} loading={cancelling}>
@@ -323,7 +317,7 @@ function DeleteDialog({
   mode: 'schedule' | 'now';
   subCount: number;
   onClose: () => void;
-  onScheduled: (d: DeletionRequest) => void;
+  onScheduled: (d: DeletionRequest | null) => void;
   onDeleted: () => Promise<void>;
   onHasSubAccounts: (n: number) => void;
   returnFocusRef: React.RefObject<HTMLElement | null>;
@@ -342,7 +336,11 @@ function DeleteDialog({
     try {
       if (mode === 'schedule') {
         const r = reason === 'other' ? reasonText.trim() : reason;
-        const d = await api.post<DeletionRequest>('/api/account/delete', { password, reason: r || undefined });
+        const raw = await api.post<unknown>('/api/account/delete', { password, reason: r || undefined });
+        // Ya está programado en la API: si la respuesta no trae fecha, se relee el estado (nunca un error falso)
+        const d =
+          normalizeDeletionRequest(raw) ??
+          normalizeDeletionRequest(await api.get<unknown>('/api/account/delete/status').catch(() => null));
         onScheduled(d);
       } else {
         await api.post('/api/account/delete/confirm', { password });

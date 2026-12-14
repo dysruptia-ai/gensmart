@@ -142,6 +142,9 @@ export const es = {
     linkLabel: 'Tu enlace para compartir',
     codeLabel: 'Tu código',
     next: 'En Socios tienes tu QR, textos listos para copiar, tus comisiones y tu agente de demo para mostrar GenSmart a tus clientes.',
+    // web-85: las reglas unificadas (las mismas del panel, /partners y los Términos)
+    rules: (r: { percent: number; invoices: number; bonus: number; bonusOn: number; hold: number }) =>
+      `Ganas el ${r.percent} % de las primeras ${r.invoices} facturas del plan de cada cliente, sobre el precio de lista, y un Bono de activación de US$${r.bonus} cuando paga su factura ${r.bonusOn} del plan a precio completo. Cada comisión se aprueba ${r.hold} días después del pago y pagamos el 10 de cada mes, sin monto mínimo.`,
     cta: 'Abrir mi panel de socio',
   },
   partnerRejected: {

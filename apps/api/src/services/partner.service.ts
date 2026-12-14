@@ -19,6 +19,7 @@ import {
   type PartnerApplicationInput,
   type PartnerCommissionStatus,
   type PartnerCommissionView,
+  type PartnerDailyClicks,
   type PartnerMeResponse,
   type PartnerPeriodStats,
   type PartnerStatus,
@@ -181,7 +182,7 @@ export async function applyToProgram(userId: string, body: unknown, deps: ApplyD
  */
 export async function recordPartnerClick(
   body: unknown,
-  meta: { ip: string | undefined; userAgent: string | undefined; secret: string }
+  meta: { ip: string | undefined; userAgent: string | undefined; secret: string; viewerUserId?: string | null }
 ): Promise<boolean> {
   const parsed = partnerClickSchema.safeParse(body);
   if (!parsed.success) return false;
@@ -192,9 +193,16 @@ export async function recordPartnerClick(
   const path = parsed.data.path && parsed.data.path.startsWith('/') ? parsed.data.path.slice(0, 300) : null;
   const res = await query(
     `INSERT INTO partner_clicks (partner_id, landing_path, ip_hash, user_agent)
-     SELECT id, $2, $3, $4 FROM partners WHERE code = $1 AND status = 'approved'
+     SELECT p.id, $2, $3, $4 FROM partners p WHERE p.code = $1 AND p.status = 'approved'
+       -- web-85: el clic propio no cuenta (el mismo socio o el dueño de una organización del socio)
+       AND ($5::uuid IS NULL OR (
+         p.user_id <> $5::uuid
+         AND NOT EXISTS (
+           SELECT 1 FROM user_organizations mine JOIN user_organizations viewer
+             ON viewer.organization_id = mine.organization_id AND viewer.user_id = $5::uuid AND viewer.role = 'owner'
+           WHERE mine.user_id = p.user_id)))
      ON CONFLICT (partner_id, ip_hash, click_day) DO NOTHING`,
-    [code, path, ipHash, meta.userAgent ? meta.userAgent.slice(0, 200) : null]
+    [code, path, ipHash, meta.userAgent ? meta.userAgent.slice(0, 200) : null, meta.viewerUserId ?? null]
   );
   return (res.rowCount ?? 0) > 0;
 }
@@ -236,15 +244,18 @@ function toTerms(row: PartnerRow) {
   });
 }
 
-async function periodStats(partnerId: string, since: Date | null): Promise<PartnerPeriodStats> {
+/** Clics, registros y clientes que pagan entre `since` y `until` (sin límite si son null). */
+async function periodStats(partnerId: string, since: Date | null, until: Date | null = null): Promise<PartnerPeriodStats> {
   const res = await query<{ clicks: string; signups: string; paying: string }>(
     `SELECT
-       (SELECT COUNT(*) FROM partner_clicks WHERE partner_id = $1 AND ($2::timestamptz IS NULL OR created_at >= $2)) AS clicks,
-       (SELECT COUNT(*) FROM organizations WHERE referred_by_partner_id = $1 AND ($2::timestamptz IS NULL OR referred_at >= $2)) AS signups,
+       (SELECT COUNT(*) FROM partner_clicks WHERE partner_id = $1 AND ($2::timestamptz IS NULL OR created_at >= $2)
+          AND ($3::timestamptz IS NULL OR created_at < $3)) AS clicks,
+       (SELECT COUNT(*) FROM organizations WHERE referred_by_partner_id = $1 AND ($2::timestamptz IS NULL OR referred_at >= $2)
+          AND ($3::timestamptz IS NULL OR referred_at < $3)) AS signups,
        (SELECT COUNT(DISTINCT organization_id) FROM partner_commissions
          WHERE partner_id = $1 AND kind = 'commission' AND invoice_number = 1 AND status <> 'voided'
-           AND ($2::timestamptz IS NULL OR created_at >= $2)) AS paying`,
-    [partnerId, since?.toISOString() ?? null]
+           AND ($2::timestamptz IS NULL OR created_at >= $2) AND ($3::timestamptz IS NULL OR created_at < $3)) AS paying`,
+    [partnerId, since?.toISOString() ?? null, until?.toISOString() ?? null]
   );
   const r = res.rows[0];
   return { clicks: Number(r?.clicks ?? 0), signups: Number(r?.signups ?? 0), payingCustomers: Number(r?.paying ?? 0) };
@@ -253,6 +264,32 @@ async function periodStats(partnerId: string, since: Date | null): Promise<Partn
 /** Inicio del mes actual en UTC. */
 export function monthStart(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+}
+
+/** Inicio del mes anterior en UTC. */
+export function prevMonthStart(now: Date): Date {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+}
+
+/** web-85: los últimos `days` días (AAAA-MM-DD, UTC, hoy incluido) con sus clics, los días sin clics en cero. */
+export function fillDailyClicks(rows: Array<{ day: string; count: number }>, now: Date, days = 30): PartnerDailyClicks[] {
+  const byDay = new Map(rows.map((r) => [r.day, r.count]));
+  const out: PartnerDailyClicks[] = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i)).toISOString().slice(0, 10);
+    out.push({ date, count: byDay.get(date) ?? 0 });
+  }
+  return out;
+}
+
+async function dailyClicks(partnerId: string, now: Date): Promise<PartnerDailyClicks[]> {
+  const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 29));
+  const r = await query<{ day: string; count: string }>(
+    `SELECT to_char(click_day, 'YYYY-MM-DD') AS day, COUNT(*) AS count FROM partner_clicks
+     WHERE partner_id = $1 AND click_day >= $2::date GROUP BY click_day`,
+    [partnerId, since.toISOString().slice(0, 10)]
+  );
+  return fillDailyClicks(r.rows.map((x) => ({ day: x.day, count: Number(x.count) })), now);
 }
 
 /** GET /api/partners/me: la solicitud del usuario y, si está aprobado, su panel. */
@@ -277,8 +314,10 @@ export async function getPartnerMe(userId: string, now: Date = new Date()): Prom
   };
   if (row.status !== 'approved') return { partner, program, termsVersion: PARTNER_TERMS_VERSION, dashboard: null };
 
-  const [month, total, sums, list] = await Promise.all([
+  const [month, prevMonth, clicksByDay, total, sums, list] = await Promise.all([
     periodStats(row.id, monthStart(now)),
+    periodStats(row.id, prevMonthStart(now), monthStart(now)),
+    dailyClicks(row.id, now),
     periodStats(row.id, null),
     query<{ status: PartnerCommissionStatus; total: string }>(
       `SELECT status, COALESCE(SUM(amount_usd), 0) AS total FROM partner_commissions WHERE partner_id = $1 GROUP BY status`,
@@ -320,7 +359,9 @@ export async function getPartnerMe(userId: string, now: Date = new Date()): Prom
     termsVersion: PARTNER_TERMS_VERSION,
     dashboard: {
       month,
+      prevMonth,
       total,
+      clicksByDay,
       totals,
       commissions: list.rows.map((c) => ({
         id: c.id,

@@ -2,9 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Check, Copy, Download } from 'lucide-react';
+import { Check, Copy, Download, MessageCircle } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
-import { partnerLink, qrFileName } from './partnersFormat';
+import { PARTNER_SELF_CODE_KEY, partnerLink, qrFileName, whatsappShareHref } from './partnersFormat';
 import styles from './PartnerLinkCard.module.css';
 
 const QR_OPTIONS = { margin: 2, errorCorrectionLevel: 'M' as const, color: { dark: '#0c1014', light: '#ffffff' } };
@@ -52,6 +52,15 @@ export default function PartnerLinkCard({ code }: { code: string }) {
   const link = partnerLink(code, linkLang);
   const [svg, setSvg] = useState('');
 
+  // web-85: este navegador es del socio: su propia invitación no suma clics
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PARTNER_SELF_CODE_KEY, code);
+    } catch {
+      /* sin localStorage: la API igual descarta el clic con la sesión */
+    }
+  }, [code]);
+
   useEffect(() => {
     let alive = true;
     void QRCode.toString(link, { ...QR_OPTIONS, type: 'svg' }).then((s) => alive && setSvg(s));
@@ -76,7 +85,19 @@ export default function PartnerLinkCard({ code }: { code: string }) {
       <dl className={styles.rows}>
         <div className={styles.row}>
           <dt>{t('partners.link.linkLabel')}</dt>
-          <dd><code className={styles.value}>{link}</code><CopyButton value={link} label={t('partners.link.copyLink')} /></dd>
+          <dd>
+            <code className={styles.value}>{link}</code>
+            <CopyButton value={link} label={t('partners.link.copyLink')} />
+            <a
+              className={styles.copy}
+              href={whatsappShareHref(t('partners.link.whatsappText', { link }))}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle size={15} aria-hidden="true" />
+              {t('partners.link.whatsapp')}
+            </a>
+          </dd>
         </div>
         <div className={styles.row}>
           <dt>{t('partners.link.codeLabel')}</dt>

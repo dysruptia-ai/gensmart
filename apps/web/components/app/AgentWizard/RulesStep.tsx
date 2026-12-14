@@ -8,7 +8,7 @@ import HandoffConfigurator from '@/components/agents/HandoffConfigurator/Handoff
 import InboxButton from '../Inbox/InboxButton';
 import InboxSwitch from '../Inbox/InboxSwitch';
 import Notice from '../Notice/Notice';
-import type { HandoffErrors, HandoffForm, PlanKey } from '../AgentEditor/editorFormat';
+import { hasHandoffErrors, type HandoffErrors, type HandoffForm, type PlanKey } from '../AgentEditor/editorFormat';
 import { CUSTOM_RULES_MAX, RULE_MAX_LENGTH } from './wizardFormat';
 import f from '../AgentEditor/editorForm.module.css';
 import s from './AgentWizard.module.css';
@@ -76,7 +76,7 @@ export default function RulesStep({ plan, handoff, onHandoffChange, handoffError
         showErrors={showInvalid}
         firstPhoneId="wz-handoff-phone"
       />
-      {showInvalid && (
+      {showInvalid && handoff.enabled && hasHandoffErrors(handoffErrors) && (
         <Notice
           kind="error"
           action={

@@ -16,6 +16,7 @@ import IconList from './IconList';
 import NumberedCards from './NumberedCards';
 import PhotoBand from './PhotoBand';
 import PartnerSignupForm from './PartnerSignupForm';
+import PartnerCalculator from './PartnerCalculator';
 import { JOIN_ID, P, PARTNERS_CRUMBS, TIERS_ID, WHY_ID, partnersFaqItems, programValues } from './partnersData';
 import styles from './PartnersPage.module.css';
 
@@ -92,6 +93,14 @@ export default function PartnersPage() {
               {t(`${P}.earn.termsLink`)}
             </SiteLink>
           </p>
+        </Container>
+      </Section>
+
+      {/* web-85: "Cuánto puedes ganar" (la misma cuenta que el panel del socio) */}
+      <Section surface="dark">
+        <Container>
+          <SectionHead title={t(`${P}.calc.title`)} lead={t(`${P}.calc.lead`)} />
+          <PartnerCalculator />
         </Container>
       </Section>
 

@@ -95,7 +95,18 @@ const handoffContactSchema = z.object({
     .default([]),
 });
 
-export const handoffConfigUpdateSchema = z
+/**
+ * web-85: con el traspaso apagado, los contactos incompletos (p. ej. un WhatsApp vacío) no se validan:
+ * se descartan y se guardan solo los válidos. Encendido, todos deben ser válidos.
+ */
+export function dropIncompleteHandoffContacts(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+  const r = raw as Record<string, unknown>;
+  if (r['enabled'] !== false || !Array.isArray(r['contacts'])) return raw;
+  return { ...r, contacts: r['contacts'].filter((c) => handoffContactSchema.safeParse(c).success) };
+}
+
+const handoffConfigUpdateObject = z
   .object({
     enabled: z.boolean(),
     buttonText: z.string().min(1).max(20),
@@ -107,6 +118,8 @@ export const handoffConfigUpdateSchema = z
       .refine((cs) => new Set(cs.map((c) => c.phone)).size === cs.length, 'Duplicate phone numbers'),
   })
   .partial();
+
+export const handoffConfigUpdateSchema = z.preprocess(dropIncompleteHandoffContacts, handoffConfigUpdateObject);
 
 export const agentUpdateSchema = agentCreateSchema.partial().extend({
   handoffConfig: handoffConfigUpdateSchema.optional(),

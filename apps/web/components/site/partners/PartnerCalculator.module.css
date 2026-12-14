@@ -1,0 +1,130 @@
+/* web-85: calculadora de /partners (superficie oscura, tokens --gs-*) */
+.calc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--gs-sp-5);
+  margin-top: var(--gs-sp-6);
+  padding: 32px;
+  border: 1px solid var(--gs-line);
+  border-radius: 20px;
+  background: linear-gradient(160deg, var(--gs-ink-800), transparent 80%);
+}
+
+.inputs {
+  display: grid;
+  align-content: start;
+  gap: var(--gs-sp-4);
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: var(--gs-fs-sm);
+  font-weight: 600;
+  color: var(--gs-fg-soft);
+}
+
+.control {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--gs-line);
+  border-radius: var(--gs-r-md);
+  background: var(--gs-ink-900);
+  color: var(--gs-fg);
+  font: inherit;
+  font-size: var(--gs-fs-base);
+  font-weight: 400;
+}
+
+.control:focus-visible {
+  outline: 2px solid var(--gs-brand-bright);
+  outline-offset: 2px;
+}
+
+.result {
+  display: grid;
+  gap: var(--gs-sp-4);
+  min-width: 0;
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gs-sp-5);
+  align-items: flex-end;
+  margin: 0;
+}
+
+.totals dt {
+  font-size: var(--gs-fs-sm);
+  color: var(--gs-fg-soft);
+}
+
+.totals dd {
+  margin: 4px 0 0;
+  font-family: var(--gs-font-display);
+  font-size: var(--gs-fs-lead);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--gs-fg);
+}
+
+.totals dd.big {
+  font-size: clamp(2.4rem, 1.8rem + 2vw, 3.4rem);
+  line-height: 1;
+  color: var(--gs-brand-bright);
+}
+
+.bars {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
+  height: 140px;
+  padding-bottom: 20px;
+}
+
+.bar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.fill {
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--gs-brand-bright);
+}
+
+.barLabel {
+  position: absolute;
+  bottom: -20px;
+  left: 0;
+  right: 0;
+  font-size: 12px;
+  text-align: center;
+  color: var(--gs-fg-soft);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--gs-fs-sm);
+  color: var(--gs-fg-soft);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+  .calc {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px;
+  }
+}

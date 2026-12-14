@@ -140,6 +140,9 @@ export const en: EmailStrings = {
     linkLabel: 'Your link to share',
     codeLabel: 'Your code',
     next: 'In Partners you have your QR code, ready made copy, your commissions and your demo agent to show GenSmart to your clients.',
+    // web-85: the unified rules (the same as the dashboard, /partners and the Terms)
+    rules: (r: { percent: number; invoices: number; bonus: number; bonusOn: number; hold: number }) =>
+      `You earn ${r.percent}% of the first ${r.invoices} plan invoices of each customer, on the list price, plus a $${r.bonus} activation bonus when they pay their plan invoice ${r.bonusOn} at full price. Each commission is approved ${r.hold} days after the payment and we pay on the 10th of every month, with no minimum amount.`,
     cta: 'Open my partner dashboard',
   },
   partnerRejected: {

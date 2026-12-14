@@ -63,7 +63,7 @@ export function programValues(t: SiteT, lang: SiteLanguage) {
   };
 }
 
-export const PARTNER_FAQ_COUNT = 4;
+export const PARTNER_FAQ_COUNT = 6;
 
 export function partnersFaqItems(t: SiteT, lang: SiteLanguage): FaqItem[] {
   const v = programValues(t, lang);

@@ -81,6 +81,7 @@ import { mentionsShippingCost, correctShippingHallucination, isEmptyShippingZone
 import { randomUUID } from 'crypto';
 import { requireRole } from '../middleware/requireRole';
 import { AGENT_ADMIN_ROLES } from '../services/access-rules';
+import { seedDemoKnowledge } from '../services/partner-panel.service';
 
 const router = Router();
 
@@ -309,6 +310,10 @@ router.post(
  * web-65: Crear agente con `?partnerDemo=1` crea el agente de demo del socio (uno, en la organización de
  * la que es dueño). No cuenta en el límite de agentes del plan. null = un agente normal.
  */
+/** web-85: la cola de lectura de páginas para el conocimiento del agente de demo. */
+export const enqueueDemoScrape = (job: { fileId: string; agentId: string; organizationId: string; url: string }) =>
+  scrapingQueue.add('scrape-url', job);
+
 async function partnerDemoFor(req: Request): Promise<string | null> {
   if (req.query['partnerDemo'] !== '1') return null;
   return resolveDemoCreation(req.user!.userId, req.org!.id);
@@ -339,6 +344,8 @@ router.post(
         String(req.params['templateId']),
         partnerDemoOf ? { partnerDemoOf } : {}
       );
+      // web-85: el agente de demo nace con las páginas de inicio y precios del sitio
+      if (partnerDemoOf) await seedDemoKnowledge(agent.id, req.org!.id, partnerDemoOf, enqueueDemoScrape);
       res.status(201).json({ agent });
     } catch (err) {
       next(err);
@@ -376,6 +383,8 @@ router.post(
     try {
       const partnerDemoOf = await partnerDemoFor(req);
       const agent = await agentService.createAgent(req.org!.id, req.org!.plan, req.body, partnerDemoOf ? { partnerDemoOf } : {});
+      // web-85: el agente de demo nace con las páginas de inicio y precios del sitio
+      if (partnerDemoOf) await seedDemoKnowledge(agent.id, req.org!.id, partnerDemoOf, enqueueDemoScrape);
       res.status(201).json({ agent });
     } catch (err) {
       next(err);
