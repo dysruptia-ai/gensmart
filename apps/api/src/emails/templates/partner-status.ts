@@ -73,6 +73,8 @@ export interface PartnerPayoutEmailData {
   /** Ya formateada. */
   date: string;
   reference: string;
+  /** web-86: el método usado (Wise, PayPal, banco); null en pagos anteriores. */
+  method?: 'wise' | 'paypal' | 'bank' | null;
 }
 
 /** web-65: al socio, cuando Admin registra un pago (transferencia). */
@@ -92,9 +94,39 @@ export function partnerPayoutEmail(data: PartnerPayoutEmailData, lang: EmailLang
           { label: s.amount, value: data.amount },
           { label: s.date, value: data.date },
           { label: s.reference, value: data.reference },
+          ...(data.method ? [{ label: s.method, value: s.methods[data.method] }] : []),
         ],
       },
       { type: 'paragraph', parts: [s.next] },
+      { type: 'button', label: s.cta, href: webUrl(APP_PATHS.partners) },
+      contactParagraph(lang),
+    ],
+  });
+}
+
+export interface PartnerDocumentEmailData {
+  name: string;
+  approved: boolean;
+  kind: 'tax_form' | 'invoice';
+  formType: string | null;
+  /** Solo al rechazar: el motivo que escribió Admin. */
+  reason: string | null;
+}
+
+/** web-86: al socio, cuando Admin aprueba o rechaza su formulario fiscal o su cuenta de cobro. */
+export function partnerDocumentEmail(data: PartnerDocumentEmailData, lang: EmailLang): RenderedEmail {
+  const s = getStrings(lang).partnerDocument;
+  const doc = data.kind === 'tax_form' ? s.taxForm(data.formType ?? 'W-8BEN') : s.invoice;
+  return renderEmail({
+    lang,
+    subject: data.approved ? s.approvedSubject : s.rejectedSubject,
+    preheader: data.approved ? s.approvedPreheader : s.rejectedPreheader,
+    footerReason: getStrings(lang).layout.footerAccount,
+    blocks: [
+      { type: 'heading', text: data.approved ? s.approvedHeading : s.rejectedHeading },
+      { type: 'paragraph', parts: [data.approved ? s.approvedBody(data.name, doc) : s.rejectedBody(data.name, doc)] },
+      ...(!data.approved && data.reason ? [{ type: 'details' as const, rows: [{ label: s.reasonLabel, value: data.reason }] }] : []),
+      { type: 'paragraph', parts: [data.approved ? s.approvedNext : s.rejectedNext] },
       { type: 'button', label: s.cta, href: webUrl(APP_PATHS.partners) },
       contactParagraph(lang),
     ],

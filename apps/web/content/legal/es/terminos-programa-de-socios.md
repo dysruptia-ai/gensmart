@@ -3,14 +3,14 @@ id: partnerTerms
 slug: terminos-programa-de-socios
 title: Términos del programa de socios
 description: "Cómo funciona el programa de socios de GenSmart: atribución de clientes, qué facturas generan comisión, el Bono de activación, la retención, los reembolsos y el pago del 10 de cada mes."
-lastUpdated: "2026-12-14"
+lastUpdated: "2026-12-15"
 ---
 
 # Términos del programa de socios
 
 **Fecha de entrada en vigor:** 3 de diciembre de 2026
 
-**Última actualización:** 14 de diciembre de 2026
+**Última actualización:** 15 de diciembre de 2026
 
 Estos Términos regulan el programa de socios de GenSmart, operado por Dysruptia LLC ("nosotros"). Se suman a los [Términos del servicio](/legal/terms-of-service) y a la [Política de privacidad](/legal/privacy-policy), que siguen aplicando a su cuenta de GenSmart.
 
@@ -66,7 +66,18 @@ Cada comisión o bono nace **pendiente**. Pasa a **aprobado** {{holdDays}} días
 
 ## 8. Pago
 
-Pagamos el día 10 de cada mes, por transferencia y sin monto mínimo, las comisiones y bonos aprobados hasta ese día, menos los ajustes pendientes. Si el día 10 no es un día hábil, pagamos el siguiente día hábil. Coordinamos con usted los datos para la transferencia por correo electrónico; no los guardamos en la plataforma. Usted es responsable de los impuestos que le correspondan por lo que recibe.
+Pagamos el día 10 de cada mes, sin monto mínimo, las comisiones y bonos aprobados hasta ese día, menos los ajustes pendientes, por el método de pago que usted guardó: Wise, PayPal o transferencia bancaria. Si el día 10 no es un día hábil, pagamos el siguiente día hábil.
+
+**Requisitos para recibir el pago.** Para pagarle necesitamos dos cosas en la sección Socios › Pagos:
+
+- **Su documento fiscal aprobado:** el formulario del IRS de los Estados Unidos que le corresponda (W-9 si es persona o empresa de los Estados Unidos; W-8BEN si es persona fuera de los Estados Unidos; W-8BEN-E si es empresa constituida fuera de los Estados Unidos), firmado y en PDF. Lo revisamos y le avisamos por correo si lo aprobamos o, si no, el motivo.
+- **Su método de pago:** una sola cuenta activa a su nombre o al de su empresa.
+
+Mientras falte alguno de los dos, no sale el pago: las comisiones y bonos aprobados se acumulan y no se vencen, y se pagan el día 10 siguiente a que esté todo completo. Si emite cuenta de cobro o factura, puede subirla también; en Colombia pueden aplicar las retenciones de ley.
+
+**Cómo guardamos estos datos.** Los datos de su método de pago (correo de Wise o PayPal, o titular, banco, país, tipo y número de cuenta y códigos SWIFT, ABA o IBAN) se guardan cifrados (AES-256) en la plataforma, con una llave que no está en la base de datos; usted y el resto del equipo solo ven una versión enmascarada (por ejemplo, `p***@gmail.com` o `****1234`). Su documento fiscal se guarda cifrado en un almacenamiento privado de Amazon Web Services en los Estados Unidos. Solo el personal autorizado de GenSmart que gestiona los pagos puede ver los datos completos o abrir el documento, únicamente para pagarle, verificar su identidad fiscal y cumplir obligaciones tributarias y contables, y cada consulta queda registrada. Cuando cambia su método o reemplaza un documento, conservamos el anterior como histórico. Conservamos estos datos mientras participe en el programa y hasta 7 años después de que termine, por las normas tributarias y contables; después los eliminamos. La [Política de privacidad](/legal/privacy-policy) explica sus derechos sobre ellos.
+
+Usted es responsable de los impuestos que le correspondan por lo que recibe, y de que su documento fiscal y su método de pago sean correctos y estén al día.
 
 ## 9. Lo que no está permitido
 

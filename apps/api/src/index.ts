@@ -11,6 +11,8 @@ import { computeAllowedOrigins } from './utils/cors-origins';
 import { securityHeaders, credentialedCors } from './middleware/security';
 import compression from 'compression';
 import morgan from 'morgan';
+import { payoutKeyring } from './services/partner-payout-crypto';
+import { partnerDocStorage } from './services/partner-docs-storage';
 import cookieParser from 'cookie-parser';
 import { env } from './config/env';
 import router from './routes/index';
@@ -384,6 +386,9 @@ setInterval(() => {
 // Start server
 httpServer.listen(env.PORT, () => {
   console.log(`GenSmart API running on port ${env.PORT}`);
+  // web-86: la app arranca sin la llave ni el bucket de socios; lo deja dicho (sin valores) para el despliegue
+  if (!payoutKeyring()) console.warn('[partners] PARTNER_PAYOUT_ENCRYPTION_KEY not usable: partner payout methods show "Not available"');
+  if (!partnerDocStorage()) console.warn('[partners] PARTNER_DOCS_* not configured: partner tax documents show "Not available"');
   console.log(`WebSocket server ready`);
   console.log(`Workers started: message, rag, scraping, scoring, reminder, export, mcp-webhook`);
 });

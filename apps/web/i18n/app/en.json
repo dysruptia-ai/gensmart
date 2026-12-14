@@ -1676,7 +1676,8 @@
         "date": "Date",
         "reference": "Reference",
         "note": "Note",
-        "amount": "Amount"
+        "amount": "Amount",
+        "method": "Method"
       },
       "cut": {
         "title": "Payout run",
@@ -1702,7 +1703,11 @@
         "nothing": "There is nothing left to pay to this partner.",
         "save": "Record payout",
         "paid": "Payout recorded: {name}, {amount}",
-        "mailNote": "The partner gets an email with the amount, the date and the reference."
+        "mailNote": "The partner gets an email with the amount, the date and the reference.",
+        "via": "Via {{method}}",
+        "excluded": "On hold:",
+        "excludedNotice": "{{count}} partner(s) with a balance are left out of this payout because they lack an approved tax document or a payout method. Their commissions keep adding up.",
+        "notReady": "This partner has no approved tax document or payout method: the payout can't be recorded."
       },
       "directory": {
         "title": "Partner directory",
@@ -1803,6 +1808,90 @@
           "es": "Latinoamérica",
           "en": "Latin America"
         }
+      },
+      "colPayout": "Payouts",
+      "payoutFilter": "Payout details",
+      "payoutFilters": {
+        "all": "All",
+        "missing_document": "Missing document",
+        "in_review": "In review",
+        "missing_method": "Missing payout method"
+      },
+      "payoutBlockers": {
+        "missing_document": "Missing document",
+        "document_in_review": "Document in review",
+        "document_rejected": "Document rejected",
+        "missing_method": "Missing payout method"
+      },
+      "payoutMethods": {
+        "wise": "Wise",
+        "paypal": "PayPal",
+        "bank": "Bank"
+      },
+      "accountTypes": {
+        "checking": "Checking",
+        "savings": "Savings"
+      },
+      "docStatuses": {
+        "pending": "Pending",
+        "in_review": "In review",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "payoutFields": {
+        "method": "Method",
+        "email": "Email",
+        "holderName": "Account holder",
+        "bankName": "Bank",
+        "country": "Country",
+        "accountType": "Account type",
+        "iban": "IBAN",
+        "accountNumber": "Account number",
+        "swift": "SWIFT / BIC",
+        "aba": "ABA"
+      },
+      "payoutSetup": {
+        "title": "Tax document and payout method",
+        "ready": "Ready to pay",
+        "blocked": "Payout on hold",
+        "excluded": "Left out of the payout on the 10th (approved commissions keep adding up):",
+        "missingKey": "PARTNER_PAYOUT_ENCRYPTION_KEY is missing on the server: partners can't save their payout method.",
+        "missingBucket": "The documents bucket (PARTNER_DOCS_*) is missing: partners can't upload their tax document.",
+        "unavailable": "Document storage is not configured.",
+        "documents": "Documents",
+        "noDocument": "No tax form uploaded yet.",
+        "taxForm": "Form",
+        "invoice": "Invoice",
+        "entity": {
+          "person": "Individual",
+          "company": "Company"
+        },
+        "us": "US",
+        "nonUs": "Outside the US",
+        "reviewedBy": "reviewed by {{name}} on {{date}}",
+        "reason": "Reason: {{reason}}",
+        "download": "View PDF",
+        "downloadHint": "The PDF opens with a link that expires in 5 minutes. Every opening is logged.",
+        "approve": "Approve",
+        "reject": "Reject",
+        "approvedDone": "Document approved. We emailed the partner.",
+        "rejectedDone": "Document rejected. We sent the reason to the partner.",
+        "rejectTitle": "Reject {{doc}}",
+        "rejectText": "The partner will see this reason in their dashboard and get it by email. Their commissions keep adding up.",
+        "reasonLabel": "Reason (the partner sees it)",
+        "older": "Previous documents ({{n}})",
+        "method": "Payout method",
+        "noMethod": "No payout method saved yet.",
+        "since": "Saved on {{date}}",
+        "holderMismatch": "The account holder doesn't match the partner's name. Confirm it before paying.",
+        "reveal": "View payout details",
+        "revealHint": "Shows the full details. Who and when is logged.",
+        "revealTitle": "Payout details",
+        "revealLogged": "We logged this view ({{date}}). Don't copy these details anywhere other than where you make the payment.",
+        "tooMany": "Too many views in a row. Try again later.",
+        "history": "Method changes ({{n}})",
+        "current": "current",
+        "reveals": "Full-detail views ({{n}})"
       }
     },
     "finance": {
@@ -5455,14 +5544,17 @@
     },
     "payouts": {
       "title": "Payout history",
-      "empty": "No payouts yet. We'll email you when we record a transfer.",
+      "empty": "No payouts yet. We'll email you every time we record one.",
       "date": "Date",
       "reference": "Reference",
       "amount": "Amount",
       "method": "Method",
       "status": "Status",
       "methods": {
-        "transfer": "Bank transfer"
+        "transfer": "Bank transfer",
+        "wise": "Wise",
+        "paypal": "PayPal",
+        "bank": "Bank transfer"
       },
       "statuses": {
         "paid": "Paid"
@@ -5503,6 +5595,7 @@
       "home": "Home",
       "clients": "Customers",
       "commissions": "Commissions",
+      "payouts": "Payouts",
       "resources": "Resources",
       "support": "Support"
     },
@@ -5657,6 +5750,155 @@
       "tooMany": "You sent several messages in a row. Try again in an hour.",
       "whatsapp": "Message us on WhatsApp",
       "whatsappText": "Hi, I'm a GenSmart partner (code {code})."
+    },
+    "payout": {
+      "rule": "Until your approved tax document and payout method are in place, we can't send your payout. Approved commissions keep adding up and don't expire.",
+      "loadError": "We couldn't load your payout details.",
+      "unavailable": "Not available right now. Your commissions keep adding up; write to us if you need help.",
+      "cancel": "Cancel",
+      "missingTitle": "To receive your payouts you still need to:",
+      "blockers": {
+        "missing_document": "Upload your signed tax form.",
+        "document_in_review": "Wait for us to approve your tax form (we're reviewing it).",
+        "document_rejected": "Upload your tax form again with the fix we asked for.",
+        "missing_method": "Save your payout method."
+      },
+      "home": {
+        "cta": "Go to Payouts",
+        "more": "Plus {{n}} more thing in Payouts.",
+        "missing_document": {
+          "title": "Your tax document is missing.",
+          "text": "Upload it in Payouts so we can pay you."
+        },
+        "document_in_review": {
+          "title": "We're reviewing your tax document.",
+          "text": "We'll email you once it's approved."
+        },
+        "document_rejected": {
+          "title": "Your tax document needs a change.",
+          "text": "See the reason and upload it again in Payouts."
+        },
+        "missing_method": {
+          "title": "Your payout method is missing.",
+          "text": "Save it in Payouts so we can pay you."
+        }
+      },
+      "docs": {
+        "status": "Status",
+        "uploadedAt": "Uploaded",
+        "statuses": {
+          "pending": "Pending",
+          "in_review": "In review",
+          "approved": "Approved",
+          "rejected": "Rejected"
+        },
+        "fileHint": "PDF only, up to 5 MB. We store it encrypted in private storage; only the GenSmart team can see it.",
+        "upload": "Upload PDF",
+        "uploading": "Uploading…",
+        "errors": {
+          "FILE_TOO_LARGE": "The file is larger than 5 MB.",
+          "INVALID_PDF": "The file is not a valid PDF.",
+          "PARTNER_DOCS_UNAVAILABLE": "Document upload is not available right now.",
+          "RATE_LIMIT_EXCEEDED": "You uploaded many files in a row. Try again in an hour.",
+          "generic": "We couldn't upload the file. Please try again."
+        }
+      },
+      "tax": {
+        "title": "Tax document",
+        "lead": "To pay you we need a signed US IRS tax form. Answer two questions and we'll tell you which one.",
+        "form": "Form",
+        "q1": "Do you receive payouts as an individual or as a company?",
+        "entity": {
+          "person": "Individual",
+          "company": "Company"
+        },
+        "q2Person": "Are you a US citizen or resident?",
+        "q2Company": "Is your company incorporated in the US?",
+        "yes": "Yes",
+        "no": "No",
+        "yourForm": "Your form: {{form}}",
+        "explain": {
+          "W-9": "Form W-9 is for US individuals and companies: it gives us your name and taxpayer identification number (SSN or EIN).",
+          "W-8BEN": "Form W-8BEN is for individuals outside the US: it certifies that you are not a US tax resident.",
+          "W-8BEN-E": "Form W-8BEN-E is for companies incorporated outside the US: it certifies the company's country and type."
+        },
+        "download": "Download Form {{form}} (IRS)",
+        "instructions": "IRS instructions",
+        "disclaimer": "This guide is not tax advice. If you're unsure which form or details apply to you, ask an accountant.",
+        "choose": "Choose your signed {{form}}",
+        "replace": "Upload another form",
+        "inReview": "We received your form. We'll review it and email you.",
+        "approved": "Your form is approved.",
+        "rejected": "We couldn't approve your form.",
+        "reason": "Reason: {{reason}}"
+      },
+      "invoice": {
+        "title": "Invoice",
+        "optional": "Optional",
+        "lead": "If you issue an invoice (or a Colombian \"cuenta de cobro\") for your commissions, upload it here as a PDF.",
+        "withholding": "In Colombia, statutory withholdings may apply to payouts (income tax withholding and, where applicable, ICA or VAT). This note is not tax advice.",
+        "choose": "Choose PDF",
+        "replace": "Upload another"
+      },
+      "method": {
+        "title": "Payout method",
+        "lead": "Where we send your commissions. One active account.",
+        "encrypted": "Stored encrypted",
+        "how": "How do you want to receive your payouts?",
+        "methods": {
+          "wise": "Wise",
+          "paypal": "PayPal",
+          "bank": "Bank account"
+        },
+        "method": "Method",
+        "email": "Email",
+        "account": "Account",
+        "updated": "Updated",
+        "change": "Change payout method",
+        "emailFor": {
+          "wise": "Your Wise account email",
+          "paypal": "Your PayPal account email"
+        },
+        "holderName": "Account holder",
+        "holderHint": "As it appears at the bank. It must match your name or your company's.",
+        "bankName": "Bank",
+        "country": "Bank country",
+        "chooseCountry": "Choose the country",
+        "otherCountry": "Another country",
+        "countryCode": "Country code (2 letters)",
+        "countryCodeHint": "For example: US, ES, DE.",
+        "accountType": "Account type",
+        "accountTypes": {
+          "checking": "Checking",
+          "savings": "Savings"
+        },
+        "accountNumber": "Account number",
+        "accountNumberHint": "Numbers only (and dashes if your bank uses them).",
+        "aba": "Routing number (ABA)",
+        "swiftOptional": "SWIFT / BIC (optional)",
+        "privacy": "We store it encrypted. Afterwards you'll only see the last characters; to change it, type it in full again.",
+        "save": "Save payout method",
+        "saving": "Saving…",
+        "saved": "We saved your payout method.",
+        "holderMismatch": "The account holder doesn't match your name. If it's your company's account, that's fine; otherwise check it: we may ask you to confirm before paying.",
+        "tooMany": "You made many changes in a row. Try again in an hour.",
+        "error": "We couldn't save your payout method. Please try again."
+      },
+      "errors": {
+        "INVALID_EMAIL": "Enter a valid email.",
+        "INVALID_IBAN": "The IBAN is not valid (check its length and digits).",
+        "IBAN_COUNTRY_MISMATCH": "The IBAN is not from the country you chose.",
+        "INVALID_ABA": "The routing number must be 9 valid digits.",
+        "INVALID_SWIFT": "The SWIFT/BIC has 8 or 11 characters (letters and numbers).",
+        "INVALID_ACCOUNT_NUMBER": "Numbers only (and dashes), 4 to 34 digits.",
+        "INVALID_COUNTRY": "Choose the bank country.",
+        "REQUIRED": "Fill in this field."
+      },
+      "history": {
+        "title": "Payout method changes",
+        "current": "Since {{from}} (current)",
+        "range": "{{from}} – {{to}}"
+      }
     }
   }
 }

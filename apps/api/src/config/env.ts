@@ -105,6 +105,16 @@ export const env = {
   RESEND_API_KEY: process.env['RESEND_API_KEY'] ?? (process.env['SMTP_HOST'] === 'smtp.resend.com' ? process.env['SMTP_PASS'] ?? '' : ''),
   RESEND_WEBHOOK_SECRET: process.env['RESEND_WEBHOOK_SECRET'] ?? '',
   EMAIL_INBOUND_DOMAIN: optionalEnv('EMAIL_INBOUND_DOMAIN', 'inbound.gensmart.co').toLowerCase(),
+  // web-86: datos de pago de los socios (cifrados) y PDF fiscales (S3 privado). Todo opcional: sin ellos la
+  // app arranca y la sección dice "No disponible". La llave es base64 de 32 bytes y distinta de ENCRYPTION_KEY.
+  PARTNER_PAYOUT_ENCRYPTION_KEY: (process.env['PARTNER_PAYOUT_ENCRYPTION_KEY'] ?? '').trim(),
+  PARTNER_PAYOUT_ENCRYPTION_KEY_VERSION: parseInt(optionalEnv('PARTNER_PAYOUT_ENCRYPTION_KEY_VERSION', '1'), 10) || 1,
+  PARTNER_DOCS_BUCKET: (process.env['PARTNER_DOCS_BUCKET'] ?? '').trim(),
+  PARTNER_DOCS_AWS_REGION: optionalEnv('PARTNER_DOCS_AWS_REGION', 'us-east-1').trim(),
+  PARTNER_DOCS_AWS_ACCESS_KEY_ID: (process.env['PARTNER_DOCS_AWS_ACCESS_KEY_ID'] ?? '').trim(),
+  PARTNER_DOCS_AWS_SECRET_ACCESS_KEY: (process.env['PARTNER_DOCS_AWS_SECRET_ACCESS_KEY'] ?? '').trim(),
+  /** Opcional: con una llave de KMS el objeto se cifra con SSE-KMS; sin ella, SSE-S3 (AES256). */
+  PARTNER_DOCS_KMS_KEY_ID: (process.env['PARTNER_DOCS_KMS_KEY_ID'] ?? '').trim(),
 };
 
 // Keep requireEnv available for future use

@@ -12,6 +12,8 @@
  * - web-85 (socio aprobado; si no, 403): GET /me/clients, /me/clients.csv, /me/commissions,
  *   /me/commissions.csv, POST /me/support y POST /demo/:agentId/knowledge ("Actualizar conocimiento").
  *   /click no cuenta el clic propio: con un token de acceso o la cookie de sesión del mismo socio.
+ * - web-86 (socio aprobado): GET /me/payout-setup, PUT /me/payout-method (cifrado) y
+ *   POST /me/documents/:kind (`tax_form` | `invoice`, multipart `file`, PDF de hasta 5 MB, a S3 privado).
  */
 import crypto from 'crypto';
 import { Router, Request, Response, NextFunction } from 'express';
@@ -36,6 +38,15 @@ import {
   sendPartnerSupport,
 } from '../services/partner-panel.service';
 import { enqueueDemoScrape } from './agents';
+import multer from 'multer';
+import { PARTNER_DOCUMENT_KINDS, PARTNER_DOCUMENT_MAX_BYTES, type PartnerDocumentKind } from '@gensmart/shared';
+import { AppError } from '../middleware/errorHandler';
+import {
+  buildDocumentUploadedEmail,
+  getPartnerPayoutSetup,
+  savePartnerPayoutMethod,
+  uploadPartnerDocument,
+} from '../services/partner-payout-setup.service';
 
 const router = Router();
 
@@ -168,6 +179,81 @@ router.post('/me/support', requireAuth, supportLimiter, async (req: Request, res
     next(err);
   }
 });
+
+// ── web-86: pagos (documento fiscal y método de pago) ────────────────────────
+
+const byUser = (req: Request): string | null => req.user?.userId ?? null;
+const payoutReadLimiter = rateLimiter({ windowSeconds: 10 * 60, maxRequests: 120, keyPrefix: 'partner-payout-read', keyFn: byUser });
+const payoutMethodLimiter = rateLimiter({ windowSeconds: 60 * 60, maxRequests: 10, keyPrefix: 'partner-payout-method', keyFn: byUser, logLabel: 'partner payout method' });
+const documentLimiter = rateLimiter({ windowSeconds: 60 * 60, maxRequests: 10, keyPrefix: 'partner-document', keyFn: byUser, logLabel: 'partner document upload' });
+
+/** En memoria (nunca al disco): el PDF va directo a S3. Un archivo, sin nombres de archivo nuestros a la vista. */
+const uploadPdf = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: PARTNER_DOCUMENT_MAX_BYTES, files: 1, fields: 10, fieldSize: 1024 },
+});
+
+function parseDocumentKind(raw: unknown): PartnerDocumentKind {
+  const kind = (PARTNER_DOCUMENT_KINDS as readonly string[]).find((k) => k === raw);
+  if (!kind) throw new AppError(404, 'Not found', 'NOT_FOUND');
+  return kind as PartnerDocumentKind;
+}
+
+router.get('/me/payout-setup', requireAuth, payoutReadLimiter, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json(await getPartnerPayoutSetup(req.user!.userId));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/me/payout-method', requireAuth, payoutMethodLimiter, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json({ method: await savePartnerPayoutMethod(req.user!.userId, req.body) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post(
+  '/me/documents/:kind',
+  requireAuth,
+  documentLimiter,
+  (req: Request, res: Response, next: NextFunction) => {
+    try {
+      parseDocumentKind(req.params['kind']);
+    } catch (err) {
+      next(err);
+      return;
+    }
+    uploadPdf.single('file')(req, res, (err: unknown) => {
+      if (err instanceof multer.MulterError) {
+        next(
+          err.code === 'LIMIT_FILE_SIZE'
+            ? new AppError(413, 'The file must be 5 MB or less', 'FILE_TOO_LARGE')
+            : new AppError(400, 'Invalid upload', 'INVALID_UPLOAD')
+        );
+        return;
+      }
+      next(err);
+    });
+  },
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const kind = parseDocumentKind(req.params['kind']);
+      const file = req.file ? { buffer: req.file.buffer, size: req.file.size } : undefined;
+      const doc = await uploadPartnerDocument(req.user!.userId, kind, req.body, file, (notice) => {
+        const mail = buildDocumentUploadedEmail(notice);
+        return sendEmail({ to: CONTACT_RECIPIENT, subject: mail.subject, html: wrapInternalHtml(mail.html), replyTo: notice.partner.email });
+      });
+      res.status(201).json({ document: doc });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 router.post('/demo/:agentId/knowledge', requireAuth, validateUUID('agentId'), async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {

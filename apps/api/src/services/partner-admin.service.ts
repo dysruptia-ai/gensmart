@@ -15,8 +15,11 @@ import {
   partnerTermsUpdateSchema,
   partnerVoidSchema,
   partnerTerms,
+  PARTNER_PAYOUT_FILTERS,
   PARTNER_STATUSES,
   PARTNER_TIERS,
+  type PartnerPayoutBlocker,
+  type PartnerPayoutMethod,
   type PartnerAdminAction,
   type PartnerStatus,
   type PartnerTier,
@@ -25,6 +28,7 @@ import { z } from 'zod';
 import { getClient, query } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { applyApprovedPartnerPlan, leavePartnerPlan, partnerOrganizationId, type PartnerPlanOutcome } from './partner-plan.service';
+import { partnerPayoutReadiness } from './partner-payout-setup.service';
 
 // ── Lista ────────────────────────────────────────────────────────────────────
 
@@ -32,6 +36,8 @@ export const partnerListQuerySchema = z.object({
   status: z.enum(PARTNER_STATUSES).optional(),
   tier: z.enum(PARTNER_TIERS).optional(),
   q: z.string().trim().max(120).optional(),
+  /** web-86: Falta documento / En revisión / Falta método de pago. */
+  payout: z.enum(PARTNER_PAYOUT_FILTERS).optional(),
 });
 
 export interface AdminPartnerListItem {
@@ -49,7 +55,13 @@ export interface AdminPartnerListItem {
   approvedUnpaidUsd: number;
   openRefundAlerts: number;
   createdAt: string;
+  /** web-86: qué falta para que salga su pago (vacío = listo). */
+  payoutBlockers: PartnerPayoutBlocker[];
 }
+
+/** web-86: el formulario fiscal vigente y el método activo, como condiciones SQL del filtro. */
+const TAX_STATUS_SQL = `(SELECT d.status FROM partner_documents d WHERE d.partner_id = p.id AND d.kind = 'tax_form' AND d.replaced_at IS NULL)`;
+const HAS_METHOD_SQL = `EXISTS (SELECT 1 FROM partner_payout_methods m WHERE m.partner_id = p.id AND m.replaced_at IS NULL)`;
 
 export async function listPartners(raw: unknown): Promise<AdminPartnerListItem[]> {
   const f = partnerListQuerySchema.parse(raw ?? {});
@@ -67,6 +79,9 @@ export async function listPartners(raw: unknown): Promise<AdminPartnerListItem[]
     params.push(`%${f.q.replace(/[%_\\]/g, (m) => `\\${m}`)}%`);
     where.push(`(p.display_name ILIKE $${params.length} OR u.email ILIKE $${params.length} OR u.name ILIKE $${params.length} OR p.code ILIKE $${params.length})`);
   }
+  if (f.payout === 'missing_document') where.push(`COALESCE(${TAX_STATUS_SQL}, 'rejected') = 'rejected'`);
+  if (f.payout === 'in_review') where.push(`${TAX_STATUS_SQL} = 'in_review'`);
+  if (f.payout === 'missing_method') where.push(`NOT ${HAS_METHOD_SQL}`);
   const r = await query<{
     id: string; display_name: string; user_name: string; user_email: string; code: string; status: PartnerStatus; tier: PartnerTier;
     clicks: string; signups: string; paying: string; approved_unpaid: string; open_alerts: string; created_at: Date;
@@ -84,6 +99,7 @@ export async function listPartners(raw: unknown): Promise<AdminPartnerListItem[]
      LIMIT 500`,
     params
   );
+  const readiness = await partnerPayoutReadiness(r.rows.map((row) => row.id));
   return r.rows.map((row) => ({
     id: row.id,
     displayName: row.display_name,
@@ -98,6 +114,7 @@ export async function listPartners(raw: unknown): Promise<AdminPartnerListItem[]
     approvedUnpaidUsd: Number(row.approved_unpaid),
     openRefundAlerts: Number(row.open_alerts),
     createdAt: row.created_at.toISOString(),
+    payoutBlockers: readiness.get(row.id)?.blockers ?? [],
   }));
 }
 
@@ -171,7 +188,7 @@ export interface AdminPartnerDetail {
   referred: Array<{ id: string; name: string; plan: string; isSuspended: boolean; subscriptionStatus: string | null; paidInvoices: number; referredAt: string | null }>;
   commissions: AdminPartnerCommission[];
   refundAlerts: AdminRefundAlert[];
-  payouts: Array<{ id: string; amountUsd: number; paidAt: string; reference: string; note: string | null; createdAt: string }>;
+  payouts: Array<{ id: string; amountUsd: number; paidAt: string; reference: string; note: string | null; method: PartnerPayoutMethod | null; createdAt: string }>;
   directoryProfileId: string | null;
   demoAgent: { id: string; name: string; status: string } | null;
 }
@@ -222,8 +239,8 @@ export async function getPartnerDetail(id: string): Promise<AdminPartnerDetail> 
       [id]
     ),
     openRefundAlerts(id),
-    query<{ id: string; amount_usd: string; paid_at: string; reference: string; note: string | null; created_at: Date }>(
-      `SELECT id, amount_usd, to_char(paid_at, 'YYYY-MM-DD') AS paid_at, reference, note, created_at
+    query<{ id: string; amount_usd: string; paid_at: string; reference: string; note: string | null; method: PartnerPayoutMethod | null; created_at: Date }>(
+      `SELECT id, amount_usd, to_char(paid_at, 'YYYY-MM-DD') AS paid_at, reference, note, method, created_at
        FROM partner_payouts WHERE partner_id = $1 ORDER BY paid_at DESC, created_at DESC`,
       [id]
     ),
@@ -303,6 +320,7 @@ export async function getPartnerDetail(id: string): Promise<AdminPartnerDetail> 
       paidAt: x.paid_at,
       reference: x.reference,
       note: x.note,
+      method: x.method,
       createdAt: x.created_at.toISOString(),
     })),
     directoryProfileId: profile.rows[0]?.id ?? null,
@@ -474,9 +492,13 @@ export interface PayoutCutRow {
   adjustmentsUsd: number;
   totalUsd: number;
   items: number;
-  /** false con total cero o negativo: se arrastra al siguiente. */
+  /** false con total cero o negativo (se arrastra al siguiente) o si falta algo de `payoutBlockers`. */
   payable: boolean;
   openRefundAlerts: number;
+  /** web-86: sin documento fiscal aprobado o sin método de pago no sale el pago (se acumula). */
+  payoutBlockers: PartnerPayoutBlocker[];
+  /** web-86: el método activo (para saber por dónde pagar). */
+  method: PartnerPayoutMethod | null;
 }
 
 export async function payoutCut(): Promise<{ rows: PayoutCutRow[]; refundAlerts: Array<AdminRefundAlert & { partnerId: string; partnerName: string }> }> {
@@ -499,10 +521,13 @@ export async function payoutCut(): Promise<{ rows: PayoutCutRow[]; refundAlerts:
     `SELECT DISTINCT ra.partner_id, p.display_name FROM partner_refund_alerts ra JOIN partners p ON p.id = ra.partner_id WHERE ra.reviewed_at IS NULL`
   );
   const names = new Map(alertsRes.rows.map((a) => [a.partner_id, a.display_name]));
+  const readiness = await partnerPayoutReadiness(r.rows.map((x) => x.partner_id));
   const alerts = (await openRefundAlertsWithPartner()).map((a) => ({ ...a, partnerName: names.get(a.partnerId) ?? '' }));
   return {
     rows: r.rows.map((x) => {
       const total = Number(x.total);
+      const ready = readiness.get(x.partner_id);
+      const blockers = ready?.blockers ?? ['missing_document', 'missing_method'];
       return {
         partnerId: x.partner_id,
         displayName: x.display_name,
@@ -514,8 +539,10 @@ export async function payoutCut(): Promise<{ rows: PayoutCutRow[]; refundAlerts:
         adjustmentsUsd: Number(x.adjustments),
         totalUsd: total,
         items: Number(x.items),
-        payable: total > 0,
+        payable: total > 0 && blockers.length === 0,
         openRefundAlerts: Number(x.open_alerts),
+        payoutBlockers: blockers,
+        method: ready?.method ?? null,
       };
     }),
     refundAlerts: alerts,
@@ -550,7 +577,7 @@ export async function payoutCutCsv(): Promise<string> {
     const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
     return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
-  const header = ['partner', 'email', 'code', 'status', 'commissions_usd', 'bonuses_usd', 'adjustments_usd', 'total_usd', 'items', 'payable'];
+  const header = ['partner', 'email', 'code', 'status', 'commissions_usd', 'bonuses_usd', 'adjustments_usd', 'total_usd', 'items', 'payable', 'method', 'blocked_by'];
   const lines = rows.map((r) =>
     [
       esc(r.displayName),
@@ -563,13 +590,18 @@ export async function payoutCutCsv(): Promise<string> {
       r.totalUsd.toFixed(2),
       String(r.items),
       r.payable ? 'yes' : 'no',
+      r.method ?? '',
+      r.payoutBlockers.join(' '),
     ].join(',')
   );
   return [header.join(','), ...lines].join('\n') + '\n';
 }
 
 export interface PayoutMailer {
-  paid(to: { email: string; name: string; language: 'es' | 'en' }, payout: { amountUsd: number; paidAt: string; reference: string }): Promise<void>;
+  paid(
+    to: { email: string; name: string; language: 'es' | 'en' },
+    payout: { amountUsd: number; paidAt: string; reference: string; method: PartnerPayoutMethod | null }
+  ): Promise<void>;
 }
 
 /**
@@ -582,6 +614,7 @@ export async function registerPayout(partnerId: string, body: unknown, adminId: 
   const client = await getClient();
   let out: { id: string; amountUsd: number; items: number };
   let mailTo: { email: string; name: string; language: 'es' | 'en' } | null = null;
+  let method: PartnerPayoutMethod | null = null;
   try {
     await client.query('BEGIN');
     const partner = (
@@ -591,6 +624,14 @@ export async function registerPayout(partnerId: string, body: unknown, adminId: 
       )
     ).rows[0];
     if (!partner) throw new AppError(404, 'Partner not found', 'NOT_FOUND');
+    // web-86: sin documento fiscal aprobado o sin método de pago no sale el pago; lo aprobado sigue acumulado
+    const ready = (await partnerPayoutReadiness([partnerId], client)).get(partnerId);
+    if (!ready || ready.blockers.length) {
+      throw new AppError(409, 'Payout blocked: approved tax document and payout method required', 'PAYOUT_NOT_READY', {
+        blockers: ready?.blockers ?? ['missing_document', 'missing_method'],
+      });
+    }
+    method = ready.method;
     const rows = await client.query<{ id: string; amount_usd: string }>(
       `SELECT id, amount_usd FROM partner_commissions WHERE partner_id = $1 AND status = 'approved' FOR UPDATE`,
       [partnerId]
@@ -603,9 +644,9 @@ export async function registerPayout(partnerId: string, body: unknown, adminId: 
       throw new AppError(409, 'The amount must be the approved total', 'AMOUNT_MISMATCH', { totalUsd: totalCents / 100 });
     }
     const payout = await client.query<{ id: string }>(
-      `INSERT INTO partner_payouts (partner_id, amount_usd, paid_at, reference, note, created_by)
-       VALUES ($1, $2, $3, $4, NULLIF($5, ''), $6) RETURNING id`,
-      [partnerId, (totalCents / 100).toFixed(2), v.paidAt, v.reference, v.note, adminId]
+      `INSERT INTO partner_payouts (partner_id, amount_usd, paid_at, reference, note, created_by, method)
+       VALUES ($1, $2, $3, $4, NULLIF($5, ''), $6, $7) RETURNING id`,
+      [partnerId, (totalCents / 100).toFixed(2), v.paidAt, v.reference, v.note, adminId, method]
     );
     const payoutId = payout.rows[0]!.id;
     await client.query(
@@ -622,8 +663,28 @@ export async function registerPayout(partnerId: string, body: unknown, adminId: 
   } finally {
     client.release();
   }
-  await mailer
-    .paid(mailTo, { amountUsd: out.amountUsd, paidAt: v.paidAt, reference: v.reference })
-    .catch((err) => console.error('[partners] Payout email failed:', (err as Error).message));
+  await notifyPayoutOnce(out.id, mailTo, { amountUsd: out.amountUsd, paidAt: v.paidAt, reference: v.reference, method }, mailer);
   return out;
+}
+
+/**
+ * web-86: el correo del pago sale una sola vez por pago: se reclama `notified_at` (solo si está vacío) y
+ * después se envía. Si el envío falla se libera, para no marcar como avisado un correo que no salió.
+ */
+export async function notifyPayoutOnce(
+  payoutId: string,
+  to: { email: string; name: string; language: 'es' | 'en' },
+  payout: { amountUsd: number; paidAt: string; reference: string; method: PartnerPayoutMethod | null },
+  mailer: PayoutMailer
+): Promise<boolean> {
+  const claim = await query('UPDATE partner_payouts SET notified_at = NOW() WHERE id = $1 AND notified_at IS NULL RETURNING id', [payoutId]);
+  if (!claim.rowCount) return false;
+  try {
+    await mailer.paid(to, payout);
+    return true;
+  } catch (err) {
+    console.error('[partners] Payout email failed:', (err as Error).message);
+    await query('UPDATE partner_payouts SET notified_at = NULL WHERE id = $1', [payoutId]).catch(() => undefined);
+    return false;
+  }
 }

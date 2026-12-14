@@ -97,3 +97,25 @@
     display: none;
   }
 }
+
+/* web-86: aviso de Inicio (documento fiscal / método de pago) con enlace a Pagos */
+.notice {
+  margin-bottom: 14px;
+}
+
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--app-link);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.linkButton:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}

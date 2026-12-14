@@ -10,9 +10,11 @@ export { inboxWaitAlertEmail, formatWait, type InboxWaitAlertEmailData } from '.
 export { partnerAppliedEmail, type PartnerAppliedEmailData } from './templates/partner-applied';
 export {
   partnerApprovedEmail,
+  partnerDocumentEmail,
   partnerPayoutEmail,
   partnerRejectedEmail,
   type PartnerApprovedEmailData,
+  type PartnerDocumentEmailData,
   type PartnerPayoutEmailData,
   type PartnerRejectedEmailData,
 } from './templates/partner-status';

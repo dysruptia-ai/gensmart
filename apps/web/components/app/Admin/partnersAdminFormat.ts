@@ -1,10 +1,19 @@
 /**
  * web-65: reglas puras de Admin › Socios (sin React; pruebas en partnersAdminFormat.test.ts).
  */
-import { PARTNER_STATUSES, PARTNER_TIERS, isUsdAmount, type PartnerStatus, type PartnerTier } from '@gensmart/shared';
+import {
+  PARTNER_PAYOUT_FILTERS,
+  PARTNER_STATUSES,
+  PARTNER_TIERS,
+  isUsdAmount,
+  type PartnerPayoutDetails,
+  type PartnerPayoutFilter,
+  type PartnerStatus,
+  type PartnerTier,
+} from '@gensmart/shared';
 import type { Tone } from './adminFormat';
 
-export { PARTNER_STATUSES, PARTNER_TIERS };
+export { PARTNER_PAYOUT_FILTERS, PARTNER_STATUSES, PARTNER_TIERS };
 
 export function isPartnerStatus(v: string | null | undefined): v is PartnerStatus {
   return !!v && (PARTNER_STATUSES as readonly string[]).includes(v);
@@ -80,4 +89,28 @@ export function parseInvoicesInput(raw: string): number | null | undefined {
 export function todayInput(now: Date = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+
+/**
+ * web-86: las filas del diálogo "Ver datos de pago" (solo los campos con valor, en orden). Wise y PayPal:
+ * el correo; banco: titular, banco, país, tipo, cuenta/IBAN, SWIFT y ABA.
+ */
+export function revealRows(details: PartnerPayoutDetails): Array<{ key: string; value: string }> {
+  const rows: Array<{ key: string; value: string }> = [{ key: 'method', value: details.method }];
+  if (details.method !== 'bank') return [...rows, { key: 'email', value: details.email }];
+  const bank: Array<[string, string]> = [
+    ['holderName', details.holderName],
+    ['bankName', details.bankName],
+    ['country', details.country],
+    ['accountType', details.accountType],
+    ['iban', details.iban],
+    ['accountNumber', details.accountNumber],
+    ['swift', details.swift],
+    ['aba', details.aba],
+  ];
+  return [...rows, ...bank.filter(([, v]) => !!v).map(([key, value]) => ({ key, value }))];
+}
+
+export function isPartnerPayoutFilter(v: string | null | undefined): v is PartnerPayoutFilter {
+  return !!v && (PARTNER_PAYOUT_FILTERS as readonly string[]).includes(v);
 }

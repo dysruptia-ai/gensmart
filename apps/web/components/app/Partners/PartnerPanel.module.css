@@ -264,17 +264,21 @@
 
 .logo {
   display: grid;
+  grid-template-rows: auto auto auto;
   gap: 8px;
+  min-width: 0;
   padding: 12px;
   border: 1px solid var(--app-line);
   border-radius: var(--app-r-md);
 }
 
+/* web-86: alto fijo y recorte; el SVG se ajusta dentro sin salirse de su tarjeta en ningún ancho */
 .logoPreview {
-  display: grid;
-  place-items: center;
+  position: relative;
+  box-sizing: border-box;
   height: 72px;
-  padding: 10px;
+  min-width: 0;
+  overflow: hidden;
   border-radius: var(--app-r-sm);
   background: #ffffff;
 }
@@ -284,8 +288,15 @@
 }
 
 .logoPreview img {
+  position: absolute;
+  inset: 10px;
+  display: block;
+  width: calc(100% - 20px);
+  height: calc(100% - 20px);
   max-width: 100%;
   max-height: 100%;
+  object-fit: contain;
+  object-position: center;
 }
 
 .logoName {

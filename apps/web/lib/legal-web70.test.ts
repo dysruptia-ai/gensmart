@@ -12,7 +12,8 @@ import { matchPublicPath, SITE_LANGUAGES } from './site-routes';
 
 // web-75: cookies, privacidad y términos pasan a 2026-12-10; los de socios siguen en 2026-12-05 (web-85: 2026-12-14)
 // web-82: privacidad pasa a 2026-12-12 (modelos de IA); cookies y términos siguen en 2026-12-10
-const LAST_UPDATED: Record<string, string> = { cookies: '2026-12-10', privacy: '2026-12-12', terms: '2026-12-10', partnerTerms: '2026-12-14' };
+// web-86: privacidad y socios pasan a 2026-12-15 (datos de pago y documento fiscal de los socios; los aprueba Nilson)
+const LAST_UPDATED: Record<string, string> = { cookies: '2026-12-10', privacy: '2026-12-15', terms: '2026-12-10', partnerTerms: '2026-12-15' };
 
 test('los 8 documentos cargan sin valores sin resolver y con su fecha', () => {
   for (const lang of SITE_LANGUAGES) {

@@ -13,6 +13,7 @@ import AppButton from '@/components/app/AppButton/AppButton';
 import InboxDialog from '@/components/app/Inbox/InboxDialog';
 import { formatPartnerUsd, partnerLink } from '@/components/app/Partners/partnersFormat';
 import { ADMIN_PARTNERS_COUNT_EVENT } from './AdminRail';
+import AdminPartnerPayoutSetup from './AdminPartnerPayoutSetup';
 import { formatNumber, planLabel, shortDate } from './adminFormat';
 import {
   PARTNER_TIERS,
@@ -81,7 +82,7 @@ interface PartnerDetail {
   referred: Array<{ id: string; name: string; plan: string; isSuspended: boolean; subscriptionStatus: string | null; paidInvoices: number }>;
   commissions: Commission[];
   refundAlerts: RefundAlert[];
-  payouts: Array<{ id: string; amountUsd: number; paidAt: string; reference: string; note: string | null }>;
+  payouts: Array<{ id: string; amountUsd: number; paidAt: string; reference: string; note: string | null; method: 'wise' | 'paypal' | 'bank' | null }>;
   directoryProfileId: string | null;
   demoAgent: { id: string; name: string; status: string } | null;
 }
@@ -431,6 +432,8 @@ export default function AdminPartner() {
         )}
       </section>
 
+      <AdminPartnerPayoutSetup partnerId={p.id} date={date} />
+
       <section className={`${styles.card} ${styles.cardFlush}`} aria-labelledby="partner-payouts">
         <div className={`${styles.cardHead} ${ps.flushHead}`}>
           <h2 id="partner-payouts" className={styles.cardTitle}>{t('admin.partners.payouts.title')}</h2>
@@ -445,6 +448,7 @@ export default function AdminPartner() {
                 <tr>
                   <th scope="col">{t('admin.partners.payouts.date')}</th>
                   <th scope="col">{t('admin.partners.payouts.reference')}</th>
+                  <th scope="col">{t('admin.partners.payouts.method')}</th>
                   <th scope="col">{t('admin.partners.payouts.note')}</th>
                   <th scope="col" className={styles.num}>{t('admin.partners.payouts.amount')}</th>
                 </tr>
@@ -454,6 +458,7 @@ export default function AdminPartner() {
                   <tr key={x.id}>
                     <td>{day(x.paidAt)}</td>
                     <td className={styles.mono}>{x.reference}</td>
+                    <td>{x.method ? t(`admin.partners.payoutMethods.${x.method}`) : '—'}</td>
                     <td className={styles.muted}>{x.note ?? '—'}</td>
                     <td className={styles.num}>{usd(x.amountUsd)}</td>
                   </tr>
