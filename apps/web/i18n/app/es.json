@@ -647,7 +647,9 @@
       "scheduledChange": "Tu plan cambia a {plan} el {date}. Hasta entonces sigues con {current}.",
       "pendingChange": "El cambio a {plan} espera la confirmación del pago.",
       "keepPlan": "Mantener mi plan actual",
-      "completePayment": "Completar el pago"
+      "completePayment": "Completar el pago",
+      "internalAccount": "Cuenta interna de GenSmart · sin cobro",
+      "internalAccountText": "GenSmart administra este plan. No hay cobros ni cambios de plan; las facturas anteriores siguen disponibles."
     },
     "includes": {
       "agents_one": "{n} agente",
@@ -1179,7 +1181,8 @@
       "sub_accountShort": "Subcuenta",
       "deletion_scheduled": "Eliminación programada · {date}",
       "deletion_scheduledShort": "Eliminación programada",
-      "canceled": "Cancelada"
+      "canceled": "Cancelada",
+      "internal": "Interna"
     },
     "dashboard": {
       "title": "Panel",
@@ -1231,7 +1234,8 @@
         "canceled": "La suscripción terminó, sin suspensión ni borrado.",
         "sub_account": "Usa el plan de su cuenta principal.",
         "suspended": "La cuenta está bloqueada.",
-        "deletion_scheduled": "Pidió borrar la cuenta; se borra en la fecha indicada."
+        "deletion_scheduled": "Pidió borrar la cuenta; se borra en la fecha indicada.",
+        "internal": "Cuenta interna de GenSmart: no paga y no cuenta en Finanzas."
       },
       "colOrg": "Organización",
       "colPlan": "Plan",
@@ -1328,7 +1332,20 @@
       "colSubAccount": "Subcuenta",
       "colInheritedPlan": "Plan (de la madre)",
       "colMessages": "Mensajes del mes",
-      "aiCost": "Costo IA del mes (estimado)"
+      "aiCost": "Costo IA del mes (estimado)",
+      "internalMark": "Marcar como cuenta interna (sin cobro)",
+      "internalUnmark": "Quitar cuenta interna",
+      "internalMarkDialog": "Marcar {name} como cuenta interna",
+      "internalUnmarkDialog": "Quitar la cuenta interna de {name}",
+      "internalMarkText": "No paga y queda fuera de MRR, clientes, pruebas y churn. Se borran los datos de la suscripción guardados, se quitan la prueba y la suspensión, y queda con el plan que elijas. El cliente de Stripe se conserva para ver las facturas viejas.",
+      "internalUnmarkText": "Vuelve a ser una cuenta normal con el mismo plan, como plan asignado. No crea ninguna suscripción en Stripe.",
+      "internalMarkConfirm": "Marcar como interna",
+      "internalUnmarkConfirm": "Quitar cuenta interna",
+      "internalMarked": "Ahora es una cuenta interna con el plan {plan}.",
+      "internalUnmarked": "Ya no es una cuenta interna.",
+      "internalStripeActive": "Cancela primero la suscripción en Stripe.",
+      "internalStripeUnavailable": "No se pudo revisar la suscripción en Stripe. Inténtalo de nuevo.",
+      "internalError": "No se pudo cambiar la cuenta interna."
     },
     "mcp": {
       "title": "Proveedores MCP",
@@ -2039,7 +2056,8 @@
         "health_conversations": "Conversaciones nuevas en el periodo.",
         "health_handoff": "Conversaciones nuevas del periodo que pidieron una persona o que una persona tomó.",
         "health_aiOnly": "Conversaciones nuevas del periodo sin derivación, sin toma y sin mensajes de una persona.",
-        "cohorts": "Organizaciones de cada mes de registro que pagan al final de cada mes desde el registro (mes 0 = el mismo mes), con los eventos de Stripe guardados."
+        "cohorts": "Organizaciones de cada mes de registro que pagan al final de cada mes desde el registro (mes 0 = el mismo mes), con los eventos de Stripe guardados.",
+        "internalAccountsCost": "Costo de IA estimado de las cuentas internas de GenSmart (sin cobro). No entra en el costo total ni en el margen."
       },
       "line": {
         "startMrr": "MRR al inicio",
@@ -2060,7 +2078,8 @@
         "byoCost": "Con clave propia (no resta)",
         "internalCost": "Tareas internas",
         "commissions": "Comisiones de socios",
-        "margin": "Margen bruto"
+        "margin": "Margen bruto",
+        "internalAccountsCost": "Costo de cuentas internas"
       },
       "overview": {
         "mrrTitle": "MRR por mes",

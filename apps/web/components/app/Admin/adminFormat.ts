@@ -22,6 +22,7 @@ export function isAdminFilterPlan(plan: string): plan is AdminFilterPlan {
 export const ORG_STATUSES = [
   'suspended',
   'deletion_scheduled',
+  'internal',
   'past_due',
   'sub_account',
   'canceled',
@@ -68,6 +69,8 @@ export function statusView(o: StatusInput, formatDate: (iso: string) => string):
       return o.deletionScheduledAt
         ? { key: 'admin.status.deletion_scheduled', values: { date: formatDate(o.deletionScheduledAt) }, tone: 'err' }
         : { key: 'admin.status.deletion_scheduledShort', tone: 'err' };
+    case 'internal':
+      return { key: 'admin.status.internal', tone: 'info' };
     case 'past_due':
       return { key: 'admin.status.past_due', tone: 'err' };
     case 'canceled':
@@ -116,6 +119,7 @@ export const STATUS_LEGEND_ORDER: readonly OrgStatus[] = [
   'paying',
   'trial',
   'assigned',
+  'internal',
   'past_due',
   'canceled',
   'sub_account',

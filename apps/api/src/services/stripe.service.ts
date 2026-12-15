@@ -22,6 +22,7 @@ import { planInvoiceFacts, recordInvoiceRefund, recordPartialRefundAlert, record
 import { orgOwnedByApprovedPartner, toPartnerPlan } from './partner-plan.service';
 import { sendGa4Purchase } from './ga4-purchase.service';
 import { subscriptionCancelAt } from './billing-checkout';
+import { INTERNAL_BILLING_SOURCE, INTERNAL_STRIPE_EVENT, internalStripeEventText } from './internal-account.service';
 
 export { checkoutTrialEnd } from './billing-checkout';
 
@@ -344,6 +345,47 @@ async function ignoredForSubAccount(orgId: string, event: Stripe.Event): Promise
 }
 
 /**
+ * web-88: una organización interna (sin cobro) no cambia por un evento de suscripción de Stripe (p. ej.
+ * alguien pagó por error): el evento se registra como `internal_account_stripe_event` (con el tipo de
+ * Stripe en la metadata, fuera del MRR reconstruido) y se avisa a los superadmin. Devuelve true si la
+ * organización es interna (el llamador no hace nada más).
+ */
+export async function ignoredForInternalOrg(
+  orgId: string,
+  event: Stripe.Event,
+  amount: number | null,
+  metadata: Record<string, unknown> = {}
+): Promise<boolean> {
+  const org = (await query<{ name: string; billing_source: string }>(
+    'SELECT name, billing_source FROM organizations WHERE id = $1', [orgId]
+  )).rows[0];
+  if (!org || org.billing_source !== INTERNAL_BILLING_SOURCE) return false;
+  console.warn(`[webhook] Event ${event.id} (${event.type}) names internal org ${orgId} — recorded, plan unchanged`);
+  await saveBillingEvent(orgId, event.id, INTERNAL_STRIPE_EVENT, amount, { stripeEventType: event.type, ...metadata });
+  await notifySuperAdminsOfInternalEvent(orgId, org.name, event).catch((err: unknown) =>
+    console.error(`[webhook] Could not notify super admins of ${event.id}:`, err instanceof Error ? err.message : err)
+  );
+  return true;
+}
+
+async function notifySuperAdminsOfInternalEvent(orgId: string, orgName: string, event: Stripe.Event): Promise<void> {
+  const admins = await query<{ id: string; organization_id: string | null }>(
+    'SELECT id, organization_id FROM users WHERE is_super_admin = true'
+  );
+  const text = internalStripeEventText(orgName, event.type, event.id);
+  for (const a of admins.rows) {
+    if (!a.organization_id) continue;
+    await createNotification({
+      userId: a.id,
+      organizationId: a.organization_id,
+      type: 'internal_account_stripe_event',
+      ...text,
+      data: { organizationId: orgId, stripeEventId: event.id, stripeEventType: event.type },
+    });
+  }
+}
+
+/**
  * web-64: la factura de un cobro. Desde la API 2025-03-31 el Charge ya no trae `invoice`; se busca por
  * el PaymentIntent en InvoicePayments. Null si el cobro no es de una factura (p. ej. un paquete).
  */
@@ -442,6 +484,7 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
       }
 
       if (type === 'subscription') {
+        if (await ignoredForInternalOrg(orgId, event, session.amount_total, { sessionId: session.id, plan: session.metadata?.['plan'] ?? null })) return;
         const plan = session.metadata?.['plan'] ?? 'starter';
         const interval = session.metadata?.['interval'] ?? 'monthly';
         const subscriptionId = typeof session.subscription === 'string'
@@ -478,6 +521,7 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
       const orgId = sub.metadata?.['orgId'];
       if (!orgId) return;
       if (await ignoredForSubAccount(orgId, event)) return;
+      if (await ignoredForInternalOrg(orgId, event, null, { status: sub.status, subscriptionId: sub.id })) return;
       const synced = await syncOrgFromSubscription(stripe, orgId, sub, getPriceMap());
       await saveBillingEvent(orgId, event.id, event.type, null, { plan: synced.plan, interval: synced.interval, status: sub.status });
       await emitToFamily(orgId, 'billing:subscription_updated', { plan: synced.plan, status: sub.status });
@@ -504,6 +548,7 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
       const orgId = sub.metadata?.['orgId'];
       if (!orgId) return;
       if (await ignoredForSubAccount(orgId, event)) return;
+      if (await ignoredForInternalOrg(orgId, event, null, { status: sub.status, subscriptionId: sub.id })) return;
       // web-65: si el dueño es socio aprobado, vuelve al plan interno `partner` (activa, sin cobro)
       if (await orgOwnedByApprovedPartner(orgId)) {
         await query(
@@ -552,7 +597,12 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
       const prices = getPriceMap();
       const facts = planInvoiceFacts(invoice, (priceId) => planForPrice(priceId, prices));
       try {
-        await recordPlanInvoiceCommission(orgId, facts);
+        const commission = await recordPlanInvoiceCommission(orgId, facts);
+        // web-88: un pago de una cuenta interna (por error): se registra como siempre, sin comisión, y se avisa
+        if (!commission.created && commission.reason === 'internal_account') {
+          const name = (await query<{ name: string }>('SELECT name FROM organizations WHERE id = $1', [orgId])).rows[0]?.name ?? orgId;
+          await notifySuperAdminsOfInternalEvent(orgId, name, event).catch(() => undefined);
+        }
       } catch (err) {
         console.error(`[webhook] Partner commission failed for invoice ${invoice.id}:`, err);
       }
@@ -599,6 +649,8 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
       );
       const orgId = orgResult.rows[0]?.id;
       if (!orgId) return;
+      // web-88: una cuenta interna nunca queda en "Pago vencido"
+      if (await ignoredForInternalOrg(orgId, event, invoice.amount_due, { invoiceId: invoice.id })) return;
       // web-87: la factura de una subida de plan (`subscription_update`, actualización pendiente) que no se
       // pagó no cambia nada: la suscripción sigue al día con su plan actual. Solo se registra.
       if (invoice.billing_reason === 'subscription_update') {

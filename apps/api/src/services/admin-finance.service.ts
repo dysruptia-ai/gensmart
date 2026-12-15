@@ -16,6 +16,9 @@
  * - **Costo de IA**: `messages.metadata.costUsd` de las respuestas del agente (estimado con `llm-pricing.ts`).
  *   Las organizaciones con clave propia (BYO) van aparte: ese costo lo paga el cliente.
  * - **Comisiones**: `partner_commissions` creadas en el periodo (las anuladas no restan margen).
+ * - **Cuentas internas** (web-88, `billing_source = 'internal'`): fuera del MRR (ya exige `'stripe'`), de
+ *   clientes que pagan, pruebas, churn, cohortes y "Salud y riesgo". Su costo de IA no entra en el total ni en
+ *   el margen: va aparte como "Costo de cuentas internas" (`aiCost.internalUsd` + `aiCost.internalOrgs`).
  *
  * Todas las consultas agregan en SQL; los resultados se guardan 5 minutos en Redis por filtros.
  */
@@ -163,6 +166,9 @@ function intervalLateral(orgCol: string, tExpr: string): string {
 
 const NOT_SUB_ACCOUNT = (o: string): string =>
   `NOT EXISTS (SELECT 1 FROM sub_accounts sa_x WHERE sa_x.child_organization_id = ${o}.id)`;
+
+/** web-88: fuera las cuentas internas de GenSmart (sin cobro). */
+const NOT_INTERNAL = (o: string): string => `${o}.billing_source <> 'internal'`;
 
 /** Filtros de plan y socio sobre `organizations o`. */
 function scopeWhere(p: Params, f: Pick<FinanceFilters, 'plan' | 'partnerId'>, o = 'o'): string {
@@ -369,8 +375,9 @@ async function revenueFromDb(p: Params, f: FinanceFilters, range: PeriodRange): 
 
 /** Costo de IA del periodo: total (sin BYO), BYO aparte, por modelo y respuestas sin costo registrado. */
 async function aiCostTotals(f: FinanceFilters, range: PeriodRange): Promise<{
-  totalUsd: number; byoUsd: number; responses: number; responsesWithoutCost: number;
+  totalUsd: number; byoUsd: number; internalUsd: number; responses: number; responsesWithoutCost: number;
   byModel: Array<{ model: string; costUsd: number; responses: number }>;
+  internalOrgs: Array<{ id: string; name: string; costUsd: number }>;
 }> {
   const p = new Params();
   const s = p.add(range.start.toISOString());
@@ -379,6 +386,7 @@ async function aiCostTotals(f: FinanceFilters, range: PeriodRange): Promise<{
   const res = await query<Record<string, string>>(
     `SELECT COALESCE(m.metadata->>'model', 'unknown') AS model,
             (o.byo_openai_key_encrypted IS NOT NULL OR o.byo_anthropic_key_encrypted IS NOT NULL) AS byo,
+            (o.billing_source = 'internal') AS internal,
             COUNT(*) FILTER (WHERE jsonb_typeof(m.metadata->'costUsd') = 'number') AS with_cost,
             COUNT(*) FILTER (WHERE jsonb_typeof(m.metadata->'costUsd') IS DISTINCT FROM 'number') AS without_cost,
             COALESCE(SUM((m.metadata->>'costUsd')::numeric) FILTER (WHERE jsonb_typeof(m.metadata->'costUsd') = 'number'), 0) AS cost
@@ -386,12 +394,13 @@ async function aiCostTotals(f: FinanceFilters, range: PeriodRange): Promise<{
        JOIN conversations c ON c.id = m.conversation_id
        JOIN organizations o ON o.id = c.organization_id
       WHERE m.role = 'assistant' AND m.created_at >= ${s} AND m.created_at < ${e} AND ${scope}
-      GROUP BY 1, 2`,
+      GROUP BY 1, 2, 3`,
     p.values
   );
   const byModel = new Map<string, { costUsd: number; responses: number }>();
   let totalUsd = 0;
   let byoUsd = 0;
+  let internalUsd = 0;
   let responses = 0;
   let responsesWithoutCost = 0;
   for (const r of res.rows) {
@@ -403,15 +412,35 @@ async function aiCostTotals(f: FinanceFilters, range: PeriodRange): Promise<{
       byoUsd += cost;
       continue;
     }
+    // web-88: el costo de las cuentas internas va aparte (no es de un cliente)
+    if (String(r['internal']) === 'true') {
+      internalUsd += cost;
+      continue;
+    }
     totalUsd += cost;
     const m = byModel.get(r['model']!) ?? { costUsd: 0, responses: 0 };
     m.costUsd += cost;
     m.responses += withCost;
     byModel.set(r['model']!, m);
   }
+  const p2 = new Params();
+  const s2 = p2.add(range.start.toISOString());
+  const e2 = p2.add(range.end.toISOString());
+  const internalOrgs = await query<{ id: string; name: string; cost: string }>(
+    `SELECT o.id, o.name, COALESCE(SUM((m.metadata->>'costUsd')::numeric), 0) AS cost
+       FROM organizations o
+       LEFT JOIN conversations c ON c.organization_id = o.id
+       LEFT JOIN messages m ON m.conversation_id = c.id AND m.role = 'assistant'
+            AND m.created_at >= ${s2} AND m.created_at < ${e2} AND jsonb_typeof(m.metadata->'costUsd') = 'number'
+      WHERE o.billing_source = 'internal' AND ${scopeWhere(p2, f)}
+      GROUP BY o.id, o.name ORDER BY cost DESC, o.name`,
+    p2.values
+  );
   return {
     totalUsd: usd4(totalUsd),
     byoUsd: usd4(byoUsd),
+    internalUsd: usd4(internalUsd),
+    internalOrgs: internalOrgs.rows.map((r) => ({ id: r.id, name: r.name, costUsd: usd4(r.cost) })),
     responses,
     responsesWithoutCost,
     byModel: [...byModel.entries()]
@@ -460,7 +489,7 @@ async function customerCounts(f: FinanceFilters, range: PeriodRange): Promise<{
   const e = p.add(range.end.toISOString());
   const now = p.add(range.effectiveEnd.toISOString());
   const counts = await query<Record<string, string>>(
-    `WITH o AS (SELECT o.*, ${SQL_ORG_STATUS} AS st FROM organizations o WHERE ${scope}),
+    `WITH o AS (SELECT o.*, ${SQL_ORG_STATUS} AS st FROM organizations o WHERE ${scope} AND ${NOT_INTERNAL('o')}),
      first_paid AS (
        SELECT be.organization_id, MIN(be.created_at) AS at FROM billing_events be
         WHERE be.event_type = 'invoice.payment_succeeded' AND be.amount > 0 GROUP BY 1
@@ -486,7 +515,7 @@ async function customerCounts(f: FinanceFilters, range: PeriodRange): Promise<{
   const p3 = new Params();
   const sched = await query<{ id: string; name: string; plan: string; cancel_at: Date }>(
     `SELECT o.id, o.name, o.plan, o.cancel_at FROM organizations o
-      WHERE o.cancel_at IS NOT NULL AND o.cancel_at > NOW() AND o.stripe_subscription_id IS NOT NULL AND ${scopeWhere(p3, f)}
+      WHERE o.cancel_at IS NOT NULL AND o.cancel_at > NOW() AND o.stripe_subscription_id IS NOT NULL AND ${NOT_INTERNAL('o')} AND ${scopeWhere(p3, f)}
       ORDER BY o.cancel_at LIMIT 100`,
     p3.values
   );
@@ -500,7 +529,8 @@ async function customerCounts(f: FinanceFilters, range: PeriodRange): Promise<{
             (SELECT adr.reason FROM account_deletion_requests adr WHERE adr.organization_id = o.id
               ORDER BY adr.created_at DESC LIMIT 1) AS reason
        FROM billing_events be JOIN organizations o ON o.id = be.organization_id
-      WHERE be.event_type = 'customer.subscription.deleted' AND be.created_at >= ${s4} AND be.created_at < ${e4} AND ${scope4}
+      WHERE be.event_type = 'customer.subscription.deleted' AND be.created_at >= ${s4} AND be.created_at < ${e4}
+        AND ${NOT_INTERNAL('o')} AND ${scope4}
       GROUP BY o.id ORDER BY at DESC LIMIT 100`,
     p4.values
   );
@@ -540,7 +570,7 @@ async function dailySeries(f: FinanceFilters, range: PeriodRange): Promise<Array
          FROM messages m JOIN conversations c ON c.id = m.conversation_id JOIN organizations o ON o.id = c.organization_id
         WHERE m.role = 'assistant' AND m.created_at >= ${s} AND m.created_at < ${e} AND ${scope}
           AND jsonb_typeof(m.metadata->'costUsd') = 'number'
-          AND o.byo_openai_key_encrypted IS NULL AND o.byo_anthropic_key_encrypted IS NULL
+          AND o.byo_openai_key_encrypted IS NULL AND o.byo_anthropic_key_encrypted IS NULL AND ${NOT_INTERNAL('o')}
         GROUP BY 1
      )
      SELECT days.day, COALESCE(rev.cents, 0) AS revenue, COALESCE(cost.usd, 0) AS cost
@@ -1054,7 +1084,7 @@ export async function getHealth(f: FinanceFilters, now: Date = new Date()) {
               COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM conversations c WHERE c.agent_id = a.id
                                               AND c.last_message_at >= NOW() - interval '7 days')) AS active
          FROM agents a JOIN organizations o ON o.id = a.organization_id
-        WHERE a.partner_demo_of IS NULL AND ${scopeWhere(p3, f)}`,
+        WHERE a.partner_demo_of IS NULL AND ${NOT_INTERNAL('o')} AND ${scopeWhere(p3, f)}`,
       p3.values
     );
 
@@ -1106,7 +1136,7 @@ export async function getHealth(f: FinanceFilters, now: Date = new Date()) {
                          AND ev.type IN ('handoff_requested', 'taken')) AS handed,
                 EXISTS (SELECT 1 FROM messages hm WHERE hm.conversation_id = c.id AND hm.role = 'human') AS human
            FROM conversations c JOIN organizations o ON o.id = c.organization_id
-          WHERE c.created_at >= ${s} AND c.created_at < ${e} AND ${scope5}
+          WHERE c.created_at >= ${s} AND c.created_at < ${e} AND ${NOT_INTERNAL('o')} AND ${scope5}
        )
        ,
        days AS (

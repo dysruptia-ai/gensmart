@@ -4,6 +4,7 @@ import { requireAuth } from '../middleware/auth';
 import { requireSuperAdmin } from '../middleware/superAdmin';
 import { validate } from '../middleware/validate';
 import { query, getClient } from '../config/database';
+import type { PoolClient } from 'pg';
 import { emitToFamily, isSubAccount, syncSubAccountsFromParent } from '../services/billing-family.service';
 import * as platformSettings from '../services/platform-settings.service';
 import * as mcpProviders from '../services/mcp-providers.service';
@@ -32,6 +33,14 @@ import {
   type AdminPlanDeps,
   type AssignPlanRow,
 } from '../services/admin-plan.service';
+import {
+  SQL_MARK_INTERNAL,
+  SQL_UNMARK_INTERNAL,
+  setInternalAccount,
+  type InternalAccountDeps,
+  type InternalChangeRow,
+} from '../services/internal-account.service';
+import { stripe } from '../config/stripe';
 
 const router = Router();
 
@@ -191,10 +200,11 @@ router.get(
         is_suspended: boolean;
         settings: Record<string, unknown>;
         created_at: string;
+        billing_source: string;
       }>(
         `SELECT id, name, slug, plan, subscription_status, stripe_customer_id,
                 stripe_subscription_id, current_period_start, current_period_end,
-                trial_ends_at, is_suspended, settings, created_at
+                trial_ends_at, is_suspended, settings, created_at, billing_source
          FROM organizations WHERE id = $1`,
         [orgId]
       );
@@ -240,6 +250,8 @@ router.get(
           currentPeriodEnd: org.current_period_end,
           trialEndsAt: org.trial_ends_at,
           isSuspended: org.is_suspended,
+          // web-88: 'internal' = cuenta de GenSmart sin cobro
+          billingSource: org.billing_source,
           status: summary?.status ?? 'assigned',
           firstChargeAt: summary?.firstChargeAt ?? null,
           cancelAt: summary?.cancelAt ?? null,
@@ -329,6 +341,99 @@ router.put(
         reactivated: outcome.reactivated,
         ...(outcome.warning ? { warning: outcome.warning } : {}),
       });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// PUT /api/admin/organizations/:id/internal — web-88: marcar o desmarcar como cuenta interna (sin cobro)
+// Solo superadmin (router). Marcar exige que Stripe no tenga una suscripción viva; limpia los datos de la
+// suscripción guardados, quita prueba y suspensión, asigna el plan y registra `admin_internal_account`.
+const internalSchema = z.object({
+  internal: z.boolean(),
+  plan: z.enum(ADMIN_PLANS).optional(),
+});
+
+async function inTransaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
+  const client = await getClient();
+  try {
+    await client.query('BEGIN');
+    const out = await fn(client);
+    await client.query('COMMIT');
+    return out;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+const internalDeps: InternalAccountDeps = {
+  load: async (orgId) => {
+    const r = await query<{ id: string; billing_source: string; stripe_subscription_id: string | null; is_sub: boolean }>(
+      `SELECT o.id, o.billing_source, o.stripe_subscription_id,
+              EXISTS (SELECT 1 FROM sub_accounts sa WHERE sa.child_organization_id = o.id) AS is_sub
+         FROM organizations o WHERE o.id = $1`,
+      [orgId]
+    );
+    const row = r.rows[0];
+    return row
+      ? { id: row.id, billingSource: row.billing_source, stripeSubscriptionId: row.stripe_subscription_id, isSubAccount: row.is_sub }
+      : null;
+  },
+  stripeStatus: async (subscriptionId) => {
+    try {
+      return (await stripe.subscriptions.retrieve(subscriptionId)).status;
+    } catch (err) {
+      // Stripe ya no la tiene: no hay nada que cobrar
+      if ((err as { code?: string }).code === 'resource_missing') return null;
+      throw err;
+    }
+  },
+  mark: (plan, orgId, adminUserId, expectedSubId) =>
+    inTransaction(async (client) => {
+      const r = await client.query<InternalChangeRow>(SQL_MARK_INTERNAL, [plan, orgId, adminUserId, expectedSubId]);
+      if (r.rows[0]?.updated) await syncSubAccountsFromParent(orgId, client);
+      return r.rows[0] ?? null;
+    }),
+  unmark: (orgId, adminUserId) =>
+    inTransaction(async (client) => (await client.query<InternalChangeRow>(SQL_UNMARK_INTERNAL, [orgId, adminUserId])).rows[0] ?? null),
+  emitReactivated: (orgId) => {
+    void emitToFamily(orgId, 'org:reactivated', {});
+  },
+  log: { info: (msg) => console.info(msg) },
+};
+
+router.put(
+  '/organizations/:id/internal',
+  validate(internalSchema),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { internal, plan } = req.body as z.infer<typeof internalSchema>;
+      const out = await setInternalAccount(
+        { orgId: String(req.params['id']), internal, plan, adminUserId: req.user!.userId },
+        internalDeps
+      );
+      switch (out.kind) {
+        case 'not_found':
+          throw new AppError(404, 'Organization not found', 'NOT_FOUND');
+        case 'sub_account':
+          throw new AppError(409, 'This sub-account uses the plan of its parent account', 'SUB_ACCOUNT_USES_PARENT_PLAN');
+        case 'already':
+          throw new AppError(409, out.internal ? 'Already an internal account' : 'Not an internal account', 'INTERNAL_UNCHANGED');
+        case 'not_stripe':
+          throw new AppError(409, `Billing is managed by ${out.billingSource}`, 'NOT_STRIPE_BILLING');
+        case 'stripe_active':
+          throw new AppError(409, 'Cancel the Stripe subscription first', 'STRIPE_SUBSCRIPTION_ACTIVE');
+        case 'stripe_unreachable':
+          throw new AppError(502, 'Could not check the subscription in Stripe. Try again.', 'STRIPE_UNAVAILABLE');
+        case 'conflict':
+          throw new AppError(409, 'The organization changed meanwhile. Reload and try again.', 'CONFLICT');
+        case 'ok':
+          res.json({ internal: out.internal, plan: out.plan, reactivated: out.reactivated });
+      }
     } catch (err) {
       next(err);
     }

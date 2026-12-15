@@ -15,6 +15,7 @@ import { redis } from '../config/redis';
 export const ORG_STATUSES = [
   'suspended',
   'deletion_scheduled',
+  'internal',
   'past_due',
   'sub_account',
   'canceled',
@@ -40,6 +41,8 @@ const SQL_DELETION_AT = `(SELECT MIN(adr.scheduled_at) FROM account_deletion_req
  * 1. `suspended`: `is_suspended`.
  * 2. `deletion_scheduled` (web-61b): hay una solicitud `pending` en `account_deletion_requests`.
  *    Pedir el borrado (routes/account.ts) cancela Stripe y pone `canceled` sin suspender.
+ * 2b. `internal` (web-88): `billing_source = 'internal'`, cuenta de GenSmart sin cobro. Va antes del pago
+ *    vencido: los datos de Stripe guardados no cuentan (al marcarla se limpian).
  * 3. `past_due`: Stripe no está cobrando. `subscription_status` en `PAST_DUE_STATUSES` (`past_due`, y
  *    web-61b: `unpaid`, `incomplete`, `incomplete_expired`, `paused`, que solo escribe `updateOrgSubscription`
  *    con `sub.status` y sin suspender), o cualquier otro valor que no sea `active`/`trialing`/`canceled`
@@ -61,6 +64,7 @@ export const SQL_ORG_STATUS = `(CASE
     WHEN o.is_suspended THEN 'suspended'
     WHEN EXISTS (SELECT 1 FROM account_deletion_requests adr_s
                   WHERE adr_s.organization_id = o.id AND adr_s.status = 'pending') THEN 'deletion_scheduled'
+    WHEN o.billing_source = 'internal' THEN 'internal'
     WHEN o.subscription_status IN (${PAST_DUE_SQL_LIST}) THEN 'past_due'
     WHEN o.stripe_subscription_id IS NOT NULL
          AND COALESCE(o.subscription_status, '') NOT IN ('active', 'trialing', 'canceled') THEN 'past_due'

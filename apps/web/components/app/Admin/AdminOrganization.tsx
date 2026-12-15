@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Bot, Building2, CreditCard, ExternalLink, ShieldOff, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, Bot, Building2, CreditCard, ExternalLink, ShieldOff, Trash2, Users } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -27,6 +27,8 @@ interface OrgDetail {
   currentPeriodEnd: string | null;
   trialEndsAt: string | null;
   isSuspended: boolean;
+  /** web-88: 'internal' = cuenta de GenSmart sin cobro. */
+  billingSource?: string;
   created_at: string;
   status: OrgStatus;
   firstChargeAt: string | null;
@@ -99,6 +101,11 @@ export default function AdminOrganization() {
   const [deleting, setDeleting] = useState(false);
   const [resetUser, setResetUser] = useState<OrgUser | null>(null);
   const [resetting, setResetting] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const [internalPlan, setInternalPlan] = useState<AdminPlan>('enterprise');
+  const [savingInternal, setSavingInternal] = useState(false);
+  const internalBtnRef = useRef<HTMLButtonElement>(null);
+  const internalTextId = useId();
 
   const planBtnRef = useRef<HTMLButtonElement>(null);
   const deleteBtnRef = useRef<HTMLButtonElement>(null);
@@ -150,6 +157,36 @@ export default function AdminOrganization() {
   const { organization: org, users, agents } = data;
   const isSub = org.status === 'sub_account' && org.parent !== null;
   const stripeActive = !!org.stripeSubscriptionId && ['active', 'trialing'].includes(org.subscriptionStatus);
+  const isInternal = org.billingSource === 'internal';
+  // web-88: solo las de Stripe se pueden marcar (no Tiendanube, no subcuentas)
+  const canToggleInternal = !isSub && (isInternal || (org.billingSource ?? 'stripe') === 'stripe');
+
+  function openInternal() {
+    // Por defecto Enterprise (web-88)
+    setInternalPlan('enterprise');
+    setInternalOpen(true);
+  }
+
+  async function handleInternal() {
+    setSavingInternal(true);
+    try {
+      await api.put(`/api/admin/organizations/${orgId}/internal`, isInternal ? { internal: false } : { internal: true, plan: internalPlan });
+      toast.success(isInternal ? t('admin.org.internalUnmarked') : t('admin.org.internalMarked', { plan: planLabel(internalPlan, t) }));
+      setInternalOpen(false);
+      await load();
+    } catch (err) {
+      const code = err instanceof ApiError ? err.code : undefined;
+      toast.error(
+        code === 'STRIPE_SUBSCRIPTION_ACTIVE'
+          ? t('admin.org.internalStripeActive')
+          : code === 'STRIPE_UNAVAILABLE'
+            ? t('admin.org.internalStripeUnavailable')
+            : t('admin.org.internalError')
+      );
+    } finally {
+      setSavingInternal(false);
+    }
+  }
 
   function openPlan() {
     setPendingPlan(null);
@@ -248,6 +285,12 @@ export default function AdminOrganization() {
             <button ref={planBtnRef} type="button" className={styles.ghostBtn} onClick={openPlan}>
               <CreditCard size={15} aria-hidden="true" />
               {t('admin.org.changePlan')}
+            </button>
+          )}
+          {canToggleInternal && (
+            <button ref={internalBtnRef} type="button" className={styles.ghostBtn} onClick={openInternal}>
+              <BadgeCheck size={15} aria-hidden="true" />
+              {isInternal ? t('admin.org.internalUnmark') : t('admin.org.internalMark')}
             </button>
           )}
           <button ref={deleteBtnRef} type="button" className={styles.dangerBtn} onClick={() => setDeleteOpen(true)}>
@@ -471,6 +514,58 @@ export default function AdminOrganization() {
           </fieldset>
           <p className={styles.note}>{t('admin.org.planNote')}</p>
           {stripeActive && <p className={styles.warnBox}>{t('admin.org.planStripe')}</p>}
+        </InboxDialog>
+      )}
+
+      {internalOpen && (
+        <InboxDialog
+          role="alertdialog"
+          describedBy={internalTextId}
+          title={isInternal ? t('admin.org.internalUnmarkDialog', { name: org.name }) : t('admin.org.internalMarkDialog', { name: org.name })}
+          onClose={() => {
+            if (!savingInternal) setInternalOpen(false);
+          }}
+          returnFocusRef={internalBtnRef}
+          footer={
+            <div className={styles.footer}>
+              <AppButton size="sm" variant="secondary" fullWidth={false} onClick={() => setInternalOpen(false)} disabled={savingInternal}>
+                {t('admin.common.cancel')}
+              </AppButton>
+              <AppButton
+                size="sm"
+                fullWidth={false}
+                loading={savingInternal}
+                disabled={savingInternal || (!isInternal && stripeActive)}
+                onClick={() => void handleInternal()}
+              >
+                {isInternal ? t('admin.org.internalUnmarkConfirm') : t('admin.org.internalMarkConfirm')}
+              </AppButton>
+            </div>
+          }
+        >
+          <p id={internalTextId} className={styles.dialogText}>
+            {isInternal ? t('admin.org.internalUnmarkText') : t('admin.org.internalMarkText')}
+          </p>
+          {!isInternal && (
+            <fieldset className={styles.radios}>
+              <legend>{t('admin.org.planLegend')}</legend>
+              {ADMIN_PLANS.map((p) => (
+                <label key={p} className={styles.radio}>
+                  <input
+                    type="radio"
+                    name="admin-internal-plan"
+                    value={p}
+                    checked={internalPlan === p}
+                    onChange={() => setInternalPlan(p)}
+                    data-autofocus={internalPlan === p ? true : undefined}
+                  />
+                  {planLabel(p, t)}
+                  {org.plan === p && <span className={styles.radioAside}>{t('admin.org.current')}</span>}
+                </label>
+              ))}
+            </fieldset>
+          )}
+          {!isInternal && stripeActive && <p className={styles.warnBox}>{t('admin.org.internalStripeActive')}</p>}
         </InboxDialog>
       )}
 

@@ -647,7 +647,9 @@
       "scheduledChange": "Your plan changes to {plan} on {date}. Until then you keep {current}.",
       "pendingChange": "The switch to {plan} is waiting for the payment to be confirmed.",
       "keepPlan": "Keep my current plan",
-      "completePayment": "Complete payment"
+      "completePayment": "Complete payment",
+      "internalAccount": "GenSmart internal account · no billing",
+      "internalAccountText": "GenSmart manages this plan. There are no charges or plan changes; previous invoices are still available."
     },
     "includes": {
       "agents_one": "{n} agent",
@@ -1179,7 +1181,8 @@
       "sub_accountShort": "Sub-account",
       "deletion_scheduled": "Deletion scheduled · {date}",
       "deletion_scheduledShort": "Deletion scheduled",
-      "canceled": "Canceled"
+      "canceled": "Canceled",
+      "internal": "Internal"
     },
     "dashboard": {
       "title": "Dashboard",
@@ -1231,7 +1234,8 @@
         "canceled": "The subscription ended, without suspension or deletion.",
         "sub_account": "Uses its main account’s plan.",
         "suspended": "The account is blocked.",
-        "deletion_scheduled": "Asked to delete the account; it will be erased on the date shown."
+        "deletion_scheduled": "Asked to delete the account; it will be erased on the date shown.",
+        "internal": "GenSmart internal account: doesn't pay and isn't counted in Finance."
       },
       "colOrg": "Organization",
       "colPlan": "Plan",
@@ -1328,7 +1332,20 @@
       "colSubAccount": "Sub-account",
       "colInheritedPlan": "Plan (from parent)",
       "colMessages": "Messages this month",
-      "aiCost": "AI cost this month (est.)"
+      "aiCost": "AI cost this month (est.)",
+      "internalMark": "Mark as internal account (no billing)",
+      "internalUnmark": "Remove internal account",
+      "internalMarkDialog": "Mark {name} as an internal account",
+      "internalUnmarkDialog": "Remove the internal account of {name}",
+      "internalMarkText": "It doesn't pay and is left out of MRR, customers, trials and churn. The saved subscription data is cleared, the trial and suspension are removed, and it keeps the plan you choose. The Stripe customer is kept so old invoices can still be seen.",
+      "internalUnmarkText": "It becomes a regular account again with the same plan, as an assigned plan. It doesn't create any Stripe subscription.",
+      "internalMarkConfirm": "Mark as internal",
+      "internalUnmarkConfirm": "Remove internal account",
+      "internalMarked": "It is now an internal account on the {plan} plan.",
+      "internalUnmarked": "It is no longer an internal account.",
+      "internalStripeActive": "Cancel the Stripe subscription first.",
+      "internalStripeUnavailable": "Couldn't check the subscription in Stripe. Try again.",
+      "internalError": "Couldn't change the internal account."
     },
     "mcp": {
       "title": "MCP providers",
@@ -2039,7 +2056,8 @@
         "health_conversations": "New conversations in the period.",
         "health_handoff": "New conversations in the period that asked for a person or that a person took over.",
         "health_aiOnly": "New conversations in the period with no handoff, no takeover and no messages from a person.",
-        "cohorts": "Organizations of each signup month that are paying at the end of each month since signup (month 0 = the same month), from the stored Stripe events."
+        "cohorts": "Organizations of each signup month that are paying at the end of each month since signup (month 0 = the same month), from the stored Stripe events.",
+        "internalAccountsCost": "Estimated AI cost of GenSmart's internal accounts (no billing). Not included in the total cost or the margin."
       },
       "line": {
         "startMrr": "Starting MRR",
@@ -2060,7 +2078,8 @@
         "byoCost": "Own key (not deducted)",
         "internalCost": "Internal tasks",
         "commissions": "Partner commissions",
-        "margin": "Gross margin"
+        "margin": "Gross margin",
+        "internalAccountsCost": "Internal accounts cost"
       },
       "overview": {
         "mrrTitle": "MRR by month",
