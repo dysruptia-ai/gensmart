@@ -1,13 +1,14 @@
 'use client';
 
 import React, { memo } from 'react';
-import { FileText, Image as ImageIcon, LayoutTemplate, Mic, RefreshCw, X } from 'lucide-react';
+import { FileText, Image as ImageIcon, LayoutTemplate, Mic, RefreshCw, UserRound, X } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { clockTime } from './inboxFormat';
 import AgentStepsBlock from './AgentStepsBlock';
 import LinkifiedText from '@/components/app/LinkifiedText/LinkifiedText';
 import { MESSAGE_LINK_REL, readLinkButton } from '@/lib/linkify';
 import { deliveryReason, humanTemplateName } from './whatsappTemplates';
+import { sentWithHumanAgentTag } from './metaWindow';
 import type { ThreadMessage } from './types';
 import styles from './ThreadBubble.module.css';
 
@@ -88,6 +89,13 @@ function ThreadBubble({
           <span className={styles.template}>
             <LayoutTemplate size={12} aria-hidden="true" />
             {t('inbox.templates.bubbleLabel', { name: humanTemplateName(template.name) })}
+          </span>
+        )}
+        {role === 'human' && sentWithHumanAgentTag(metadata) && (
+          <span className={styles.template} title={t('inbox.metaWindow.tagTooltip')}>
+            <UserRound size={12} aria-hidden="true" />
+            {t('inbox.metaWindow.tag')}
+            <span className="gsSr">{` · ${t('inbox.metaWindow.tagTooltip')}`}</span>
           </span>
         )}
         {metadata.isVoiceMessage && (

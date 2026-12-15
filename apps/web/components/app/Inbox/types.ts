@@ -189,6 +189,8 @@ export interface MessageMetadata {
   sentBy?: { id: string; name: string | null };
   /** web-48: plantilla de WhatsApp enviada desde la Bandeja. */
   template?: { id: string; name: string; language: string; category: string | null; params: Record<string, string> };
+  /** web-91: salió por Messenger/Instagram con la etiqueta HUMAN_AGENT de Meta. */
+  metaTag?: 'HUMAN_AGENT';
   [key: string]: unknown;
 }
 
@@ -239,6 +241,8 @@ export interface ConversationDetail {
   needsAttention: boolean;
   waitingSince: string | null;
   lastCustomerMessageAt: string | null;
+  /** web-91, solo Messenger/Instagram: la etiqueta HUMAN_AGENT está encendida (respuesta hasta 7 días). */
+  metaHumanAgentEnabled?: boolean;
   snoozedUntil?: string | null;
   snoozedBy?: string | null;
   snoozedByName?: string | null;

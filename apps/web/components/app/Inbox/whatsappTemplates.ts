@@ -158,6 +158,8 @@ export function defaultTemplateId(ready: InboxTemplate[], conversationLanguage?:
 /** La razón de "No entregado" en una línea. WhatsApp tiene sus razones; los demás canales, una genérica. */
 export function deliveryReason(error: DeliveryError | null | undefined, channel: string, t: Translate, channelLabel: string): string {
   const kind: WhatsAppErrorKind = error?.kind ?? 'other';
+  // web-91: Meta rechazó la etiqueta HUMAN_AGENT (Messenger/Instagram)
+  if (kind === 'human_agent') return t('inbox.delivery.kind.human_agent');
   if (channel !== 'whatsapp') return t('inbox.delivery.kind.otherChannel', { channel: channelLabel });
   if (kind === 'other') {
     return error?.code ? t('inbox.delivery.kind.other', { code: error.code }) : t('inbox.delivery.kind.otherNoCode');

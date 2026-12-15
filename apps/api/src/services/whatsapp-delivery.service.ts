@@ -30,12 +30,40 @@ export interface WhatsAppStatusUpdate {
 export const PENDING_STATUS_TTL_SECONDS = 15 * 60;
 const pendingKey = (wamid: string) => `wa:status:${wamid}`;
 
-/** La razón de un envío que lanzó. WhatsApp trae el código de Meta; los demás canales quedan en `other`. */
-export function deliveryErrorFrom(err: unknown, channel: string): DeliveryError {
+/**
+ * web-91: ¿Meta rechazó el mensaje por la etiqueta HUMAN_AGENT? Sin el permiso aprobado responde con un
+ * error de permisos (código 10 o 200) o con el subcódigo 2018278 ("fuera de la ventana permitida").
+ */
+export function isHumanAgentTagError(message: string | null): boolean {
+  if (!message) return false;
+  const m = message.toLowerCase();
+  return (
+    /"code"\s*:\s*(10|200)\b/.test(m) ||
+    /"error_subcode"\s*:\s*2018278\b/.test(m) ||
+    m.includes('human_agent') ||
+    m.includes('message_tag') ||
+    m.includes('outside of allowed window') ||
+    m.includes('permission')
+  );
+}
+
+function metaErrorCode(message: string | null): number | null {
+  const match = message?.match(/"code"\s*:\s*(\d+)/);
+  return match ? Number(match[1]) : null;
+}
+
+/**
+ * La razón de un envío que lanzó. WhatsApp trae el código de Meta; los demás canales quedan en `other`,
+ * salvo un envío con la etiqueta HUMAN_AGENT que Meta rechazó por la etiqueta (`human_agent`).
+ */
+export function deliveryErrorFrom(err: unknown, channel: string, opts: { humanAgentTag?: boolean } = {}): DeliveryError {
   if (err instanceof WhatsAppSendError) {
     return { code: err.code, title: err.title, details: err.details, kind: whatsappErrorKind(err.code) };
   }
   const message = err instanceof Error ? err.message : typeof err === 'string' ? err : null;
+  if (opts.humanAgentTag && isHumanAgentTagError(message)) {
+    return { code: metaErrorCode(message), title: message ? message.slice(0, 200) : null, details: null, kind: 'human_agent' };
+  }
   return { code: null, title: message ? message.slice(0, 200) : null, details: null, kind: channel === 'whatsapp' ? 'temporary' : 'other' };
 }
 
@@ -139,6 +167,7 @@ function reasonText(kind: WhatsAppErrorKind, code: number | null, language: stri
     unsupported: 'WhatsApp no admite este tipo de mensaje o archivo',
     disconnected: 'el canal se desconectó',
     temporary: 'WhatsApp tuvo un problema temporal',
+    human_agent: 'Meta rechazó la respuesta de agente humano (etiqueta HUMAN_AGENT)',
     other: code ? `WhatsApp no lo entregó (código ${code})` : 'WhatsApp no lo entregó',
   };
   const en: Record<WhatsAppErrorKind, string> = {
@@ -149,6 +178,7 @@ function reasonText(kind: WhatsAppErrorKind, code: number | null, language: stri
     unsupported: "WhatsApp doesn't support this type of message or file",
     disconnected: 'the channel got disconnected',
     temporary: 'WhatsApp had a temporary problem',
+    human_agent: 'Meta rejected the human agent reply (HUMAN_AGENT tag)',
     other: code ? `WhatsApp didn't deliver it (code ${code})` : "WhatsApp didn't deliver it",
   };
   return (language === 'es' ? es : en)[kind];

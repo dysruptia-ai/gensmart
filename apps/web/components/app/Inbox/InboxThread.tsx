@@ -38,6 +38,7 @@ import TemplateDialog from './TemplateDialog';
 import LabelPicker, { type LabelPickerData } from './LabelPicker';
 import type { QuickReply } from './quickReplies';
 import { getChannelMeta } from './channelMeta';
+import { metaComposerNotice } from './metaWindow';
 import { waitTimes, waitTitle, type GoalConfig } from './inboxGoal';
 import { contactName, dayKey, dayLabel, initialsOf, relativeTime, snoozeLabel, clockTime } from './inboxFormat';
 import type { ConversationThreadState, ThreadEvent } from './useConversationThread';
@@ -383,7 +384,16 @@ export default function InboxThread(props: InboxThreadProps) {
   const pendingOwn = messages.some((m) => m.delivery === 'sending');
   const suggestAnchor = lastSent?.role === 'user' && !pendingOwn ? lastSent.id : null;
   const suggestWindowClosed =
-    c?.channel === 'whatsapp' && (thread.windowClosedByServer || !isWhatsAppWindowOpen(c.lastCustomerMessageAt, now));
+    (c?.channel === 'whatsapp' && (thread.windowClosedByServer || !isWhatsAppWindowOpen(c.lastCustomerMessageAt, now))) ||
+    // web-91: Messenger/Instagram con el cuadro cerrado
+    (!!c &&
+      metaComposerNotice({
+        channel: c.channel,
+        lastCustomerMessageAt: c.lastCustomerMessageAt,
+        humanAgentEnabled: !!c.metaHumanAgentEnabled,
+        closedByServer: thread.windowClosedByServer,
+        now,
+      })?.kind === 'closed');
   const suggestEnabled =
     !!c &&
     c.status === 'human_takeover' &&
@@ -488,8 +498,16 @@ export default function InboxThread(props: InboxThreadProps) {
       : null;
   // web-48: la ventana la mide el último mensaje del cliente; también vale lo que respondió la API (409)
   const windowClosed = c.channel === 'whatsapp' && (thread.windowClosedByServer || !isWhatsAppWindowOpen(c.lastCustomerMessageAt, now));
+  // web-91: Messenger/Instagram fuera de las 24 h (aviso de agente humano o cuadro cerrado)
+  const metaNotice = metaComposerNotice({
+    channel: c.channel,
+    lastCustomerMessageAt: c.lastCustomerMessageAt,
+    humanAgentEnabled: !!c.metaHumanAgentEnabled,
+    closedByServer: thread.windowClosedByServer,
+    now,
+  });
   const openTemplates = mine && c.channel === 'whatsapp' ? openTemplatesStable : undefined;
-  const resend = mine && !windowClosed ? resendStable : undefined;
+  const resend = mine && !windowClosed && metaNotice?.kind !== 'closed' ? resendStable : undefined;
 
   const upsell = (
     <span className={styles.upsell}>
@@ -835,6 +853,7 @@ export default function InboxThread(props: InboxThreadProps) {
           canAttachImage={props.canAttachImage}
           canRecordVoice={props.canRecordVoice}
           windowClosed={windowClosed}
+          metaNotice={metaNotice}
           onPickTemplate={openTemplates}
           textareaRef={props.textareaRef}
           onSaveNote={thread.saveNote}

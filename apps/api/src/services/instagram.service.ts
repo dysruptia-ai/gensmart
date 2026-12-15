@@ -79,12 +79,29 @@ export function splitInstagramText(text: string): string[] {
   return parts;
 }
 
+/** web-91: opciones de envío. `tag` solo lo pasa la respuesta de una persona en takeover (nunca la IA). */
+export interface MetaSendOptions {
+  tag?: 'HUMAN_AGENT';
+}
+
+/** El cuerpo de `/{ig-id}/messages`. Sin `tag` es idéntico al de siempre (`messaging_type: 'RESPONSE'`). */
+export function instagramSendBody(
+  recipientId: string,
+  message: Record<string, unknown>,
+  opts: MetaSendOptions = {}
+): Record<string, unknown> {
+  return opts.tag
+    ? { messaging_type: 'MESSAGE_TAG', tag: opts.tag, recipient: { id: recipientId }, message }
+    : { messaging_type: 'RESPONSE', recipient: { id: recipientId }, message };
+}
+
 async function postMessage(
   pageAccessToken: string,
   instagramAccountId: string,
   recipientId: string,
   message: Record<string, unknown>,
-  label: string
+  label: string,
+  opts: MetaSendOptions = {}
 ): Promise<void> {
   const response = await fetch(messagesUrl(instagramAccountId), {
     method: 'POST',
@@ -92,7 +109,7 @@ async function postMessage(
       'Content-Type': 'application/json',
       Authorization: `Bearer ${pageAccessToken}`,
     },
-    body: JSON.stringify({ messaging_type: 'RESPONSE', recipient: { id: recipientId }, message }),
+    body: JSON.stringify(instagramSendBody(recipientId, message, opts)),
   });
 
   if (!response.ok) {
@@ -106,10 +123,12 @@ export async function sendTextMessage(
   pageAccessToken: string,
   instagramAccountId: string,
   recipientId: string,
-  text: string
+  text: string,
+  opts: MetaSendOptions = {}
 ): Promise<void> {
+  // Cada parte de un texto largo lleva la misma etiqueta
   for (const part of splitInstagramText(text)) {
-    await postMessage(pageAccessToken, instagramAccountId, recipientId, { text: part }, 'send text');
+    await postMessage(pageAccessToken, instagramAccountId, recipientId, { text: part }, 'send text', opts);
   }
 }
 

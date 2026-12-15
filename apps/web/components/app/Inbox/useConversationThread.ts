@@ -120,7 +120,10 @@ export interface SendPayload {
   audio?: OutgoingImage;
 }
 
-/** `window_closed` (web-48): la API respondió 409 WHATSAPP_WINDOW_CLOSED; el borrador vuelve al cuadro. */
+/**
+ * `window_closed` (web-48): la API respondió 409 WHATSAPP_WINDOW_CLOSED, o META_WINDOW_CLOSED en
+ * Messenger/Instagram (web-91); el borrador vuelve al cuadro.
+ */
 export type SendResult = boolean | 'window_closed';
 
 /** Plantilla para enviar (web-48): el texto ya lleno se muestra mientras se envía. */
@@ -194,7 +197,8 @@ export function useConversationThread(conversationId: string | null, me: Me | nu
   const [oldest, setOldest] = useState<string | null>(null);
   const [busy, setBusy] = useState<ThreadAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  // web-48: la API dijo que la ventana de 24 h se cerró (aunque el reloj del navegador no lo sepa aún)
+  // web-48: la API dijo que la ventana de 24 h se cerró (aunque el reloj del navegador no lo sepa aún).
+  // web-91: también la de Meta en Messenger/Instagram.
   const [windowClosedByServer, setWindowClosedByServer] = useState(false);
 
   const requestId = useRef(0);
@@ -446,7 +450,7 @@ export function useConversationThread(conversationId: string | null, me: Me | nu
         });
         return true;
       } catch (err) {
-        if (err instanceof ApiError && err.code === 'WHATSAPP_WINDOW_CLOSED') {
+        if (err instanceof ApiError && (err.code === 'WHATSAPP_WINDOW_CLOSED' || err.code === 'META_WINDOW_CLOSED')) {
           // No se guardó nada: sin "No se envió"; el cuadro cambia al aviso de plantillas
           pending.current.delete(tmpId);
           setMessages((prev) => prev.filter((m) => m.id !== tmpId));

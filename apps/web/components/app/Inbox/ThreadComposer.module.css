@@ -21,6 +21,12 @@
   line-height: 1.45;
 }
 
+/* web-91: Messenger/Instagram, más de 24 h: la respuesta sale como agente humano (aviso discreto) */
+.windowInfo {
+  background: var(--app-info-bg);
+  color: var(--app-info);
+}
+
 .window > svg {
   flex: none;
   margin-top: 2px;

@@ -43,6 +43,8 @@ export const WHATSAPP_ERROR_KINDS = [
   'unsupported',
   'disconnected',
   'temporary',
+  /** web-91: Meta rechazó la etiqueta HUMAN_AGENT (Messenger/Instagram; por ejemplo, sin el permiso aprobado). */
+  'human_agent',
   'other',
 ] as const;
 export type WhatsAppErrorKind = (typeof WHATSAPP_ERROR_KINDS)[number];
