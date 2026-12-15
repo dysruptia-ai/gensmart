@@ -1,12 +1,12 @@
 /**
- * web-82: envío del aviso legal a los clientes y su registro en `legal_notice_sends` (prueba del aviso).
+ * web-82 (generalizado en web-89): envío de los avisos legales a los clientes y su registro en `legal_notice_sends` (prueba del aviso).
  * La CLI es `src/scripts/send-legal-notice.ts`; aquí está la lógica, con dependencias inyectables para
  * las pruebas. Nada de este módulo imprime datos de clientes.
  */
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { legalNoticeEmail } from '../emails/templates/legal-notice';
+import { getLegalNotice, legalNoticeEmail, type LegalNoticeDefinition } from '../emails/templates/legal-notice';
 import type { EmailLang, RenderedEmail } from '../emails/types';
 
 export type QueryFn = <T>(text: string, params?: unknown[]) => Promise<{ rows: T[] }>;
@@ -29,6 +29,8 @@ export interface LegalNoticeRecipient {
  * usa español (`users.language`); si no, `en`. Lo segundo cubre las organizaciones que nacieron con 'en'
  * y que la migración 095 no pasó a 'es' (web-82b).
  * Los usuarios eliminados ya no tienen fila; se excluyen además los correos vacíos.
+ * $2 = true excluye las cuentas internas de web-88 (`billing_source = 'internal'`): un dueño con una
+ * interna y otra normal recibe el aviso por la normal.
  */
 export const LEGAL_NOTICE_RECIPIENTS_SQL = `
 SELECT DISTINCT ON (lower(trim(u.email)))
@@ -46,6 +48,7 @@ SELECT DISTINCT ON (lower(trim(u.email)))
    AND o.created_at < $1
    AND u.email IS NOT NULL
    AND trim(u.email) <> ''
+   AND ($2::boolean IS NOT TRUE OR o.billing_source IS DISTINCT FROM 'internal')
  ORDER BY lower(trim(u.email)), o.created_at ASC, o.id ASC`;
 
 interface RecipientRow {
@@ -58,8 +61,12 @@ interface RecipientRow {
   organization_created_at: Date;
 }
 
-export async function getRecipients(query: QueryFn, cutoff: Date): Promise<LegalNoticeRecipient[]> {
-  const { rows } = await query<RecipientRow>(LEGAL_NOTICE_RECIPIENTS_SQL, [cutoff]);
+export interface RecipientOptions {
+  excludeInternal?: boolean;
+}
+
+export async function getRecipients(query: QueryFn, cutoff: Date, opts: RecipientOptions = {}): Promise<LegalNoticeRecipient[]> {
+  const { rows } = await query<RecipientRow>(LEGAL_NOTICE_RECIPIENTS_SQL, [cutoff, opts.excludeInternal === true]);
   return rows.map((r) => ({
     userId: r.user_id,
     organizationId: r.organization_id,
@@ -140,6 +147,10 @@ export interface SendDeps {
 export interface SendOptions {
   noticeId: string;
   cutoff: Date;
+  /** Por defecto false (como `terms-2026-12-12`). */
+  excludeInternal?: boolean;
+  /** Aviso del registro cuyo texto se manda; por defecto `noticeId` (otro solo en las pruebas). */
+  templateNoticeId?: string;
   max: number;
   /** Pausa entre envíos (límite de peticiones por segundo del proveedor). */
   delayMs: number;
@@ -160,7 +171,9 @@ function errorMessage(err: unknown): string {
 
 /** Manda el aviso a los pendientes (los que no están en `sent`), como mucho `max`. */
 export async function sendPending(deps: SendDeps, opts: SendOptions): Promise<SendSummary> {
-  const recipients = await getRecipients(deps.query, opts.cutoff);
+  // Falla antes de enviar nada si el aviso no existe.
+  legalNoticeEmail({ name: null }, 'es', opts.templateNoticeId ?? opts.noticeId);
+  const recipients = await getRecipients(deps.query, opts.cutoff, { excludeInternal: opts.excludeInternal });
   const sentSet = await getSentEmails(deps.query, opts.noticeId);
   const pending = recipients.filter((r) => !sentSet.has(r.email));
   const batch = pending.slice(0, Math.max(0, opts.max));
@@ -171,7 +184,7 @@ export async function sendPending(deps: SendDeps, opts: SendOptions): Promise<Se
     summary.attempted++;
     const base = { noticeId: opts.noticeId, userId: r.userId, organizationId: r.organizationId, email: r.email, language: r.language };
     try {
-      const result = await deps.send(r.email, legalNoticeEmail({ name: r.name }, r.language));
+      const result = await deps.send(r.email, legalNoticeEmail({ name: r.name }, r.language, opts.templateNoticeId ?? opts.noticeId));
       await recordSend(deps.query, { ...base, status: 'sent', providerMessageId: result.messageId, error: null, sentAt: deps.now() });
       summary.sent++;
     } catch (err) {
@@ -190,7 +203,8 @@ export async function sendTests(
   deps: SendDeps,
   noticeId: string,
   addresses: string[],
-  delayMs: number
+  delayMs: number,
+  templateNoticeId: string = noticeId
 ): Promise<{ sent: number; failed: number; errors: string[] }> {
   const out = { sent: 0, failed: 0, errors: [] as string[] };
   let first = true;
@@ -198,7 +212,7 @@ export async function sendTests(
     for (const lang of ['es', 'en'] as const) {
       if (!first && delayMs > 0) await deps.sleep(delayMs);
       first = false;
-      const email = legalNoticeEmail({ name: 'Ana' }, lang);
+      const email = legalNoticeEmail({ name: 'Ana' }, lang, templateNoticeId);
       try {
         const result = await deps.send(address, { ...email, subject: `[Prueba ${lang.toUpperCase()}] ${email.subject}` });
         out.sent++;
@@ -214,6 +228,22 @@ export async function sendTests(
     }
   }
   return out;
+}
+
+// ── Argumento --notice ────────────────────────────────────────────────────────
+
+export type NoticeArg =
+  | { kind: 'missing' }
+  | { kind: 'unknown'; id: string }
+  | { kind: 'ok'; notice: LegalNoticeDefinition };
+
+/** `--notice=<id>` es obligatorio: sin él (o con `--notice` sin valor) el script solo lista los avisos. */
+export function resolveNoticeArg(argv: readonly string[]): NoticeArg {
+  const hit = argv.find((a) => a.startsWith('--notice='));
+  const id = hit?.slice('--notice='.length).trim();
+  if (!id) return { kind: 'missing' };
+  const notice = getLegalNotice(id);
+  return notice ? { kind: 'ok', notice } : { kind: 'unknown', id };
 }
 
 // ── CSV ───────────────────────────────────────────────────────────────────────
