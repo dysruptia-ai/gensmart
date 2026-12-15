@@ -4453,6 +4453,8 @@
         "snippet": "Pega este código antes de </body> en tu sitio",
         "copy": "Copiar",
         "copiedShort": "Copiado",
+        "nubeTitle": "Widget instalado automáticamente",
+        "nubeBody": "El widget se instala automáticamente en tu tienda Tiendanube. No necesitas copiar ni pegar ningún código. Desde aquí solo puedes cambiar su apariencia (colores, mensaje de bienvenida y posición).",
         "copied": "Código copiado",
         "copyFailed": "No se pudo copiar",
         "offHint": "El chat no aparece en tu sitio mientras esté apagado.",

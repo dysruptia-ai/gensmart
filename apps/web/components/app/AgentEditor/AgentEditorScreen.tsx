@@ -625,6 +625,7 @@ export default function AgentEditorScreen() {
               notify={notify}
               poweredByLocked={!!agent?.partnerDemoOf && PARTNER_PROGRAM.demoAgent.poweredByLocked}
               aiNoticeLocked={!!agent?.partnerDemoOf && PARTNER_PROGRAM.demoAgent.aiNoticeLocked}
+              autoInstalled={!!agent?.tiendanubeWidget}
             />
           )}
           {tab === 'pricing' && <PricingConfigurator agentId={agentId} readOnly={readOnly} />}

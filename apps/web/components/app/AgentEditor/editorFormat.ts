@@ -413,6 +413,8 @@ export interface EditorAgent {
   inboxPausedAt?: string | null;
   /** web-65: agente de demo de un socio (id del socio). */
   partnerDemoOf?: string | null;
+  /** Agente de una tienda Tiendanube: el widget lo instala la app (NubeSDK), sin código para pegar. */
+  tiendanubeWidget?: boolean;
   /** web-65: última vez que se limpiaron los datos del demo. */
   demoResetAt?: string | null;
   updatedAt?: string;

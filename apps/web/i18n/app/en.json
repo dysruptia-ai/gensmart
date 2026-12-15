@@ -4453,6 +4453,8 @@
         "snippet": "Paste this code before </body> on your site",
         "copy": "Copy",
         "copiedShort": "Copied",
+        "nubeTitle": "Widget installed automatically",
+        "nubeBody": "The widget is installed automatically in your Tiendanube store. You don't need to copy or paste any code. Here you can only change how it looks (colors, welcome message and position).",
         "copied": "Code copied",
         "copyFailed": "Couldn't copy",
         "offHint": "The chat doesn't show on your site while it's off.",

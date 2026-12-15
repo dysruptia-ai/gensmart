@@ -1698,8 +1698,24 @@ router.get(
   validateUUID('id'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const agent = await agentService.getAgentById(req.org!.id, String(req.params['id']));
-      res.json({ agent });
+      const agentId = String(req.params['id']);
+      const agent = await agentService.getAgentById(req.org!.id, agentId);
+      // Agente de una tienda Tiendanube: la app (NubeSDK) instala el widget sola. Mismas condiciones que
+      // GET /api/widget/tiendanube/resolve (organización tiendanube + herramienta MCP de tiendanube activa).
+      const nube = await query(
+        `SELECT 1
+         FROM agents a
+         JOIN organizations o ON o.id = a.organization_id
+         JOIN agent_tools t ON t.agent_id = a.id
+         WHERE a.id = $1
+           AND o.billing_source = 'tiendanube'
+           AND t.type = 'mcp'
+           AND t.config->>'providerId' = 'tiendanube'
+           AND t.is_enabled = true
+         LIMIT 1`,
+        [agentId]
+      );
+      res.json({ agent: { ...agent, tiendanubeWidget: (nube.rowCount ?? 0) > 0 } });
     } catch (err) {
       next(err);
     }

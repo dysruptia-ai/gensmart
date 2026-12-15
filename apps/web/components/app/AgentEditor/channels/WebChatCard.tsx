@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useId, useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, Info } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from '../../Inbox/InboxButton';
 import InboxSwitch from '../../Inbox/InboxSwitch';
@@ -23,6 +23,8 @@ export interface WebChatCardProps {
   poweredByLocked?: boolean;
   /** web-75: agente de demo de socio: el aviso de IA va siempre encendido. */
   aiNoticeLocked?: boolean;
+  /** Agente de tienda Tiendanube: la app instaló el widget; se muestra un aviso en vez del código. */
+  autoInstalled?: boolean;
 }
 
 /** Texto legible sobre el color de la burbuja (negro o blanco, el de más contraste). */
@@ -42,7 +44,7 @@ function inkOn(hex: string): string {
  * Chat en tu sitio web: bienvenida, burbuja, color, posición, «Funciona con GenSmart», el código para pegar y
  * la vista previa. Los cambios van con el Guardar del editor (como antes); el interruptor guarda al momento.
  */
-export default function WebChatCard({ agentId, enabled, readOnly, value, onChange, onToggle, notify, poweredByLocked = false, aiNoticeLocked = false }: WebChatCardProps) {
+export default function WebChatCard({ agentId, enabled, readOnly, value, onChange, onToggle, notify, poweredByLocked = false, aiNoticeLocked = false, autoInstalled = false }: WebChatCardProps) {
   const { t } = useTranslation();
   const tw = (key: string) => t(`agentEditor.channels.web.${key}`);
   const [copied, setCopied] = useState(false);
@@ -209,18 +211,29 @@ export default function WebChatCard({ agentId, enabled, readOnly, value, onChang
         </div>
         <p className={f.help}>{tw('aiNoticeHint')}</p>
 
-        <div className={f.field}>
-          <span className={f.label}>{tw('snippet')}</span>
-          <span className={styles.inlineRow}>
-            <code className={styles.code} title={snippet}>
-              {snippet}
-            </code>
-            <InboxButton icon={copied ? Check : Copy} onClick={() => void copy()}>
-              {copied ? tw('copiedShort') : tw('copy')}
-            </InboxButton>
-          </span>
-          {!enabled && <span className={f.help}>{tw('offHint')}</span>}
-        </div>
+        {autoInstalled ? (
+          <div className={styles.autoInstalled} role="note">
+            <Info size={16} className={styles.autoInstalledIcon} aria-hidden="true" />
+            <div>
+              <p className={styles.autoInstalledTitle}>{tw('nubeTitle')}</p>
+              <p className={f.help}>{tw('nubeBody')}</p>
+              {!enabled && <p className={f.help}>{tw('offHint')}</p>}
+            </div>
+          </div>
+        ) : (
+          <div className={f.field}>
+            <span className={f.label}>{tw('snippet')}</span>
+            <span className={styles.inlineRow}>
+              <code className={styles.code} title={snippet}>
+                {snippet}
+              </code>
+              <InboxButton icon={copied ? Check : Copy} onClick={() => void copy()}>
+                {copied ? tw('copiedShort') : tw('copy')}
+              </InboxButton>
+            </span>
+            {!enabled && <span className={f.help}>{tw('offHint')}</span>}
+          </div>
+        )}
       </div>
 
       <div className={styles.preview} role="img" aria-label={tw('preview')}>
