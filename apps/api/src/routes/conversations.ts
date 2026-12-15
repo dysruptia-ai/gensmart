@@ -5,7 +5,8 @@ import { validateUUID } from '../middleware/validateUUID';
 import { requireRole } from '../middleware/requireRole';
 import { query } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
-import { INBOX_LIMITS, isWhatsAppWindowOpen, limitsForAgent } from '@gensmart/shared';
+import { INBOX_LIMITS, isMetaWindowChannel, isWhatsAppWindowOpen, limitsForAgent, metaMessagingWindow, metaSendMode, metaWindowClosesAt } from '@gensmart/shared';
+import { isMetaHumanAgentEnabled } from '../services/meta-human-agent';
 import { getIO } from '../config/websocket';
 import { withoutReservedChannelKeys } from '../services/channel-metadata-keys';
 import {
@@ -763,6 +764,8 @@ router.get(
           needsAttention: conv.needs_attention,
           waitingSince: conv.waiting_since,
           lastCustomerMessageAt: conv.last_customer_message_at,
+          // web-91: la Bandeja decide el aviso de Messenger/Instagram (solo este dato del servidor)
+          ...(isMetaWindowChannel(conv.channel) ? { metaHumanAgentEnabled: isMetaHumanAgentEnabled() } : {}),
           snoozedUntil: conv.snoozed_until,
           snoozedBy: conv.snoozed_by,
           snoozedByName: conv.snoozed_by_name,
@@ -841,6 +844,24 @@ router.post(
         throw new AppError(409, 'The WhatsApp 24-hour window is closed: send an approved template', 'WHATSAPP_WINDOW_CLOSED');
       }
 
+      // web-91: Messenger/Instagram. Menos de 24 h: como siempre. De 24 h a 7 días: solo con el interruptor
+      // encendido, y sale con la etiqueta HUMAN_AGENT (esta es la ÚNICA ruta que la usa). Si no, 409 sin guardar.
+      let humanAgentTag = false;
+      if (isMetaWindowChannel(conv.channel)) {
+        const lastAt = await lastCustomerMessageAt(conversationId);
+        const enabled = isMetaHumanAgentEnabled();
+        const window = metaMessagingWindow(lastAt);
+        const mode = metaSendMode(window, enabled);
+        if (mode === 'blocked') {
+          const closedAt = metaWindowClosesAt(lastAt, enabled);
+          throw new AppError(409, 'Meta does not allow replying until the customer writes again', 'META_WINDOW_CLOSED', {
+            window,
+            closedAt: closedAt?.toISOString() ?? null,
+          });
+        }
+        humanAgentTag = mode === 'human_agent';
+      }
+
       // Plan gating for multimedia
       // web-65: los límites del agente de la conversación (el de demo de un socio tiene los de Pro)
       const convAgent = conv.agent_id
@@ -861,6 +882,7 @@ router.post(
       const senderResult = await query<{ name: string | null }>('SELECT name FROM users WHERE id = $1', [req.user!.userId]);
       const msgMetadata: Record<string, unknown> = {
         sentBy: { id: req.user!.userId, name: senderResult.rows[0]?.name ?? null },
+        ...(humanAgentTag ? { metaTag: 'HUMAN_AGENT' } : {}),
       };
 
       // Handle audio: transcribe with Whisper
@@ -965,12 +987,12 @@ router.post(
 
             if (psid) {
               const { sendTextMessage, resolveAccessToken } = await import('../services/messenger.service');
-              await sendTextMessage(resolveAccessToken(fbConfig), psid, messageContent);
+              await sendTextMessage(resolveAccessToken(fbConfig), psid, messageContent, humanAgentTag ? { tag: 'HUMAN_AGENT' } : {});
               observeSend(conv.agent_id, 'facebook', null);
             }
           }
         } catch (err) {
-          outcome = { ok: false, error: deliveryErrorFrom(err, 'facebook') };
+          outcome = { ok: false, error: deliveryErrorFrom(err, 'facebook', { humanAgentTag }) };
           observeSend(conv.agent_id, 'facebook', err);
           console.error(`[conversations] Messenger send error:`, (err as Error).message);
           // Non-fatal — message is saved, just couldn't send via Messenger
@@ -1036,12 +1058,12 @@ router.post(
 
             if (igsid) {
               const { sendTextMessage, resolveAccessToken, resolveInstagramId } = await import('../services/instagram.service');
-              await sendTextMessage(resolveAccessToken(igConfig), resolveInstagramId(igConfig), igsid, messageContent);
+              await sendTextMessage(resolveAccessToken(igConfig), resolveInstagramId(igConfig), igsid, messageContent, humanAgentTag ? { tag: 'HUMAN_AGENT' } : {});
               observeSend(conv.agent_id, 'instagram', null);
             }
           }
         } catch (err) {
-          outcome = { ok: false, error: deliveryErrorFrom(err, 'instagram') };
+          outcome = { ok: false, error: deliveryErrorFrom(err, 'instagram', { humanAgentTag }) };
           const { InstagramMessagingDisabledError } = await import('../services/instagram.service');
           if (err instanceof InstagramMessagingDisabledError) {
             console.warn(`[conversations] Instagram: cliente no activó "Permitir acceso a mensajes" — conv: ${conversationId}`);

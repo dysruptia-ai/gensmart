@@ -8,6 +8,7 @@ export * from './docs';
 export * from './welcome-survey';
 export * from './businessHours';
 export * from './whatsapp';
+export * from './meta-window';
 export * from './widget-contrast';
 export * from './partners';
 export * from './partner-payout';

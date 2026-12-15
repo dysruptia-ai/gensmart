@@ -3295,6 +3295,7 @@
         "unsupported": "WhatsApp no admite este tipo de mensaje o archivo.",
         "disconnected": "El canal se desconectó.",
         "temporary": "WhatsApp tuvo un problema temporal.",
+        "human_agent": "Meta rechazó la respuesta de agente humano. Puede que Human Agent todavía no esté aprobado para la app.",
         "other": "WhatsApp no lo entregó (código {code}).",
         "otherNoCode": "WhatsApp no lo entregó.",
         "otherChannel": "No se pudo entregar por {channel}."
@@ -3474,7 +3475,14 @@
         "errorGeneric": "No pudimos borrarla. Intenta de nuevo."
       }
     },
-    "refresh": "Actualizar"
+    "refresh": "Actualizar",
+    "metaWindow": {
+      "humanAgent": "Pasaron más de 24 h. Tu respuesta se enviará como respuesta de un agente humano. Puedes responder hasta el {until}.",
+      "closed24h": "La conversación lleva más de 24 h sin mensajes del cliente. Meta no permite responder hasta que el cliente vuelva a escribir.",
+      "closed7d": "La conversación lleva más de 7 días sin mensajes del cliente. Meta no permite responder hasta que el cliente vuelva a escribir.",
+      "tag": "Agente humano",
+      "tagTooltip": "Enviado con la etiqueta HUMAN_AGENT de Meta"
+    }
   },
   "reports": {
     "period": {

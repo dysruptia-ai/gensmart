@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Clock, LayoutTemplate, Lock, Mic, Paperclip, Send, Sparkles, Square, User, X } from 'lucide-react';
+import { Clock, LayoutTemplate, Lock, Mic, Paperclip, Send, Sparkles, Square, User, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
 import { INBOX_AI, INBOX_LIMITS } from '@gensmart/shared';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -18,6 +18,7 @@ import {
   type SlashToken,
 } from './quickReplies';
 import type { SendPayload, SendResult } from './useConversationThread';
+import type { MetaComposerNotice } from './metaWindow';
 import type { SuggestionsState } from './useSuggestions';
 import styles from './ThreadComposer.module.css';
 
@@ -30,6 +31,8 @@ export interface ThreadComposerProps {
   canRecordVoice: boolean;
   /** WhatsApp con más de 24 horas desde el último mensaje del cliente: Responder cambia al aviso de plantillas. */
   windowClosed: boolean;
+  /** web-91: Messenger/Instagram fuera de las 24 h (aviso de agente humano, o el cuadro cerrado). */
+  metaNotice?: MetaComposerNotice | null;
   /** web-48: abre "Plantillas de WhatsApp". */
   onPickTemplate?: () => void;
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
@@ -47,6 +50,17 @@ export interface ThreadComposerProps {
 }
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+/** web-91: "martes 22 de diciembre, 10:30" (hasta cuándo se puede responder). */
+function metaUntil(iso: string, language: string): string {
+  return new Date(iso).toLocaleString(language === 'es' ? 'es' : 'en', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 /**
  * Borradores por conversación y por pestaña (respuesta y nota) mientras dure la sesión: el cuadro
@@ -72,6 +86,7 @@ export default function ThreadComposer({
   canAttachImage,
   canRecordVoice,
   windowClosed,
+  metaNotice = null,
   onPickTemplate,
   textareaRef,
   onSaveNote,
@@ -369,7 +384,23 @@ export default function ThreadComposer({
           )}
         </div>
       )}
-      {!(windowClosed && !note) && (
+      {!note && metaNotice?.kind === 'closed' && (
+        <div className={styles.window} role="note">
+          <Clock size={15} aria-hidden="true" />
+          <span className={styles.windowText}>
+            {t(metaNotice.reason === '7d' ? 'inbox.metaWindow.closed7d' : 'inbox.metaWindow.closed24h')}
+          </span>
+        </div>
+      )}
+      {!note && metaNotice?.kind === 'human_agent' && (
+        <div className={`${styles.window} ${styles.windowInfo}`} role="note">
+          <UserRound size={15} aria-hidden="true" />
+          <span className={styles.windowText}>
+            {t('inbox.metaWindow.humanAgent', { until: metaUntil(metaNotice.closesAt, language) })}
+          </span>
+        </div>
+      )}
+      {!((windowClosed || metaNotice?.kind === 'closed') && !note) && (
         <>
       {!note && suggestions?.kind === 'loading' && (
         <div className={styles.suggestions} role="group" aria-label={t('inbox.suggestions.group')} aria-busy="true">

@@ -3295,6 +3295,7 @@
         "unsupported": "WhatsApp doesn't support this type of message or file.",
         "disconnected": "The channel got disconnected.",
         "temporary": "WhatsApp had a temporary problem.",
+        "human_agent": "Meta rejected the human agent reply. Human Agent may not be approved for the app yet.",
         "other": "WhatsApp didn't deliver it (code {code}).",
         "otherNoCode": "WhatsApp didn't deliver it.",
         "otherChannel": "It couldn't be delivered through {channel}."
@@ -3474,7 +3475,14 @@
         "errorGeneric": "We couldn't delete it. Try again."
       }
     },
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "metaWindow": {
+      "humanAgent": "More than 24 hours have passed. Your reply will be sent as a human agent reply. You can reply until {until}.",
+      "closed24h": "The customer hasn't written in more than 24 hours. Meta doesn't allow replies until the customer writes again.",
+      "closed7d": "The customer hasn't written in more than 7 days. Meta doesn't allow replies until the customer writes again.",
+      "tag": "Human agent",
+      "tagTooltip": "Sent with Meta's HUMAN_AGENT tag"
+    }
   },
   "reports": {
     "period": {

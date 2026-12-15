@@ -61,6 +61,7 @@
     "stripe:seed": "tsx src/db/seeds/stripe-products.ts",
     "lint": "eslint src",
     "check:wa-tokens": "dotenv -e ../../.env -- tsx src/scripts/check-whatsapp-token-expiry.ts",
+    "dev:meta-window-age": "dotenv -e ../../.env -- tsx src/scripts/dev-meta-window-age.ts",
     "backfill:cancel-at": "dotenv -e ../../.env -- tsx src/scripts/backfill-cancel-at.ts",
     "encrypt:cf-secrets": "dotenv -e ../../.env -- tsx src/scripts/encrypt-custom-function-secrets.ts",
     "test:inbox": "tsx --test src/services/inbox-query.test.ts",
@@ -138,6 +139,8 @@
     "test:web88:db": "WEB88_DB_TEST=1 SMTP_HOST= dotenv -e ../../.env -- tsx --test --test-force-exit --test-concurrency=1 src/services/web88.test.ts",
     "test:web89": "tsx --test --test-force-exit src/services/web89.test.ts src/services/legal-notice.test.ts src/emails/emails.test.ts",
     "test:web89:db": "WEB89_DB_TEST=1 WEB82_DB_TEST=1 SMTP_HOST= dotenv -e ../../.env -- tsx --test --test-force-exit --test-concurrency=1 src/services/web89.test.ts src/services/legal-notice.test.ts",
+    "test:web91": "tsx --test --test-force-exit src/services/web91.test.ts ../../packages/shared/src/meta-window.test.ts",
+    "test:web91:db": "WEB91_DB_TEST=1 SMTP_HOST= dotenv -e ../../.env -- tsx --test --test-force-exit --test-concurrency=1 src/services/web91.test.ts",
     "test:web81b:db": "WEB81B_DB_TEST=1 SMTP_HOST= dotenv -e ../../.env -- tsx --test --test-force-exit --test-concurrency=1 src/services/web81b.test.ts"
   },
   "dependencies": {

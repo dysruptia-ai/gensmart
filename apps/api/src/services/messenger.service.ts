@@ -43,36 +43,48 @@ export function splitMessengerText(text: string): string[] {
   return parts;
 }
 
-export async function sendTextMessage(pageAccessToken: string, recipientPsid: string, text: string): Promise<void> {
-  for (const part of splitMessengerText(text)) {
-    const response = await fetch(`${META_BASE_URL}/me/messages`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${pageAccessToken}`,
-      },
-      body: JSON.stringify({
-        messaging_type: 'RESPONSE',
-        recipient: { id: recipientPsid },
-        message: { text: part },
-      }),
-    });
+/** web-91: opciones de envío. `tag` solo lo pasa la respuesta de una persona en takeover (nunca la IA). */
+export interface MetaSendOptions {
+  tag?: 'HUMAN_AGENT';
+}
 
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(`Messenger API error: ${JSON.stringify(errorData)}`);
-    }
+/** El cuerpo de `/me/messages`. Sin `tag` es idéntico al de siempre (`messaging_type: 'RESPONSE'`). */
+export function messengerSendBody(
+  recipientPsid: string,
+  message: Record<string, unknown>,
+  opts: MetaSendOptions = {}
+): Record<string, unknown> {
+  return opts.tag
+    ? { messaging_type: 'MESSAGE_TAG', tag: opts.tag, recipient: { id: recipientPsid }, message }
+    : { messaging_type: 'RESPONSE', recipient: { id: recipientPsid }, message };
+}
+
+export async function sendTextMessage(
+  pageAccessToken: string,
+  recipientPsid: string,
+  text: string,
+  opts: MetaSendOptions = {}
+): Promise<void> {
+  // Cada parte de un texto largo lleva la misma etiqueta
+  for (const part of splitMessengerText(text)) {
+    await postMessage(pageAccessToken, recipientPsid, { text: part }, 'send text', opts);
   }
 }
 
-async function postMessage(pageAccessToken: string, recipientPsid: string, message: Record<string, unknown>, label: string): Promise<void> {
+async function postMessage(
+  pageAccessToken: string,
+  recipientPsid: string,
+  message: Record<string, unknown>,
+  label: string,
+  opts: MetaSendOptions = {}
+): Promise<void> {
   const response = await fetch(`${META_BASE_URL}/me/messages`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${pageAccessToken}`,
     },
-    body: JSON.stringify({ messaging_type: 'RESPONSE', recipient: { id: recipientPsid }, message }),
+    body: JSON.stringify(messengerSendBody(recipientPsid, message, opts)),
   });
 
   if (!response.ok) {
