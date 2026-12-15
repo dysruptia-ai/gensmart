@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { AlertCircle, CheckCircle2, RotateCcw } from 'lucide-react';
+import { AlertCircle, CheckCircle2, MessageCircle, RotateCcw } from 'lucide-react';
 import { useSiteTranslation } from '@/hooks/useSiteTranslation';
 import { isSiteLanguage } from '@/lib/site-routes';
 import CheckList from '../../CheckList';
 import Container from '../../Container';
 import Section from '../../Section';
+import SiteButton from '../../SiteButton';
 import SiteLink from '../../SiteLink';
 import TurnstileField, { TURNSTILE_SITE_KEY } from '../../TurnstileField';
 import { SITE_TRIAL_DAYS } from '../../siteTrial';
@@ -234,6 +235,20 @@ export default function ContactFormSection({ variant }: ContactFormSectionProps)
                 </li>
               ))}
             </ol>
+          </div>
+          {/* web-90: WhatsApp como alternativa al formulario (secundario, nueva pestaña) */}
+          <div className={styles.whatsapp}>
+            <h3 className={styles.whatsappTitle}>{t(`${C}.intro.whatsappTitle`)}</h3>
+            <p className={styles.whatsappText}>{t(`${C}.intro.whatsappText`)}</p>
+            <SiteButton
+              to="whatsapp"
+              variant="ghost"
+              className={styles.whatsappBtn}
+              onClick={() => track('whatsapp_click', { location: 'contact' })}
+            >
+              <MessageCircle size={18} aria-hidden="true" />
+              {t(`${C}.intro.whatsappCta`)}
+            </SiteButton>
           </div>
         </div>
 

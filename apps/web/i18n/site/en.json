@@ -18,7 +18,9 @@
       "pricing": "Pricing",
       "resources": "Resources",
       "login": "Log in",
-      "trial": "Start your free trial"
+      "trial": "Start your free trial",
+      "whatsapp": "WhatsApp",
+      "whatsappLabel": "Message us on WhatsApp (opens in a new tab)"
     },
     "menu": {
       "product": {
@@ -160,7 +162,8 @@
         "brand": "Brand guidelines",
         "privacy": "Privacy",
         "terms": "Terms",
-        "cookies": "Cookies"
+        "cookies": "Cookies",
+        "whatsapp": "WhatsApp"
       },
       "legal": "GenSmart is a registered trademark of Dysruptia LLC. © {year} Dysruptia LLC. All rights reserved.",
       "domain": "gensmart.co"
@@ -1476,7 +1479,10 @@
           "We read what you tell us.",
           "We write to you by email or WhatsApp.",
           "We agree on the next steps with you."
-        ]
+        ],
+        "whatsappTitle": "Prefer WhatsApp?",
+        "whatsappText": "For a quick answer, you can also reach us on WhatsApp.",
+        "whatsappCta": "Message us on WhatsApp"
       },
       "form": {
         "label": "Contact form",

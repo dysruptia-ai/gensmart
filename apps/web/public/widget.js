@@ -102,6 +102,11 @@
   function openChat() {
     if (isOpen) return;
     isOpen = true;
+    // web-90: lets the host page measure openings (only person-made: openChat is only called from the
+    // bubble's click/keyboard handlers). Harmless when nobody listens.
+    try {
+      window.dispatchEvent(new CustomEvent('gensmart:widget-open'));
+    } catch (e) { /* old browsers: the chat still opens */ }
     containerEl.style.display = 'block';
     bubbleEl.innerHTML = CLOSE_ICON;
     syncBubble();

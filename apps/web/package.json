@@ -32,6 +32,7 @@
     "test:web65-ui": "tsx --require ./scripts/test-css-stub.cjs --test components/app/Partners/web65Format.test.ts components/app/Admin/partnersAdminFormat.test.ts components/site/partners/directory.test.tsx lib/partner-directory-revalidate.test.ts components/app/AppShell/trialNotice.test.ts",
     "test:consent-ui": "tsx --test lib/consent.test.ts lib/ga-client-id.test.ts lib/ga-consent-sync.test.ts lib/analytics.test.ts lib/signup-tracking.test.ts lib/signup-consent-flow.test.ts lib/widget-text.test.ts",
     "test:csp-ui": "tsx --test lib/csp-web74.test.ts lib/site-links-web84.test.ts",
+    "test:web90": "tsx --test lib/site-web90.test.ts lib/analytics.test.ts lib/site-links-web84.test.ts",
     "test:brand-ui": "tsx --require ./scripts/test-css-stub.cjs --test components/site/brand/brand.test.tsx",
     "test:web77-register": "tsx --test components/auth/signupPromo.test.ts lib/signup-tracking.test.ts",
     "test:web77-prompt-vars": "tsx --require ./scripts/test-css-stub.cjs --test components/app/AgentEditor/promptVariables.test.tsx components/app/AgentEditor/promptSegments.test.ts ../../packages/shared/src/contact-variables.test.ts ../../packages/shared/src/contact-variables-list.test.ts",

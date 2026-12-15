@@ -5,7 +5,6 @@ import SkipLink from '@/components/site/SkipLink';
 import AnnounceBar from '@/components/site/AnnounceBar';
 import SiteHeader from '@/components/site/SiteHeader';
 import SiteFooter from '@/components/site/SiteFooter';
-import SiteChatWidget from '@/components/site/SiteChatWidget';
 import FinalCtaSection from '@/components/site/home/FinalCtaSection';
 import PricingHero from '@/components/site/pricing/PricingHero';
 import PlansSection from '@/components/site/pricing/PlansSection';
@@ -151,7 +150,6 @@ export default async function PricingPage({ params }: PageProps) {
         <FinalCtaSection />
       </main>
       <SiteFooter />
-      <SiteChatWidget />
     </SiteRoot>
   );
 }

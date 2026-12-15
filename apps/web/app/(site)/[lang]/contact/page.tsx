@@ -5,7 +5,6 @@ import SkipLink from '@/components/site/SkipLink';
 import AnnounceBar from '@/components/site/AnnounceBar';
 import SiteHeader from '@/components/site/SiteHeader';
 import SiteFooter from '@/components/site/SiteFooter';
-import SiteChatWidget from '@/components/site/SiteChatWidget';
 import FinalCtaSection from '@/components/site/home/FinalCtaSection';
 import ContactContent from '@/components/site/contact/ContactContent';
 import { ORGANIZATION_SAME_AS } from '@/lib/site-links';
@@ -94,7 +93,6 @@ export default async function ContactPage({ params }: PageProps) {
         />
       </main>
       <SiteFooter />
-      <SiteChatWidget />
     </SiteRoot>
   );
 }

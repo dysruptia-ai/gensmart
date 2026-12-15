@@ -5,7 +5,6 @@ import SkipLink from '@/components/site/SkipLink';
 import AnnounceBar from '@/components/site/AnnounceBar';
 import SiteHeader from '@/components/site/SiteHeader';
 import SiteFooter from '@/components/site/SiteFooter';
-import SiteChatWidget from '@/components/site/SiteChatWidget';
 import FinalCtaSection from '@/components/site/home/FinalCtaSection';
 import ProductHero from '@/components/site/product/ProductHero';
 import PlatformBento from '@/components/site/product/PlatformBento';
@@ -104,7 +103,6 @@ export default async function ProductPage({ params }: PageProps) {
         <FinalCtaSection />
       </main>
       <SiteFooter />
-      <SiteChatWidget />
     </SiteRoot>
   );
 }

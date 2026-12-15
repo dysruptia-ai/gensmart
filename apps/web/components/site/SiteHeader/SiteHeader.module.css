@@ -369,6 +369,38 @@
   opacity: 1;
 }
 
+/* web-90: WhatsApp discreto (menos peso que Iniciar sesión / prueba gratis). Solo en escritorio ancho:
+   ver WHATSAPP_HEADER_MIN_WIDTH en breakpoints.ts. */
+.whatsapp {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 8px;
+  border-radius: 10px;
+  font: 500 14px/1 var(--gs-font-sans);
+  color: var(--gs-ink-100);
+  opacity: 0.72;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.whatsapp:hover {
+  opacity: 1;
+}
+
+.whatsapp:focus-visible {
+  outline: 2px solid var(--gs-brand-bright);
+  outline-offset: 2px;
+  opacity: 1;
+}
+
+/* = WHATSAPP_HEADER_MIN_WIDTH (breakpoints.ts) */
+@media (min-width: 1360px) {
+  .whatsapp {
+    display: inline-flex;
+  }
+}
+
 .loginWrap,
 .trialWrap {
   display: inline-flex;

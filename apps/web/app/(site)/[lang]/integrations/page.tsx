@@ -5,7 +5,6 @@ import SkipLink from '@/components/site/SkipLink';
 import AnnounceBar from '@/components/site/AnnounceBar';
 import SiteHeader from '@/components/site/SiteHeader';
 import SiteFooter from '@/components/site/SiteFooter';
-import SiteChatWidget from '@/components/site/SiteChatWidget';
 import FinalCtaSection from '@/components/site/home/FinalCtaSection';
 import IntegrationsHero from '@/components/site/integrations/IntegrationsHero';
 import WaysSection from '@/components/site/integrations/WaysSection';
@@ -94,7 +93,6 @@ export default async function IntegrationsPage({ params }: PageProps) {
         <FinalCtaSection />
       </main>
       <SiteFooter />
-      <SiteChatWidget />
     </SiteRoot>
   );
 }

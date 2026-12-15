@@ -4,11 +4,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronDown, Menu, X } from 'lucide-react';
+import { ChevronDown, Menu, MessageCircle, X } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useSiteTranslation } from '@/hooks/useSiteTranslation';
 import { counterpart, publicPath, type SiteLanguage } from '@/lib/site-routes';
 import { headerTrialTarget } from '@/lib/partner-invite';
+import { track } from '@/lib/analytics';
 import Container from '../Container';
 import LogoTile from '../LogoTile';
 import SiteButton from '../SiteButton';
@@ -397,6 +398,16 @@ export default function SiteHeader() {
                 </Link>
               ))}
             </div>
+            {/* web-90: WhatsApp discreto, solo en escritorio ancho (nunca en el panel móvil) */}
+            <SiteLink
+              to="whatsapp"
+              className={styles.whatsapp}
+              aria-label={t('site.nav.whatsappLabel')}
+              onClick={() => track('whatsapp_click', { location: 'header' })}
+            >
+              <MessageCircle size={16} aria-hidden="true" />
+              <span>{t('site.nav.whatsapp')}</span>
+            </SiteLink>
             <span className={styles.loginWrap}>
               <SiteButton to="login" variant="ghost" size="sm">
                 {t('site.nav.login')}

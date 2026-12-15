@@ -59,6 +59,7 @@ export type SiteLinkKey =
   | 'socialYoutube'
   | 'socialFacebook'
   | 'socialThreads'
+  | 'whatsapp'
   | 'partnersTiers'
   | 'partnersDirectory'
   | 'partnerSignup'
@@ -98,6 +99,12 @@ const BLOG_LINKS = Object.fromEntries([
   ...BLOG_CATEGORY_ROUTES.map((c) => [blogCategoryRouteId(c.id), { href: `/en/blog/category/${c.slug.en}` }]),
   ...BLOG_POST_ROUTES.map((p) => [blogPostRouteId(p.id), { href: `/en/blog/${p.slug.en}` }]),
 ]) as Record<BlogCategoryRouteId | BlogPostRouteId, SiteLinkTarget>;
+
+/**
+ * web-90: WhatsApp de GenSmart (canal secundario, nunca flotante). Una sola URL para el encabezado
+ * (solo escritorio), el pie y Contacto. Es navegación (`wa.me`), no `connect-src`: la CSP no cambia.
+ */
+export const SITE_WHATSAPP_URL = 'https://wa.me/573212558052?text=Hola';
 
 export interface SiteLinkTarget {
   href: string | null;
@@ -182,6 +189,8 @@ export const SITE_LINKS: Record<SiteLinkKey, SiteLinkTarget> = {
   socialFacebook: { href: 'https://www.facebook.com/gensmart.co', external: true },
   // web-84: Threads reemplaza a X
   socialThreads: { href: 'https://www.threads.com/@gensmart.co', external: true },
+  // web-90: WhatsApp (nueva pestaña, como las redes)
+  whatsapp: { href: SITE_WHATSAPP_URL, external: true },
   // Con rutas por idioma: se resuelven en LOCALIZED_LINKS
   partnersTiers: { href: '/en/partners#tiers' },
   partnersDirectory: { href: '/en/partners/directory' },
