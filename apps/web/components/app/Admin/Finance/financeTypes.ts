@@ -63,6 +63,9 @@ export interface Summary {
   aiCost: {
     totalUsd: number;
     byoUsd: number;
+    /** web-88: costo de IA de las cuentas internas de GenSmart (fuera del total y del margen). Falta en una API anterior. */
+    internalUsd?: number;
+    internalOrgs?: Array<{ id: string; name: string; costUsd: number }>;
     responses: number;
     responsesWithoutCost: number;
     byModel: Array<{ model: string; costUsd: number; responses: number }>;

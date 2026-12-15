@@ -40,20 +40,22 @@ export async function partnerOrganizationId(partnerId: string, db: Db = defaultD
   return r.rows[0]?.organization_id ?? null;
 }
 
-export type PartnerPlanOutcome = 'to_partner' | 'kept_paid' | 'kept_trial' | 'no_org' | 'already_partner';
+export type PartnerPlanOutcome = 'to_partner' | 'kept_paid' | 'kept_trial' | 'kept_internal' | 'no_org' | 'already_partner';
 
 /** Al aprobar (o reactivar) al socio. */
 export async function applyApprovedPartnerPlan(partnerId: string, db: Db = defaultDb): Promise<PartnerPlanOutcome> {
   const orgId = await partnerOrganizationId(partnerId, db);
   if (!orgId) return 'no_org';
   const org = (
-    await db.query<{ plan: string; stripe_subscription_id: string | null; subscription_status: string | null; trial_ends_at: string | null }>(
-      'SELECT plan, stripe_subscription_id, subscription_status, trial_ends_at FROM organizations WHERE id = $1 FOR UPDATE',
+    await db.query<{ plan: string; stripe_subscription_id: string | null; subscription_status: string | null; trial_ends_at: string | null; billing_source?: string }>(
+      'SELECT plan, stripe_subscription_id, subscription_status, trial_ends_at, billing_source FROM organizations WHERE id = $1 FOR UPDATE',
       [orgId]
     )
   ).rows[0];
   if (!org) return 'no_org';
   if (org.plan === PARTNER_PLAN_ID) return 'already_partner';
+  // web-88: una cuenta interna de GenSmart conserva su plan asignado
+  if (org.billing_source === 'internal') return 'kept_internal';
   if (org.stripe_subscription_id && (org.subscription_status === 'active' || org.subscription_status === 'trialing')) return 'kept_paid';
   if (org.trial_ends_at && new Date(org.trial_ends_at).getTime() > Date.now()) return 'kept_trial';
   await toPartnerPlan(orgId, db);

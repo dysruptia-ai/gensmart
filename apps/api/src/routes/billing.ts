@@ -77,12 +77,29 @@ async function rejectSubAccount(req: Request, res: Response, next: NextFunction)
   }
 }
 
+// web-88: una cuenta interna de GenSmart (sin cobro) no cambia de plan ni compra paquetes
+async function rejectInternal(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const r = await query<{ billing_source: string }>('SELECT billing_source FROM organizations WHERE id = $1', [req.user!.orgId]);
+    if (r.rows[0]?.billing_source === 'internal') {
+      res.status(409).json({
+        error: { message: 'This is an internal GenSmart account (no billing). The plan is managed by GenSmart.', code: 'INTERNAL_ACCOUNT' },
+      });
+      return;
+    }
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
+
 // ── POST /api/billing/create-checkout ─────────────────────────────────────
 
 router.post(
   '/create-checkout',
   requireRole('owner', 'admin'),
   rejectSubAccount,
+  rejectInternal,
   validate(createCheckoutSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -206,6 +223,7 @@ router.post(
   '/preview-change',
   requireRole('owner', 'admin'),
   rejectSubAccount,
+  rejectInternal,
   validate(previewChangeSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -239,6 +257,7 @@ router.post(
   '/cancel-scheduled-change',
   requireRole('owner', 'admin'),
   rejectSubAccount,
+  rejectInternal,
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const subId = (await query<{ stripe_subscription_id: string | null }>(
@@ -262,6 +281,7 @@ router.post(
   '/create-portal',
   requireRole('owner', 'admin'),
   rejectSubAccount,
+  rejectInternal,
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const orgResult = await query<{ stripe_customer_id: string | null }>(
@@ -300,9 +320,10 @@ router.get(
         current_period_end: string | null;
         stripe_customer_id: string | null;
         trial_ends_at: string | null;
+        billing_source: string;
       }>(
         `SELECT plan, stripe_subscription_id, subscription_status,
-                current_period_start, current_period_end, stripe_customer_id, trial_ends_at
+                current_period_start, current_period_end, stripe_customer_id, trial_ends_at, billing_source
          FROM organizations WHERE id = $1`,
         [req.user!.orgId]
       );
@@ -336,6 +357,8 @@ router.get(
       res.json({
         plan: org.plan,
         status: org.subscription_status,
+        /** web-88: cuenta interna de GenSmart (sin cobro): sin badges de pago, sin cambio de plan ni paquetes. */
+        internal: org.billing_source === 'internal',
         subscriptionId: org.stripe_subscription_id,
         customerId: org.stripe_customer_id,
         currentPeriodStart: org.current_period_start,
@@ -516,6 +539,7 @@ router.post(
   '/addon',
   requireRole('owner', 'admin'),
   rejectSubAccount,
+  rejectInternal,
   validate(addonSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {

@@ -190,6 +190,14 @@ export default function FinanceOverview({ result, retry }: { result: LoadState<S
                     </div>
                   ))}
                   <Line id="byoCost" value={usd(s.aiCost.byoUsd, language)} />
+                  {/* web-88: cuentas internas de GenSmart (sin cobro): aparte, no restan margen */}
+                  <Line id="internalAccountsCost" value={usd(s.aiCost.internalUsd ?? 0, language)} />
+                  {(s.aiCost.internalOrgs ?? []).map((o) => (
+                    <div key={o.id} className={`${styles.line} ${styles.lineSub}`}>
+                      <span className={styles.lineLabel}>{o.name}</span>
+                      <span className={styles.lineValue}>{usd(o.costUsd, language)}</span>
+                    </div>
+                  ))}
                   <Line id="internalCost"><NotMeasured reason={s.aiCost.internalTasks.reason} /></Line>
                   <Line id="commissions" value={usd(s.commissions.countedUsd, language)} />
                   {(['pending', 'approved', 'paid', 'voided'] as const).map((k) => (

@@ -109,11 +109,12 @@ export default function BillingScreen() {
   // La franja de prueba (o el aviso de suspendida) pide pagar estando ya en esta pantalla.
   useEffect(() => {
     function onOpenPayPlan() {
+      if (subscription?.internal) return;
       openPlanModal(!subscription?.subscriptionId && isPlanName(subscription?.plan) ? subscription.plan : null);
     }
     window.addEventListener(OPEN_PAY_PLAN_EVENT, onOpenPayPlan);
     return () => window.removeEventListener(OPEN_PAY_PLAN_EVENT, onOpenPayPlan);
-  }, [subscription?.plan, subscription?.subscriptionId, openPlanModal]);
+  }, [subscription?.plan, subscription?.subscriptionId, subscription?.internal, openPlanModal]);
 
   // Vuelta de Stripe y enlaces con parámetros (una sola vez al montar).
   const handledParams = useRef(false);
@@ -163,6 +164,7 @@ export default function BillingScreen() {
       // Desde la franja de prueba o el aviso de suspendida: el modal con el plan actual elegido.
       clean();
       void loadOnce().then((sub) => {
+        if (sub?.internal) return;
         openPlanModal(!sub?.subscriptionId && isPlanName(sub?.plan) ? sub.plan : null);
       });
     } else if (params.get('addon_success') === '1') {
@@ -293,6 +295,8 @@ export default function BillingScreen() {
 
   const currentPlan: PlanName = isPlanName(subscription?.plan) ? subscription.plan : 'solo';
   const hasSubscription = !!subscription?.subscriptionId;
+  // web-88: cuenta interna de GenSmart (sin cobro): sin cambio de plan ni paquetes; las facturas viejas se ven
+  const internal = subscription?.internal === true;
   // web-60: una subcuenta usa el plan de su madre (sin pagos, paquetes ni facturas)
   const parentView = parentPlanView(usage, org?.parent ?? null, org?.plan);
   const breakdown = breakdownRows(usage);
@@ -346,7 +350,7 @@ export default function BillingScreen() {
           </div>
           <div className={styles.col}>
             {/* web-65: con el plan interno `partner` no hay paquetes de mensajes (vuelven con un plan pagado) */}
-            {canBuyMessageAddons(subscription?.plan ?? org?.plan) && (
+            {!internal && canBuyMessageAddons(subscription?.plan ?? org?.plan) && (
               <AddonsCard canBuy={canManage && !!org} loading={addonLoading} onBuy={(a) => void handleBuyAddon(a)} />
             )}
             <InvoicesCard invoices={invoices} loading={loadingInvoices} canSee={canManage} timeZone={timeZone} />
@@ -354,7 +358,7 @@ export default function BillingScreen() {
         </div>
       </div>
 
-      {modal && canManage && (
+      {modal && canManage && !internal && (
         <ChangePlanDialog
           currentPlan={currentPlan}
           currentInterval={hasSubscription ? toInterval(subscription?.interval) : null}

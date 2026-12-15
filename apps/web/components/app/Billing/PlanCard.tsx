@@ -37,6 +37,8 @@ export default function PlanCard({ subscription, loading, timeZone, canManage, i
   const plan: PlanName = isPlanName(subscription?.plan) ? subscription.plan : 'solo';
   // web-65: plan interno del socio aprobado sin plan pagado (nunca se vende ni aparece en el selector)
   const partnerPlan = subscription?.plan === PARTNER_PLAN_ID;
+  // web-88: cuenta interna de GenSmart: sin badges de pago, sin cambio de plan ni portal
+  const internal = subscription?.internal === true;
   const label = planLabel(plan);
   const hasSubscription = !!subscription?.subscriptionId;
   const inTrial = !!subscription?.trialEndsAt && !hasSubscription;
@@ -45,13 +47,14 @@ export default function PlanCard({ subscription, loading, timeZone, canManage, i
   const includes = partnerPlan ? [] : includesList(plan, t, language);
   const date = (iso: string) => formatOrgDate(iso, timeZone, language);
   // web-73: primer cobro, cancelada en la prueba (sin cobro), se cancela o se renueva
-  const statusLine = inTrial ? null : planStatusLine(subscription);
+  const statusLine = inTrial || internal ? null : planStatusLine(subscription);
   // web-87: cambio a un plan inferior programado y subida esperando el pago
   const scheduled = hasSubscription && subscription?.scheduledChange && isPlanName(subscription.scheduledChange.plan) ? subscription.scheduledChange : null;
   const pending = hasSubscription && subscription?.pendingChange && isPlanName(subscription.pendingChange.plan) ? subscription.pendingChange : null;
 
   let badge: { text: string; tone: 'ok' | 'warn' | 'bad' | 'neutral' } | null = null;
-  if (subscription && !loading && !partnerPlan) {
+  if (subscription && !loading && internal) badge = { text: t('billing.currentPlan.internalAccount'), tone: 'neutral' };
+  else if (subscription && !loading && !partnerPlan) {
     if (inTrial) badge = { text: t('billing.currentPlan.freeTrial'), tone: 'warn' };
     // "Suscrito · primer cobro el…" o "Cancelada · termina el…, sin cobro" ya lo dicen (web-73)
     else if (firstChargeAt) badge = null;
@@ -75,6 +78,8 @@ export default function PlanCard({ subscription, loading, timeZone, canManage, i
           </div>
           {loading ? (
             <span className={styles.meta}>{t('billing.currentPlan.loading')}</span>
+          ) : internal ? (
+            <span className={styles.meta}>{t('billing.currentPlan.internalAccountText')}</span>
           ) : partnerPlan ? (
             <span className={styles.meta}>{t('billing.currentPlan.partnerPlanText')}</span>
           ) : (
@@ -121,7 +126,7 @@ export default function PlanCard({ subscription, loading, timeZone, canManage, i
             </>
           )}
         </div>
-        {canManage && !loading && (
+        {canManage && !loading && !internal && (
           <div className={styles.actions}>
             {/* Sin suscripción el portal de Stripe solo guarda una tarjeta: no se ofrece. */}
             {hasSubscription && (
@@ -167,7 +172,7 @@ export default function PlanCard({ subscription, loading, timeZone, canManage, i
         </ul>
       )}
 
-      {!canManage ? (
+      {internal ? null : !canManage ? (
         <p className={styles.hint}>{t('billing.currentPlan.memberHint')}</p>
       ) : (
         hasSubscription && <p className={styles.hint}>{t('billing.currentPlan.manageHint')}</p>

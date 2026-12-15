@@ -2,6 +2,8 @@
 export interface SubscriptionData {
   plan: string;
   status: string;
+  /** web-88: cuenta interna de GenSmart (sin cobro); falta en una API anterior. */
+  internal?: boolean;
   subscriptionId: string | null;
   customerId: string | null;
   currentPeriodStart: string | null;

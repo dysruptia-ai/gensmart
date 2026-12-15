@@ -157,10 +157,12 @@ interface ReferredOrg {
   commission_percent: string | null;
   commission_invoices: number | null;
   is_sub_account: boolean;
+  /** web-88 */
+  is_internal: boolean;
 }
 
 export type CommissionOutcome =
-  | { created: false; reason: 'not_plan_invoice' | 'not_referred' | 'sub_account' | 'unknown_price' | 'beyond_terms' | 'duplicate' }
+  | { created: false; reason: 'not_plan_invoice' | 'not_referred' | 'sub_account' | 'internal_account' | 'unknown_price' | 'beyond_terms' | 'duplicate' }
   | { created: true; invoiceNumber: number; commission: boolean; bonus: boolean };
 
 function holdUntil(now: Date): Date {
@@ -195,12 +197,18 @@ export async function recordPlanInvoiceCommission(orgId: string, facts: PlanInvo
     // Bloquea la organización: dos facturas a la vez no toman el mismo número
     const orgRes = await client.query<ReferredOrg>(
       `SELECT o.id, o.name, p.id AS partner_id, p.commission_percent, p.commission_invoices,
-              EXISTS (SELECT 1 FROM sub_accounts sa WHERE sa.child_organization_id = o.id) AS is_sub_account
+              EXISTS (SELECT 1 FROM sub_accounts sa WHERE sa.child_organization_id = o.id) AS is_sub_account,
+              (o.billing_source = 'internal') AS is_internal
        FROM organizations o LEFT JOIN partners p ON p.id = o.referred_by_partner_id
        WHERE o.id = $1 FOR UPDATE OF o`,
       [orgId]
     );
     const org = orgRes.rows[0];
+    // web-88: una cuenta interna de GenSmart nunca genera comisión
+    if (org?.is_internal) {
+      await client.query('ROLLBACK');
+      return { created: false, reason: 'internal_account' };
+    }
     if (!org || !org.partner_id) {
       await client.query('ROLLBACK');
       return { created: false, reason: 'not_referred' };

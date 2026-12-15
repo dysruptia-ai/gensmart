@@ -93,15 +93,17 @@ test('web-61b: eliminación programada (con fecha) y cancelada', () => {
   // mismo orden que SQL_ORG_STATUS
   assert.deepEqual(
     [...ORG_STATUSES],
-    ['suspended', 'deletion_scheduled', 'past_due', 'sub_account', 'canceled', 'trial', 'paying', 'assigned']
+    ['suspended', 'deletion_scheduled', 'internal', 'past_due', 'sub_account', 'canceled', 'trial', 'paying', 'assigned']
   );
+  // web-88: cuenta interna de GenSmart (sin cobro)
+  assert.deepEqual(statusView({ status: 'internal' }, fmtF), { key: 'admin.status.internal', tone: 'info' });
 });
 
 test('statusLegend: orden de lectura, todos los estados y el mismo color que la tabla', () => {
   const items = statusLegend();
   assert.deepEqual(
     items.map((i) => i.status),
-    ['paying', 'trial', 'assigned', 'past_due', 'canceled', 'sub_account', 'suspended', 'deletion_scheduled'],
+    ['paying', 'trial', 'assigned', 'internal', 'past_due', 'canceled', 'sub_account', 'suspended', 'deletion_scheduled'],
   );
   assert.equal(new Set(items.map((i) => i.status)).size, ORG_STATUSES.length);
   for (const i of items) {
