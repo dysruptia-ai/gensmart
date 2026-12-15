@@ -14,7 +14,6 @@ import HowItWorksSection from '@/components/site/home/HowItWorksSection';
 import IntegrationsSection from '@/components/site/home/IntegrationsSection';
 import PricingLadderSection from '@/components/site/home/PricingLadderSection';
 import FinalCtaSection from '@/components/site/home/FinalCtaSection';
-import SiteChatWidget from '@/components/site/SiteChatWidget';
 import { notFound } from 'next/navigation';
 import { PRICING } from '@gensmart/shared';
 import { ORGANIZATION_SAME_AS } from '@/lib/site-links';
@@ -167,7 +166,6 @@ export default async function LandingPage({ params }: PageProps) {
         <FinalCtaSection />
       </main>
       <SiteFooter />
-      <SiteChatWidget />
     </SiteRoot>
   );
 }

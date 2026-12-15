@@ -8,6 +8,7 @@ import SiteDict from '@/components/site/SiteDict';
 import SiteRoot from '@/components/site/SiteRoot';
 import SiteLogo from '@/components/site/SiteLogo';
 import SkipLink from '@/components/site/SkipLink';
+import SiteChatWidget from '@/components/site/SiteChatWidget';
 import NotFoundContent from '@/components/site/NotFound';
 import { siteT } from '@/lib/site-i18n';
 import { SITE_LANG_HEADER, type SiteLanguage } from '@/lib/site-routes';
@@ -47,6 +48,8 @@ export default async function GlobalNotFound() {
                 <NotFoundContent />
               </main>
             </SiteRoot>
+            {/* web-90: el widget del sitio también en la 404 (está fuera del layout de [lang]) */}
+            <SiteChatWidget />
           </SiteDict>
         </FixedLanguageProvider>
       </body>

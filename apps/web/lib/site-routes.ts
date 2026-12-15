@@ -459,3 +459,36 @@ export function counterpart(pathname: string): { lang: SiteLanguage; path: strin
   const lang = otherLanguage(match.lang);
   return { lang, path: match.route.paths[lang] };
 }
+
+/** web-90: tipos de página del sitio para la medición (`chat_widget_open.page`). Nunca la ruta completa. */
+export const SITE_PAGE_TYPES = [
+  'home',
+  'product',
+  'pricing',
+  'integrations',
+  'contact',
+  'solutions',
+  'docs',
+  'blog',
+  'academy',
+  'resources',
+  'partners',
+  'about',
+  'brand',
+  'legal',
+  'newsletter',
+  'other',
+] as const;
+export type SitePageType = (typeof SITE_PAGE_TYPES)[number];
+
+/**
+ * Tipo de página de una ruta del sitio (pública o reescrita `/{idioma}…`), por la primera parte de su
+ * ruta interna. Lo que no está en el registro (404, invitación del socio…) es `other`.
+ */
+export function sitePageType(pathname: string): SitePageType {
+  const match = matchPublicPath(pathname) ?? matchRewritten(pathname);
+  if (!match) return 'other';
+  const first = match.route.internal.split('/')[1] ?? '';
+  if (first === '') return 'home';
+  return (SITE_PAGE_TYPES as readonly string[]).includes(first) ? (first as SitePageType) : 'other';
+}

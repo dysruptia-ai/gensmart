@@ -36,6 +36,34 @@
   border-top: 1px solid var(--gs-line);
 }
 
+/* web-90: WhatsApp como alternativa al formulario */
+.whatsapp {
+  display: grid;
+  gap: var(--gs-sp-3);
+  justify-items: start;
+  padding-top: var(--gs-sp-5);
+  border-top: 1px solid var(--gs-line);
+}
+
+.whatsappTitle {
+  margin: 0;
+  font-family: var(--gs-font-display);
+  font-size: var(--gs-fs-h3);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--gs-fg);
+}
+
+.whatsappText {
+  margin: 0;
+  color: var(--gs-fg-soft);
+}
+
+.whatsappBtn {
+  white-space: normal;
+}
+
 .nextTitle {
   margin: 0;
   font-family: var(--gs-font-display);

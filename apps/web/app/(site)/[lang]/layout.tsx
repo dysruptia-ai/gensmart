@@ -5,6 +5,7 @@ import '@/app/fonts/fallbacks.css';
 import '../site-base.css';
 import { FixedLanguageProvider } from '@/contexts/LanguageContext';
 import SiteDict from '@/components/site/SiteDict';
+import SiteChatWidget from '@/components/site/SiteChatWidget';
 import ConsentManager from '@/components/consent/ConsentManager/ConsentManager';
 import { CONSENT_DEFAULT_SCRIPT, parseGtmId } from '@/lib/consent';
 import { SITE_LANGUAGES, SITE_ORIGIN, isSiteLanguage } from '@/lib/site-routes';
@@ -44,6 +45,8 @@ export default async function SiteLayout({
         <FixedLanguageProvider language={lang}>
           <SiteDict lang={lang}>{children}</SiteDict>
           <ConsentManager />
+          {/* web-90: el widget del sitio, una sola vez para todas las páginas (también la 404) */}
+          <SiteChatWidget />
         </FixedLanguageProvider>
       </body>
     </html>

@@ -4,7 +4,6 @@ import SkipLink from '../../SkipLink';
 import AnnounceBar from '../../AnnounceBar';
 import SiteHeader from '../../SiteHeader';
 import SiteFooter from '../../SiteFooter';
-import SiteChatWidget from '../../SiteChatWidget';
 import FinalCtaSection from '../../home/FinalCtaSection';
 import type { SiteLanguage } from '@/lib/site-routes';
 import ProductSubpage, { type SubpageVariant } from './ProductSubpage';
@@ -34,7 +33,6 @@ export default function SubpageShell({ id, lang, variants, children }: SubpageSh
         <FinalCtaSection />
       </main>
       <SiteFooter />
-      <SiteChatWidget />
     </SiteRoot>
   );
 }

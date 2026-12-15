@@ -9,3 +9,11 @@
  * si cambia aquí, cámbialo allí.
  */
 export const DESKTOP_NAV_MIN_WIDTH = 1220;
+
+/**
+ * web-90: ancho mínimo (px) para el enlace de WhatsApp del encabezado. En 1220 px la zona derecha casi
+ * no tiene holgura; el enlace (ícono + "WhatsApp", ~100 px con el espacio) cabe desde ~1320, redondeado
+ * con margen → 1360. Por debajo no aparece (tampoco en el panel móvil). SiteHeader.module.css lo repite
+ * en su @media: si cambia aquí, cámbialo allí.
+ */
+export const WHATSAPP_HEADER_MIN_WIDTH = 1360;

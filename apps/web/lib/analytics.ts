@@ -34,6 +34,9 @@ const RULES: Record<Rule, (v: unknown) => boolean> = {
  * - promo_banner_click: barra de anuncio del sitio.
  * - contact_sales: /contacto (type demo|partner|directorio|recomendacion|comunidad) y diálogo de ventas (type sales).
  * - agent_created: asistente de agentes (`template` = plantilla elegida, si hay).
+ * - whatsapp_click (web-90): enlace de WhatsApp del sitio. `location` = header (solo escritorio) | footer | contact.
+ * - chat_widget_open (web-90): la persona abre el widget de chat del sitio (clic o teclado en la burbuja;
+ *   `widget.js` emite `gensmart:widget-open`). `page` = tipo de página (`sitePageType`), nunca la ruta.
  * `purchase` NO sale del navegador: lo manda la API cuando Stripe cobra (Measurement Protocol).
  */
 export const EVENTS = {
@@ -53,6 +56,8 @@ export const EVENTS = {
   promo_banner_click: { promo: 'slug' },
   contact_sales: { type: 'slug' },
   agent_created: { template: 'slug' },
+  whatsapp_click: { location: 'slug' },
+  chat_widget_open: { page: 'slug' },
 } as const satisfies Record<string, Record<string, Rule>>;
 
 export type TrackEvent = keyof typeof EVENTS;

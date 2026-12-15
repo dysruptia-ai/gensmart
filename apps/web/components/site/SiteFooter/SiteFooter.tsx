@@ -7,6 +7,7 @@ import { Facebook, Instagram, Youtube } from 'lucide-react';
 import { FaThreads, FaTiktok } from 'react-icons/fa6';
 import type { SiteLinkKey } from '@/lib/site-links';
 import { useSiteTranslation } from '@/hooks/useSiteTranslation';
+import { track } from '@/lib/analytics';
 import CookiePrefsButton from '@/components/consent/CookiePrefsButton/CookiePrefsButton';
 import Container from '../Container';
 import SiteLink from '../SiteLink';
@@ -60,6 +61,8 @@ const COLUMNS: FooterColumn[] = [
     id: 'company',
     links: [
       { to: 'contact', label: 'contact' },
+      // web-90: WhatsApp (nueva pestaña), junto a Contacto
+      { to: 'whatsapp', label: 'whatsapp' },
       { to: 'brand', label: 'brand' },
       { to: 'legalPrivacy', label: 'privacy' },
       { to: 'legalTerms', label: 'terms' },
@@ -109,7 +112,11 @@ export default function SiteFooter() {
               <ul className={styles.list}>
                 {col.links.map((l) => (
                   <li key={`${col.id}-${l.to}`}>
-                    <SiteLink to={l.to} className={styles.link}>
+                    <SiteLink
+                      to={l.to}
+                      className={styles.link}
+                      onClick={l.to === 'whatsapp' ? () => track('whatsapp_click', { location: 'footer' }) : undefined}
+                    >
                       {t(`site.footer.links.${l.label}`)}
                     </SiteLink>
                   </li>

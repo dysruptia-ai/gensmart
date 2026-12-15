@@ -4,7 +4,6 @@ import SkipLink from '../SkipLink';
 import AnnounceBar from '../AnnounceBar';
 import SiteHeader from '../SiteHeader';
 import SiteFooter from '../SiteFooter';
-import SiteChatWidget from '../SiteChatWidget';
 import FinalCtaSection from '../home/FinalCtaSection';
 import type { ComponentProps } from 'react';
 
@@ -29,7 +28,6 @@ export default function SolutionShell({ jsonLd, children, cta }: SolutionShellPr
         {cta === false ? null : <FinalCtaSection {...cta} />}
       </main>
       <SiteFooter />
-      <SiteChatWidget />
     </SiteRoot>
   );
 }
