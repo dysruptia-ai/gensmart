@@ -18,7 +18,7 @@ import ChangePlanDialog from './ChangePlanDialog';
 import ParentPlanCard from './ParentPlanCard';
 import FamilyBreakdownCard from './FamilyBreakdownCard';
 import { startTrialFromReturn } from './checkoutReturn';
-import { breakdownRows, checkoutValue, formatOrgDate, isPlanName, parentPlanView, type AddonKey, type Interval, type PlanName, type UsageData } from './billingFormat';
+import { breakdownRows, checkoutValue, formatInvoiceAmount, formatOrgDate, isPlanName, parentPlanView, planLabel, toInterval, type AddonKey, type CheckoutResponse, type Interval, type PlanName, type UsageData } from './billingFormat';
 import type { Invoice, SubscriptionData } from './types';
 import styles from './BillingScreen.module.css';
 import { track, trackStartTrialOnce } from '@/lib/analytics';
@@ -53,9 +53,10 @@ export default function BillingScreen() {
   const [isManaging, setIsManaging] = useState(false);
   const [modal, setModal] = useState<{ initialPlan: PlanName | null } | null>(null);
   const [upgradeLoading, setUpgradeLoading] = useState(false);
+  const [keepingPlan, setKeepingPlan] = useState(false);
   const [addonLoading, setAddonLoading] = useState<AddonKey | null>(null);
   const [toast, setToast] = useState<ToastData | null>(null);
-  const notify = useCallback((text: string) => setToast({ id: Date.now(), text }), []);
+  const notify = useCallback((text: string, action?: ToastData['action']) => setToast({ id: Date.now(), text, ...(action ? { action } : {}) }), []);
   const changePlanRef = useRef<HTMLButtonElement>(null);
   const alive = useRef(true);
   useEffect(() => {
@@ -198,31 +199,84 @@ export default function BillingScreen() {
     }
   }
 
-  async function handleUpgrade(plan: PlanName, interval: Interval) {
+  /** Recarga todo después de un cambio de plan (plan, uso, facturas, sesión y franja). */
+  function refreshAfterChange() {
+    void loadData();
+    void refreshUser();
+    requestOrgSummaryRefresh();
+  }
+
+  function openInvoice(url: string | null) {
+    if (url) window.open(url, '_blank', 'noopener');
+  }
+
+  async function handleUpgrade(plan: PlanName, interval: Interval, prorationDate?: number) {
     setUpgradeLoading(true);
     try {
-      const result = await api.post<{ url?: string; success?: boolean }>('/api/billing/create-checkout', {
+      const result = await api.post<CheckoutResponse>('/api/billing/create-checkout', {
         plan,
         interval,
+        ...(prorationDate ? { prorationDate } : {}),
         ...(checkoutPromo.current ? { promo: checkoutPromo.current } : {}),
         // web-73: client_id de GA4 (solo con consentimiento de analítica) para el `purchase` del servidor
         ...withGaClientId(),
       });
-      if (result.success) {
-        // Cambio directo de una suscripción existente (prorrateo en la próxima factura).
-        notify(t('billing.toast.planUpdated'));
-        setModal(null);
-        void loadData();
-        void refreshUser();
-        requestOrgSummaryRefresh();
-      } else if (result.url) {
-        track('begin_checkout', checkoutValue(plan, interval));
-        window.location.href = result.url;
+      if ('url' in result) {
+        if (result.url) {
+          track('begin_checkout', checkoutValue(plan, interval));
+          window.location.href = result.url;
+        }
+        return;
       }
+      setModal(null);
+      switch (result.result) {
+        case 'upgraded':
+          // web-87: el pago pasó y el plan nuevo ya está activo
+          notify(t('billing.toast.upgraded', { plan: planLabel(result.plan), amount: formatInvoiceAmount(result.amountPaid, result.currency, language) }));
+          break;
+        case 'requires_action': {
+          // 3-D Secure: el banco confirma el pago en la factura de Stripe; el plan cambia cuando se pague
+          const url = result.hostedInvoiceUrl;
+          openInvoice(url);
+          notify(t('billing.toast.upgradeNeedsAuth', { plan: planLabel(result.plan) }), url ? { label: t('billing.toast.completePayment'), run: () => openInvoice(url) } : undefined);
+          break;
+        }
+        case 'payment_failed':
+          notify(t('billing.toast.upgradeDeclined', { plan: planLabel(result.plan) }), { label: t('billing.toast.updateCard'), run: () => void handleManage() });
+          break;
+        case 'scheduled':
+          notify(t('billing.toast.downgradeScheduled', {
+            plan: planLabel(result.plan),
+            date: formatOrgDate(result.effectiveAt, timeZone, language),
+            current: planLabel(currentPlan),
+          }));
+          break;
+        case 'unchanged':
+          notify(t('billing.toast.planUnchanged'));
+          break;
+        default:
+          // Cambio inmediato en la prueba de Stripe (sin cobro hoy)
+          notify(t('billing.toast.planUpdated'));
+      }
+      refreshAfterChange();
     } catch (err) {
       notify(err instanceof ApiError ? err.message : t('billing.toast.checkoutFailed'));
     } finally {
       setUpgradeLoading(false);
+    }
+  }
+
+  /** web-87: "Mantener mi plan actual" cancela el cambio a un plan inferior programado. */
+  async function handleKeepPlan() {
+    setKeepingPlan(true);
+    try {
+      await api.post('/api/billing/cancel-scheduled-change');
+      notify(t('billing.toast.keptPlan', { plan: planLabel(currentPlan) }));
+      refreshAfterChange();
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : t('billing.toast.keepPlanFailed'));
+    } finally {
+      setKeepingPlan(false);
     }
   }
 
@@ -282,6 +336,9 @@ export default function BillingScreen() {
               onManage={() => void handleManage()}
               onChangePlan={() => openPlanModal(null)}
               onPayPlan={() => openPlanModal(currentPlan)}
+              onKeepPlan={() => void handleKeepPlan()}
+              keepingPlan={keepingPlan}
+              onCompletePayment={openInvoice}
               changePlanRef={changePlanRef}
             />
             <UsageCard usage={usage} loading={loadingUsage} />
@@ -300,6 +357,9 @@ export default function BillingScreen() {
       {modal && canManage && (
         <ChangePlanDialog
           currentPlan={currentPlan}
+          currentInterval={hasSubscription ? toInterval(subscription?.interval) : null}
+          chargesNow={hasSubscription && subscription?.status !== 'trialing' && !subscription?.firstChargeAt}
+          firstChargeAt={hasSubscription ? (subscription?.firstChargeAt ?? null) : null}
           initialPlan={modal.initialPlan}
           hasSubscription={hasSubscription}
           trialEndsAt={hasSubscription ? null : (subscription?.trialEndsAt ?? null)}

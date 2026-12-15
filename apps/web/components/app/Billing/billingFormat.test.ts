@@ -4,6 +4,8 @@ import { PRICING } from '@gensmart/shared';
 import es from '../../../i18n/app/es.json';
 import en from '../../../i18n/app/en.json';
 import {
+  changeKind,
+  isLockedOption,
   downgradeOverages,
   planStatusLine,
   formatInvoiceAmount,
@@ -238,4 +240,43 @@ test('web-73: los textos existen en es y en', () => {
   }
   assert.equal(es.billing.currentPlan.canceledNoCharge, 'Cancelada · termina el {date}, sin cobro');
   assert.equal(en.billing.currentPlan.canceledNoCharge, 'Canceled · ends on {date}, no charge');
+});
+
+// ── web-87 ──────────────────────────────────────────────────────────────────
+
+test('web-87: changeKind — subir cobra hoy, bajar se programa; sin suscripción o en la prueba de Stripe, como antes', () => {
+  const cur = { plan: 'pro' as const, interval: 'monthly' as const };
+  assert.equal(changeKind(true, cur, { plan: 'enterprise', interval: 'monthly' }), 'upgrade');
+  assert.equal(changeKind(true, cur, { plan: 'pro', interval: 'yearly' }), 'upgrade');
+  assert.equal(changeKind(true, cur, { plan: 'starter', interval: 'yearly' }), 'downgrade');
+  assert.equal(changeKind(true, { plan: 'pro', interval: 'yearly' }, { plan: 'pro', interval: 'quarterly' }), 'downgrade');
+  assert.equal(changeKind(true, cur, { plan: 'pro', interval: 'monthly' }), 'unchanged');
+  assert.equal(changeKind(false, cur, { plan: 'enterprise', interval: 'monthly' }), 'no_charge');
+  assert.equal(changeKind(true, { plan: 'pro', interval: null }, { plan: 'pro', interval: 'monthly' }), 'unchanged', 'ciclo desconocido = mensual');
+});
+
+test('web-87: con suscripción solo se bloquea el plan y ciclo actuales', () => {
+  const cur = { plan: 'pro' as const, interval: 'monthly' as const };
+  assert.equal(isLockedOption(true, cur, 'pro', 'monthly'), true);
+  assert.equal(isLockedOption(true, cur, 'pro', 'yearly'), false);
+  assert.equal(isLockedOption(false, cur, 'pro', 'monthly'), false, 'sin suscripción se puede pagar el plan actual');
+});
+
+test('web-87: textos nuevos en es y en con las mismas variables', () => {
+  const keys = [
+    'upgrade.chargeNow', 'upgrade.downgradeOn', 'upgrade.payAndUpgrade', 'upgrade.scheduleChange', 'upgrade.trialChange',
+    'upgrade.previewLoading', 'upgrade.previewFailed',
+    'toast.upgraded', 'toast.upgradeNeedsAuth', 'toast.upgradeDeclined', 'toast.downgradeScheduled', 'toast.keptPlan',
+    'toast.planUnchanged', 'toast.completePayment', 'toast.updateCard', 'toast.keepPlanFailed',
+    'currentPlan.scheduledChange', 'currentPlan.pendingChange', 'currentPlan.keepPlan', 'currentPlan.completePayment',
+  ];
+  const get = (d: unknown, k: string): string => k.split('.').reduce<unknown>((o, p) => (o as Record<string, unknown>)[p], (d as { billing: unknown }).billing) as string;
+  const vars = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+  for (const k of keys) {
+    assert.equal(typeof get(es, k), 'string', `es ${k}`);
+    assert.deepEqual(vars(get(es, k)), vars(get(en, k)), k);
+  }
+  assert.match(get(es, 'toast.upgraded'), /^Listo: ya tienes \{plan\}\. Cobramos \{amount\} por los días que quedan de este período\.$/);
+  assert.equal(get(es, 'currentPlan.scheduledChange'), 'Tu plan cambia a {plan} el {date}. Hasta entonces sigues con {current}.');
+  assert.equal(get(es, 'currentPlan.keepPlan'), 'Mantener mi plan actual');
 });

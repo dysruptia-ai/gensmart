@@ -3,7 +3,7 @@ id: terms
 slug: terminos-del-servicio
 title: Términos del servicio
 description: "Las condiciones de uso de GenSmart: su cuenta, la prueba gratis, los planes y la facturación, los límites de uso, el uso aceptable y la responsabilidad."
-lastUpdated: "2026-12-10"
+lastUpdated: "2026-12-15"
 ---
 
 # Términos del servicio
@@ -54,7 +54,7 @@ La facturación trimestral tiene un 10% de descuento y la anual, un 20%. La [pá
 
 - Los pagos los procesa de forma segura Stripe, Inc. Aceptamos Visa, Mastercard y American Express. Los clientes Enterprise también pueden pagar contra factura.
 - Las suscripciones se renuevan automáticamente al final de cada período de facturación.
-- Usted puede cambiar de plan en cualquier momento desde Plan y facturación. Los cambios a un plan superior o inferior se aplican de inmediato, y la diferencia de precio se prorratea en su siguiente factura.
+- Usted puede cambiar de plan en cualquier momento desde Plan y facturación. Al pasar a un plan superior, o a un ciclo de pago más largo, se le cobra en ese momento la diferencia de precio prorrateada por los días que quedan del período en curso, y el plan nuevo se activa en cuanto el pago se confirme. Al pasar a un plan inferior, o a un ciclo más corto, el cambio se aplica al final del período ya pagado; hasta esa fecha conserva su plan actual, y no hay devoluciones ni créditos por el período en curso.
 - Usted puede cancelar su suscripción en cualquier momento desde Plan y facturación. La cancelación se hace efectiva al final del período de facturación en curso, y usted conserva el acceso hasta entonces.
 - Los reembolsos se revisan caso por caso. Escríbanos a billing@gensmart.co.
 

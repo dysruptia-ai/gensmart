@@ -2,7 +2,7 @@
  * Plan y facturación (web-57): funciones puras (sin React ni i18n) para poder probarlas solas.
  * Precios, descuentos, límites y paquetes salen de `@gensmart/shared`: nada escrito a mano.
  */
-import { MESSAGE_ADDONS, PLAN_LIMITS, PRICING, TRIAL_DEFERRED_CHARGE_MIN_HOURS } from '@gensmart/shared';
+import { MESSAGE_ADDONS, PLAN_LIMITS, PRICING, TRIAL_DEFERRED_CHARGE_MIN_HOURS, planChangeDirection } from '@gensmart/shared';
 import type { SubscriptionData } from './types';
 
 export type PlanName = 'solo' | 'starter' | 'pro' | 'enterprise';
@@ -389,3 +389,44 @@ export function planStatusLine(
   }
   return sub.currentPeriodEnd ? { key: 'billing.currentPlan.renews', date: sub.currentPeriodEnd, tone: 'neutral' } : null;
 }
+
+// ── web-87: subir cobra ya, bajar se aplica en la fecha de corte ───────────
+
+/**
+ * Qué pasa al confirmar el cambio:
+ * - `upgrade`: suscripción pagando (no `trialing`) y plan superior o ciclo más largo: se cobra hoy el prorrateo;
+ * - `downgrade`: plan inferior o ciclo más corto: cambia en la fecha de corte;
+ * - `unchanged`: mismo plan y ciclo (con suscripción no se puede elegir);
+ * - `no_charge`: sin suscripción (Checkout) o en la prueba de Stripe (cambio inmediato sin cobro), como antes.
+ * Misma regla que la API (`planChangeDirection` de @gensmart/shared).
+ */
+export type ChangeKind = 'upgrade' | 'downgrade' | 'unchanged' | 'no_charge';
+
+export function changeKind(
+  chargesNow: boolean,
+  current: { plan: PlanName; interval: Interval | null },
+  target: { plan: PlanName; interval: Interval }
+): ChangeKind {
+  if (!chargesNow) return 'no_charge';
+  return planChangeDirection({ plan: current.plan, interval: current.interval ?? 'monthly' }, target);
+}
+
+/** Con suscripción, solo el plan y ciclo actuales quedan bloqueados (cambiar de ciclo sí se puede). */
+export function isLockedOption(hasSubscription: boolean, current: { plan: PlanName; interval: Interval | null }, plan: PlanName, interval: Interval): boolean {
+  return hasSubscription && plan === current.plan && interval === (current.interval ?? 'monthly');
+}
+
+/** Respuesta de POST /api/billing/preview-change. */
+export type ChangePreview =
+  | { direction: 'unchanged' }
+  | { direction: 'no_charge' }
+  | { direction: 'upgrade'; amountDue: number; currency: string; prorationDate: number }
+  | { direction: 'downgrade'; effectiveAt: string };
+
+/** Respuesta de POST /api/billing/create-checkout. */
+export type CheckoutResponse =
+  | { url: string | null }
+  | { success: true; result: 'updated' | 'unchanged' }
+  | { success: true; result: 'upgraded'; plan: PlanName; interval: Interval; amountPaid: number; currency: string }
+  | { success: false; result: 'requires_action' | 'payment_failed'; plan: PlanName; interval: Interval; hostedInvoiceUrl: string | null; amountDue: number; currency: string }
+  | { success: true; result: 'scheduled'; plan: PlanName; interval: Interval; effectiveAt: string };

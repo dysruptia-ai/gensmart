@@ -3,7 +3,7 @@ id: terms
 slug: terms-of-service
 title: Terms of Service
 description: "The terms that govern your use of GenSmart: your account, free trial, plans and billing, usage limits, acceptable use, your content and liability."
-lastUpdated: "2026-12-10"
+lastUpdated: "2026-12-15"
 ---
 
 # Terms of Service
@@ -54,7 +54,7 @@ Quarterly billing has a 10% discount and yearly billing has a 20% discount. The 
 
 - Payments are processed securely by Stripe, Inc. We accept Visa, Mastercard, and American Express. Enterprise customers may also pay by invoice.
 - Subscriptions renew automatically at the end of each billing period.
-- You may change your plan at any time from Plan & billing. Upgrades and downgrades take effect immediately, and the price difference is prorated on your next invoice.
+- You may change your plan at any time from Plan & billing. When you move to a higher plan, or to a longer billing cycle, you are charged at that moment the price difference prorated for the days left in the current period, and the new plan starts as soon as the payment is confirmed. When you move to a lower plan, or to a shorter billing cycle, the change takes effect at the end of the period already paid; until then you keep your current plan, and there are no refunds or credits for the current period.
 - You may cancel your subscription at any time from Plan & billing. The cancellation takes effect at the end of the current billing period, and you keep access until then.
 - Refunds are reviewed on a case-by-case basis. Contact billing@gensmart.co.
 

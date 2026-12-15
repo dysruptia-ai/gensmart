@@ -643,7 +643,11 @@
       "loading": "Loading your plan…",
       "partnerPlan": "Partner plan",
       "partnerPlanText": "Partner plan · your demo agent is included. If you also want to use GenSmart for your business, choose a plan.",
-      "choosePlan": "Choose a plan"
+      "choosePlan": "Choose a plan",
+      "scheduledChange": "Your plan changes to {plan} on {date}. Until then you keep {current}.",
+      "pendingChange": "The switch to {plan} is waiting for the payment to be confirmed.",
+      "keepPlan": "Keep my current plan",
+      "completePayment": "Complete payment"
     },
     "includes": {
       "agents_one": "{n} agent",
@@ -728,7 +732,14 @@
         "agents": "You have {used} agents and {plan} allows {limit}: all {used} keep working, but you won't be able to create more.",
         "knowledgeFiles": "You have {used} knowledge files and {plan} allows {limit}: all {used} keep working, but you won't be able to upload more.",
         "contacts": "You have {used} contacts and {plan} allows {limit}: new ones are still saved, but we'll let you know you're over the limit."
-      }
+      },
+      "previewLoading": "Checking with Stripe what you pay today…",
+      "previewFailed": "We couldn't calculate the change with Stripe. Close this and try again in a moment.",
+      "chargeNow": "To {to}, billed {cycle}: {price}. You pay {amount} today for the days left in this period, and the new plan starts as soon as the payment goes through.",
+      "payAndUpgrade": "Pay {amount} and switch to {plan}",
+      "downgradeOn": "To {plan}, billed {cycle}: {price}. Your plan changes to {plan} on {date}. Until then you keep {current}. The period already paid is not refunded.",
+      "scheduleChange": "Switch to {plan} on {date}",
+      "trialChange": "From {from} to {to}, billed {cycle}: {price}. Nothing is charged today: the first charge, on {date}, is already for the new plan."
     },
     "cycle": {
       "monthly": "Monthly",
@@ -744,7 +755,16 @@
       "planUpdated": "Plan updated.",
       "addonPurchased": "Add-on messages purchased.",
       "portalFailed": "Could not open the billing portal.",
-      "checkoutFailed": "Could not start the payment."
+      "checkoutFailed": "Could not start the payment.",
+      "upgraded": "Done: you now have {plan}. We charged {amount} for the days left in this period.",
+      "upgradeNeedsAuth": "Your bank asks you to confirm the payment. Complete it on the Stripe page: your plan changes to {plan} as soon as it is confirmed.",
+      "completePayment": "Complete payment",
+      "upgradeDeclined": "The payment was declined and your plan did not change. Update your card and try switching to {plan} again.",
+      "updateCard": "Update card",
+      "downgradeScheduled": "Done. Your plan changes to {plan} on {date}. Until then you keep {current}.",
+      "planUnchanged": "You already have that plan.",
+      "keptPlan": "Done: you keep {plan}. The scheduled change was canceled.",
+      "keepPlanFailed": "Couldn't cancel the scheduled change."
     },
     "parentPlan": {
       "title": "Uses the {parent} plan",

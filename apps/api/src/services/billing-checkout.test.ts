@@ -49,7 +49,7 @@ function fakeStripe(opts: {
   const lists: Stripe.PromotionCodeListParams[] = [];
   const metadata: Record<string, string> = { orgId: 'org-1', plan: 'starter', interval: 'monthly' };
   const sub = (): Stripe.Subscription =>
-    ({ id: 'sub_1', status: 'active', metadata: { ...metadata }, items: { data: [{ id: 'si_1' }] } }) as unknown as Stripe.Subscription;
+    ({ id: 'sub_1', status: 'trialing', schedule: null, metadata: { ...metadata }, items: { data: [{ id: 'si_1' }] } }) as unknown as Stripe.Subscription;
   const client: CheckoutStripeClient = {
     subscriptions: {
       retrieve: async () => sub(),
@@ -59,6 +59,14 @@ function fakeStripe(opts: {
         return sub();
       },
     },
+    subscriptionSchedules: {
+      create: async () => { throw new Error('not expected'); },
+      retrieve: async () => { throw new Error('not expected'); },
+      update: async () => { throw new Error('not expected'); },
+      release: async () => { throw new Error('not expected'); },
+    },
+    invoices: { createPreview: async () => { throw new Error('not expected'); } },
+    invoicePayments: { list: async () => ({ data: [] }) },
     checkout: {
       sessions: {
         create: async (params) => {
@@ -89,6 +97,12 @@ const base = {
   cancelUrl: 'https://app.test/no',
   getCustomerId: async () => 'cus_1',
   now: NOW,
+  prices: {
+    solo: { monthly: 'price_solo_m', quarterly: 'price_solo_q', yearly: 'price_solo_y' },
+    starter: { monthly: 'price_starter_m', quarterly: 'price_starter_q', yearly: 'price_starter_y' },
+    pro: { monthly: 'price_pro_m', quarterly: 'price_pro_q', yearly: 'price_pro_y' },
+    enterprise: { monthly: 'price_ent_m', quarterly: 'price_ent_q', yearly: 'price_ent_y' },
+  },
 };
 
 describe('create-checkout (simulated Stripe)', () => {
@@ -119,7 +133,7 @@ describe('create-checkout (simulated Stripe)', () => {
     assert.equal(calls.sessions[0]!.subscription_data?.trial_end, Math.floor(end.getTime() / 1000));
   });
 
-  test('org with subscription → no session; subscription updated and metadata.plan changes', async () => {
+  test('org with a subscription in Stripe trial (trialing) → no session; immediate update and metadata.plan changes (web-87: as before)', async () => {
     const { client, calls, metadata } = fakeStripe();
     const r = await runCreateCheckout(client, {
       ...base,

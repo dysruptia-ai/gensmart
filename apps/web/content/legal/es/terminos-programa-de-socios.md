@@ -42,7 +42,7 @@ Solo cuentan las **facturas del plan** de la organización atribuida, pagadas y 
 - Un pago mensual, trimestral o anual es **una** factura.
 - Los paquetes de mensajes adicionales **no** generan comisión.
 - Las facturas de 0 USD (por ejemplo, durante la prueba gratis) no cuentan como factura pagada.
-- Los cargos por prorrateo al cambiar de plan no cuentan como una factura nueva.
+- Los cargos por prorrateo al cambiar de plan no cuentan como una factura nueva. La excepción es un cambio de plan que inicia un ciclo de facturación nuevo (por ejemplo, pasar de pago mensual a trimestral o anual): esa factura sí cuenta como factura del plan, genera comisión sobre el precio de lista del plan y del período nuevos, igual que una renovación, y cuenta dentro de las facturas con comisión.
 - Una subcuenta nunca genera comisión por sí misma: la factura la paga su cuenta principal.
 
 ## 4. La comisión

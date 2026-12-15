@@ -9,9 +9,14 @@ import { subscriptionPausedText } from './notification-texts';
 import { emitToFamily, isSubAccount, syncSubAccountsFromParent } from './billing-family.service';
 import {
   checkoutSessionParams,
+  planForPrice,
+  scheduleCancellationTarget,
+  subscriptionPlan,
   subscriptionPlanUpdateParams,
+  subscriptionSyncActions,
   type PlanName,
   type Interval,
+  type PriceMap,
 } from './billing-checkout';
 import { planInvoiceFacts, recordInvoiceRefund, recordPartialRefundAlert, recordPlanInvoiceCommission } from './partner-commissions.service';
 import { orgOwnedByApprovedPartner, toPartnerPlan } from './partner-plan.service';
@@ -201,6 +206,16 @@ export function getPricesForPlan(plan: PlanName): {
   };
 }
 
+/** web-87: todos los precios configurados, para saber el plan de una suscripción por su precio. */
+export function getPriceMap(): PriceMap {
+  return {
+    solo: getPricesForPlan('solo'),
+    starter: getPricesForPlan('starter'),
+    pro: getPricesForPlan('pro'),
+    enterprise: getPricesForPlan('enterprise'),
+  };
+}
+
 export function getAddonPrices(): {
   messages_500: string;
   messages_2000: string;
@@ -339,6 +354,54 @@ async function invoiceIdForPaymentIntent(paymentIntentId: string): Promise<strin
   return typeof inv === 'string' ? inv : inv.id ?? null;
 }
 
+/** Lo que `syncOrgFromSubscription` usa de Stripe (simulable en las pruebas). */
+export interface SyncStripeClient {
+  subscriptions: { update(id: string, params: Stripe.SubscriptionUpdateParams): Promise<Stripe.Subscription> };
+  subscriptionSchedules: { release(id: string): Promise<Stripe.SubscriptionSchedule> };
+}
+
+/**
+ * web-87: la organización con el plan VIGENTE de la suscripción. El plan y el ciclo salen del precio
+ * (`subscriptionPlan`), no de la metadata: una subida pendiente de pago no cambia los ítems, así que el plan
+ * de la base no cambia hasta que el pago se complete. Después:
+ * - si la metadata quedó vieja (la subida no la lleva), se actualiza (sin esperar: un error solo se registra);
+ * - con una cancelación programada, un cambio a un plan inferior programado se suelta: la cancelación gana.
+ */
+export async function syncOrgFromSubscription(
+  client: SyncStripeClient,
+  orgId: string,
+  sub: Stripe.Subscription,
+  prices: PriceMap
+): Promise<{ plan: string; interval: string | null }> {
+  const current = subscriptionPlan(sub, prices);
+  const plan = current?.plan ?? sub.metadata?.['plan'] ?? 'starter';
+  const interval = current?.interval ?? sub.metadata?.['interval'] ?? null;
+  const item = sub.items.data[0];
+  const periodStartTs = item?.current_period_start ?? sub.billing_cycle_anchor;
+  const periodEndTs = item?.current_period_end;
+  await updateOrgSubscription({
+    orgId, plan, subscriptionId: sub.id, status: sub.status,
+    periodStart: new Date(periodStartTs * 1000),
+    periodEnd: periodEndTs ? new Date(periodEndTs * 1000) : null,
+    // web-77: cancelación programada (o null si se reactivó)
+    cancelAt: subscriptionCancelAt(sub),
+  });
+
+  const actions = subscriptionSyncActions(sub, prices);
+  if (actions.metadata) {
+    await client.subscriptions.update(sub.id, { metadata: actions.metadata }).catch((err: unknown) =>
+      console.error(`[webhook] Could not update metadata of ${sub.id}:`, err instanceof Error ? err.message : err)
+    );
+  }
+  if (actions.releaseScheduleId) {
+    const id = actions.releaseScheduleId;
+    await client.subscriptionSchedules.release(id).catch((err: unknown) =>
+      console.error(`[webhook] Could not release schedule ${id} of canceled ${sub.id}:`, err instanceof Error ? err.message : err)
+    );
+  }
+  return { plan, interval };
+}
+
 // ── Webhook event processing ──────────────────────────────────────────────────
 
 export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
@@ -415,19 +478,24 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
       const orgId = sub.metadata?.['orgId'];
       if (!orgId) return;
       if (await ignoredForSubAccount(orgId, event)) return;
-      const plan = sub.metadata?.['plan'] ?? 'starter';
-      const item = sub.items.data[0];
-      const periodStartTs = item?.current_period_start ?? sub.billing_cycle_anchor;
-      const periodEndTs = item?.current_period_end;
-      await updateOrgSubscription({
-        orgId, plan, subscriptionId: sub.id, status: sub.status,
-        periodStart: new Date(periodStartTs * 1000),
-        periodEnd: periodEndTs ? new Date(periodEndTs * 1000) : null,
-        // web-77: cancelación programada (o null si se reactivó)
-        cancelAt: subscriptionCancelAt(sub),
-      });
-      await saveBillingEvent(orgId, event.id, event.type, null, { plan, status: sub.status });
-      await emitToFamily(orgId, 'billing:subscription_updated', { plan, status: sub.status });
+      const synced = await syncOrgFromSubscription(stripe, orgId, sub, getPriceMap());
+      await saveBillingEvent(orgId, event.id, event.type, null, { plan: synced.plan, interval: synced.interval, status: sub.status });
+      await emitToFamily(orgId, 'billing:subscription_updated', { plan: synced.plan, status: sub.status });
+      break;
+    }
+
+    case 'subscription_schedule.updated': {
+      // web-87: cancelación (portal) con un cambio a un plan inferior programado: la cancelación gana
+      const schedule = event.data.object as Stripe.SubscriptionSchedule;
+      const subId = scheduleCancellationTarget(schedule);
+      if (!subId) break;
+      await stripe.subscriptionSchedules.release(schedule.id);
+      const sub = await stripe.subscriptions.update(subId, { cancel_at_period_end: true });
+      const orgId = sub.metadata?.['orgId'];
+      if (orgId) {
+        await saveBillingEvent(orgId, event.id, event.type, null, { scheduleId: schedule.id, cancelAtPeriodEnd: true, releasedScheduledChange: true });
+      }
+      console.log(`[webhook] Schedule ${schedule.id} canceling ${subId}: released, cancel_at_period_end set`);
       break;
     }
 
@@ -480,14 +548,16 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
       if (!orgId) return;
       // web-64: comisión del socio (si la organización tiene uno). Va antes del billing_event (el número
       // de factura se calcula con las anteriores). Un error aquí no cambia lo que ya hacía el evento.
-      const facts = planInvoiceFacts(invoice);
+      // web-87: el plan y ciclo de un cambio que reinicia el ciclo salen del precio de la línea
+      const prices = getPriceMap();
+      const facts = planInvoiceFacts(invoice, (priceId) => planForPrice(priceId, prices));
       try {
         await recordPlanInvoiceCommission(orgId, facts);
       } catch (err) {
         console.error(`[webhook] Partner commission failed for invoice ${invoice.id}:`, err);
       }
       await saveBillingEvent(orgId, event.id, event.type, invoice.amount_paid,
-        { invoiceId: invoice.id, invoiceNumber: invoice.number, billingReason: facts.billingReason, planInvoice: facts.countsAsPlanInvoice });
+        { invoiceId: invoice.id, invoiceNumber: invoice.number, billingReason: facts.billingReason, planInvoice: facts.countsAsPlanInvoice, ...(facts.cycleChange ? { cycleChange: true, interval: facts.interval } : {}) });
       // web-73: `purchase` en GA4 (Measurement Protocol). Sin esperar: nunca demora ni hace fallar el webhook
       void sendGa4Purchase(invoice, orgId);
       break;
@@ -529,6 +599,12 @@ export async function handleWebhookEvent(event: Stripe.Event): Promise<void> {
       );
       const orgId = orgResult.rows[0]?.id;
       if (!orgId) return;
+      // web-87: la factura de una subida de plan (`subscription_update`, actualización pendiente) que no se
+      // pagó no cambia nada: la suscripción sigue al día con su plan actual. Solo se registra.
+      if (invoice.billing_reason === 'subscription_update') {
+        await saveBillingEvent(orgId, event.id, event.type, invoice.amount_due, { invoiceId: invoice.id, billingReason: invoice.billing_reason });
+        break;
+      }
       await query(
         'UPDATE organizations SET subscription_status = $1, updated_at = NOW() WHERE id = $2',
         ['past_due', orgId]
