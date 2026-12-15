@@ -4,12 +4,19 @@ import { markdownToBlocks } from '../markdown';
 import type { EmailLang, RenderedEmail } from '../types';
 
 /**
- * web-82: aviso legal del 12 de diciembre de 2026 (Términos, Privacidad y Cookies) a los dueños de las
- * organizaciones creadas antes del 8 de diciembre. Texto aprobado por Nilson
- * (`Claude outputs/correo-legal-2026-12-12.md`): no se cambia aquí sin su visto bueno.
- * Transaccional: sin enlace de baja. Lo manda `src/scripts/send-legal-notice.ts`.
+ * Avisos legales a los dueños de las organizaciones (web-82, generalizado en web-89). Cada aviso del
+ * registro `LEGAL_NOTICES` tiene su id (el `notice_id` de `legal_notice_sends`), sus textos es/en, la
+ * fecha de corte de las organizaciones y la fecha de entrada en vigor.
+ * - `terms-2026-12-12` (web-82): Términos, Privacidad y Cookies. Texto aprobado por Nilson
+ *   (`Claude outputs/correo-legal-2026-12-12.md`).
+ * - `terms-2026-12-15` (web-89): cambios de plan. Texto aprobado por Nilson el 15 dic. 2026
+ *   (`Claude outputs/correo-cambios-de-plan-2026-12-15.md`).
+ * Los textos no se cambian sin su visto bueno. Transaccionales: sin enlace de baja, con
+ * `Reply-To: legal@gensmart.co`. Los manda `src/scripts/send-legal-notice.ts`.
  */
+/** El primer aviso (web-82). Se conserva el nombre para lo que ya lo usaba. */
 export const LEGAL_NOTICE_ID = 'terms-2026-12-12';
+export const PLAN_CHANGES_NOTICE_ID = 'terms-2026-12-15';
 export const LEGAL_NOTICE_REPLY_TO = 'legal@gensmart.co';
 
 export interface LegalNoticeEmailData {
@@ -25,13 +32,13 @@ interface LegalNoticeTexts {
   /**
    * Markdown simple (lo convierte `markdownToBlocks`, que escapa todo). Sin el nombre: no se mezcla.
    * `{{terms}}`, `{{privacy}}` y `{{cookies}}` son las páginas legales del idioma (en producción,
-   * https://www.gensmart.co/…, como en el texto aprobado).
+   * https://www.gensmart.co/…, como en el texto aprobado). Los enlaces a ellas van en el primer párrafo.
    */
   body: string;
   footer: string;
 }
 
-const ES: LegalNoticeTexts = {
+const ES_2026_12_12: LegalNoticeTexts = {
   subject: 'Actualizamos los Términos y la Política de privacidad de GenSmart',
   preheader: 'Se aplican a su cuenta desde el 11 de enero de 2027. Le contamos qué cambia.',
   greeting: (name) => `Hola, ${name}:`,
@@ -66,7 +73,7 @@ Dysruptia LLC`,
     'Recibe este correo porque tiene una cuenta en GenSmart. Es un aviso legal sobre su cuenta y se envía aunque no reciba nuestro boletín.',
 };
 
-const EN: LegalNoticeTexts = {
+const EN_2026_12_12: LegalNoticeTexts = {
   subject: "We've updated GenSmart's Terms of Service and Privacy Policy",
   preheader: "They apply to your account from January 11, 2027. Here's what changes.",
   greeting: (name) => `Hi ${name},`,
@@ -101,6 +108,102 @@ Dysruptia LLC`,
     "You're receiving this email because you have a GenSmart account. It's a legal notice about your account and is sent even if you don't receive our newsletter.",
 };
 
+// ── terms-2026-12-15 (web-89): cambios de plan ────────────────────────────────
+// La fecha de entrada en vigor ("14 de enero de 2027" / "January 14, 2027") está escrita en el texto
+// aprobado (vista previa, primer párrafo y "Si no está de acuerdo"); si el envío no sale el 15 dic., se
+// cambia aquí (las tres veces en cada idioma) y en `effectiveDate` del registro, con el visto bueno de Nilson.
+
+const ES_2026_12_15: LegalNoticeTexts = {
+  subject: 'Cambio en cómo se cobran los cambios de plan en GenSmart',
+  preheader: 'Aplica a su cuenta desde el 14 de enero de 2027.',
+  greeting: (name) => `Hola, ${name}:`,
+  greetingNoName: 'Hola:',
+  body: `Actualizamos los [Términos del servicio]({{terms}}) de GenSmart en lo que pasa cuando cambia de plan. **Para su cuenta, el cambio aplica desde el 14 de enero de 2027**; hasta esa fecha sigue rigiendo la versión anterior.
+
+**Qué cambia**
+
+- **Subir de plan:** el cambio se cobra y se aplica en el momento. Le cobramos solo la diferencia por los días que quedan de su período actual, y el plan nuevo se activa en cuanto el pago se aprueba. Antes de confirmar, verá el monto exacto.
+- **Bajar de plan:** el cambio se aplica al final del período que ya pagó. Hasta esa fecha sigue con su plan actual y todas sus funciones. No hay devoluciones por el tiempo restante. Puede deshacer el cambio programado cuando quiera con «Mantener mi plan actual».
+- **Cancelar:** no cambia. La cancelación se hace efectiva al final del período pagado.
+
+Si tiene preguntas, responda a este correo o escríbanos a [legal@gensmart.co](mailto:legal@gensmart.co). Si no está de acuerdo, puede cancelar su suscripción antes del 14 de enero de 2027 desde **Plan y facturación**; si sigue usando GenSmart después de esa fecha, se entenderá que acepta el cambio.
+
+Gracias por confiar en GenSmart.
+
+El equipo de GenSmart
+Dysruptia LLC`,
+  footer:
+    'Recibe este correo porque tiene una cuenta en GenSmart. Es un aviso legal sobre su cuenta y se envía aunque no reciba nuestro boletín.',
+};
+
+const EN_2026_12_15: LegalNoticeTexts = {
+  subject: 'A change to how plan changes are billed on GenSmart',
+  preheader: 'It applies to your account from January 14, 2027.',
+  greeting: (name) => `Hi ${name},`,
+  greetingNoName: 'Hi there,',
+  body: `We've updated GenSmart's [Terms of Service]({{terms}}) regarding what happens when you change plans. **For your account, this change applies from January 14, 2027**; until then, the previous version still applies.
+
+**What changes**
+
+- **Upgrading:** the change is charged and applied right away. We only charge the difference for the days left in your current period, and the new plan is activated as soon as the payment goes through. You'll see the exact amount before you confirm.
+- **Downgrading:** the change takes effect at the end of the period you've already paid for. Until then you keep your current plan and all its features. There are no refunds for the remaining time. You can undo a scheduled downgrade anytime with "Keep my current plan".
+- **Canceling:** no change. Cancellation takes effect at the end of the paid period.
+
+If you have questions, reply to this email or write to [legal@gensmart.co](mailto:legal@gensmart.co). If you don't agree, you can cancel your subscription before January 14, 2027 from **Plan & billing**; if you keep using GenSmart after that date, you accept the change.
+
+Thank you for trusting GenSmart.
+
+The GenSmart team
+Dysruptia LLC`,
+  footer:
+    "You're receiving this email because you have a GenSmart account. It's a legal notice about your account and is sent even if you don't receive our newsletter.",
+};
+
+// ── Registro ──────────────────────────────────────────────────────────────────
+
+export interface LegalNoticeDefinition {
+  noticeId: string;
+  /** Para la lista de avisos del script y la vista previa de correos. */
+  label: string;
+  texts: Record<EmailLang, LegalNoticeTexts>;
+  /** Reciben el aviso los dueños de las organizaciones creadas antes de este instante. */
+  cutoff: Date;
+  /** Fecha de entrada en vigor (AAAA-MM-DD), la misma que dice el texto. Solo informativa. */
+  effectiveDate: string;
+  /** Excluir las cuentas internas de web-88 (`billing_source = 'internal'`). */
+  excludeInternal: boolean;
+  /** Prefijo de los CSV (lleva el noticeId). */
+  filePrefix: string;
+}
+
+export const LEGAL_NOTICES: Readonly<Record<string, LegalNoticeDefinition>> = {
+  [LEGAL_NOTICE_ID]: {
+    noticeId: LEGAL_NOTICE_ID,
+    label: 'Términos, Privacidad y Cookies (12 dic. 2026)',
+    texts: { es: ES_2026_12_12, en: EN_2026_12_12 },
+    // 8 dic. 2026, 00:00 en Bogotá (UTC-5).
+    cutoff: new Date('2026-12-08T05:00:00Z'),
+    effectiveDate: '2027-01-11',
+    // Ya enviado así (web-82, antes de existir las cuentas internas): no se cambia.
+    excludeInternal: false,
+    filePrefix: `aviso-legal-${LEGAL_NOTICE_ID}`,
+  },
+  [PLAN_CHANGES_NOTICE_ID]: {
+    noticeId: PLAN_CHANGES_NOTICE_ID,
+    label: 'Cambios de plan (Términos 15 dic. 2026)',
+    texts: { es: ES_2026_12_15, en: EN_2026_12_15 },
+    // 15 dic. 2026, 00:00 en Bogotá (UTC-5).
+    cutoff: new Date('2026-12-15T05:00:00Z'),
+    effectiveDate: '2027-01-14',
+    excludeInternal: true,
+    filePrefix: `aviso-legal-${PLAN_CHANGES_NOTICE_ID}`,
+  },
+};
+
+export function getLegalNotice(noticeId: string): LegalNoticeDefinition | undefined {
+  return Object.prototype.hasOwnProperty.call(LEGAL_NOTICES, noticeId) ? LEGAL_NOTICES[noticeId] : undefined;
+}
+
 const LEGAL_PAGES = ['terms', 'privacy', 'cookies'] as const;
 
 function fillLinks(body: string, lang: EmailLang): string {
@@ -108,7 +211,7 @@ function fillLinks(body: string, lang: EmailLang): string {
 }
 
 /**
- * Para el texto plano: los tres enlaces de la primera frase quedan como texto (sin la URL en medio de
+ * Para el texto plano: los enlaces legales de la primera frase quedan como texto (sin la URL en medio de
  * la frase) y las URL van en una lista aparte, justo después.
  */
 function textOnlyBody(body: string, lang: EmailLang): string {
@@ -121,8 +224,10 @@ function textOnlyBody(body: string, lang: EmailLang): string {
   return `${first.slice(0, cut)}\n\n${labels.join('\n')}${first.slice(cut)}`;
 }
 
-export function legalNoticeEmail(data: LegalNoticeEmailData, lang: EmailLang): RenderedEmail {
-  const t = lang === 'es' ? ES : EN;
+export function legalNoticeEmail(data: LegalNoticeEmailData, lang: EmailLang, noticeId: string = LEGAL_NOTICE_ID): RenderedEmail {
+  const notice = getLegalNotice(noticeId);
+  if (!notice) throw new Error(`Unknown legal notice: ${noticeId}`);
+  const t = notice.texts[lang];
   // El nombre va como texto suelto: el layout lo escapa y no pasa por el Markdown.
   const name = (data.name ?? '').replace(/[\r\n]+/g, ' ').trim();
   const greeting: Block = { type: 'paragraph', parts: [name ? t.greeting(name) : t.greetingNoName] };

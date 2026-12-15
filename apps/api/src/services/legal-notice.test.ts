@@ -145,14 +145,14 @@ test('base de datos: destinatarios, idempotencia, --max, fallos y dry-run', { sk
     };
 
     // --max=2: dos intentos; uno falla y se registra como failed.
-    const first = await svc.sendPending(deps, { noticeId, cutoff, max: 2, delayMs: 0 });
+    const first = await svc.sendPending(deps, { noticeId, templateNoticeId: LEGAL_NOTICE_ID, cutoff, max: 2, delayMs: 0 });
     assert.equal(first.attempted, 2);
     assert.equal(first.sent + first.failed, 2);
 
     // Siguiente corrida: no reenvía a quien tiene sent, reintenta el failed.
     failNext = '';
     calls.length = 0;
-    const second = await svc.sendPending(deps, { noticeId, cutoff, max: 90, delayMs: 0 });
+    const second = await svc.sendPending(deps, { noticeId, templateNoticeId: LEGAL_NOTICE_ID, cutoff, max: 90, delayMs: 0 });
     const sentFirst = (await query<{ email: string }>(`SELECT email FROM legal_notice_sends WHERE notice_id = $1 AND status = 'sent'`, [noticeId])).rows.map((r) => r.email);
     assert.equal(sentFirst.length, 5);
     assert.equal(second.remaining, 0);
@@ -160,17 +160,17 @@ test('base de datos: destinatarios, idempotencia, --max, fallos y dry-run', { sk
 
     // Tercera: nada que enviar.
     calls.length = 0;
-    const third = await svc.sendPending(deps, { noticeId, cutoff, max: 90, delayMs: 0 });
+    const third = await svc.sendPending(deps, { noticeId, templateNoticeId: LEGAL_NOTICE_ID, cutoff, max: 90, delayMs: 0 });
     assert.equal(third.attempted, 0);
     assert.equal(calls.length, 0);
 
     // Una prueba a una dirección ya enviada no pisa el `sent`.
-    await svc.sendTests(deps, noticeId, [mail('multi')], 0);
+    await svc.sendTests(deps, noticeId, [mail('multi')], 0, LEGAL_NOTICE_ID);
     const row = await query<{ status: string }>(`SELECT status FROM legal_notice_sends WHERE notice_id = $1 AND email = $2`, [noticeId, mail('multi')]);
     assert.equal(row.rows[0]!.status, 'sent');
 
     // Una prueba a otra dirección queda como test.
-    await svc.sendTests(deps, noticeId, [mail('probe')], 0);
+    await svc.sendTests(deps, noticeId, [mail('probe')], 0, LEGAL_NOTICE_ID);
     const probe = await query<{ status: string }>(`SELECT status FROM legal_notice_sends WHERE notice_id = $1 AND email = $2`, [noticeId, mail('probe')]);
     assert.equal(probe.rows[0]!.status, 'test');
 
