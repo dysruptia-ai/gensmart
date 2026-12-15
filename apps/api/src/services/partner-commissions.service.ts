@@ -11,6 +11,25 @@
  *
  * El monto sale del precio de LISTA (`PRICING[plan][intervalo]`, con plan e intervalo de la metadata
  * de la suscripción), nunca de lo cobrado.
+ *
+ * web-87 — excepción aprobada (Genner y Nilson, 15 dic. 2026): un cambio de plan que INICIA UN CICLO NUEVO
+ * (cambio de intervalo; Stripe reinicia `billing_cycle_anchor` y factura el período nuevo completo) sí cuenta
+ * como factura del plan, aunque su `billing_reason` sea `subscription_update`. Cómo se reconoce con certeza
+ * (`cycleChangeLine`), comprobado con una factura real de Stripe en modo prueba (API 2026-02-25.clover): con
+ * `always_invoice` TODAS las líneas de una factura `subscription_update` vienen con
+ * `parent.subscription_item_details.proration = true`, también la del período nuevo completo. Por eso:
+ * - hay una línea positiva cuyo precio es un plan configurado y cuyo `period` dura exactamente un ciclo de ese
+ *   precio (`coversFullInterval`: el reinicio factura el período completo; un prorrateo normal cubre solo lo
+ *   que queda del período en curso);
+ * - y el ciclo de ese precio es distinto del de la línea de crédito (el precio anterior, monto < 0). Si la
+ *   factura no trae línea de crédito, basta la primera condición.
+ * Así una subida del mismo ciclo hecha justo después de renovar (que también cubriría casi un período) no cuenta.
+ * Plan y ciclo salen del precio de esa línea (la metadata de la suscripción todavía es la del plan anterior:
+ * la subida no la lleva, ver billing-checkout.ts). Como toda factura del plan, debe tener monto pagado > 0
+ * (Términos de socios §3): si el crédito del período anterior cubrió todo el cargo, no cuenta.
+ * Bono (ajuste aprobado por Genner, 15 dic. 2026): en una factura de cambio de ciclo, el crédito por el período
+ * anterior NO es un descuento. Es "a precio completo" si no tiene cupón ni descuento (`discounts` /
+ * `total_discount_amounts`) y la línea del período nuevo es al precio de lista (`cycleLineAmountCents`).
  */
 import type Stripe from 'stripe';
 import type { PoolClient } from 'pg';
@@ -24,6 +43,53 @@ import { getClient, query } from '../config/database';
 
 const PLAN_REASONS = new Set<string>(['subscription_create', 'subscription_cycle']);
 
+/** Plan y ciclo de un precio configurado de Stripe (o null si no es uno de los planes). */
+export type PlanPriceLookup = (priceId: string) => { plan: string; interval: string } | null;
+
+const INTERVAL_MONTHS: Record<string, number> = { monthly: 1, quarterly: 3, yearly: 12 };
+const DAY_SEC = 24 * 60 * 60;
+
+/** El período [start, end] dura exactamente un ciclo (en meses de calendario, con 1 día de tolerancia). */
+export function coversFullInterval(startSec: number, endSec: number, interval: string): boolean {
+  const months = INTERVAL_MONTHS[interval];
+  if (!months) return false;
+  const d = new Date(startSec * 1000);
+  // Como Stripe: un ancla del 29–31 cae en el último día de un mes más corto (31 ene → 28 feb)
+  const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months + 1, 0)).getUTCDate();
+  const day = Math.min(d.getUTCDate(), lastDay);
+  const expected = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months, day, d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()) / 1000;
+  return Math.abs(expected - endSec) <= DAY_SEC;
+}
+
+const priceIdOf = (line: Stripe.InvoiceLineItem): string | null => {
+  const p = line.pricing?.price_details?.price;
+  return typeof p === 'string' ? p : p?.id ?? null;
+};
+
+/**
+ * web-87: la línea del período nuevo completo de una factura `subscription_update` que reinicia el ciclo
+ * (ver encabezado), con el plan y ciclo de su precio; null si la factura es un prorrateo normal.
+ */
+export function cycleChangeLine(
+  invoice: Pick<Stripe.Invoice, 'billing_reason' | 'lines'>,
+  lookup: PlanPriceLookup | undefined
+): { plan: string; interval: string; periodStart: number; periodEnd: number; amountCents: number } | null {
+  if (invoice.billing_reason !== 'subscription_update' || !lookup) return null;
+  const lines = (invoice.lines?.data ?? []).filter((l) => l.parent?.subscription_item_details);
+  const credit = lines.find((l) => l.amount < 0);
+  const creditPrice = credit ? priceIdOf(credit) : null;
+  const creditInterval = creditPrice ? lookup(creditPrice)?.interval ?? null : null;
+  for (const line of lines) {
+    if (line.amount <= 0) continue;
+    const priceId = priceIdOf(line);
+    const found = priceId ? lookup(priceId) : null;
+    if (!found || !coversFullInterval(line.period.start, line.period.end, found.interval)) continue;
+    if (credit && creditInterval === found.interval) continue;
+    return { ...found, periodStart: line.period.start, periodEnd: line.period.end, amountCents: line.amount };
+  }
+  return null;
+}
+
 export interface PlanInvoiceFacts {
   invoiceId: string;
   /** Es del plan (suscripción) y cuenta como factura pagada (ver arriba). */
@@ -34,24 +100,54 @@ export interface PlanInvoiceFacts {
   interval: string | null;
   /** Hubo cupón o descuento (invoice.discounts o total_discount_amounts > 0). */
   discounted: boolean;
+  /** web-87: cambio de plan que inicia un ciclo nuevo (`subscription_update` que sí cuenta). */
+  cycleChange: boolean;
+  /** web-87: trae crédito por el período anterior (prorrateo negativo o saldo a favor aplicado): no es precio completo. */
+  periodCredit: boolean;
+  /** web-87: monto de la línea del período nuevo en una factura de cambio de ciclo (null en las demás). */
+  cycleLineAmountCents: number | null;
 }
 
-export function planInvoiceFacts(invoice: Stripe.Invoice): PlanInvoiceFacts {
+export function planInvoiceFacts(invoice: Stripe.Invoice, lookup?: PlanPriceLookup): PlanInvoiceFacts {
   const sub = invoice.parent?.subscription_details ?? null;
   const meta = sub?.metadata ?? {};
   const discounted =
     (invoice.discounts?.length ?? 0) > 0 || (invoice.total_discount_amounts ?? []).some((d) => d.amount > 0);
   const amountPaidCents = invoice.amount_paid ?? 0;
   const billingReason = invoice.billing_reason ?? null;
+  const cycle = sub?.subscription ? cycleChangeLine(invoice, lookup) : null;
+  const periodCredit =
+    (invoice.lines?.data ?? []).some((l) => l.parent?.subscription_item_details?.proration && l.amount < 0) ||
+    (invoice.starting_balance ?? 0) < 0;
   return {
     invoiceId: invoice.id ?? '',
-    countsAsPlanInvoice: !!sub?.subscription && !!billingReason && PLAN_REASONS.has(billingReason) && amountPaidCents > 0,
+    countsAsPlanInvoice:
+      (!!cycle || (!!sub?.subscription && !!billingReason && PLAN_REASONS.has(billingReason))) && amountPaidCents > 0,
     billingReason,
     amountPaidCents,
-    plan: meta['plan'] ?? null,
-    interval: meta['interval'] ?? null,
+    plan: cycle?.plan ?? meta['plan'] ?? null,
+    interval: cycle?.interval ?? meta['interval'] ?? null,
     discounted,
+    cycleChange: !!cycle,
+    periodCredit,
+    cycleLineAmountCents: cycle?.amountCents ?? null,
   };
+}
+
+/**
+ * Bono: pagada a precio completo, sin cupón ni descuento.
+ * - Factura de cambio de ciclo (web-87): el crédito del período anterior no cuenta como descuento; basta que la
+ *   línea del período nuevo sea al precio de lista.
+ * - Las demás: sin crédito del período anterior y sin cobrar menos que la lista.
+ */
+export function isFullPriceInvoice(
+  facts: Pick<PlanInvoiceFacts, 'discounted' | 'periodCredit' | 'amountPaidCents' | 'cycleLineAmountCents'>,
+  listPriceUsd: number
+): boolean {
+  if (facts.discounted) return false;
+  const list = Math.round(listPriceUsd * 100);
+  if (facts.cycleLineAmountCents !== null) return facts.cycleLineAmountCents >= list;
+  return !facts.periodCredit && facts.amountPaidCents >= list;
 }
 
 interface ReferredOrg {
@@ -143,8 +239,9 @@ export async function recordPlanInvoiceCommission(orgId: string, facts: PlanInvo
       commission = (res.rowCount ?? 0) > 0;
     }
 
-    // Bono: la factura número `bonusOnInvoice`, pagada a precio completo (sin cupón ni descuento y sin cobrar menos que la lista)
-    const fullPrice = !facts.discounted && facts.amountPaidCents >= Math.round(listPrice * 100);
+    // Bono: la factura número `bonusOnInvoice`, pagada a precio completo (sin cupón ni descuento, sin crédito del período
+    // anterior (web-87) y sin cobrar menos que la lista)
+    const fullPrice = isFullPriceInvoice(facts, listPrice);
     if (n === terms.bonusOnInvoice && fullPrice) {
       const res = await client.query(
         `INSERT INTO partner_commissions

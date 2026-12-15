@@ -2,7 +2,7 @@
  * Version of the Terms of Service the user accepts when registering (stored in users.terms_version).
  * It is the `lastUpdated` date of the Terms (apps/web/content/legal/*): update it whenever the Terms change.
  */
-export const TERMS_VERSION = '2026-12-10';
+export const TERMS_VERSION = '2026-12-15';
 
 /**
  * web-80 (decisión de Genner y Nilson, 11 dic. 2026): un solo modelo de GenSmart, Claude Haiku 5.5, por

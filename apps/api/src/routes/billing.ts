@@ -12,7 +12,17 @@ import * as stripeService from '../services/stripe.service';
 import { getFamilyMessageUsage } from '../services/usage.service';
 import { billingFamily } from '../services/billing-family.service';
 import { stripe } from '../config/stripe';
-import { checkoutPromoCandidate, listInvoices, runCreateCheckout, subscriptionBillingView } from '../services/billing-checkout';
+import {
+  acceptedProrationDate,
+  cancelScheduledChange,
+  checkoutPromoCandidate,
+  listInvoices,
+  planChangeView,
+  previewPlanChange,
+  runCreateCheckout,
+  subscriptionBillingView,
+  type PlanChangeView,
+} from '../services/billing-checkout';
 import { visibleTrialEndsAt } from '../services/trial-banner';
 
 
@@ -33,6 +43,13 @@ const createCheckoutSchema = z.object({
   promo: z.string().max(100).optional().catch(undefined),
   /** web-73: client_id de GA4 (solo con consentimiento de analítica); otro formato se ignora. */
   gaClientId: gaClientIdSchema,
+  /** web-87: `proration_date` de la vista previa (segundos Unix); fuera de rango se usa ahora. */
+  prorationDate: z.number().int().positive().optional().catch(undefined),
+});
+
+const previewChangeSchema = z.object({
+  plan: z.enum(['solo', 'starter', 'pro', 'enterprise']),
+  interval: z.enum(['monthly', 'quarterly', 'yearly']),
 });
 
 const addonSchema = z.object({
@@ -69,7 +86,7 @@ router.post(
   validate(createCheckoutSchema),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const { plan, interval, successUrl, cancelUrl, promo, gaClientId } = req.body as z.infer<typeof createCheckoutSchema>;
+      const { plan, interval, successUrl, cancelUrl, promo, gaClientId, prorationDate } = req.body as z.infer<typeof createCheckoutSchema>;
 
       // web-73: client_id de GA4 de quien inicia el pago (el último gana). Un error aquí no frena el checkout.
       await saveGaClientId(req.user!.orgId, gaClientId).catch(() => console.warn('[ga4] could not save client_id for checkout'));
@@ -133,6 +150,8 @@ router.post(
         cancelUrl: cancelUrl ?? defaultCancel,
         getCustomerId: () => stripeService.getOrCreateCustomer(req.user!.orgId, req.user!.email, org.name),
         now: new Date(),
+        prices: stripeService.getPriceMap(),
+        prorationDate: acceptedProrationDate(prorationDate, new Date()),
         // web-66b: el de esta petición o el guardado al registrarse, si es el configurado y sigue vigente
         // Solo planes de autoservicio (Enterprise se contrata con ventas) y sin suscripción previa
         promoCode: hadSubscription ? null : checkoutPromoCandidate(
@@ -143,11 +162,94 @@ router.post(
         ),
       });
 
-      if (result.kind === 'updated') {
-        res.json({ success: true, subscription: result.subscription });
+      switch (result.kind) {
+        case 'checkout':
+          res.json({ url: result.url });
+          return;
+        case 'updated':
+          res.json({ success: true, result: 'updated', subscription: result.subscription });
+          return;
+        case 'unchanged':
+          res.json({ success: true, result: 'unchanged', cancelledScheduled: result.cancelledScheduled });
+          return;
+        case 'upgraded':
+          // web-87: el pago ya pasó: la base toma el plan del precio ya (el webhook lo repite, idempotente)
+          await stripeService.syncOrgFromSubscription(stripe, req.user!.orgId, result.subscription, stripeService.getPriceMap());
+          res.json({ success: true, result: 'upgraded', plan: result.target.plan, interval: result.target.interval, amountPaid: result.amountPaid, currency: result.currency });
+          return;
+        case 'requires_action':
+        case 'payment_failed':
+          // El plan no cambia: se aplica solo si la factura se paga (webhook)
+          res.json({ success: false, result: result.kind, plan: result.target.plan, interval: result.target.interval, hostedInvoiceUrl: result.hostedInvoiceUrl, amountDue: result.amountDue, currency: result.currency });
+          return;
+        case 'canceling':
+          res.status(409).json({
+            error: {
+              message: 'Your subscription is set to cancel. Reactivate it in Manage payment before scheduling a plan change.',
+              code: 'SUBSCRIPTION_CANCELING',
+            },
+          });
+          return;
+        case 'scheduled':
+          res.json({ success: true, result: 'scheduled', plan: result.target.plan, interval: result.target.interval, effectiveAt: new Date(result.effectiveAt * 1000).toISOString() });
+          return;
+      }
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// ── POST /api/billing/preview-change (web-87) ─────────────────────────────
+
+router.post(
+  '/preview-change',
+  requireRole('owner', 'admin'),
+  rejectSubAccount,
+  validate(previewChangeSchema),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { plan, interval } = req.body as z.infer<typeof previewChangeSchema>;
+      const priceId = stripeService.getPricesForPlan(plan)[interval];
+      if (!priceId || priceId === 'price_placeholder') {
+        res.status(503).json({ error: { message: 'Billing not fully configured. Run stripe:seed first.', code: 'STRIPE_NOT_CONFIGURED' } });
         return;
       }
-      res.json({ url: result.url });
+      const org = (await query<{ stripe_subscription_id: string | null }>(
+        'SELECT stripe_subscription_id FROM organizations WHERE id = $1',
+        [req.user!.orgId]
+      )).rows[0];
+      const preview = await previewPlanChange(stripe, {
+        subscriptionId: org?.stripe_subscription_id ?? null,
+        target: { plan, interval },
+        priceId,
+        prices: stripeService.getPriceMap(),
+        now: new Date(),
+      });
+      res.json(preview.direction === 'downgrade' ? { ...preview, effectiveAt: new Date(preview.effectiveAt * 1000).toISOString() } : preview);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// ── POST /api/billing/cancel-scheduled-change (web-87) ────────────────────
+
+router.post(
+  '/cancel-scheduled-change',
+  requireRole('owner', 'admin'),
+  rejectSubAccount,
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const subId = (await query<{ stripe_subscription_id: string | null }>(
+        'SELECT stripe_subscription_id FROM organizations WHERE id = $1',
+        [req.user!.orgId]
+      )).rows[0]?.stripe_subscription_id;
+      if (!subId) {
+        res.status(400).json({ error: { message: 'No subscription found.', code: 'NO_SUBSCRIPTION' } });
+        return;
+      }
+      res.json({ success: true, cancelled: await cancelScheduledChange(stripe, subId) });
     } catch (err) {
       next(err);
     }
@@ -214,10 +316,14 @@ router.get(
       let interval: string | null = null;
       let firstChargeAt: string | null = null;
       let cancelAt: string | null = null;
+      let changes: PlanChangeView = { scheduledChange: null, pendingChange: null };
 
       if (org.stripe_subscription_id) {
         try {
-          const sub = await stripeService.getSubscription(org.stripe_subscription_id);
+          // web-87: con el schedule (cambio programado) y la última factura (subida pendiente de pago)
+          const sub = await stripe.subscriptions.retrieve(org.stripe_subscription_id, { expand: ['schedule', 'latest_invoice'] });
+          const schedule = sub.schedule && typeof sub.schedule === 'object' ? sub.schedule : null;
+          changes = planChangeView(sub, schedule, stripeService.getPriceMap(), new Date());
           // Paid during the GenSmart trial: Stripe trial until the first charge (firstChargeAt).
           // web-73: cancelación programada por `cancel_at_period_end` o `cancel_at`, con la fecha de Stripe.
           ({ cancelAtPeriodEnd, cancelAt, firstChargeAt } = subscriptionBillingView(sub));
@@ -247,6 +353,10 @@ router.get(
               subscription_status: org.subscription_status,
             }),
         firstChargeAt,
+        /** web-87: cambio a un plan inferior programado para la fecha de corte. */
+        scheduledChange: changes.scheduledChange,
+        /** web-87: subida esperando el pago (3-D Secure o tarjeta rechazada). */
+        pendingChange: changes.pendingChange,
       });
     } catch (err) {
       next(err);

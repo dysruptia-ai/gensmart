@@ -42,7 +42,7 @@ Only the **plan invoices** of the attributed organization count, once paid and f
 - A monthly, quarterly or yearly payment is **one** invoice.
 - Extra message packs do **not** earn a commission.
 - Invoices for 0 USD (for example, during the free trial) do not count as a paid invoice.
-- Proration charges when changing plans do not count as a new invoice.
+- Proration charges when changing plans do not count as a new invoice. The exception is a plan change that starts a new billing cycle (for example, moving from monthly to quarterly or yearly billing): that invoice does count as a plan invoice, earns a commission on the list price of the new plan and period, just like a renewal, and counts toward the invoices that earn a commission.
 - A sub-account never earns a commission on its own: its main account pays the invoice.
 
 ## 4. The commission

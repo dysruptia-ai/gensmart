@@ -643,7 +643,11 @@
       "loading": "Cargando tu plan…",
       "partnerPlan": "Plan de socio",
       "partnerPlanText": "Plan de socio · tu agente de demo está incluido. Si también quieres usar GenSmart en tu negocio, elige un plan.",
-      "choosePlan": "Elegir un plan"
+      "choosePlan": "Elegir un plan",
+      "scheduledChange": "Tu plan cambia a {plan} el {date}. Hasta entonces sigues con {current}.",
+      "pendingChange": "El cambio a {plan} espera la confirmación del pago.",
+      "keepPlan": "Mantener mi plan actual",
+      "completePayment": "Completar el pago"
     },
     "includes": {
       "agents_one": "{n} agente",
@@ -728,7 +732,14 @@
         "agents": "Tienes {used} agentes y {plan} permite {limit}: los {used} siguen funcionando, pero no podrás crear más.",
         "knowledgeFiles": "Tienes {used} archivos de conocimiento y {plan} permite {limit}: los {used} siguen funcionando, pero no podrás subir más.",
         "contacts": "Tienes {used} contactos y {plan} permite {limit}: se siguen guardando los nuevos, pero te avisaremos que pasaste el límite."
-      }
+      },
+      "previewLoading": "Calculando con Stripe lo que se cobra hoy…",
+      "previewFailed": "No pudimos calcular el cambio con Stripe. Cierra y vuelve a intentarlo en un momento.",
+      "chargeNow": "A {to}, pago {cycle}: {price}. Hoy se cobran {amount} por los días que quedan de este período y el plan nuevo se activa en cuanto el pago pase.",
+      "payAndUpgrade": "Pagar {amount} y cambiar a {plan}",
+      "downgradeOn": "A {plan}, pago {cycle}: {price}. Tu plan cambia a {plan} el {date}. Hasta entonces sigues con {current}. No hay devolución por el período ya pagado.",
+      "scheduleChange": "Cambiar a {plan} el {date}",
+      "trialChange": "De {from} a {to}, pago {cycle}: {price}. Hoy no se cobra nada: el primer cobro, el {date}, ya es del plan nuevo."
     },
     "cycle": {
       "monthly": "Mensual",
@@ -744,7 +755,16 @@
       "planUpdated": "Plan actualizado.",
       "addonPurchased": "Mensajes adicionales comprados.",
       "portalFailed": "No se pudo abrir el portal de facturación.",
-      "checkoutFailed": "No se pudo iniciar el pago."
+      "checkoutFailed": "No se pudo iniciar el pago.",
+      "upgraded": "Listo: ya tienes {plan}. Cobramos {amount} por los días que quedan de este período.",
+      "upgradeNeedsAuth": "Tu banco pide confirmar el pago. Complétalo en la página de Stripe: tu plan cambia a {plan} en cuanto se confirme.",
+      "completePayment": "Completar el pago",
+      "upgradeDeclined": "El pago fue rechazado y tu plan no cambió. Actualiza tu tarjeta e intenta de nuevo el cambio a {plan}.",
+      "updateCard": "Actualizar tarjeta",
+      "downgradeScheduled": "Listo. Tu plan cambia a {plan} el {date}. Hasta entonces sigues con {current}.",
+      "planUnchanged": "Ya tienes ese plan.",
+      "keptPlan": "Listo: sigues con {plan}. El cambio programado se canceló.",
+      "keepPlanFailed": "No se pudo cancelar el cambio programado."
     },
     "parentPlan": {
       "title": "Usa el plan de {parent}",

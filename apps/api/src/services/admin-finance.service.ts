@@ -150,7 +150,9 @@ function intervalLateral(orgCol: string, tExpr: string): string {
   return `LEFT JOIN LATERAL (
       SELECT x.iv AS interval FROM (
         SELECT be_i.metadata->>'interval' AS iv, be_i.created_at AS at FROM billing_events be_i
-         WHERE be_i.organization_id = ${orgCol} AND be_i.event_type = 'checkout.session.completed'
+         WHERE be_i.organization_id = ${orgCol}
+           -- web-87: el ciclo también cambia al subir de plan (customer.subscription.updated lo guarda desde web-87)
+           AND be_i.event_type IN ('checkout.session.completed', 'customer.subscription.updated')
            AND be_i.metadata ? 'interval' AND be_i.created_at <= ${tExpr}
         UNION ALL
         SELECT pc_i.billing_interval, pc_i.created_at FROM partner_commissions pc_i
