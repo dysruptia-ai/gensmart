@@ -100,15 +100,13 @@ test('qué aviso de uso: 80 %, 100 % y sin límite', () => {
   assert.equal(usageNotice({ percent: 0, limit: null }, 80), null);
 });
 
-test('línea de resumen: con suscripción, prueba en curso (48 h) y sin prueba', () => {
+test('línea de resumen (web-92): con suscripción, prueba en curso (cobra hoy y termina la prueba) y sin prueba', () => {
   const now = Date.UTC(2026, 11, 2, 12);
   const H = 3600 * 1000;
   assert.deepEqual(summaryCase(true, new Date(now + 10 * 24 * H).toISOString(), now), { kind: 'prorated' });
-  const end = new Date(now + 10 * 24 * H).toISOString();
-  const deferred = summaryCase(false, end, now);
-  assert.equal(deferred.kind, 'deferred');
-  assert.equal(deferred.kind === 'deferred' && deferred.chargeAt.toISOString(), end);
-  assert.deepEqual(summaryCase(false, new Date(now + 47 * H).toISOString(), now), { kind: 'today' }, 'menos de 49 h: hoy');
+  assert.deepEqual(summaryCase(false, new Date(now + 10 * 24 * H).toISOString(), now), { kind: 'endsTrial' }, '10 días: hoy');
+  assert.deepEqual(summaryCase(false, new Date(now + 47 * H).toISOString(), now), { kind: 'endsTrial' }, '47 h: también hoy');
+  assert.deepEqual(summaryCase(false, new Date(now - H).toISOString(), now), { kind: 'today' }, 'prueba vencida: hoy');
   assert.deepEqual(summaryCase(false, null, now), { kind: 'today' }, 'suspendida sin prueba: hoy');
 });
 

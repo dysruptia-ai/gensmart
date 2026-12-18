@@ -1,36 +1,15 @@
 /* eslint-disable @typescript-eslint/no-floating-promises -- node:test registers tests at import */
 /**
- * Paying during the GenSmart trial: checkoutTrialEnd and create-checkout with a simulated Stripe
- * client. No database, Redis or network.
+ * Paying during the GenSmart trial (web-92: always charged at once) and create-checkout with a simulated
+ * Stripe client. No database, Redis or network.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import type Stripe from 'stripe';
-import { TRIAL_DEFERRED_CHARGE_MIN_HOURS } from '@gensmart/shared';
 import { CHRISTMAS_PROMO, acceptPromoCode } from '@gensmart/shared';
-import { checkoutPromoCandidate, checkoutTrialEnd, listInvoices, runCreateCheckout, subscriptionBillingView, withTrialFlag, type CheckoutStripeClient, type InvoicesStripeClient } from './billing-checkout';
+import { checkoutPromoCandidate, listInvoices, runCreateCheckout, subscriptionBillingView, withTrialFlag, type CheckoutStripeClient, type InvoicesStripeClient } from './billing-checkout';
 
 const NOW = new Date('2026-11-28T12:00:00.000Z');
-const H = 60 * 60 * 1000;
-const at = (ms: number): Date => new Date(NOW.getTime() + ms);
-
-describe('checkoutTrialEnd', () => {
-  test('threshold is 49 h', () => assert.equal(TRIAL_DEFERRED_CHARGE_MIN_HOURS, 49));
-
-  test('10 days left → Unix seconds of the trial end', () => {
-    const end = at(10 * 24 * H);
-    assert.equal(checkoutTrialEnd(end, NOW), Math.floor(end.getTime() / 1000));
-  });
-
-  test('49 h left → timestamp', () => {
-    const end = at(49 * H);
-    assert.equal(checkoutTrialEnd(end, NOW), Math.floor(end.getTime() / 1000));
-  });
-
-  test('47 h left → null', () => assert.equal(checkoutTrialEnd(at(47 * H), NOW), null));
-  test('expired trial → null', () => assert.equal(checkoutTrialEnd(at(-H), NOW), null));
-  test('null input → null', () => assert.equal(checkoutTrialEnd(null, NOW), null));
-});
 
 interface Calls {
   sessions: Stripe.Checkout.SessionCreateParams[];
@@ -106,31 +85,16 @@ const base = {
 };
 
 describe('create-checkout (simulated Stripe)', () => {
-  test('trial org without subscription, 10 days left → session carries subscription_data.trial_end', async () => {
+  test('web-92: trial org without subscription, 10 days left → session WITHOUT trial_end (charged today)', async () => {
     const { client, calls } = fakeStripe();
-    const end = at(10 * 24 * H);
-    const r = await runCreateCheckout(client, { ...base, org: { stripe_subscription_id: null, trial_ends_at: end } });
+    const r = await runCreateCheckout(client, { ...base, org: { stripe_subscription_id: null } });
     assert.deepEqual(r, { kind: 'checkout', url: 'https://checkout.test/s' });
     assert.equal(calls.sessions.length, 1);
     const s = calls.sessions[0]!;
-    assert.equal(s.subscription_data?.trial_end, Math.floor(end.getTime() / 1000));
+    assert.equal('trial_end' in (s.subscription_data ?? {}), false);
     assert.deepEqual(s.subscription_data?.metadata, { orgId: 'org-1', plan: 'pro', interval: 'monthly' });
     assert.deepEqual(s.metadata, { orgId: 'org-1', plan: 'pro', interval: 'monthly', type: 'subscription' });
     assert.equal(s.customer, 'cus_1');
-  });
-
-  test('same case with 1 day left → no trial_end (charged now)', async () => {
-    const { client, calls } = fakeStripe();
-    await runCreateCheckout(client, { ...base, org: { stripe_subscription_id: null, trial_ends_at: at(24 * H) } });
-    assert.equal(calls.sessions.length, 1);
-    assert.equal('trial_end' in (calls.sessions[0]!.subscription_data ?? {}), false);
-  });
-
-  test('trial_ends_at as ISO string is accepted', async () => {
-    const { client, calls } = fakeStripe();
-    const end = at(5 * 24 * H);
-    await runCreateCheckout(client, { ...base, org: { stripe_subscription_id: null, trial_ends_at: end.toISOString() } });
-    assert.equal(calls.sessions[0]!.subscription_data?.trial_end, Math.floor(end.getTime() / 1000));
   });
 
   test('org with a subscription in Stripe trial (trialing) → no session; immediate update and metadata.plan changes (web-87: as before)', async () => {
@@ -138,7 +102,7 @@ describe('create-checkout (simulated Stripe)', () => {
     const r = await runCreateCheckout(client, {
       ...base,
       interval: 'yearly',
-      org: { stripe_subscription_id: 'sub_1', trial_ends_at: at(10 * 24 * H) },
+      org: { stripe_subscription_id: 'sub_1' },
     });
     assert.equal(r.kind, 'updated');
     assert.equal(calls.sessions.length, 0);
@@ -151,7 +115,7 @@ describe('create-checkout (simulated Stripe)', () => {
 
   test('same plan as the current one is allowed', async () => {
     const { client, calls } = fakeStripe();
-    await runCreateCheckout(client, { ...base, plan: 'starter', org: { stripe_subscription_id: null, trial_ends_at: null } });
+    await runCreateCheckout(client, { ...base, plan: 'starter', org: { stripe_subscription_id: null } });
     assert.equal(calls.sessions.length, 1);
     assert.equal(calls.sessions[0]!.subscription_data?.metadata?.['plan'], 'starter');
   });
@@ -201,24 +165,24 @@ describe('listInvoices (web-57: amountDue)', () => {
 // ── web-66b: código de promoción de la barra ──────────────────────────────
 
 describe('create-checkout with a promotion code (web-66b)', () => {
-  const trialOrg = { stripe_subscription_id: null, trial_ends_at: at(10 * 24 * H) };
+  const trialOrg = { stripe_subscription_id: null };
 
-  test('without a code: the customer may type one (allow_promotion_codes), also with trial_end', async () => {
+  test('without a code: the customer may type one (allow_promotion_codes), charged today', async () => {
     const { client, calls, lists } = fakeStripe();
     await runCreateCheckout(client, { ...base, org: trialOrg });
     assert.equal(calls.sessions[0]!.allow_promotion_codes, true);
-    assert.ok(calls.sessions[0]!.subscription_data?.trial_end);
+    assert.equal('trial_end' in (calls.sessions[0]!.subscription_data ?? {}), false);
     assert.equal(calls.sessions[0]!.discounts, undefined);
     assert.equal(lists.length, 0);
   });
 
-  test('active code in Stripe → discounts with its id, no allow_promotion_codes, trial_end kept', async () => {
+  test('active code in Stripe → discounts with its id on the immediate first charge, no allow_promotion_codes', async () => {
     const { client, calls, lists } = fakeStripe({ promos: { NAVIDAD25: 'promo_123' } });
     await runCreateCheckout(client, { ...base, org: trialOrg, promoCode: 'NAVIDAD25' });
     assert.deepEqual(lists[0], { code: 'NAVIDAD25', active: true, limit: 1 });
     assert.deepEqual(calls.sessions[0]!.discounts, [{ promotion_code: 'promo_123' }]);
     assert.equal(calls.sessions[0]!.allow_promotion_codes, undefined);
-    assert.ok(calls.sessions[0]!.subscription_data?.trial_end);
+    assert.equal('trial_end' in (calls.sessions[0]!.subscription_data ?? {}), false);
   });
 
   test('code not active in Stripe → checkout without discount, no error', async () => {
@@ -248,7 +212,7 @@ describe('create-checkout with a promotion code (web-66b)', () => {
 
   test('existing subscription → price change, the code is not looked up', async () => {
     const { client, calls, lists } = fakeStripe({ promos: { NAVIDAD25: 'promo_123' } });
-    const r = await runCreateCheckout(client, { ...base, org: { stripe_subscription_id: 'sub_1', trial_ends_at: null }, promoCode: 'NAVIDAD25' });
+    const r = await runCreateCheckout(client, { ...base, org: { stripe_subscription_id: 'sub_1' }, promoCode: 'NAVIDAD25' });
     assert.equal(r.kind, 'updated');
     assert.equal(calls.sessions.length, 0);
     assert.equal(lists.length, 0);
@@ -339,20 +303,12 @@ test('web-73: reactivada en Stripe → vuelve el primer cobro', () => {
   assert.equal(subscriptionBillingView(viewSub({ cancel_at_period_end: false, cancel_at: null })).cancelAtPeriodEnd, false);
 });
 
-describe('web-76: success_url con trial=1 / trial=0', () => {
+describe('web-76/web-92: success_url siempre con trial=0', () => {
   const realSuccess = 'https://app.test/dashboard/billing?success=1&plan=pro&interval=monthly&session_id={CHECKOUT_SESSION_ID}';
-
-  test('checkout con prueba (trial_end) → trial=1, sin tocar los parámetros existentes', async () => {
-    const { client, calls } = fakeStripe();
-    await runCreateCheckout(client, { ...base, successUrl: realSuccess, org: { stripe_subscription_id: null, trial_ends_at: at(10 * 24 * H) } });
-    const s = calls.sessions[0]!;
-    assert.ok(s.subscription_data?.trial_end);
-    assert.equal(s.success_url, `${realSuccess}&trial=1`);
-  });
 
   test('cobro inmediato (sin trial_end) → trial=0', async () => {
     const { client, calls } = fakeStripe();
-    await runCreateCheckout(client, { ...base, successUrl: realSuccess, org: { stripe_subscription_id: null, trial_ends_at: at(24 * H) } });
+    await runCreateCheckout(client, { ...base, successUrl: realSuccess, org: { stripe_subscription_id: null } });
     const s = calls.sessions[0]!;
     assert.equal('trial_end' in (s.subscription_data ?? {}), false);
     assert.equal(s.success_url, `${realSuccess}&trial=0`);
@@ -360,7 +316,7 @@ describe('web-76: success_url con trial=1 / trial=0', () => {
 
   test('sin prueba en la base (trial_ends_at null) → trial=0; cancel_url sin cambios', async () => {
     const { client, calls } = fakeStripe();
-    await runCreateCheckout(client, { ...base, org: { stripe_subscription_id: null, trial_ends_at: null } });
+    await runCreateCheckout(client, { ...base, org: { stripe_subscription_id: null } });
     assert.equal(calls.sessions[0]!.success_url, 'https://app.test/ok?trial=0');
     assert.equal(calls.sessions[0]!.cancel_url, 'https://app.test/no');
   });

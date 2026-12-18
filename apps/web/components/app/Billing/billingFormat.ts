@@ -2,7 +2,7 @@
  * Plan y facturación (web-57): funciones puras (sin React ni i18n) para poder probarlas solas.
  * Precios, descuentos, límites y paquetes salen de `@gensmart/shared`: nada escrito a mano.
  */
-import { MESSAGE_ADDONS, PLAN_LIMITS, PRICING, TRIAL_DEFERRED_CHARGE_MIN_HOURS, planChangeDirection } from '@gensmart/shared';
+import { MESSAGE_ADDONS, PLAN_LIMITS, PRICING, planChangeDirection } from '@gensmart/shared';
 import type { SubscriptionData } from './types';
 
 export type PlanName = 'solo' | 'starter' | 'pro' | 'enterprise';
@@ -249,26 +249,20 @@ export function formatOrgDate(iso: string | Date, timeZone: string | undefined, 
   }).format(date);
 }
 
-/** Misma regla de 48 h que la API (`checkoutTrialEnd`): primer cobro al fin de la prueba, o hoy. */
-export function deferredChargeAt(trialEndsAt: string | null, now: number): Date | null {
-  if (!trialEndsAt) return null;
-  const end = new Date(trialEndsAt);
-  if (Number.isNaN(end.getTime())) return null;
-  return end.getTime() - now >= TRIAL_DEFERRED_CHARGE_MIN_HOURS * 60 * 60 * 1000 ? end : null;
-}
-
 /**
  * Qué línea de resumen va antes de confirmar el cambio:
  * - `prorated`: con suscripción, la diferencia del período va a la próxima factura
  *   (`proration_behavior: 'create_prorations'`, billing-checkout.ts);
- * - `deferred` / `today`: sin suscripción, la nota de 48 h (con prueba en curso) o "se cobra hoy".
+ * - `endsTrial` / `today`: sin suscripción, Checkout cobra hoy (web-92). Con la prueba en curso se avisa
+ *   que la prueba termina al pagar; sin prueba, solo "se cobra hoy".
  */
-export type SummaryCase = { kind: 'prorated' } | { kind: 'deferred'; chargeAt: Date } | { kind: 'today' };
+export type SummaryCase = { kind: 'prorated' } | { kind: 'endsTrial' } | { kind: 'today' };
 
 export function summaryCase(hasSubscription: boolean, trialEndsAt: string | null, now: number): SummaryCase {
   if (hasSubscription) return { kind: 'prorated' };
-  const at = deferredChargeAt(trialEndsAt, now);
-  return at ? { kind: 'deferred', chargeAt: at } : { kind: 'today' };
+  if (!trialEndsAt) return { kind: 'today' };
+  const end = new Date(trialEndsAt).getTime();
+  return Number.isNaN(end) || end <= now ? { kind: 'today' } : { kind: 'endsTrial' };
 }
 
 /** Paquetes de mensajes extra desde `MESSAGE_ADDONS` (el precio por mensaje se calcula). */

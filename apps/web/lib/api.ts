@@ -207,7 +207,7 @@ async function request<T>(
   if (!res.ok) {
     const err = await parseError(res);
     if (res.status === 403 && err.code === 'ORG_SUSPENDED' && typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('org:suspended'));
+      window.dispatchEvent(new CustomEvent('org:suspended', { detail: { byAdmin: err.details?.['byAdmin'] === true } }));
     }
     throw err;
   }

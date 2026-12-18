@@ -18,11 +18,11 @@ export function requireActiveSubscription() {
       return;
     }
     if (req.org?.is_suspended) {
+      // web-92: la suspensión manual de Admin tiene su propio texto (sin el motivo interno)
       res.status(403).json({
-        error: {
-          message: 'Organization is suspended. Reactivate your subscription to continue.',
-          code: 'ORG_SUSPENDED',
-        },
+        error: req.org.suspended_by_admin
+          ? { message: 'Your account is suspended. Contact support for more information.', code: 'ORG_SUSPENDED', details: { byAdmin: true } }
+          : { message: 'Organization is suspended. Reactivate your subscription to continue.', code: 'ORG_SUSPENDED' },
       });
       return;
     }

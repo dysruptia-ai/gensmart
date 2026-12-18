@@ -178,9 +178,13 @@ function scopeWhere(p: Params, f: Pick<FinanceFilters, 'plan' | 'partnerId'>, o 
   return w.length ? w.join(' AND ') : 'TRUE';
 }
 
-/** Organizaciones que pagan HOY (ver encabezado). */
+/**
+ * Organizaciones que pagan HOY (ver encabezado). web-92: una suspendida a mano desde Admin que sigue con
+ * su suscripción activa en Stripe cuenta (Admin no toca Stripe: el cobro y el MRR son reales).
+ */
 const SQL_PAYING_NOW = (o = 'o'): string =>
-  `${o}.stripe_subscription_id IS NOT NULL AND ${o}.subscription_status = 'active' AND NOT ${o}.is_suspended
+  `${o}.stripe_subscription_id IS NOT NULL AND ${o}.subscription_status = 'active'
+   AND (NOT ${o}.is_suspended OR ${o}.suspended_by_admin_at IS NOT NULL)
    AND ${o}.billing_source = 'stripe' AND ${NOT_SUB_ACCOUNT(o)}`;
 
 /** CTE `cur(org_id, plan, interval, interval_known, mrr)`: el MRR de hoy por organización. Requiere `price`. */

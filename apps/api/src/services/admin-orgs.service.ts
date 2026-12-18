@@ -13,6 +13,7 @@ import { query } from '../config/database';
 import { redis } from '../config/redis';
 
 export const ORG_STATUSES = [
+  'suspended_manual',
   'suspended',
   'deletion_scheduled',
   'internal',
@@ -38,7 +39,8 @@ const SQL_DELETION_AT = `(SELECT MIN(adr.scheduled_at) FROM account_deletion_req
 
 /**
  * El estado, en este orden de prioridad (`o` es la fila de `organizations`):
- * 1. `suspended`: `is_suspended`.
+ * 0. `suspended_manual` (web-92): `is_suspended` con una suspensión manual de Admin (`suspended_by_admin_at`).
+ * 1. `suspended`: `is_suspended` (falta de pago: prueba vencida, suscripción cancelada, socio que salió).
  * 2. `deletion_scheduled` (web-61b): hay una solicitud `pending` en `account_deletion_requests`.
  *    Pedir el borrado (routes/account.ts) cancela Stripe y pone `canceled` sin suspender.
  * 2b. `internal` (web-88): `billing_source = 'internal'`, cuenta de GenSmart sin cobro. Va antes del pago
@@ -61,6 +63,7 @@ const SQL_DELETION_AT = `(SELECT MIN(adr.scheduled_at) FROM account_deletion_req
  * se copian a la hija, así que se siguen viendo.
  */
 export const SQL_ORG_STATUS = `(CASE
+    WHEN o.is_suspended AND o.suspended_by_admin_at IS NOT NULL THEN 'suspended_manual'
     WHEN o.is_suspended THEN 'suspended'
     WHEN EXISTS (SELECT 1 FROM account_deletion_requests adr_s
                   WHERE adr_s.organization_id = o.id AND adr_s.status = 'pending') THEN 'deletion_scheduled'

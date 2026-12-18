@@ -2,6 +2,14 @@ import { Request, Response, NextFunction } from 'express';
 import { query } from '../config/database';
 import { resolveEffectiveRole } from './effective-role';
 
+/**
+ * web-92: la organización `o` (o su madre, si es subcuenta) tiene una suspensión manual de Admin. Solo
+ * decide el texto que ve el cliente; la compuerta sigue siendo `is_suspended`.
+ */
+export const SQL_SUSPENDED_BY_ADMIN = (o: string): string => `(${o}.suspended_by_admin_at IS NOT NULL OR EXISTS (
+                SELECT 1 FROM sub_accounts sa_adm JOIN organizations p_adm ON p_adm.id = sa_adm.parent_organization_id
+                 WHERE sa_adm.child_organization_id = ${o}.id AND p_adm.suspended_by_admin_at IS NOT NULL))`;
+
 interface OrgRow {
   id: string;
   name: string;
@@ -9,6 +17,7 @@ interface OrgRow {
   plan: string;
   subscription_status: string;
   is_suspended: boolean;
+  suspended_by_admin: boolean;
 }
 
 interface OrgMembershipRow extends OrgRow {
@@ -27,6 +36,7 @@ export async function orgContext(req: Request, res: Response, next: NextFunction
     // membership in the parent. The token only says which organization was asked for.
     const result = await query<OrgMembershipRow>(
       `SELECT o.id, o.name, o.slug, o.plan, o.subscription_status, o.is_suspended,
+              ${SQL_SUSPENDED_BY_ADMIN('o')} AS suspended_by_admin,
               (SELECT uo.role FROM user_organizations uo
                 WHERE uo.user_id = $2 AND uo.organization_id = o.id) AS member_role,
               (SELECT po.role FROM sub_accounts sa
@@ -60,6 +70,7 @@ export async function orgContext(req: Request, res: Response, next: NextFunction
       plan: row.plan,
       subscription_status: row.subscription_status,
       is_suspended: row.is_suspended,
+      suspended_by_admin: row.is_suspended && row.suspended_by_admin,
     };
     next();
   } catch (err) {

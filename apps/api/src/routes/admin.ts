@@ -41,6 +41,18 @@ import {
   type InternalChangeRow,
 } from '../services/internal-account.service';
 import { stripe } from '../config/stripe';
+import {
+  SQL_ADMIN_SUSPEND,
+  SQL_ADMIN_UNSUSPEND,
+  SUSPENSION_REASON_MAX,
+  runInFamilyTransaction,
+  suspendOrganization,
+  unsuspendOrganization,
+  type AdminSuspensionDeps,
+  type SuspendRow,
+  type UnsuspendRow,
+} from '../services/admin-suspension.service';
+import { orgOwnedByApprovedPartner, toPartnerPlan } from '../services/partner-plan.service';
 
 const router = Router();
 
@@ -201,11 +213,19 @@ router.get(
         settings: Record<string, unknown>;
         created_at: string;
         billing_source: string;
+        suspended_by_admin_at: string | null;
+        suspended_by_admin_reason: string | null;
+        suspended_by_admin_name: string | null;
+        suspended_by_admin_email: string | null;
       }>(
-        `SELECT id, name, slug, plan, subscription_status, stripe_customer_id,
-                stripe_subscription_id, current_period_start, current_period_end,
-                trial_ends_at, is_suspended, settings, created_at, billing_source
-         FROM organizations WHERE id = $1`,
+        `SELECT o.id, o.name, o.slug, o.plan, o.subscription_status, o.stripe_customer_id,
+                o.stripe_subscription_id, o.current_period_start, o.current_period_end,
+                o.trial_ends_at, o.is_suspended, o.settings, o.created_at, o.billing_source,
+                o.suspended_by_admin_at, o.suspended_by_admin_reason,
+                su.name AS suspended_by_admin_name, su.email AS suspended_by_admin_email
+         FROM organizations o
+         LEFT JOIN users su ON su.id = o.suspended_by_admin_user_id
+         WHERE o.id = $1`,
         [orgId]
       );
 
@@ -214,7 +234,13 @@ router.get(
         return;
       }
 
-      const org = orgResult.rows[0]!;
+      const {
+        suspended_by_admin_at: suspendedByAdminAt,
+        suspended_by_admin_reason: suspendedByAdminReason,
+        suspended_by_admin_name: suspendedByAdminName,
+        suspended_by_admin_email: suspendedByAdminEmail,
+        ...org
+      } = orgResult.rows[0]!;
 
       // web-61: las personas son los miembros (user_organizations), no users.organization_id
       const [members, summary, children] = await Promise.all([
@@ -252,6 +278,14 @@ router.get(
           isSuspended: org.is_suspended,
           // web-88: 'internal' = cuenta de GenSmart sin cobro
           billingSource: org.billing_source,
+          // web-92: suspensión manual desde Admin (motivo interno, quién y cuándo)
+          manualSuspension: suspendedByAdminAt
+            ? {
+                at: suspendedByAdminAt,
+                reason: suspendedByAdminReason ?? '',
+                by: suspendedByAdminName ?? suspendedByAdminEmail ?? null,
+              }
+            : null,
           status: summary?.status ?? 'assigned',
           firstChargeAt: summary?.firstChargeAt ?? null,
           cancelAt: summary?.cancelAt ?? null,
@@ -433,6 +467,70 @@ router.put(
           throw new AppError(409, 'The organization changed meanwhile. Reload and try again.', 'CONFLICT');
         case 'ok':
           res.json({ internal: out.internal, plan: out.plan, reactivated: out.reactivated });
+      }
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// POST/DELETE /api/admin/organizations/:id/suspension — web-92: suspensión manual (solo superadmin, router).
+// No toca Stripe. Ver services/admin-suspension.service.ts y la migración 112.
+const suspendSchema = z.object({
+  reason: z.string().trim().min(1).max(SUSPENSION_REASON_MAX),
+});
+
+const suspensionDeps: AdminSuspensionDeps = {
+  suspend: (orgId, reason, adminUserId) =>
+    runInFamilyTransaction<SuspendRow>(getClient, SQL_ADMIN_SUSPEND, [orgId, reason, adminUserId], orgId, syncSubAccountsFromParent),
+  unsuspend: (orgId, adminUserId) =>
+    runInFamilyTransaction<UnsuspendRow>(getClient, SQL_ADMIN_UNSUSPEND, [orgId, adminUserId], orgId, syncSubAccountsFromParent),
+  movePartnerTrial: async (orgId) => {
+    if (!(await orgOwnedByApprovedPartner(orgId))) return false;
+    await toPartnerPlan(orgId);
+    return true;
+  },
+  emit: (orgId, event, payload) => {
+    void emitToFamily(orgId, event, payload);
+  },
+  log: { info: (msg) => console.info(msg) },
+};
+
+router.post(
+  '/organizations/:id/suspension',
+  validate(suspendSchema),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { reason } = req.body as z.infer<typeof suspendSchema>;
+      const out = await suspendOrganization({ orgId: String(req.params['id']), reason, adminUserId: req.user!.userId }, suspensionDeps);
+      switch (out.kind) {
+        case 'not_found':
+          throw new AppError(404, 'Organization not found', 'NOT_FOUND');
+        case 'invalid_reason':
+          throw new AppError(400, 'A reason is required', 'VALIDATION_ERROR');
+        case 'already':
+          throw new AppError(409, 'The organization is already suspended by an admin', 'ALREADY_SUSPENDED');
+        case 'ok':
+          res.json({ suspended: true });
+      }
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.delete(
+  '/organizations/:id/suspension',
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const out = await unsuspendOrganization({ orgId: String(req.params['id']), adminUserId: req.user!.userId }, suspensionDeps);
+      switch (out.kind) {
+        case 'not_found':
+          throw new AppError(404, 'Organization not found', 'NOT_FOUND');
+        case 'not_suspended':
+          throw new AppError(409, 'The organization has no manual suspension', 'NOT_SUSPENDED_BY_ADMIN');
+        case 'ok':
+          res.json({ suspended: out.stillSuspended, billingReason: out.billingReason });
       }
     } catch (err) {
       next(err);

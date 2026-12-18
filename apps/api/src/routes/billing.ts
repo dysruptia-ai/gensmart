@@ -112,11 +112,10 @@ router.post(
         name: string;
         stripe_customer_id: string | null;
         stripe_subscription_id: string | null;
-        trial_ends_at: Date | null;
         checkout_promo_code: string | null;
         checkout_promo_expires_at: Date | null;
       }>(
-        'SELECT name, stripe_customer_id, stripe_subscription_id, trial_ends_at, checkout_promo_code, checkout_promo_expires_at FROM organizations WHERE id = $1',
+        'SELECT name, stripe_customer_id, stripe_subscription_id, checkout_promo_code, checkout_promo_expires_at FROM organizations WHERE id = $1',
         [req.user!.orgId]
       );
       const org = orgResult.rows[0];
@@ -155,8 +154,8 @@ router.post(
       const defaultSuccess = `${env.FRONTEND_URL}/dashboard/billing?success=1&plan=${plan}&interval=${interval}&session_id={CHECKOUT_SESSION_ID}`;
       const defaultCancel = `${env.FRONTEND_URL}/dashboard/billing?cancelled=1`;
 
-      // Existing subscription → price + metadata update. Otherwise Checkout; during the GenSmart
-      // trial the first charge is deferred to trial_ends_at (see billing-checkout.ts).
+      // Existing subscription → price + metadata update. Otherwise Checkout, which charges today, also
+      // during the GenSmart trial (web-92: the trial ends when the payment goes through; billing-checkout.ts).
       const result = await runCreateCheckout(stripe, {
         orgId: req.user!.orgId,
         org,

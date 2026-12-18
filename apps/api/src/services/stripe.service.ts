@@ -8,7 +8,6 @@ import { createNotification } from './notification.service';
 import { subscriptionPausedText } from './notification-texts';
 import { emitToFamily, isSubAccount, syncSubAccountsFromParent } from './billing-family.service';
 import {
-  checkoutSessionParams,
   planForPrice,
   scheduleCancellationTarget,
   subscriptionPlan,
@@ -24,7 +23,6 @@ import { sendGa4Purchase } from './ga4-purchase.service';
 import { subscriptionCancelAt } from './billing-checkout';
 import { INTERNAL_BILLING_SOURCE, INTERNAL_STRIPE_EVENT, internalStripeEventText } from './internal-account.service';
 
-export { checkoutTrialEnd } from './billing-checkout';
 
 // ── Price ID resolution ───────────────────────────────────────────────────────
 
@@ -89,19 +87,6 @@ export async function updateCustomerEmail(
 }
 
 // ── Checkout & portal ─────────────────────────────────────────────────────────
-
-export async function createCheckoutSession(params: {
-  orgId: string;
-  customerId: string;
-  priceId: string;
-  plan: PlanName;
-  interval: Interval;
-  successUrl: string;
-  cancelUrl: string;
-  trialEnd?: number | null;
-}): Promise<Stripe.Checkout.Session> {
-  return stripe.checkout.sessions.create(checkoutSessionParams(params));
-}
 
 export async function createPortalSession(
   customerId: string,
