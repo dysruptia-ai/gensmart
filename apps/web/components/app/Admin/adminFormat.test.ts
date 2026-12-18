@@ -28,6 +28,8 @@ test('textos de plan: solo, starter, pro y enterprise; sin free', () => {
 
 test('estado: el texto de cada uno de los 6 casos', () => {
   assert.deepEqual(statusView({ status: 'suspended' }, fmt), { key: 'admin.status.suspended', tone: 'err' });
+  // web-92: la suspensión manual de Admin se distingue de la de falta de pago
+  assert.deepEqual(statusView({ status: 'suspended_manual' }, fmt), { key: 'admin.status.suspended_manual', tone: 'err' });
   assert.deepEqual(statusView({ status: 'past_due' }, fmt), { key: 'admin.status.past_due', tone: 'err' });
   assert.deepEqual(statusView({ status: 'trial', trialEndsAt: '2026-12-06T00:00:00Z' }, fmt), {
     key: 'admin.status.trial',
@@ -93,7 +95,7 @@ test('web-61b: eliminación programada (con fecha) y cancelada', () => {
   // mismo orden que SQL_ORG_STATUS
   assert.deepEqual(
     [...ORG_STATUSES],
-    ['suspended', 'deletion_scheduled', 'internal', 'past_due', 'sub_account', 'canceled', 'trial', 'paying', 'assigned']
+    ['suspended_manual', 'suspended', 'deletion_scheduled', 'internal', 'past_due', 'sub_account', 'canceled', 'trial', 'paying', 'assigned']
   );
   // web-88: cuenta interna de GenSmart (sin cobro)
   assert.deepEqual(statusView({ status: 'internal' }, fmtF), { key: 'admin.status.internal', tone: 'info' });
@@ -103,7 +105,7 @@ test('statusLegend: orden de lectura, todos los estados y el mismo color que la 
   const items = statusLegend();
   assert.deepEqual(
     items.map((i) => i.status),
-    ['paying', 'trial', 'assigned', 'internal', 'past_due', 'canceled', 'sub_account', 'suspended', 'deletion_scheduled'],
+    ['paying', 'trial', 'assigned', 'internal', 'past_due', 'canceled', 'sub_account', 'suspended', 'suspended_manual', 'deletion_scheduled'],
   );
   assert.equal(new Set(items.map((i) => i.status)).size, ORG_STATUSES.length);
   for (const i of items) {

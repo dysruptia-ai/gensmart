@@ -20,6 +20,7 @@ export function isAdminFilterPlan(plan: string): plan is AdminFilterPlan {
 
 /** El mismo orden de prioridad que `SQL_ORG_STATUS` en la API (web-61b: borrado programado y cancelada). */
 export const ORG_STATUSES = [
+  'suspended_manual',
   'suspended',
   'deletion_scheduled',
   'internal',
@@ -63,6 +64,8 @@ export interface StatusView {
 /** Texto y color del estado. `formatDate` recibe la fecha ISO. */
 export function statusView(o: StatusInput, formatDate: (iso: string) => string): StatusView {
   switch (o.status) {
+    case 'suspended_manual':
+      return { key: 'admin.status.suspended_manual', tone: 'err' };
     case 'suspended':
       return { key: 'admin.status.suspended', tone: 'err' };
     case 'deletion_scheduled':
@@ -124,6 +127,7 @@ export const STATUS_LEGEND_ORDER: readonly OrgStatus[] = [
   'canceled',
   'sub_account',
   'suspended',
+  'suspended_manual',
   'deletion_scheduled',
 ];
 

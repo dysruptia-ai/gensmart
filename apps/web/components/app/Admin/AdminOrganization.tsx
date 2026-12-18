@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, BadgeCheck, Bot, Building2, CreditCard, ExternalLink, ShieldOff, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, Ban, Bot, Building2, CreditCard, ExternalLink, ShieldCheck, ShieldOff, Trash2, Users } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -29,6 +29,8 @@ interface OrgDetail {
   isSuspended: boolean;
   /** web-88: 'internal' = cuenta de GenSmart sin cobro. */
   billingSource?: string;
+  /** web-92: suspensión manual de Admin (motivo interno, quién y cuándo). */
+  manualSuspension?: { at: string; reason: string; by: string | null } | null;
   created_at: string;
   status: OrgStatus;
   firstChargeAt: string | null;
@@ -106,6 +108,13 @@ export default function AdminOrganization() {
   const [savingInternal, setSavingInternal] = useState(false);
   const internalBtnRef = useRef<HTMLButtonElement>(null);
   const internalTextId = useId();
+  // web-92: suspender / quitar la suspensión manual
+  const [suspendOpen, setSuspendOpen] = useState(false);
+  const [suspendReason, setSuspendReason] = useState('');
+  const [savingSuspension, setSavingSuspension] = useState(false);
+  const suspendBtnRef = useRef<HTMLButtonElement>(null);
+  const suspendTextId = useId();
+  const suspendReasonId = useId();
 
   const planBtnRef = useRef<HTMLButtonElement>(null);
   const deleteBtnRef = useRef<HTMLButtonElement>(null);
@@ -160,6 +169,31 @@ export default function AdminOrganization() {
   const isInternal = org.billingSource === 'internal';
   // web-88: solo las de Stripe se pueden marcar (no Tiendanube, no subcuentas)
   const canToggleInternal = !isSub && (isInternal || (org.billingSource ?? 'stripe') === 'stripe');
+
+  const manual = org.manualSuspension ?? null;
+  // Suscripción viva en Stripe (no terminada): Admin no la toca y se le sigue cobrando
+  const stripeLive = !!org.stripeSubscriptionId && !['canceled', 'incomplete_expired'].includes(org.subscriptionStatus);
+
+  async function handleSuspension() {
+    if (!manual && !suspendReason.trim()) return;
+    setSavingSuspension(true);
+    try {
+      if (manual) {
+        const res = await api.delete<{ suspended: boolean; billingReason: string | null }>(`/api/admin/organizations/${orgId}/suspension`);
+        toast.success(t('admin.org.unsuspendDone'), res.suspended ? t('admin.org.unsuspendStillSuspended') : undefined);
+      } else {
+        await api.post(`/api/admin/organizations/${orgId}/suspension`, { reason: suspendReason.trim() });
+        toast.success(t('admin.org.suspendDone', { name: org.name }));
+      }
+      setSuspendOpen(false);
+      setSuspendReason('');
+      await load();
+    } catch {
+      toast.error(manual ? t('admin.org.unsuspendError') : t('admin.org.suspendError'));
+    } finally {
+      setSavingSuspension(false);
+    }
+  }
 
   function openInternal() {
     // Por defecto Enterprise (web-88)
@@ -293,6 +327,10 @@ export default function AdminOrganization() {
               {isInternal ? t('admin.org.internalUnmark') : t('admin.org.internalMark')}
             </button>
           )}
+          <button ref={suspendBtnRef} type="button" className={manual ? styles.ghostBtn : styles.dangerBtn} onClick={() => setSuspendOpen(true)}>
+            {manual ? <ShieldCheck size={15} aria-hidden="true" /> : <Ban size={15} aria-hidden="true" />}
+            {manual ? t('admin.org.unsuspend') : t('admin.org.suspend')}
+          </button>
           <button ref={deleteBtnRef} type="button" className={styles.dangerBtn} onClick={() => setDeleteOpen(true)}>
             <Trash2 size={15} aria-hidden="true" />
             {t('admin.org.delete')}
@@ -460,7 +498,19 @@ export default function AdminOrganization() {
                     : t('admin.common.none')}
                 </dd>
                 <dt>{t('admin.org.bSuspended')}</dt>
-                <dd>{org.isSuspended ? t('admin.org.yes') : t('admin.org.no')}</dd>
+                <dd>
+                  {manual
+                    ? t('admin.org.suspendedManual', { date: date(manual.at), by: manual.by ?? t('admin.common.none') })
+                    : org.isSuspended
+                      ? t('admin.org.yes')
+                      : t('admin.org.no')}
+                </dd>
+                {manual && (
+                  <>
+                    <dt>{t('admin.org.bSuspendReason')}</dt>
+                    <dd className={styles.preWrap}>{manual.reason}</dd>
+                  </>
+                )}
                 <dt>{t('admin.org.bCustomer')}</dt>
                 <dd>{org.stripeCustomerId ? stripeLink('customers', org.stripeCustomerId) : t('admin.common.none')}</dd>
                 <dt>{t('admin.org.bSubscription')}</dt>
@@ -566,6 +616,64 @@ export default function AdminOrganization() {
             </fieldset>
           )}
           {!isInternal && stripeActive && <p className={styles.warnBox}>{t('admin.org.internalStripeActive')}</p>}
+        </InboxDialog>
+      )}
+
+      {suspendOpen && (
+        <InboxDialog
+          role="alertdialog"
+          describedBy={suspendTextId}
+          title={manual ? t('admin.org.unsuspendDialog', { name: org.name }) : t('admin.org.suspendDialog', { name: org.name })}
+          onClose={() => {
+            if (!savingSuspension) setSuspendOpen(false);
+          }}
+          returnFocusRef={suspendBtnRef}
+          footer={
+            <div className={styles.footer}>
+              <AppButton size="sm" variant="secondary" fullWidth={false} onClick={() => setSuspendOpen(false)} disabled={savingSuspension}>
+                {t('admin.common.cancel')}
+              </AppButton>
+              {manual ? (
+                <AppButton size="sm" fullWidth={false} loading={savingSuspension} disabled={savingSuspension} onClick={() => void handleSuspension()}>
+                  {t('admin.org.unsuspendConfirm')}
+                </AppButton>
+              ) : (
+                <button
+                  type="button"
+                  className={`${styles.dangerBtn} ${styles.dangerSolid}`}
+                  disabled={!suspendReason.trim() || savingSuspension}
+                  onClick={() => void handleSuspension()}
+                >
+                  <Ban size={15} aria-hidden="true" />
+                  {t('admin.org.suspendConfirm')}
+                </button>
+              )}
+            </div>
+          }
+        >
+          <p id={suspendTextId} className={styles.dialogText}>
+            {manual ? t('admin.org.unsuspendText') : t('admin.org.suspendText')}
+          </p>
+          {!manual && org.subAccounts.length > 0 && <p className={styles.note}>{t('admin.org.suspendSubs', { count: org.subAccounts.length })}</p>}
+          {!manual && stripeLive && <p className={styles.warnBox}>{t('admin.org.suspendStripeActive')}</p>}
+          {!manual && (
+            <>
+              <label className={`${styles.field} ${styles.confirmLabel}`} htmlFor={suspendReasonId}>
+                {t('admin.org.suspendReason')}
+                <span className={styles.fieldHelp}>{t('admin.org.suspendReasonHelp')}</span>
+              </label>
+              <textarea
+                id={suspendReasonId}
+                className={styles.input}
+                value={suspendReason}
+                onChange={(e) => setSuspendReason(e.target.value)}
+                maxLength={500}
+                rows={3}
+                required
+                data-autofocus
+              />
+            </>
+          )}
         </InboxDialog>
       )}
 

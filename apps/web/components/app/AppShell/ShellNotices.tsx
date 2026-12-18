@@ -2,12 +2,15 @@
 
 import React, { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { AlertTriangle, ArrowLeft, Building2, Handshake, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Building2, Handshake, Mail, MessageCircle, X } from 'lucide-react';
 import { api, setAccessToken } from '@/lib/api';
 import { USAGE_WARNING_PERCENT } from '@gensmart/shared';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { OPEN_PAY_PLAN_EVENT } from '@/lib/billingEvents';
+import { SUPPORT_EMAIL } from '@/lib/app-links';
+import { SITE_WHATSAPP_URL } from '@/lib/site-links';
+import { supportWhatsappHref } from '../Partners/partnersFormat';
 import {
   formatCount,
   isDismissedToday,
@@ -59,7 +62,7 @@ function readDismissed(orgId: string | undefined): Partial<Record<UsageNoticeId,
  */
 export default function ShellNotices({ org, usage }: Props) {
   const { t, language } = useTranslation();
-  const { user, isSuspended } = useAuth();
+  const { user, isSuspended, isSuspendedByAdmin } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const orgId = user?.orgId;
@@ -150,7 +153,30 @@ export default function ShellNotices({ org, usage }: Props) {
         />
       )}
 
-      {isSuspended && parent && (
+      {/* web-92: suspensión manual de Admin (ella o su madre): soporte, sin el motivo interno ni "Reactivar" */}
+      {isSuspendedByAdmin && (
+        <div className={`${styles.notice} ${styles.bad}`} role={suspendedAtLoad ? 'status' : 'alert'}>
+          <AlertTriangle size={16} aria-hidden="true" className={styles.icon} />
+          <p className={styles.text}>{t('shell.notices.suspendedByAdmin')}</p>
+          <div className={styles.actions}>
+            <a
+              className={`${styles.btn} ${styles.btnStrong}`}
+              href={supportWhatsappHref(process.env['NEXT_PUBLIC_SUPPORT_WHATSAPP'], t('shell.notices.suspendedByAdminWhatsappText')) ?? SITE_WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle size={14} aria-hidden="true" />
+              {t('shell.notices.supportWhatsapp')}
+            </a>
+            <a className={styles.btn} href={`mailto:${SUPPORT_EMAIL}`}>
+              <Mail size={14} aria-hidden="true" />
+              {SUPPORT_EMAIL}
+            </a>
+          </div>
+        </div>
+      )}
+
+      {isSuspended && !isSuspendedByAdmin && parent && (
         <div className={`${styles.notice} ${styles.bad}`} role={suspendedAtLoad ? 'status' : 'alert'}>
           <AlertTriangle size={16} aria-hidden="true" className={styles.icon} />
           <p className={styles.text}>
@@ -167,7 +193,7 @@ export default function ShellNotices({ org, usage }: Props) {
         </div>
       )}
 
-      {partnerCalm && !partnerClosed && (
+      {partnerCalm && !partnerClosed && !isSuspendedByAdmin && (
         <div className={`${styles.notice} ${styles.info}`} role="status">
           <Handshake size={16} aria-hidden="true" className={styles.icon} />
           <p className={styles.text}>{t('shell.notices.partnerActive')}</p>
@@ -182,7 +208,7 @@ export default function ShellNotices({ org, usage }: Props) {
         </div>
       )}
 
-      {isSuspended && !parent && !partnerCalm && (
+      {isSuspended && !isSuspendedByAdmin && !parent && !partnerCalm && (
         <div className={`${styles.notice} ${styles.bad}`} role={suspendedAtLoad ? 'status' : 'alert'}>
           <AlertTriangle size={16} aria-hidden="true" className={styles.icon} />
           <p className={styles.text}>

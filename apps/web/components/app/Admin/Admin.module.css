@@ -951,3 +951,9 @@
   visibility: hidden;
   opacity: 0;
 }
+
+/* web-92: motivo de la suspensión manual (texto libre, respeta los saltos de línea) */
+.preWrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

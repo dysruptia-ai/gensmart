@@ -42,6 +42,8 @@ import {
   recordFailure,
 } from './attempt-limiter';
 import { saveGaClientId } from './ga4-purchase.service';
+import { SQL_SUSPENDED_BY_ADMIN } from '../middleware/orgContext';
+import { resolveRegistrationPlan } from './registration-plan';
 
 export interface AuthTokens {
   accessToken: string;
@@ -54,6 +56,7 @@ export interface AuthTokens {
     orgId: string;
     orgName: string;
     orgIsSuspended: boolean;
+    orgSuspendedByAdmin: boolean;
     orgTrialEndsAt: string | null;
     totpEnabled: boolean;
     language: string;
@@ -90,9 +93,12 @@ export interface OrgRow extends Partial<WelcomeSurveyFlagsRow> {
   name: string;
   is_suspended: boolean;
   trial_ends_at: string | null;
+  /** web-92: suspensión manual de Admin (ella o su madre). Solo el texto del aviso. */
+  suspended_by_admin?: boolean;
 }
 
-export const SESSION_ORG_SQL = `SELECT id, name, is_suspended, trial_ends_at, ${WELCOME_SURVEY_COLUMNS} FROM organizations WHERE id = $1`;
+export const SESSION_ORG_SQL = `SELECT id, name, is_suspended, trial_ends_at, ${SQL_SUSPENDED_BY_ADMIN('organizations')} AS suspended_by_admin,
+       ${WELCOME_SURVEY_COLUMNS} FROM organizations WHERE id = $1`;
 
 interface RefreshTokenRow {
   id: string;
@@ -209,6 +215,7 @@ async function buildAuthTokens(user: UserRow, org: OrgRow, sessionId?: string): 
       orgId: user.organization_id,
       orgName: org.name,
       orgIsSuspended: org.is_suspended,
+      orgSuspendedByAdmin: org.is_suspended && org.suspended_by_admin === true,
       orgTrialEndsAt: org.trial_ends_at,
       totpEnabled: user.totp_enabled,
       language: user.language ?? 'en',
@@ -263,17 +270,6 @@ export interface RegisterResult {
   name: string;
   /** True when the promo code was valid at registration; the trial itself is applied on email verification */
   promoApplied: boolean;
-}
-
-/**
- * Plans a user can grant themselves at registration. Enterprise is excluded on purpose — it's only
- * ever reachable through the "Contact sales" mailto on pricing, never a /register link, and self-
- * service signup must not be able to hand out an Enterprise trial by crafting the URL.
- */
-const SELF_SERVICE_PLANS = new Set(['solo', 'starter', 'pro']);
-
-function resolveRegistrationPlan(requested: string | undefined): string {
-  return requested && SELF_SERVICE_PLANS.has(requested) ? requested : 'solo';
 }
 
 /** Datos comunes para crear un usuario dueño con su organización (registro con contraseña o con un proveedor). */

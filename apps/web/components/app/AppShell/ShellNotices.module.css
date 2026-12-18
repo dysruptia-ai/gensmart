@@ -66,6 +66,7 @@
 .btn {
   min-height: 32px;
   padding: 0 12px;
+  text-decoration: none;
   border: 1px solid currentColor;
   border-radius: var(--app-r-sm);
   background: transparent;

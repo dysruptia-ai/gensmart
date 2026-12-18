@@ -36,6 +36,8 @@ export interface AuthUser {
   orgId: string;
   orgName: string;
   orgIsSuspended: boolean;
+  /** web-92: suspendida a mano desde Admin (ella o su madre): aviso de soporte en vez de "reactiva". */
+  orgSuspendedByAdmin?: boolean;
   orgTrialEndsAt: string | null;
   totpEnabled: boolean;
   language: string;
@@ -98,6 +100,8 @@ interface AuthContextValue {
   isLoading: boolean;
   /** Convenience alias for user?.orgIsSuspended ?? false — gates mutation buttons across the dashboard. */
   isSuspended: boolean;
+  /** web-92: la suspensión es manual (Admin). Solo cambia el texto; el bloqueo es el mismo. */
+  isSuspendedByAdmin: boolean;
   login: (email: string, password: string) => Promise<LoginResult>;
   verify2FA: (tempToken: string, code: string) => Promise<AuthUser>;
   /** Completa el registro con un proveedor (web-38): crea la cuenta y deja la sesión abierta. */
@@ -134,17 +138,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Flips orgIsSuspended immediately on the real-time event, instead of waiting for the next
   // silent refresh — the cron/Stripe webhook notify every open tab of the affected org.
   useEffect(() => {
-    const handleSuspended: WebSocketEvents['org:suspended'] = () => {
-      setUser((prev) => (prev ? { ...prev, orgIsSuspended: true } : prev));
+    // web-92: `reason: 'admin'` = suspensión manual; otra razón del servidor = falta de pago. El 403
+    // (`api_403`) solo dice que está suspendida: conserva el tipo salvo que traiga `byAdmin`.
+    const handleSuspended: WebSocketEvents['org:suspended'] = (data) => {
+      const reason = data?.reason;
+      setUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              orgIsSuspended: true,
+              orgSuspendedByAdmin: reason === 'admin' ? true : reason === 'api_403' ? prev.orgSuspendedByAdmin : false,
+            }
+          : prev
+      );
     };
     const handleReactivated: WebSocketEvents['org:reactivated'] = () => {
-      setUser((prev) => (prev ? { ...prev, orgIsSuspended: false } : prev));
+      setUser((prev) => (prev ? { ...prev, orgIsSuspended: false, orgSuspendedByAdmin: false } : prev));
     };
     on('org:suspended', handleSuspended);
     on('org:reactivated', handleReactivated);
     // Also triggered by lib/api.ts on a 403 ORG_SUSPENDED response, in case the WS event is
     // delayed or the socket is disconnected.
-    const handleDomEvent = () => handleSuspended({ reason: 'api_403' });
+    const handleDomEvent = (e: Event) =>
+      handleSuspended({ reason: (e as CustomEvent<{ byAdmin?: boolean } | null>).detail?.byAdmin ? 'admin' : 'api_403' });
     window.addEventListener('org:suspended', handleDomEvent);
     return () => {
       off('org:suspended', handleSuspended);
@@ -310,6 +326,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAuthenticated: !!user,
         isLoading,
         isSuspended: user?.orgIsSuspended ?? false,
+        isSuspendedByAdmin: (user?.orgIsSuspended ?? false) && user?.orgSuspendedByAdmin === true,
         login,
         verify2FA,
         completeOAuthSignup,

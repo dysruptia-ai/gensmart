@@ -136,8 +136,9 @@ export default function ChangePlanDialog({
             date: formatOrgDate(firstChargeAt, timeZone, language),
           })
         : t('billing.upgrade.prorated', { from: planLabel(currentPlan), to: planLabel(selected), cycle: cycleName(interval), price });
-    } else if (summary.kind === 'deferred') {
-      summaryText = t('billing.upgrade.deferredCharge', { date: formatOrgDate(summary.chargeAt, timeZone, language) });
+    } else if (summary.kind === 'endsTrial') {
+      // web-92: pagar en la prueba cobra hoy y termina la prueba
+      summaryText = t('billing.upgrade.chargedTodayEndsTrial');
     } else {
       summaryText = t('billing.upgrade.chargedToday');
     }

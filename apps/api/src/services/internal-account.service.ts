@@ -54,7 +54,7 @@ export const SQL_MARK_INTERNAL = `WITH prev AS (
          FROM prev
         WHERE o.id = prev.id AND prev.billing_source = 'stripe'
           AND prev.stripe_subscription_id IS NOT DISTINCT FROM $4::text
-       RETURNING o.id
+       RETURNING o.id, o.is_suspended
      ),
      audit AS (
        INSERT INTO billing_events (organization_id, stripe_event_id, event_type, amount, metadata, created_at)
@@ -74,6 +74,7 @@ export const SQL_MARK_INTERNAL = `WITH prev AS (
        RETURNING id
      )
 SELECT prev.id, prev.plan AS previous_plan, prev.is_suspended AS was_suspended, prev.had_trial,
+       COALESCE((SELECT is_suspended FROM upd), prev.is_suspended) AS now_suspended,
        EXISTS (SELECT 1 FROM upd) AS updated, (SELECT id FROM audit) AS audit_event_id
   FROM prev`;
 
@@ -108,6 +109,8 @@ export interface InternalChangeRow {
   id: string;
   previous_plan: string;
   was_suspended: boolean;
+  /** web-92: después del cambio (una suspensión manual de Admin la mantiene). Sin el campo: false. */
+  now_suspended?: boolean;
   had_trial: boolean;
   updated: boolean;
   audit_event_id: string | null;
@@ -169,7 +172,7 @@ export async function setInternalAccount(
   const row = await deps.mark(plan, org.id, input.adminUserId, org.stripeSubscriptionId);
   if (!row) return { kind: 'not_found' };
   if (!row.updated) return { kind: 'conflict' };
-  const reactivated = row.was_suspended === true;
+  const reactivated = row.was_suspended === true && row.now_suspended !== true;
   if (reactivated) deps.emitReactivated(org.id);
   // Ids y planes: sin datos personales
   deps.log.info(

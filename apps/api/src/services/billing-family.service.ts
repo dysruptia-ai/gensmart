@@ -144,7 +144,19 @@ export async function emitToFamily(
       children = [];
     }
   }
-  for (const id of [orgId, ...children]) {
+  let targets = [orgId, ...children];
+  // web-92: `org:reactivated` solo a las que de verdad quedaron activas. Con una suspensión manual de
+  // Admin, el trigger de la migración 112 deja `is_suspended = true` aunque el camino haya "reactivado".
+  if (event === 'org:reactivated') {
+    try {
+      const r = await query<{ id: string }>('SELECT id FROM organizations WHERE id = ANY($1::uuid[]) AND NOT is_suspended', [targets]);
+      const active = new Set(r.rows.map((x) => x.id));
+      targets = targets.filter((id) => active.has(id));
+    } catch {
+      /* sin base: como antes */
+    }
+  }
+  for (const id of targets) {
     try {
       getIO().to(`org:${id}`).emit(event, payload);
     } catch {

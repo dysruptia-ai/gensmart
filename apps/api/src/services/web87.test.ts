@@ -172,7 +172,7 @@ function fakeStripe(init: Partial<World> = {}, payment: PaymentOutcome = 'succee
 
 const input = (over: Partial<Parameters<typeof runCreateCheckout>[1]> = {}): Parameters<typeof runCreateCheckout>[1] => ({
   orgId: 'org-1',
-  org: { stripe_subscription_id: 'sub_1', trial_ends_at: null },
+  org: { stripe_subscription_id: 'sub_1' },
   plan: 'enterprise',
   interval: 'monthly',
   priceId: 'price_ent_m',
@@ -260,7 +260,7 @@ describe('web-87: subir de plan', () => {
 
   test('sin suscripción (prueba de GenSmart): Checkout, como antes', async () => {
     const s = fakeStripe();
-    const r = await runCreateCheckout(s.client, input({ org: { stripe_subscription_id: null, trial_ends_at: null } }));
+    const r = await runCreateCheckout(s.client, input({ org: { stripe_subscription_id: null } }));
     assert.equal(r.kind, 'checkout');
     assert.equal(s.log.updates.length, 0);
   });
