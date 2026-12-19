@@ -35,6 +35,7 @@ import { checkContactLimit } from '../services/contact.service';
 import { notifyContactLimitReached } from '../services/usage.service';
 import { findPhoneInPages, safeEqual, tokensForWaba } from '../services/waba-phones';
 import { requireRole } from '../middleware/requireRole';
+import { whatsappConnectionMode } from '../services/whatsapp-connection-mode';
 import { AGENT_ADMIN_ROLES } from '../services/access-rules';
 
 const router = Router();
@@ -1456,6 +1457,7 @@ router.get(
         verifyToken: cfg['verify_token'] ?? null,
         webhookUrl: `${env.API_URL}/api/whatsapp/webhook`,
         channelEnabled: (agent.channels ?? []).includes('whatsapp'),
+        connectionMode: whatsappConnectionMode(cfg),
       });
     } catch (err) {
       next(err);

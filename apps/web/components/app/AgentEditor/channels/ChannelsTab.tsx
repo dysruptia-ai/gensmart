@@ -14,6 +14,7 @@ import WebChatCard from './WebChatCard';
 import { TERMS_ANNEX_A_ANCHOR } from '@/lib/legal-routes';
 import { absoluteUrl, publicPath } from '@/lib/site-routes';
 import WhatsAppCard, { TEMPLATES_HREF } from './WhatsAppCard';
+import WhatsAppCoexistenceCard from './WhatsAppCoexistenceCard';
 import styles from './Channels.module.css';
 
 export interface ChannelsTabProps {
@@ -113,6 +114,7 @@ export default function ChannelsTab({ agentId, readOnly, channels, onToggle, onC
           notify={notify}
           onOpenTemplates={() => router.push(TEMPLATES_HREF)}
         />
+        <WhatsAppCoexistenceCard agentId={agentId} readOnly={readOnly} onConnectionChange={refreshChannels} notify={notify} />
         <MetaPageCard channel="instagram" agentId={agentId} {...toggleProps('instagram')} issue={issueOf('instagram')} onConnectionChange={refreshChannels} notify={notify} />
         <MetaPageCard channel="facebook" agentId={agentId} {...toggleProps('facebook')} issue={issueOf('facebook')} onConnectionChange={refreshChannels} notify={notify} />
         <TelegramCard agentId={agentId} {...toggleProps('telegram')} issue={issueOf('telegram')} onConnectionChange={refreshChannels} notify={notify} />
