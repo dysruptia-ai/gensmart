@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Info, Smartphone } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -22,7 +22,13 @@ export interface CoexistenceStatus {
   connectionMode?: 'cloud_api' | 'coexistence' | null;
   /** web-94: solo en coexistencia. */
   coexistenceSync?: CoexistenceSyncStatus | null;
+  /** web-96: solo en coexistencia. Minutos que el agente espera desde el último mensaje del dueño en la app. */
+  humanIdleMinutes?: number;
 }
+
+/** web-96: opciones de "El agente retoma después de" (la API acepta 3–60). */
+export const HUMAN_IDLE_OPTIONS = [3, 5, 10, 15, 30, 60] as const;
+export const HUMAN_IDLE_DEFAULT = 10;
 
 export type SyncState = 'pending' | 'requested' | 'failed' | 'completed' | 'declined';
 export interface CoexistenceSyncStatus {
@@ -72,6 +78,7 @@ function CoexistenceCardInner({ agentId, readOnly, onConnectionChange, notify }:
   const [connecting, setConnecting] = useState(false);
   const [step, setStep] = useState<string | null>(null);
   const [retryingSync, setRetryingSync] = useState(false);
+  const [savingIdle, setSavingIdle] = useState(false);
   const signupEventRef = useRef<SignupEvent | null>(null);
 
   useEffect(() => {
@@ -203,9 +210,25 @@ function CoexistenceCardInner({ agentId, readOnly, onConnectionChange, notify }:
       });
   }
 
+  function changeHumanIdle(minutes: number) {
+    const previous = status;
+    setStatus((s) => (s ? { ...s, humanIdleMinutes: minutes } : s));
+    setSavingIdle(true);
+    api
+      .put<{ humanIdleMinutes: number }>(`/api/whatsapp/coexistence-settings/${agentId}`, { humanIdleMinutes: minutes })
+      .then(() => notify(tc('humanIdle.saved')))
+      .catch(() => {
+        setStatus(previous);
+        notify(tc('humanIdle.saveFailed'));
+      })
+      .finally(() => setSavingIdle(false));
+  }
+
   return (
     <CoexistenceView
       status={status}
+      savingHumanIdle={savingIdle}
+      onHumanIdleChange={changeHumanIdle}
       loadFailed={loadFailed}
       readOnly={readOnly}
       connecting={connecting}
@@ -228,6 +251,8 @@ export interface CoexistenceViewProps {
   onConnect: () => void;
   retryingSync?: boolean;
   onRetrySync?: () => void;
+  savingHumanIdle?: boolean;
+  onHumanIdleChange?: (minutes: number) => void;
 }
 
 const SYNC_LABEL: Record<SyncState, string> = {
@@ -239,9 +264,13 @@ const SYNC_LABEL: Record<SyncState, string> = {
 };
 
 /** La tarjeta sin efectos (se prueba con un `status` simulado). */
-export function CoexistenceView({ status, loadFailed, readOnly, connecting, step, onRetry, onConnect, retryingSync = false, onRetrySync }: CoexistenceViewProps) {
+export function CoexistenceView({
+  status, loadFailed, readOnly, connecting, step, onRetry, onConnect, retryingSync = false, onRetrySync, savingHumanIdle = false, onHumanIdleChange,
+}: CoexistenceViewProps) {
   const { t } = useTranslation();
-  const tc = (key: string) => t(`agentEditor.channels.coexistence.${key}`);
+  const tc = (key: string, values?: Record<string, string | number>) => t(`agentEditor.channels.coexistence.${key}`, values);
+  const idleId = useId();
+  const humanIdle = status?.humanIdleMinutes ?? HUMAN_IDLE_DEFAULT;
   const connected = !!status?.connected;
   const mode = connected ? (status?.connectionMode ?? 'cloud_api') : null;
 
@@ -270,6 +299,23 @@ export function CoexistenceView({ status, loadFailed, readOnly, connecting, step
             {tc('active')}
           </span>
           <p className={styles.small}>{tc('connectedNote')}</p>
+          <div className={c.field}>
+            <label className={c.title} htmlFor={idleId}>{tc('humanIdle.label')}</label>
+            <select
+              id={idleId}
+              className={c.select}
+              value={humanIdle}
+              disabled={readOnly || savingHumanIdle || !onHumanIdleChange}
+              aria-describedby={`${idleId}-help`}
+              onChange={(e) => onHumanIdleChange?.(Number(e.target.value))}
+            >
+              {(HUMAN_IDLE_OPTIONS as readonly number[]).includes(humanIdle) ? null : <option value={humanIdle}>{tc('humanIdle.minutes', { n: humanIdle })}</option>}
+              {HUMAN_IDLE_OPTIONS.map((n) => (
+                <option key={n} value={n}>{tc('humanIdle.minutes', { n })}</option>
+              ))}
+            </select>
+            <span id={`${idleId}-help`} className={styles.small}>{tc('humanIdle.help')}</span>
+          </div>
           {status.coexistenceSync && (
             <>
               <ul className={`${styles.small} ${c.requirements}`} aria-label={tc('sync.title')}>

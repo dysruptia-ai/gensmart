@@ -232,6 +232,19 @@ function rowToEntry(m: HistoryRow): HistoryEntry {
   };
 }
 
+/** web-96: nota para el LLM cuando un asesor respondió desde la app WhatsApp Business (coexistencia). */
+export const BUSINESS_APP_NOTE =
+  'A human advisor from the business took part in this conversation from their phone (WhatsApp Business app). Respect what they agreed with the customer and do not repeat what they already resolved.';
+
+/**
+ * web-96: bloque por conversación (no el system estable, patrón web-76d) si el historial que va al LLM tiene
+ * mensajes `human` escritos desde la app WhatsApp Business (`metadata.source = 'business_app'`, eco o
+ * historial importado). buildHistory los presenta igual que los del takeover. Worker y preview la usan.
+ */
+export function buildBusinessAppNoteBlock(rows: HistoryRow[]): string | null {
+  return rows.some((r) => r.role === 'human' && r.metadata?.['source'] === 'business_app') ? BUSINESS_APP_NOTE : null;
+}
+
 /**
  * Rows must be in chronological order and already filtered for roles / cart
  * markers. Rows flagged metadata.intermediate are the assistant text that was

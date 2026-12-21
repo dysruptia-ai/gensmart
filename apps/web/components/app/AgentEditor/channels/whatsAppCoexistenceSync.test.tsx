@@ -48,3 +48,31 @@ test('web-95: historial no compartido → texto propio y sin reintento', () => {
   assert.ok(!html.includes(tc.retry));
   assert.equal(es.agentEditor.channels.coexistence.sync.declined, 'El negocio no compartió el historial desde la app');
 });
+
+// web-96: "El agente retoma después de"
+const th = en.agentEditor.channels.coexistence.humanIdle;
+const idleView = (humanIdleMinutes: number | undefined, readOnly = false) =>
+  renderToStaticMarkup(
+    <LanguageContext.Provider value={{ language: 'en', setLanguage: noop, isLanguageResolved: true }}>
+      <CoexistenceView
+        status={{ connected: true, phoneNumberId: '111', connectionMode: 'coexistence', humanIdleMinutes }}
+        loadFailed={false} readOnly={readOnly} connecting={false} step={null}
+        onRetry={noop} onConnect={noop} onHumanIdleChange={noop} />
+    </LanguageContext.Provider>,
+  );
+
+test('web-96: selector con 3, 5, 10, 15, 30 y 60 minutos; 10 por defecto', () => {
+  const html = idleView(undefined);
+  assert.ok(html.includes(th.label));
+  assert.ok(html.includes(th.help));
+  for (const n of [3, 5, 10, 15, 30, 60]) assert.ok(html.includes(`<option value="${n}"`), `opción ${n}`);
+  assert.match(html, /<option value="10" selected="">/);
+  assert.match(idleView(30), /<option value="30" selected="">/);
+});
+
+test('web-96: solo lectura deshabilita el selector; textos es/en', () => {
+  assert.match(idleView(10, true), /<select[^>]*disabled=""/);
+  assert.doesNotMatch(idleView(10, false), /<select[^>]*disabled=""/);
+  assert.deepEqual(Object.keys(es.agentEditor.channels.coexistence.humanIdle).sort(), Object.keys(th).sort());
+  assert.equal(es.agentEditor.channels.coexistence.humanIdle.label, 'El agente retoma después de');
+});

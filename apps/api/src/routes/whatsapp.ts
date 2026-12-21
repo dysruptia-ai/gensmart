@@ -29,6 +29,7 @@ import {
 import { createSignupSession, loadSignupSession, deleteSignupSession } from '../services/whatsapp-signup-session.service';
 import { pushToBuffer } from '../services/message-buffer.service';
 import { enqueueCoexistencePayload } from '../workers/coexistence-sync.worker';
+import { HUMAN_IDLE_MINUTES, humanIdleMinutes, isCoexistenceConfig, processEchoPayload } from '../services/coexistence-echo.service';
 import { whatsappWebhookSignaturePolicy } from '../services/whatsapp-webhook-policy';
 import type { BufferItem } from '../services/message-buffer.service';
 import { limitsForAgent } from '@gensmart/shared';
@@ -467,8 +468,11 @@ export async function dispatchWhatsAppWebhook(parsedBody: Record<string, unknown
         // web-94: coexistencia. Solo se guarda crudo (web-95/96 lo procesan)
         if (isCoexistenceField(field)) {
           const payloadId = await storeCoexistenceChange(entry.id, field, change.value);
-          // web-95: procesar contactos, historial y desconexión (los ecos quedan para web-96)
-          if (payloadId && field !== 'smb_message_echoes') await enqueueCoexistencePayload(payloadId);
+          // web-95: procesar contactos, historial y desconexión. web-96: los ecos del dueño, en el momento
+          // (la pausa del agente no puede esperar a un barrido). Solo el campo smb_message_echoes: un
+          // `history` con `message_echoes` (archivos del historial) sigue el camino de web-95.
+          if (payloadId && field === 'smb_message_echoes') await processEchoPayload(payloadId);
+          else if (payloadId) await enqueueCoexistencePayload(payloadId);
           continue;
         }
         if (field !== 'messages') continue;
@@ -1475,6 +1479,43 @@ router.post(
   }
 );
 
+// ── PUT /api/whatsapp/coexistence-settings/:agentId ─────────────────────────
+// web-96: cuántos minutos espera el agente desde el último mensaje del dueño en la app (3–60, 10 por defecto).
+export const coexistenceSettingsSchema = z.object({
+  humanIdleMinutes: z.number().int().min(HUMAN_IDLE_MINUTES.min).max(HUMAN_IDLE_MINUTES.max),
+});
+
+router.put(
+  '/coexistence-settings/:agentId',
+  requireAuth,
+  orgContext,
+  requireRole(...AGENT_ADMIN_ROLES),
+  validateUUID('agentId'),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const parsed = coexistenceSettingsSchema.safeParse(req.body);
+      if (!parsed.success) throw new AppError(400, 'humanIdleMinutes must be an integer between 3 and 60', 'VALIDATION_ERROR');
+      const agentId = String(req.params['agentId']);
+      const found = await query<{ whatsapp_config: Record<string, unknown> | null }>(
+        'SELECT whatsapp_config FROM agents WHERE id = $1 AND organization_id = $2',
+        [agentId, req.org!.id]
+      );
+      if (!found.rows[0]) throw new AppError(404, 'Agent not found', 'NOT_FOUND');
+      if (!isCoexistenceConfig(found.rows[0].whatsapp_config)) {
+        throw new AppError(409, 'The agent is not connected through the WhatsApp Business app', 'NOT_COEXISTENCE');
+      }
+      await query(
+        `UPDATE agents SET whatsapp_config = whatsapp_config || jsonb_build_object('human_idle_minutes', $3::int), updated_at = NOW()
+         WHERE id = $1 AND organization_id = $2`,
+        [agentId, req.org!.id, parsed.data.humanIdleMinutes]
+      );
+      res.json({ humanIdleMinutes: parsed.data.humanIdleMinutes });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 // ── GET /api/whatsapp/status/:agentId ─────────────────────────────────────────
 router.get(
   '/status/:agentId',
@@ -1512,7 +1553,9 @@ router.get(
         webhookUrl: `${env.API_URL}/api/whatsapp/webhook`,
         channelEnabled: (agent.channels ?? []).includes('whatsapp'),
         connectionMode: whatsappConnectionMode(cfg),
-        ...(cfg['connection_mode'] === 'coexistence' ? { coexistenceSync: publicCoexistenceSync(cfg) } : {}),
+        ...(cfg['connection_mode'] === 'coexistence'
+          ? { coexistenceSync: publicCoexistenceSync(cfg), humanIdleMinutes: humanIdleMinutes(cfg) }
+          : {}),
       });
     } catch (err) {
       next(err);

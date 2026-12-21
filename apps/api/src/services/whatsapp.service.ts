@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { encrypt, decrypt } from '../config/encryption';
 import { toWhatsAppText } from './whatsapp-format';
+import { markOwnWamid } from './own-wamids';
 
 const META_API_VERSION = 'v22.0';
 export const META_BASE_URL = `https://graph.facebook.com/${META_API_VERSION}`;
@@ -72,7 +73,10 @@ async function postWhatsAppMessage(
   }
   const data = (await response.json().catch(() => ({}))) as { messages?: Array<{ id?: unknown }> };
   const id = data.messages?.[0]?.id;
-  return { messageId: typeof id === 'string' && id ? id : null };
+  const messageId = typeof id === 'string' && id ? id : null;
+  // web-96: los ecos de coexistencia de este envío nunca pausan al agente (ver own-wamids.ts)
+  await markOwnWamid(messageId);
+  return { messageId };
 }
 
 export async function sendTextMessage(

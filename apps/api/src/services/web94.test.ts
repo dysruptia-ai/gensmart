@@ -260,7 +260,8 @@ test('dispatcher: los 4 campos guardan una fila; un fallo no detiene el resto; m
   const one = await query<{ organization_id: string; processed_at: string | null; waba_id: string; payload: { message_echoes?: unknown[] } }>(
     `SELECT organization_id, processed_at, waba_id, payload FROM coexistence_sync_payloads WHERE agent_id = $1 AND field = 'smb_message_echoes'`, [agentId]);
   assert.equal(one.rows[0]!.organization_id, orgId);
-  assert.equal(one.rows[0]!.processed_at, null);
+  // web-96: los ecos se procesan en el momento (antes quedaban sin procesar)
+  assert.ok(one.rows[0]!.processed_at);
   assert.equal(one.rows[0]!.payload.message_echoes?.length, 1);
   // nada de mensajes ni conversaciones
   const conv = await query('SELECT 1 FROM conversations WHERE agent_id = $1', [agentId]);

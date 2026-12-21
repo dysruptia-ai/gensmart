@@ -92,4 +92,16 @@ export const coexistenceSyncQueue = new Queue('coexistence-sync', {
   },
 });
 
+// web-96: coexistencia de WhatsApp. Un job retrasado por conversación (`human-idle:{conversationId}`) para
+// cuando vence la ventana del dueño; se reprograma con cada eco. 3 intentos: la respuesta es idempotente.
+export const humanIdleQueue = new Queue('coexistence-human-idle', {
+  connection: createBullConnection(),
+  defaultJobOptions: {
+    removeOnComplete: true,
+    removeOnFail: 100,
+    attempts: 3,
+    backoff: { type: 'exponential', delay: 5000 },
+  },
+});
+
 export { createBullConnection };
