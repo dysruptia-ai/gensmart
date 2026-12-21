@@ -4557,6 +4557,38 @@
           "webhookSubscribeFailed": "No se pudieron activar los mensajes de la cuenta. Pulsa «{button}» otra vez."
         }
       },
+      "coexistence": {
+        "name": "WhatsApp Business app",
+        "description": "Conecta el número que ya usas en la app WhatsApp Business. Tu agente responde por GenSmart y tú sigues contestando desde el celular.",
+        "requirementsTitle": "Antes de conectar",
+        "reqVersion": "App WhatsApp Business 2.24.17 o superior.",
+        "reqNotOnApi": "El número no debe estar conectado a otra plataforma de API.",
+        "reqHistory": "Al conectar importamos tus contactos y hasta 6 meses de historial (los archivos solo de los últimos 14 días), una sola vez.",
+        "handoffNotice": "Cuando respondes desde el celular, el agente espera a que termines y retoma si el cliente queda sin respuesta.",
+        "connect": "Conectar mi WhatsApp Business",
+        "active": "Coexistencia activa",
+        "connectedNote": "Para usar o desconectar el canal, usa la tarjeta WhatsApp. También puedes desconectarlo desde la app WhatsApp Business del celular.",
+        "cloudApiNote": "Este agente ya tiene WhatsApp conectado por la API. Para usar coexistencia, desconéctalo primero en la tarjeta WhatsApp.",
+        "loadFailed": "No pudimos revisar el estado de WhatsApp Business.",
+        "sdkNotLoaded": "Facebook todavía no cargó. Espera un momento e intenta de nuevo.",
+        "connected": "WhatsApp Business conectado: {phone}. Estamos importando tus contactos e historial.",
+        "abortFacebookError": "Facebook no completó la conexión: {message}",
+        "abortPhoneStep": "La conexión se canceló al elegir el número. Vuelve a intentarlo y elige tu número de la app WhatsApp Business.",
+        "abortGeneric": "La conexión no se completó. Vuelve a intentarlo cuando quieras.",
+        "steps": {
+          "connecting": "Conectando tu número…",
+          "history": "Preparando la importación de tu historial…"
+        },
+        "errors": {
+          "notOnBusinessApp": "El número no está en la app WhatsApp Business. Para números nuevos, usa \"Conectar con Facebook\" en la tarjeta WhatsApp.",
+          "agentAlreadyConnected": "Este agente ya tiene WhatsApp conectado. Desconéctalo primero.",
+          "phoneAlreadyConnected": "Ese número ya está conectado a otro agente de GenSmart.",
+          "noWabaOrPhone": "No recibimos la cuenta o el número de WhatsApp. Vuelve a intentarlo y elige tu número.",
+          "metaNotConfirmed": "Meta no confirmó la conexión. Vuelve a intentarlo.",
+          "webhookSubscribeFailed": "No pudimos activar la recepción de mensajes. Vuelve a intentarlo.",
+          "generic": "No pudimos conectar tu número. Vuelve a intentarlo."
+        }
+      },
       "meta": {
         "description": {
           "facebook": "Responde los mensajes de tu página de Facebook.",
