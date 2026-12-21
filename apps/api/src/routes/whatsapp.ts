@@ -37,21 +37,17 @@ import { findPhoneInPages, safeEqual, tokensForWaba } from '../services/waba-pho
 import { requireRole } from '../middleware/requireRole';
 import { whatsappConnectionMode } from '../services/whatsapp-connection-mode';
 import { AGENT_ADMIN_ROLES } from '../services/access-rules';
+import { isPhoneUniqueViolation, phoneAlreadyConnectedError } from '../services/whatsapp-phone-unique';
+import { z } from 'zod';
+import {
+  completeCoexistenceSignup,
+  isCoexistenceField,
+  publicCoexistenceSync,
+  retryFailedCoexistenceSync,
+  storeCoexistenceChange,
+} from '../services/whatsapp-coexistence.service';
 
 const router = Router();
-
-const PHONE_UNIQUE_INDEX = 'uq_agents_whatsapp_phone_number_id';
-
-// A concurrent request can win the race between the duplicate check and the UPDATE;
-// the unique index then rejects the loser with 23505.
-function isPhoneUniqueViolation(err: unknown): boolean {
-  const pgErr = err as { code?: string; constraint?: string } | null;
-  return pgErr?.code === '23505' && pgErr.constraint === PHONE_UNIQUE_INDEX;
-}
-
-function phoneAlreadyConnectedError(): AppError {
-  return new AppError(409, 'This WhatsApp number is already connected to another agent', 'PHONE_ALREADY_CONNECTED');
-}
 
 // ── GET /api/whatsapp/webhook ─────────────────────────────────────────────────
 // Meta webhook verification challenge
@@ -465,6 +461,11 @@ export async function dispatchWhatsAppWebhook(parsedBody: Record<string, unknown
       try {
         if (field === 'message_template_status_update') {
           if (entry.id) await handleTemplateStatusUpdate(entry.id, (change.value ?? {}) as TemplateStatusValue);
+          continue;
+        }
+        // web-94: coexistencia. Solo se guarda crudo (web-95/96 lo procesan)
+        if (isCoexistenceField(field)) {
+          await storeCoexistenceChange(entry.id, field, change.value);
           continue;
         }
         if (field !== 'messages') continue;
@@ -1421,6 +1422,56 @@ router.post(
   }
 );
 
+// ── POST /api/whatsapp/coexistence-signup-complete ──────────────────────────
+// web-94: conecta un número de la app WhatsApp Business (coexistencia) y pide las dos sincronizaciones
+const coexistenceSignupSchema = z.object({
+  agentId: z.string().uuid(),
+  fbCode: z.string().min(1).max(2048),
+  signupEvent: z.unknown().optional(),
+});
+
+router.post(
+  '/coexistence-signup-complete',
+  requireAuth,
+  orgContext,
+  requireRole(...AGENT_ADMIN_ROLES),
+  checkChannelAccess('whatsapp'),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const parsed = coexistenceSignupSchema.safeParse(req.body);
+      if (!parsed.success) throw new AppError(400, 'Missing agentId or fbCode', 'VALIDATION_ERROR');
+      const { agentId, fbCode, signupEvent } = parsed.data;
+      res.json(await completeCoexistenceSignup({ orgId: req.org!.id, agentId, fbCode, signupEvent }));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// ── POST /api/whatsapp/coexistence-sync/:agentId/retry ──────────────────────
+router.post(
+  '/coexistence-sync/:agentId/retry',
+  requireAuth,
+  orgContext,
+  requireRole(...AGENT_ADMIN_ROLES),
+  checkChannelAccess('whatsapp'),
+  validateUUID('agentId'),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const result = await retryFailedCoexistenceSync(String(req.params['agentId']), req.org!.id);
+      res.json({
+        retried: result.retried,
+        coexistenceSync: {
+          contacts: { status: result.coexistenceSync.contacts.status },
+          history: { status: result.coexistenceSync.history.status },
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 // ── GET /api/whatsapp/status/:agentId ─────────────────────────────────────────
 router.get(
   '/status/:agentId',
@@ -1458,6 +1509,7 @@ router.get(
         webhookUrl: `${env.API_URL}/api/whatsapp/webhook`,
         channelEnabled: (agent.channels ?? []).includes('whatsapp'),
         connectionMode: whatsappConnectionMode(cfg),
+        ...(cfg['connection_mode'] === 'coexistence' ? { coexistenceSync: publicCoexistenceSync(cfg) } : {}),
       });
     } catch (err) {
       next(err);

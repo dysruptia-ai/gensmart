@@ -4575,6 +4575,17 @@
         "abortFacebookError": "Facebook didn't complete the connection: {message}",
         "abortPhoneStep": "The connection was canceled while choosing the number. Try again and pick your WhatsApp Business app number.",
         "abortGeneric": "The connection wasn't completed. Try again whenever you're ready.",
+        "sync": {
+          "title": "Import from the app",
+          "contacts": "Contacts",
+          "history": "History",
+          "importing": "Importing…",
+          "imported": "Imported",
+          "failed": "Could not import",
+          "retry": "Retry import",
+          "retryFailed": "We couldn't retry the import. Please try again.",
+          "windowExpired": "More than 24 hours have passed since connecting: Meta no longer allows importing the app's data."
+        },
         "steps": {
           "connecting": "Connecting your number…",
           "history": "Preparing your history import…"

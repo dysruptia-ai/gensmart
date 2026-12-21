@@ -20,6 +20,16 @@ export interface CoexistenceStatus {
   verifiedName?: string | null;
   phoneNumberId: string | null;
   connectionMode?: 'cloud_api' | 'coexistence' | null;
+  /** web-94: solo en coexistencia. */
+  coexistenceSync?: CoexistenceSyncStatus | null;
+}
+
+export type SyncState = 'pending' | 'requested' | 'failed' | 'completed';
+export interface CoexistenceSyncStatus {
+  contacts: { status: SyncState };
+  history: { status: SyncState };
+  /** Alguna falló y no pasaron 24 h desde la conexión. */
+  canRetry: boolean;
 }
 
 /** Respuesta de POST /api/whatsapp/coexistence-signup-complete (contrato para web-94). */
@@ -61,6 +71,7 @@ function CoexistenceCardInner({ agentId, readOnly, onConnectionChange, notify }:
   const [loadFailed, setLoadFailed] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [step, setStep] = useState<string | null>(null);
+  const [retryingSync, setRetryingSync] = useState(false);
   const signupEventRef = useRef<SignupEvent | null>(null);
 
   useEffect(() => {
@@ -178,6 +189,20 @@ function CoexistenceCardInner({ agentId, readOnly, onConnectionChange, notify }:
     );
   }
 
+  function retrySync() {
+    setRetryingSync(true);
+    api
+      .post(`/api/whatsapp/coexistence-sync/${agentId}/retry`, {})
+      .catch((err: unknown) => {
+        const code = err instanceof ApiError ? err.code : null;
+        notify(tc(code === 'SYNC_WINDOW_EXPIRED' ? 'sync.windowExpired' : 'sync.retryFailed'));
+      })
+      .finally(() => {
+        setRetryingSync(false);
+        void loadStatus();
+      });
+  }
+
   return (
     <CoexistenceView
       status={status}
@@ -187,6 +212,8 @@ function CoexistenceCardInner({ agentId, readOnly, onConnectionChange, notify }:
       step={step}
       onRetry={() => void loadStatus()}
       onConnect={startSignup}
+      retryingSync={retryingSync}
+      onRetrySync={retrySync}
     />
   );
 }
@@ -199,10 +226,19 @@ export interface CoexistenceViewProps {
   step: string | null;
   onRetry: () => void;
   onConnect: () => void;
+  retryingSync?: boolean;
+  onRetrySync?: () => void;
 }
 
+const SYNC_LABEL: Record<SyncState, string> = {
+  pending: 'sync.importing',
+  requested: 'sync.importing',
+  completed: 'sync.imported',
+  failed: 'sync.failed',
+};
+
 /** La tarjeta sin efectos (se prueba con un `status` simulado). */
-export function CoexistenceView({ status, loadFailed, readOnly, connecting, step, onRetry, onConnect }: CoexistenceViewProps) {
+export function CoexistenceView({ status, loadFailed, readOnly, connecting, step, onRetry, onConnect, retryingSync = false, onRetrySync }: CoexistenceViewProps) {
   const { t } = useTranslation();
   const tc = (key: string) => t(`agentEditor.channels.coexistence.${key}`);
   const connected = !!status?.connected;
@@ -233,6 +269,21 @@ export function CoexistenceView({ status, loadFailed, readOnly, connecting, step
             {tc('active')}
           </span>
           <p className={styles.small}>{tc('connectedNote')}</p>
+          {status.coexistenceSync && (
+            <>
+              <ul className={`${styles.small} ${c.requirements}`} aria-label={tc('sync.title')}>
+                <li>{tc('sync.contacts')}: {tc(SYNC_LABEL[status.coexistenceSync.contacts.status])}</li>
+                <li>{tc('sync.history')}: {tc(SYNC_LABEL[status.coexistenceSync.history.status])}</li>
+              </ul>
+              {status.coexistenceSync.canRetry && !readOnly && onRetrySync && (
+                <span className={styles.actions}>
+                  <InboxButton loading={retryingSync} onClick={onRetrySync}>
+                    {tc('sync.retry')}
+                  </InboxButton>
+                </span>
+              )}
+            </>
+          )}
         </>
       )}
 
