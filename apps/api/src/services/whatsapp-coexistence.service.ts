@@ -24,7 +24,8 @@ export const SYNC_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const HISTORY_SHARING_OFF_CODE = 2593109;
 
 export type CoexistenceSyncType = 'contacts' | 'history';
-export type CoexistenceSyncStatus = 'pending' | 'requested' | 'failed' | 'completed';
+/** web-95: `declined` = el dueño no compartió el historial desde la app (error 2593109); no se reintenta. */
+export type CoexistenceSyncStatus = 'pending' | 'requested' | 'failed' | 'completed' | 'declined';
 export interface CoexistenceSyncEntry {
   status: CoexistenceSyncStatus;
   request_id?: string;
@@ -384,7 +385,7 @@ export async function requestCoexistenceSync(
 
 /** Ya no se puede reintentar: la sincronización de historial fue rechazada por el dueño en la app. */
 function isFinalFailure(entry: CoexistenceSyncEntry | undefined): boolean {
-  return entry?.error === 'HISTORY_SHARING_OFF';
+  return entry?.status === 'declined' || entry?.error === 'HISTORY_SHARING_OFF';
 }
 
 export interface RetryResult {
@@ -487,14 +488,15 @@ export function syncOutcome(field: CoexistenceField, value: unknown): { type: Co
 /**
  * Guarda `change.value` completo en coexistence_sync_payloads (processed_at NULL) y, para history y
  * smb_app_state_sync, marca la sincronización como completada. No crea mensajes, contactos ni
- * conversaciones, no llama al agente y no cuenta uso.
+ * conversaciones, no llama al agente y no cuenta uso (eso lo hace el worker de web-95).
+ * Devuelve el id de la fila guardada, o null si no hay agente.
  */
 export async function storeCoexistenceChange(
   entryId: string | undefined,
   field: CoexistenceField,
   value: unknown,
   deps: Pick<CoexistenceDeps, 'query' | 'now'> = defaultDeps,
-): Promise<boolean> {
+): Promise<string | null> {
   const v = (value ?? {}) as { metadata?: { phone_number_id?: unknown }; waba_info?: { waba_id?: unknown } };
   const phoneId = typeof v.metadata?.phone_number_id === 'string' ? v.metadata.phone_number_id : null;
   const wabaRaw = typeof v.waba_info?.waba_id === 'string' ? v.waba_info.waba_id : entryId;
@@ -522,12 +524,12 @@ export async function storeCoexistenceChange(
   }
   if (!agent) {
     console.warn(`[coexistence] ${field} webhook without a matching agent (phone ${phoneId ?? '-'}, waba ${wabaId ?? '-'})`);
-    return false;
+    return null;
   }
 
-  await deps.query(
+  const inserted = await deps.query<{ id: string }>(
     `INSERT INTO coexistence_sync_payloads (organization_id, agent_id, phone_number_id, waba_id, field, payload)
-     VALUES ($1, $2, $3, $4, $5, $6::jsonb)`,
+     VALUES ($1, $2, $3, $4, $5, $6::jsonb) RETURNING id`,
     [agent.organization_id, agent.id, phoneId ?? agent.phone_number_id, wabaId ?? agent.waba_id, field, JSON.stringify(value ?? {})],
   );
 
@@ -535,7 +537,7 @@ export async function storeCoexistenceChange(
   if (outcome) {
     const entry = outcome.entry === 'completed'
       ? { status: 'completed', completed_at: deps.now().toISOString() }
-      : { status: 'failed', error: 'HISTORY_SHARING_OFF' };
+      : { status: 'declined', error: 'HISTORY_SHARING_OFF' };
     // Solo sobre una sincronización pedida y no cerrada; conserva request_id y requested_at
     await deps.query(
       `UPDATE agents
@@ -546,5 +548,5 @@ export async function storeCoexistenceChange(
       [agent.id, outcome.type, JSON.stringify(entry)],
     );
   }
-  return true;
+  return inserted.rows[0]?.id ?? null;
 }

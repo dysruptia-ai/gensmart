@@ -81,4 +81,15 @@ export const newsletterQueue = new Queue('newsletter-sending', {
   },
 });
 
+// web-95: coexistencia de WhatsApp. Un trabajo por fila de coexistence_sync_payloads ({ payloadId }).
+// Sin reintentos de BullMQ: el worker guarda el intento en la fila y el barrido de 5 min reintenta.
+export const coexistenceSyncQueue = new Queue('coexistence-sync', {
+  connection: createBullConnection(),
+  defaultJobOptions: {
+    removeOnComplete: 200,
+    removeOnFail: 100,
+    attempts: 1,
+  },
+});
+
 export { createBullConnection };

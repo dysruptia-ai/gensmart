@@ -4582,6 +4582,7 @@
           "importing": "Importando…",
           "imported": "Importado",
           "failed": "No se pudo importar",
+          "declined": "El negocio no compartió el historial desde la app",
           "retry": "Reintentar importación",
           "retryFailed": "No pudimos reintentar la importación. Vuelve a intentarlo.",
           "windowExpired": "Pasaron más de 24 horas desde la conexión: Meta ya no permite importar los datos de la app."

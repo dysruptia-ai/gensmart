@@ -30,6 +30,7 @@ import { startReminderWorker } from './workers/reminder.worker';
 import { startExportWorker } from './workers/export.worker';
 import { startNewsletterWorker } from './workers/newsletter.worker';
 import { startMcpWebhookWorker } from './workers/mcp-webhook.worker';
+import { startCoexistenceSyncWorker } from './workers/coexistence-sync.worker';
 import { mcpWebhookQueue } from './config/queues';
 import {
   verifyMcpSignature,
@@ -279,6 +280,7 @@ startReminderWorker();
 startExportWorker();
 startMcpWebhookWorker();
 startNewsletterWorker();
+startCoexistenceSyncWorker();
 
 // Trial expiration check — runs every hour. Suspends the org (is_suspended = true) instead of
 // downgrading its plan: there is no free tier to fall back to, and `plan`/`subscription_status` are
@@ -390,7 +392,7 @@ httpServer.listen(env.PORT, () => {
   if (!payoutKeyring()) console.warn('[partners] PARTNER_PAYOUT_ENCRYPTION_KEY not usable: partner payout methods show "Not available"');
   if (!partnerDocStorage()) console.warn('[partners] PARTNER_DOCS_* not configured: partner tax documents show "Not available"');
   console.log(`WebSocket server ready`);
-  console.log(`Workers started: message, rag, scraping, scoring, reminder, export, mcp-webhook`);
+  console.log(`Workers started: message, rag, scraping, scoring, reminder, export, mcp-webhook, coexistence-sync`);
 });
 
 export default app;

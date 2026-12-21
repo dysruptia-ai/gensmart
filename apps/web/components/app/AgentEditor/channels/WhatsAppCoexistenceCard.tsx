@@ -24,7 +24,7 @@ export interface CoexistenceStatus {
   coexistenceSync?: CoexistenceSyncStatus | null;
 }
 
-export type SyncState = 'pending' | 'requested' | 'failed' | 'completed';
+export type SyncState = 'pending' | 'requested' | 'failed' | 'completed' | 'declined';
 export interface CoexistenceSyncStatus {
   contacts: { status: SyncState };
   history: { status: SyncState };
@@ -235,6 +235,7 @@ const SYNC_LABEL: Record<SyncState, string> = {
   requested: 'sync.importing',
   completed: 'sync.imported',
   failed: 'sync.failed',
+  declined: 'sync.declined',
 };
 
 /** La tarjeta sin efectos (se prueba con un `status` simulado). */

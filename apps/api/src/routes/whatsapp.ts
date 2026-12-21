@@ -28,6 +28,7 @@ import {
 } from '../services/whatsapp.service';
 import { createSignupSession, loadSignupSession, deleteSignupSession } from '../services/whatsapp-signup-session.service';
 import { pushToBuffer } from '../services/message-buffer.service';
+import { enqueueCoexistencePayload } from '../workers/coexistence-sync.worker';
 import { whatsappWebhookSignaturePolicy } from '../services/whatsapp-webhook-policy';
 import type { BufferItem } from '../services/message-buffer.service';
 import { limitsForAgent } from '@gensmart/shared';
@@ -465,7 +466,9 @@ export async function dispatchWhatsAppWebhook(parsedBody: Record<string, unknown
         }
         // web-94: coexistencia. Solo se guarda crudo (web-95/96 lo procesan)
         if (isCoexistenceField(field)) {
-          await storeCoexistenceChange(entry.id, field, change.value);
+          const payloadId = await storeCoexistenceChange(entry.id, field, change.value);
+          // web-95: procesar contactos, historial y desconexión (los ecos quedan para web-96)
+          if (payloadId && field !== 'smb_message_echoes') await enqueueCoexistencePayload(payloadId);
           continue;
         }
         if (field !== 'messages') continue;
