@@ -42,7 +42,7 @@ test('plantilla sugerida según el objetivo; solo aprobadas y compatibles; caden
   assert.deepEqual(cadenceParts(45 * 60_000), { value: 45, unit: 'minutes' });
   assert.deepEqual(cadenceParts(20 * 3_600_000), { value: 20, unit: 'hours' });
   assert.deepEqual(cadenceParts(2 * 86_400_000), { value: 2, unit: 'days' });
-  assert.deepEqual(metricsList({ sent: 4, replied: 2, skippedByAi: 1, optedOut: 0 }).map((m) => m.value), [4, 2, 1, 0]);
+  assert.deepEqual(metricsList({ sent: 4, replied: 2, skippedByAi: 1, optedOut: 0, retried: 3 }).map((m) => m.value), [4, 2, 1, 0, 3]);
 });
 
 // ── Pestaña del agente ──
@@ -245,4 +245,52 @@ test('99b: Admin, tiempos por objetivo con el mismo editor', async () => {
     assert.ok(en.admin.settings[k] && es.admin.settings[k], k);
   }
   assert.equal(es.admin.settings.presetsRestore, 'Restaurar valores por defecto');
+});
+
+// ── web-99e: el resumen no duplica el punto después de "a. m." / "p. m." ──
+
+test('99e: resumen sin "a. m.." (es) ni "AM.." (en)', async () => {
+  const f = await import('./AgentEditor/proactiveFormat');
+  assert.equal(f.noDoubleDot('Nunca entre 8:00 p. m. y 8:00 a. m..'), 'Nunca entre 8:00 p. m. y 8:00 a. m.');
+  assert.equal(f.noDoubleDot('Never between 8:00 PM and 8:00 AM.'), 'Never between 8:00 PM and 8:00 AM.');
+  const es1 = await tab(
+    { data: { config: { ...CONFIG, cadence_mode: 'custom', custom_cadence: custom(30, 20 * H, 3 * 24 * H) }, planAllows: true, globalEnabled: true, whatsappConnected: true } },
+    false,
+    'es'
+  );
+  const line = es1.match(/Si el cliente no responde:[^<]*/)?.[0] ?? '';
+  assert.match(line, /y 8:00\Wa\.\Wm\.$/, line);
+  assert.ok(!line.endsWith('..'), line);
+  const enHtml = await tab({ data: { config: CONFIG, planAllows: true, globalEnabled: true, whatsappConnected: true } });
+  assert.ok(!(enHtml.match(/If the customer[^<]*/)?.[0] ?? '').endsWith('..'));
+});
+
+test('99e: el simulador muestra el mensaje bloqueado, el motivo y la segunda redacción', async () => {
+  const base = { config: CONFIG, planAllows: true, globalEnabled: true, whatsappConnected: false };
+  const ProactiveTab = (await import('./AgentEditor/ProactiveTab')).default;
+  void ProactiveTab;
+  const f = await import('./AgentEditor/proactiveFormat');
+  assert.equal(f.metricsList({ sent: 1, replied: 0, skippedByAi: 0, optedOut: 0 }).at(-1)?.key, 'retried');
+  for (const k of ['simBlocked', 'simBlockedWhy', 'simSecondBlocked'] as const) assert.ok(en.agentEditor.proactive[k] && es.agentEditor.proactive[k], k);
+  assert.equal(es.agentEditor.proactive.metrics.retried, 'Reescritos por repetir');
+  // las métricas incluyen los reescritos
+  const html = await tab({ data: base, metrics: { sent: 2, replied: 1, skippedByAi: 0, optedOut: 0, retried: 4 } });
+  assert.ok(html.includes(esc(p.metrics.retried)) && html.includes('>4<'));
+  const sim = (over: Record<string, unknown>) => ({
+    attempt: 2, cycle: 1, scheduledFor: null, step: 'decided', switchesOff: [], rule: null, kind: 'text' as const, template: null,
+    decision: { should_send: true, message: '¿Qué te impide decidir?', reason: 'retry: otro ángulo', stage: 'booking', opted_out: false, customer_said_when: null },
+    retry: { blockedMessage: '¿Jueves 10 o viernes 4?', blockedReason: 'it repeats the same time slots already offered: jueves 10:00 a. m. / viernes 4:00 p. m.' },
+    ...over,
+  });
+  const ok = await tab({ data: base, conversations: [{ id: 'c1', channel: 'web', status: 'active', contactName: 'Laura', lastMessageAt: null }], simulation: sim({}) }, false, 'es');
+  assert.ok(ok.includes(esc(es.agentEditor.proactive.simBlocked)) && ok.includes('¿Jueves 10 o viernes 4?'));
+  assert.ok(ok.includes('jueves 10:00 a. m. / viernes 4:00 p. m.'));
+  assert.ok(ok.includes('¿Qué te impide decidir?') && ok.includes('retry: otro ángulo'), 'la segunda redacción, la que se enviaría');
+  const twice = await tab(
+    { data: base, simulation: sim({ step: 'too_similar', rule: 'too_similar', retry: { blockedMessage: 'Uno', blockedReason: 'r', secondMessage: 'Dos' } }) },
+    false,
+    'es'
+  );
+  assert.ok(twice.includes(esc(es.agentEditor.proactive.simSecondBlocked)) && twice.includes('>Dos<'));
+  assert.ok(twice.includes(esc(es.agentEditor.proactive.rules.too_similar)));
 });

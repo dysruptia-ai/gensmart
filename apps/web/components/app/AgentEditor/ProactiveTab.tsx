@@ -22,6 +22,7 @@ import { formatDateTime } from '@/lib/formatters';
 import {
   formatClock,
   metricsList,
+  noDoubleDot,
   shortDuration,
   suggestedTemplateKey,
   usableTemplates,
@@ -61,6 +62,8 @@ interface Simulation {
   switchesOff: string[];
   rule: string | null;
   kind: 'text' | 'template' | null;
+  /** web-99e: el primer mensaje se bloqueó por repetir y hubo una segunda redacción. */
+  retry?: { blockedMessage: string; blockedReason: string; secondMessage?: string | null } | null;
   decision: { should_send: boolean; message: string; reason: string; stage: string; opted_out: boolean; customer_said_when: string | null } | null;
   template: { name: string; preview: string } | null;
 }
@@ -70,6 +73,8 @@ interface Metrics {
   replied: number;
   skippedByAi: number;
   optedOut: number;
+  /** web-99e: intentos con segunda redacción. */
+  retried?: number;
 }
 
 export interface ProactiveTabPreload {
@@ -77,6 +82,8 @@ export interface ProactiveTabPreload {
   templates?: TemplatesResponse | null;
   conversations?: SimConversation[];
   metrics?: Metrics | null;
+  /** Solo pruebas: un resultado del simulador ya cargado. */
+  simulation?: Simulation | null;
 }
 
 export interface ProactiveTabProps {
@@ -103,7 +110,7 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
   const [conversations, setConversations] = useState<SimConversation[]>(preload?.conversations ?? []);
   const [simConv, setSimConv] = useState(preload?.conversations?.[0]?.id ?? '');
   const [simulating, setSimulating] = useState(false);
-  const [simulation, setSimulation] = useState<Simulation | null>(null);
+  const [simulation, setSimulation] = useState<Simulation | null>(preload?.simulation ?? null);
   const [metrics, setMetrics] = useState<Metrics | null>(preload?.metrics ?? null);
 
   const load = useCallback(async () => {
@@ -206,14 +213,14 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
     ...(activeCadence.attempt2 ? [t('agentEditor.proactive.summary.second', { time: dur(activeCadence.attempt2.afterCustomerMin) })] : []),
     ...(activeCadence.attempt3 ? [t('agentEditor.proactive.summary.third', { time: dur(activeCadence.attempt3.afterCustomerMin) })] : []),
   ];
-  const summary = t('agentEditor.proactive.summary.text', {
+  const summary = noDoubleDot(t('agentEditor.proactive.summary.text', {
     steps:
       summaryParts.length > 1
         ? `${summaryParts.slice(0, -1).join(', ')} ${t('agentEditor.proactive.summary.and')} ${summaryParts[summaryParts.length - 1]}`
         : summaryParts[0]!,
     start: formatClock(draft.quiet_hours.start, language),
     end: formatClock(draft.quiet_hours.end, language),
-  });
+  }));
   const setMode = (mode: 'preset' | 'custom') =>
     patch(mode === 'custom' ? { cadence_mode: 'custom', custom_cadence: draft.custom_cadence ?? presetCadence } : { cadence_mode: 'preset' });
   const selected = (templates?.templates ?? []).find((tpl) => tpl.id === draft.template_id) ?? null;
@@ -558,7 +565,21 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
                 <strong>{t('agentEditor.proactive.simRule')}</strong> {ruleText(simulation.rule)}
               </p>
             )}
-            {simulation.decision && (
+            {simulation.retry && (
+              <dl className={styles.simDl}>
+                <dt>{t('agentEditor.proactive.simBlocked')}</dt>
+                <dd>{simulation.retry.blockedMessage}</dd>
+                <dt>{t('agentEditor.proactive.simBlockedWhy')}</dt>
+                <dd>{simulation.retry.blockedReason}</dd>
+                {simulation.retry.secondMessage && (
+                  <>
+                    <dt>{t('agentEditor.proactive.simSecondBlocked')}</dt>
+                    <dd>{simulation.retry.secondMessage}</dd>
+                  </>
+                )}
+              </dl>
+            )}
+            {simulation.decision && simulation.rule !== 'too_similar' && (
               <dl className={styles.simDl}>
                 <dt>should_send</dt>
                 <dd>{String(simulation.decision.should_send)}</dd>

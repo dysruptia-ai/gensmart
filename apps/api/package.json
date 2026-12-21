@@ -154,7 +154,9 @@
     "test:web89:db": "WEB89_DB_TEST=1 WEB82_DB_TEST=1 SMTP_HOST= dotenv -e ../../.env -- tsx --test --test-force-exit --test-concurrency=1 src/services/web89.test.ts src/services/legal-notice.test.ts",
     "test:web91": "tsx --test --test-force-exit src/services/web91.test.ts ../../packages/shared/src/meta-window.test.ts",
     "test:web91:db": "WEB91_DB_TEST=1 SMTP_HOST= dotenv -e ../../.env -- tsx --test --test-force-exit --test-concurrency=1 src/services/web91.test.ts",
-    "test:web81b:db": "WEB81B_DB_TEST=1 SMTP_HOST= dotenv -e ../../.env -- tsx --test --test-force-exit --test-concurrency=1 src/services/web81b.test.ts"
+    "test:web81b:db": "WEB81B_DB_TEST=1 SMTP_HOST= dotenv -e ../../.env -- tsx --test --test-force-exit --test-concurrency=1 src/services/web81b.test.ts",
+    "test:web99e": "tsx --test --test-force-exit src/services/web99e.test.ts",
+    "test:web99e:db": "WEB99_DB_TEST=1 SMTP_HOST= dotenv -e ../../.env -- tsx --test --test-force-exit --test-concurrency=1 src/services/web99e.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.78.0",

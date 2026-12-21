@@ -412,7 +412,7 @@ test('web-99c con la base', { skip: !dbEnabled }, async (t) => {
       const sim = await svc.simulateFollowup(org, conv, deps);
       assert.equal(sim.decision?.should_send, true);
       const p = prompts.at(-1)!;
-      assert.match(p.user, /Customer: ¿Cuánto vale el blanqueamiento\?\nAssistant: Cuesta \$650\.000/);
+      assert.match(p.user, /Customer: ¿Cuánto vale el blanqueamiento\?\n\[[^\]]+\] Assistant: Cuesta \$650\.000/, 'cada línea con su fecha (web-99e)');
       assert.match(p.user, /Human advisor: Hola Laura, soy Ana/);
       assert.match(p.user, /Assistant \[follow-up 1\]: Laura, ¿te aparto el viernes/);
       assert.ok(!p.user.includes('Revisando') && !p.user.includes('{"a":1}'));

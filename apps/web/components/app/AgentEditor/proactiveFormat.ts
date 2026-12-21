@@ -36,8 +36,8 @@ export function cadenceParts(ms: number): { value: number; unit: 'minutes' | 'ho
   return { value: Math.round(ms / MIN), unit: 'minutes' };
 }
 
-export function metricsList(m: { sent: number; replied: number; skippedByAi: number; optedOut: number }): Array<{
-  key: 'sent' | 'replied' | 'skippedByAi' | 'optedOut';
+export function metricsList(m: { sent: number; replied: number; skippedByAi: number; optedOut: number; retried?: number }): Array<{
+  key: 'sent' | 'replied' | 'skippedByAi' | 'optedOut' | 'retried';
   value: number;
 }> {
   return [
@@ -45,6 +45,7 @@ export function metricsList(m: { sent: number; replied: number; skippedByAi: num
     { key: 'replied', value: m.replied },
     { key: 'skippedByAi', value: m.skippedByAi },
     { key: 'optedOut', value: m.optedOut },
+    { key: 'retried', value: m.retried ?? 0 },
   ];
 }
 
@@ -89,4 +90,9 @@ export function formatClock(hhmm: string, locale: string): string {
   const [h, m] = hhmm.split(':').map(Number);
   const d = new Date(Date.UTC(2026, 0, 1, h ?? 0, m ?? 0));
   return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'UTC' }).format(d);
+}
+
+/** web-99e: un solo punto al final aunque la hora termine en "a. m." / "p. m." ("8:00 a. m.." → "8:00 a. m."). */
+export function noDoubleDot(text: string): string {
+  return text.replace(/\.\.$/, '.').replace(/\.\.(\s)/g, '.$1');
 }
