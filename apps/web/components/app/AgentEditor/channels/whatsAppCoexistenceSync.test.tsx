@@ -41,3 +41,10 @@ test('textos de importación en es y en', () => {
   assert.deepEqual(Object.keys(es.agentEditor.channels.coexistence.sync).sort(), Object.keys(tc).sort());
   assert.equal(es.agentEditor.channels.coexistence.sync.retry, 'Reintentar importación');
 });
+
+test('web-95: historial no compartido → texto propio y sin reintento', () => {
+  const html = view({ contacts: { status: 'completed' }, history: { status: 'declined' }, canRetry: false });
+  assert.ok(html.includes(`${tc.history}: The business didn`));
+  assert.ok(!html.includes(tc.retry));
+  assert.equal(es.agentEditor.channels.coexistence.sync.declined, 'El negocio no compartió el historial desde la app');
+});
