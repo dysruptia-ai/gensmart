@@ -4599,6 +4599,13 @@
           "metaNotConfirmed": "Meta no confirmó la conexión. Vuelve a intentarlo.",
           "webhookSubscribeFailed": "No pudimos activar la recepción de mensajes. Vuelve a intentarlo.",
           "generic": "No pudimos conectar tu número. Vuelve a intentarlo."
+        },
+        "humanIdle": {
+          "label": "El agente retoma después de",
+          "minutes": "{n} minutos",
+          "help": "Cuando respondes desde el celular, el agente espera este tiempo desde tu último mensaje. Si el cliente quedó esperando, responde él.",
+          "saved": "Guardado: el agente retoma después del tiempo elegido.",
+          "saveFailed": "No pudimos guardar el tiempo. Vuelve a intentarlo."
         }
       },
       "meta": {

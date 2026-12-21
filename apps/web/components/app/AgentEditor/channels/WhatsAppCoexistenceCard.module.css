@@ -42,3 +42,26 @@
   font-size: 11.5px;
   font-weight: 600;
 }
+
+/* web-96: "El agente retoma después de" */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.select {
+  align-self: flex-start;
+  min-width: 140px;
+  padding: 6px 10px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-sm);
+  background: var(--app-bg);
+  color: var(--app-ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.select:disabled {
+  opacity: 0.6;
+}

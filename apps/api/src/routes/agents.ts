@@ -16,6 +16,7 @@ import {
   emptyUsage,
   addUsage,
   buildHistory,
+  buildBusinessAppNoteBlock,
   buildCapturedValuesBlock,
   MAX_TOOL_ITERATIONS,
   type TraceIteration,
@@ -2194,7 +2195,8 @@ router.post(
       const { system: stableSystem, conversationSystem } = buildSystemParts({
         stableBlocks,
         contactPhone: PREVIEW_CONTACT_PHONE,
-        conversationBlocks: [previewReferralContext],
+        // web-96: misma nota que el worker (el historial de la vista previa nunca trae mensajes de la app)
+        conversationBlocks: [previewReferralContext, buildBusinessAppNoteBlock(history)],
       });
       fullSystemPrompt = stableSystem;
       const turnContext = buildTurnContext(turnBlocks);

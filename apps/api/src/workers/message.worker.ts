@@ -15,7 +15,8 @@ import {
 } from '../services/prompt-assembly.service';
 import { emptyUsage, addUsage } from '../services/tool-loop.service';
 import { reportLlmProviderFailure } from '../services/llm-provider-alert.service';
-import { earliestReceipt, flushBuffer } from '../services/message-buffer.service';
+import { earliestReceipt, flushBuffer, type BufferItem } from '../services/message-buffer.service';
+import { PENDING_REPLY_BLOCKED_SQL, PENDING_USER_MESSAGES_SQL } from '../services/coexistence-echo.service';
 import { incrementDemoMessages, incrementMessages, incrementWhatsAppMessages } from '../services/usage.service';
 import { replyGate, SQL_REPLY_GATE_ORG, SQL_REPLY_GATE_PROVIDER } from '../services/reply-gate';
 import {
@@ -29,6 +30,7 @@ import {
   runToolLoop,
   buildHistory,
   buildCapturedValuesBlock,
+  buildBusinessAppNoteBlock,
   MAX_TOOL_ITERATIONS,
   type TraceIteration,
 } from '../services/tool-loop.service';
@@ -131,6 +133,11 @@ interface MessageJobData {
   conversationId: string;
   agentId: string;
   organizationId: string;
+  /**
+   * web-96 (coexistencia): responder mensajes del cliente que ya están guardados (llegaron mientras el dueño
+   * respondía desde el celular). Lo encola el job `human-idle-{conversación}`; el resto del flujo es el mismo.
+   */
+  pendingReply?: { messageIds: string[] };
 }
 
 interface AgentRow {
@@ -169,6 +176,8 @@ interface ConversationRow {
   captured_variables: Record<string, unknown>;
   message_count: number;
   channel_metadata: Record<string, unknown> | null;
+  /** web-96: el dueño respondió desde la app WhatsApp Business (coexistencia) y el agente calla hasta esta hora. */
+  human_active_until: string | Date | null;
 }
 
 interface MessageRow {
@@ -203,9 +212,12 @@ interface MCPToolMapping {
 
 async function processMessage(job: Job<MessageJobData>): Promise<void> {
   const { conversationId, agentId, organizationId } = job.data;
+  const pendingReply = job.data.pendingReply ?? null;
 
-  // Step 1: Flush buffer atomically
-  const bufferedItems = await flushBuffer(conversationId);
+  // Step 1: Flush buffer atomically. web-96: in pendingReply mode the items come from the saved messages
+  // that are still unanswered (the Redis buffer is not touched).
+  const pending = pendingReply ? await loadPendingReply(conversationId, pendingReply.messageIds) : null;
+  const bufferedItems = pending ? pending.items : await flushBuffer(conversationId);
   if (!bufferedItems.length) {
     console.log(`[msg-worker] No messages in buffer for ${conversationId}`);
     return;
@@ -230,7 +242,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
 
   // Step 2: Fetch conversation
   const convResult = await query<ConversationRow>(
-    'SELECT id, agent_id, organization_id, contact_id, channel, status, captured_variables, message_count, channel_metadata FROM conversations WHERE id = $1',
+    'SELECT id, agent_id, organization_id, contact_id, channel, status, captured_variables, message_count, channel_metadata, human_active_until FROM conversations WHERE id = $1',
     [conversationId]
   );
   const conv = convResult.rows[0];
@@ -249,7 +261,11 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   // channel), with the same socket events so it shows up live in the Bandeja. Used by step 3 (human
   // takeover / agent paused) and by step 4 (suspended org / message limit reached). The buffer was
   // flushed atomically in step 1, so a retried job finds it empty and never saves it twice.
-  const saveUserMessageWithoutReply = async (): Promise<void> => {
+  // web-96: in pendingReply mode the user messages are already saved: nothing to save again.
+  // receivedAt: saved with its receipt time (not NOW()) only while the owner is active in the WhatsApp
+  // Business app, so the expiry compares it correctly with the owner's echoes (Meta timestamps).
+  const saveUserMessageWithoutReply = async (receivedAt: Date | null = null): Promise<void> => {
+    if (pending) return;
     const takeoverUserMeta: Record<string, unknown> = {};
     if (imageItems.length > 0) {
       takeoverUserMeta['hasImages'] = true;
@@ -263,9 +279,9 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
 
     const msgResult = await query<{ id: string; created_at: string }>(
       `INSERT INTO messages (conversation_id, role, content, metadata, created_at)
-       VALUES ($1, 'user', $2, $3, NOW())
+       VALUES ($1, 'user', $2, $3, COALESCE($4::timestamptz, NOW()))
        RETURNING id, created_at`,
-      [conversationId, userMessageText, JSON.stringify(takeoverUserMeta)]
+      [conversationId, userMessageText, JSON.stringify(takeoverUserMeta), receivedAt ? receivedAt.toISOString() : null]
     );
 
     await query(
@@ -301,6 +317,26 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     conv.agent_id,
   ]);
   const agentPaused = !!pausedResult.rows[0]?.inbox_paused_at && conv.status !== 'human_takeover';
+
+  // web-96 (coexistencia): the owner is answering from the WhatsApp Business app → save, no LLM, no usage and
+  // no help request (the owner is already attending). Only coexistence agents ever set human_active_until.
+  const ownerActive = !!conv.human_active_until && new Date(conv.human_active_until).getTime() > Date.now();
+  if (ownerActive && conv.status !== 'human_takeover' && !agentPaused) {
+    console.log(`[msg-worker] Owner active in the WhatsApp Business app — saving user message, skipping LLM`);
+    await saveUserMessageWithoutReply(earliestReceipt(bufferedItems));
+    return;
+  }
+  // web-96: pending replies also stop when the conversation was closed, snoozed or handed off meanwhile
+  if (pending) {
+    const blocked = await query<{ blocked: boolean }>(
+      `SELECT ${PENDING_REPLY_BLOCKED_SQL} AS blocked FROM conversations c JOIN agents a ON a.id = c.agent_id WHERE c.id = $1`,
+      [conversationId]
+    );
+    if (blocked.rows[0]?.blocked !== false) {
+      console.log(`[msg-worker] Pending reply skipped for ${conversationId}: conversation no longer waits for the agent`);
+      return;
+    }
+  }
   if (conv.status === 'human_takeover' || agentPaused) {
     console.log(
       agentPaused
@@ -525,16 +561,19 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
      LIMIT $2`,
     [conversationId, contextWindowMessages * 4] // fetch more: system + intermediate rows are filtered/folded
   );
-  const history: ChatMessage[] = buildHistory(
-    historyResult.rows
+  // web-96: the pending messages go in as the current message, never twice
+  const currentIds = new Set(pending?.ids ?? []);
+  const historyRows = historyResult.rows
       .reverse()
+      .filter((m) => !currentIds.has(m.id))
       // cart_action: orden interna al widget (add_to_cart_widget), no es parte de lo que dijo el agente.
       .filter((m) => !(m.metadata as Record<string, unknown> | null)?.['cart_action'])
       .filter((m) => !(m.metadata as Record<string, unknown> | null)?.['cart_query'])
       .filter((m) => m.role === 'user' || m.role === 'assistant' || m.role === 'human' ||
-        (m.role === 'system' && (m.metadata as Record<string, unknown>)?.['type'] === 'intervention_summary')),
-    contextWindowMessages
-  );
+        (m.role === 'system' && (m.metadata as Record<string, unknown>)?.['type'] === 'intervention_summary'));
+  const history: ChatMessage[] = buildHistory(historyRows, contextWindowMessages);
+  // web-96: un asesor respondió desde la app WhatsApp Business → nota por conversación (worker y preview)
+  const businessAppNote = buildBusinessAppNoteBlock(historyRows);
 
   // Step 8: Build tools list for LLM
   const llmTools: ToolDefinition[] = [];
@@ -867,7 +906,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   const { system: stableSystem, conversationSystem } = buildSystemParts({
     stableBlocks,
     contactPhone,
-    conversationBlocks: [referralContext],
+    conversationBlocks: [referralContext, businessAppNote],
   });
   fullSystemPrompt = stableSystem;
   const turnContext = buildTurnContext(turnBlocks);
@@ -1049,9 +1088,12 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
       // Save error message
       const errorMessage = 'Estoy teniendo un problema técnico en este momento. Dame un momento e intento de nuevo.';
       const errorMeta = { error: true, errorMessage: (retryErr as Error).message };
-      const errorSaved = await saveMessages(conversationId, userMessageText, errorMessage, errorMeta, undefined, [], earliestReceipt(bufferedItems));
-      await updateConversation(conversationId, 2);
-      notifyClients(organizationId, conversationId, userMessageText, errorMessage, errorSaved, errorMeta);
+      // web-96: a pending reply never saves the user messages again (they are already in the conversation)
+      const errorSaved = await saveMessages(
+        conversationId, userMessageText, errorMessage, errorMeta, undefined, [], earliestReceipt(bufferedItems), pending?.lastUser ?? null
+      );
+      await updateConversation(conversationId, pending ? 1 : 2);
+      notifyClients(organizationId, conversationId, userMessageText, errorMessage, errorSaved, errorMeta, [], !pending);
       return;
     }
   }
@@ -1163,7 +1205,8 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     msgMetadata,
     Object.keys(userMsgMeta).length > 0 ? userMsgMeta : undefined,
     deliveredIntermediates,
-    earliestReceipt(bufferedItems)
+    earliestReceipt(bufferedItems),
+    pending?.lastUser ?? null
   );
 
   // The summary shown in this turn is now saved (and is sent below, in Step 14).
@@ -1172,8 +1215,9 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   // web-76c: costo IA del mes sobre el precio del plan → alerta a los superadmins (como mucho 1 al día)
   if (llmUsage.costUsd > 0) void checkAiCostAlert(organizationId);
 
-  // Step 11: Update conversation stats
-  await updateConversation(conversationId, bufferedItems.length + 1 + deliveredIntermediates.length);
+  // Step 11: Update conversation stats (web-96: pending user messages were already counted when saved)
+  const userDelta = pending ? 0 : bufferedItems.length;
+  await updateConversation(conversationId, userDelta + 1 + deliveredIntermediates.length);
 
   // Step 12: Increment usage counter (skip when the Enterprise BYO key covers the agent's provider)
   // web-65: los del agente de demo van a su propio contador, nunca al del plan
@@ -1194,7 +1238,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   // toolTrace is engine-internal (up to ~3 KB per call): keep it out of the socket payload.
   const { toolTrace: _omitTrace, ...wsMetadata } = msgMetadata;
   void _omitTrace;
-  notifyClients(organizationId, conversationId, userMessageText, finalResponse, savedMessages, wsMetadata, deliveredIntermediates);
+  notifyClients(organizationId, conversationId, userMessageText, finalResponse, savedMessages, wsMetadata, deliveredIntermediates, !pending);
 
   // web-48: los textos que ya salieron guardan su wamid (o la falla) ahora que tienen fila
   for (let i = 0; i < deliveredIntermediates.length; i++) {
@@ -1208,7 +1252,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   }
 
   // Step 14b: Trigger AI scoring after enough messages (threshold: 6)
-  const updatedMessageCount = (conv.message_count ?? 0) + bufferedItems.length + 1 + deliveredIntermediates.length;
+  const updatedMessageCount = (conv.message_count ?? 0) + userDelta + 1 + deliveredIntermediates.length;
   if (updatedMessageCount >= 6) {
     try {
       const scoreCheck = await query<{ ai_score: number | null }>(
@@ -1928,15 +1972,19 @@ async function saveMessages(
   metadata: Record<string, unknown>,
   userMetadata?: Record<string, unknown>,
   intermediateTexts: string[] = [],
-  userReceivedAt: Date | null = null
+  userReceivedAt: Date | null = null,
+  /** web-96: the user message is already saved (pending reply) — only the assistant rows are inserted. */
+  existingUser: { id: string; created_at: string } | null = null
 ): Promise<SavedMessages> {
   // web-77: the customer's message keeps its receipt time (not the save time, after the LLM answered).
-  const userResult = await query<{ id: string; created_at: string }>(
-    `INSERT INTO messages (conversation_id, role, content, metadata, created_at)
-     VALUES ($1, 'user', $2, $3, COALESCE($4::timestamptz, NOW()))
-     RETURNING id, created_at`,
-    [conversationId, userMessage, JSON.stringify(userMetadata ?? {}), userReceivedAt ? userReceivedAt.toISOString() : null]
-  );
+  const userResult = existingUser
+    ? { rows: [existingUser] }
+    : await query<{ id: string; created_at: string }>(
+        `INSERT INTO messages (conversation_id, role, content, metadata, created_at)
+         VALUES ($1, 'user', $2, $3, COALESCE($4::timestamptz, NOW()))
+         RETURNING id, created_at`,
+        [conversationId, userMessage, JSON.stringify(userMetadata ?? {}), userReceivedAt ? userReceivedAt.toISOString() : null]
+      );
   // Text the model wrote before running tools (already delivered to the channel), in order.
   const intermediates: Array<{ id: string; createdAt: string }> = [];
   for (const text of intermediateTexts) {
@@ -1963,6 +2011,53 @@ async function saveMessages(
   };
 }
 
+interface PendingReply {
+  ids: string[];
+  items: BufferItem[];
+  /** The newest pending user row: saveMessages reuses it instead of inserting the user message again. */
+  lastUser: { id: string; created_at: string };
+}
+
+/**
+ * web-96: the same items step 1 gets from the Redis buffer, rebuilt from saved user messages that are still
+ * unanswered (no human/assistant row after them). Ids that got an answer meanwhile are dropped, so a job
+ * that runs twice answers nothing the second time.
+ */
+async function loadPendingReply(conversationId: string, messageIds: string[]): Promise<PendingReply | null> {
+  if (!messageIds.length) return null;
+  const stillPending = new Set((await query<{ id: string }>(PENDING_USER_MESSAGES_SQL, [conversationId])).rows.map((r) => r.id));
+  const ids = messageIds.filter((id) => stillPending.has(id));
+  if (!ids.length) return { ids: [], items: [], lastUser: { id: '', created_at: '' } };
+  const rows = await query<MessageRow>(
+    `SELECT id, role, content, metadata, created_at FROM messages
+     WHERE conversation_id = $1 AND role = 'user' AND id = ANY($2::uuid[])
+     ORDER BY created_at, id`,
+    [conversationId, ids]
+  );
+  const items: BufferItem[] = [];
+  for (const row of rows.rows) {
+    const meta = (row.metadata ?? {}) as Record<string, unknown>;
+    const receivedAt = new Date(row.created_at).getTime();
+    const images = Array.isArray(meta['images']) ? (meta['images'] as Array<Record<string, unknown>>) : [];
+    const savedImages = images.filter((img) => typeof img['data'] === 'string' && typeof img['mimeType'] === 'string');
+    const isImageOnly = savedImages.length > 0 && row.content === '[Image]';
+    if (!isImageOnly && row.content) {
+      items.push({
+        type: 'text',
+        content: row.content,
+        ...(meta['isVoiceMessage'] ? { mimeType: 'audio/voice-transcription' } : {}),
+        receivedAt,
+      });
+    }
+    for (const img of savedImages) {
+      items.push({ type: 'image', content: '', mimeType: img['mimeType'] as string, data: img['data'] as string, receivedAt });
+    }
+  }
+  const last = rows.rows[rows.rows.length - 1];
+  if (!last) return { ids: [], items: [], lastUser: { id: '', created_at: '' } };
+  return { ids: rows.rows.map((r) => r.id), items, lastUser: { id: last.id, created_at: last.created_at } };
+}
+
 async function updateConversation(conversationId: string, messageDelta: number): Promise<void> {
   await query(
     `UPDATE conversations
@@ -1981,19 +2076,23 @@ function notifyClients(
   assistantMessage: string,
   savedMessages?: SavedMessages,
   metadata?: Record<string, unknown>,
-  intermediateTexts: string[] = []
+  intermediateTexts: string[] = [],
+  /** web-96: false on a pending reply (the user messages were already sent to the dashboard when saved). */
+  includeUser = true
 ): void {
   try {
     const io = getIO();
     const msgPayload = {
       conversationId,
       messages: [
-        {
-          id: savedMessages?.userMsgId,
-          role: 'user',
-          content: userMessage,
-          createdAt: savedMessages?.userCreatedAt,
-        },
+        ...(includeUser
+          ? [{
+              id: savedMessages?.userMsgId,
+              role: 'user',
+              content: userMessage,
+              createdAt: savedMessages?.userCreatedAt,
+            }]
+          : []),
         ...intermediateTexts.map((content, i) => ({
           id: savedMessages?.intermediates[i]?.id,
           role: 'assistant',

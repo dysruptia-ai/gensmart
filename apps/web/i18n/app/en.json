@@ -4599,6 +4599,13 @@
           "metaNotConfirmed": "Meta didn't confirm the connection. Try again.",
           "webhookSubscribeFailed": "We couldn't turn on message delivery. Try again.",
           "generic": "We couldn't connect your number. Try again."
+        },
+        "humanIdle": {
+          "label": "The agent takes over again after",
+          "minutes": "{n} minutes",
+          "help": "When you reply from your phone, the agent waits this long after your last message. If the customer is still waiting, the agent replies.",
+          "saved": "Saved: the agent takes over again after the time you chose.",
+          "saveFailed": "We couldn't save the time. Please try again."
         }
       },
       "meta": {
