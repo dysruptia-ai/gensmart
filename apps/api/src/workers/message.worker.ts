@@ -55,7 +55,7 @@ import type { DropiSalesContext } from '../services/dropi-sales/service';
 import { redis } from '../config/redis';
 import { getIO } from '../config/websocket';
 import { sendToChannel } from '../services/channel-send.service';
-import { onAgentReplied } from '../services/proactive-followup.service';
+import { onAgentReplied, proactiveOptOutNote } from '../services/proactive-followup.service';
 import { resolveAccessToken } from '../services/whatsapp.service';
 import { resolveAccessToken as resolveMessengerAccessToken } from '../services/messenger.service';
 import { resolveBotToken as resolveTelegramBotToken } from '../services/telegram.service';
@@ -562,6 +562,8 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   const history: ChatMessage[] = buildHistory(historyRows, contextWindowMessages);
   // web-96: un asesor respondió desde la app WhatsApp Business → nota por conversación (worker y preview)
   const businessAppNote = buildBusinessAppNoteBlock(historyRows);
+  // web-99c: el cliente acaba de pulsar "no" en una plantilla del seguimiento → despedida breve, nada más
+  const optOutNote = conv.channel === 'whatsapp' ? await proactiveOptOutNote(conversationId) : null;
 
   // Step 8: Build tools list for LLM
   const llmTools: ToolDefinition[] = [];
@@ -894,7 +896,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   const { system: stableSystem, conversationSystem } = buildSystemParts({
     stableBlocks,
     contactPhone,
-    conversationBlocks: [referralContext, businessAppNote],
+    conversationBlocks: [referralContext, businessAppNote, optOutNote],
   });
   fullSystemPrompt = stableSystem;
   const turnContext = buildTurnContext(turnBlocks);

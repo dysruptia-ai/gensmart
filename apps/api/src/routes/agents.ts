@@ -1,6 +1,17 @@
 
-import { cancelAgentFollowups, isProactiveFollowupsEnabled } from '../services/proactive-followup.service';
-import { normalizeProactiveConfig, proactiveConfigSchema } from '@gensmart/shared';
+import {
+  DEFAULT_PROACTIVE_TIMEZONE,
+  cancelAgentFollowups,
+  getAdminPresets,
+  getCadenceForAgent,
+  isProactiveFollowupsEnabled,
+  rescheduleFollowups,
+  proactiveMetrics,
+  simulateFollowup,
+} from '../services/proactive-followup.service';
+import { suggestObjective } from '../services/proactive-objective.service';
+import { getOrgTimezone } from '../services/conversation-events.service';
+import { normalizeProactiveConfig, proactiveConfigSchema, validateCadence } from '@gensmart/shared';
 import { clampWebConfigToPlan } from '../services/plan-web-config';
 import { Router, Request, Response, NextFunction } from 'express';
 import type { ChatMessage, ToolCall } from '../services/llm.service';
@@ -2704,7 +2715,7 @@ router.patch(
 
 // ── GET/PUT /api/agents/:id/proactive (web-98) ─────────────────────────────
 // Seguimiento proactivo del agente. Owner y admin (AGENT_ADMIN_ROLES); Pro, Enterprise y el agente demo de
-// socios. El interruptor global (PROACTIVE_FOLLOWUPS_ENABLED) no bloquea guardar: solo que algo se envíe.
+// socios. El interruptor global (Admin › Ajustes, proactive_followups_enabled) no bloquea guardar: solo que algo se envíe.
 async function proactiveRow(req: Request, agentId: string): Promise<{ proactive_config: unknown }> {
   const r = await query<{ proactive_config: unknown }>('SELECT proactive_config FROM agents WHERE id = $1 AND organization_id = $2', [
     agentId,
@@ -2722,10 +2733,22 @@ router.get(
     try {
       const agentId = String(req.params['id']);
       const row = await proactiveRow(req, agentId);
+      const extra = await query<{ timezone: string | null; whatsapp_connected: boolean }>(
+        `SELECT o.settings->>'timezone' AS timezone,
+                (COALESCE(a.whatsapp_config->>'waba_id', '') <> '' AND COALESCE(a.whatsapp_config->>'connected', 'true') <> 'false') AS whatsapp_connected
+         FROM agents a JOIN organizations o ON o.id = a.organization_id WHERE a.id = $1`,
+        [agentId]
+      );
       res.json({
         config: normalizeProactiveConfig(row.proactive_config),
         planAllows: (await agentLimits(req, agentId)).proactiveFollowups,
-        globalEnabled: isProactiveFollowupsEnabled(),
+        globalEnabled: await isProactiveFollowupsEnabled(),
+        // web-99: la zona de la organización (horario silencioso) y si el tercer intento aplica (WhatsApp)
+        timezone: (await getOrgTimezone(req.org!.id)) ?? extra.rows[0]?.timezone ?? DEFAULT_PROACTIVE_TIMEZONE,
+        whatsappConnected: extra.rows[0]?.whatsapp_connected ?? false,
+        // web-99b: los tiempos recomendados por objetivo (Admin o código) y los que usa este agente
+        presets: await getAdminPresets(),
+        cadence: await getCadenceForAgent(normalizeProactiveConfig(row.proactive_config)),
       });
     } catch (err) {
       next(err);
@@ -2748,6 +2771,13 @@ router.put(
       if (!parsed.success) {
         throw new AppError(400, parsed.error.issues[0]?.message ?? 'Invalid proactive config', 'VALIDATION_ERROR');
       }
+      // web-99b: tiempos personalizados, validados con la misma regla de la UI, Admin y el motor
+      const mode = parsed.data.cadence_mode ?? 'preset';
+      if (mode === 'custom' || parsed.data.custom_cadence !== undefined) {
+        const errors = parsed.data.custom_cadence == null && mode !== 'custom' ? [] : validateCadence(parsed.data.custom_cadence);
+        if (errors.length) throw new AppError(400, 'Invalid follow-up timing', 'INVALID_CADENCE', { errors });
+      }
+      const previous = normalizeProactiveConfig((await proactiveRow(req, agentId)).proactive_config);
       const config = normalizeProactiveConfig({ ...parsed.data, preset: parsed.data.preset ?? parsed.data.objective });
       await query('UPDATE agents SET proactive_config = $3::jsonb, updated_at = NOW() WHERE id = $1 AND organization_id = $2', [
         agentId,
@@ -2755,7 +2785,135 @@ router.put(
         JSON.stringify(config),
       ]);
       if (!config.enabled) await cancelAgentFollowups(agentId, 'disabled');
-      res.json({ config, planAllows: true, globalEnabled: isProactiveFollowupsEnabled() });
+      else if (
+        JSON.stringify(await getCadenceForAgent(previous)) !== JSON.stringify(await getCadenceForAgent(config)) ||
+        JSON.stringify(previous.quiet_hours) !== JSON.stringify(config.quiet_hours)
+      ) {
+        // web-99b: los intentos ya programados toman los tiempos nuevos (nunca a menos de 15 min de ahora)
+        await rescheduleFollowups([agentId]);
+      }
+      res.json({
+        config,
+        planAllows: true,
+        globalEnabled: await isProactiveFollowupsEnabled(),
+        presets: await getAdminPresets(),
+        cadence: await getCadenceForAgent(config),
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// ── Pestaña "Seguimiento proactivo" (web-99) ────────────────────────────────
+// Las mismas reglas que GET/PUT /proactive: owner y admin, y el plan tiene que permitirlo.
+async function requireProactivePlan(req: Request, agentId: string): Promise<{ system_prompt: string }> {
+  const r = await query<{ system_prompt: string }>('SELECT system_prompt FROM agents WHERE id = $1 AND organization_id = $2', [agentId, req.org!.id]);
+  if (!r.rows[0]) throw new AppError(404, 'Agent not found', 'AGENT_NOT_FOUND');
+  if (!(await agentLimits(req, agentId)).proactiveFollowups) {
+    throw new AppError(403, 'Proactive follow-ups require the Pro plan or higher', 'PLAN_LIMIT');
+  }
+  return r.rows[0];
+}
+
+/** Como mucho `max` llamadas a la IA por hora y agente (sugerir y simular). Si Redis falla, no bloquea. */
+async function proactiveAiQuota(agentId: string, kind: string, max: number): Promise<void> {
+  const key = `proactive:${kind}:${agentId}:${Math.floor(Date.now() / 3_600_000)}`;
+  try {
+    const n = await redis.incr(key);
+    if (n === 1) await redis.expire(key, 3600);
+    if (n > max) throw new AppError(429, 'Too many requests, try again later', 'RATE_LIMITED');
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+  }
+}
+
+router.post(
+  '/:id/proactive/suggest-objective',
+  validateUUID('id'),
+  requireRole(...AGENT_ADMIN_ROLES),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const agentId = String(req.params['id']);
+      const agent = await requireProactivePlan(req, agentId);
+      if (!agent.system_prompt?.trim()) throw new AppError(400, 'The agent has no prompt yet', 'EMPTY_PROMPT');
+      await proactiveAiQuota(agentId, 'suggest', 20);
+      const lang = await query<{ language: string | null }>('SELECT language FROM users WHERE id = $1', [req.user!.userId]);
+      const suggestion = await suggestObjective(agent.system_prompt, lang.rows[0]?.language === 'en' ? 'en' : 'es');
+      if (!suggestion) throw new AppError(502, 'Could not suggest an objective', 'SUGGESTION_FAILED');
+      res.json(suggestion);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Las últimas 10 conversaciones del agente (para el simulador)
+router.get(
+  '/:id/proactive/conversations',
+  validateUUID('id'),
+  requireRole(...AGENT_ADMIN_ROLES),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const agentId = String(req.params['id']);
+      await requireProactivePlan(req, agentId);
+      const r = await query<{ id: string; channel: string; status: string; contact_name: string | null; contact_phone: string | null; last_message_at: string | null }>(
+        `SELECT c.id, c.channel, c.status, ct.name AS contact_name, ct.phone AS contact_phone, c.last_message_at
+         FROM conversations c LEFT JOIN contacts ct ON ct.id = c.contact_id
+         WHERE c.agent_id = $1 AND c.organization_id = $2 AND c.channel <> 'email'
+         ORDER BY c.last_message_at DESC NULLS LAST LIMIT 10`,
+        [agentId, req.org!.id]
+      );
+      res.json({
+        conversations: r.rows.map((c) => ({
+          id: c.id,
+          channel: c.channel,
+          status: c.status,
+          contactName: c.contact_name ?? c.contact_phone ?? null,
+          lastMessageAt: c.last_message_at,
+        })),
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// "Simular seguimiento": el mismo servicio de decisión que el worker, sin enviar ni guardar nada
+router.post(
+  '/:id/proactive/simulate',
+  validateUUID('id'),
+  requireRole(...AGENT_ADMIN_ROLES),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const agentId = String(req.params['id']);
+      await requireProactivePlan(req, agentId);
+      const conversationId = typeof req.body?.conversationId === 'string' ? req.body.conversationId : '';
+      if (!/^[0-9a-f-]{36}$/i.test(conversationId)) throw new AppError(400, 'conversationId is required', 'VALIDATION_ERROR');
+      const own = await query('SELECT 1 FROM conversations WHERE id = $1 AND agent_id = $2 AND organization_id = $3', [
+        conversationId,
+        agentId,
+        req.org!.id,
+      ]);
+      if (!own.rows.length) throw new AppError(404, 'Conversation not found', 'NOT_FOUND');
+      await proactiveAiQuota(agentId, 'simulate', 30);
+      res.json(await simulateFollowup(req.org!.id, conversationId));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Métricas de los últimos 30 días
+router.get(
+  '/:id/proactive/metrics',
+  validateUUID('id'),
+  requireRole(...AGENT_ADMIN_ROLES),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const agentId = String(req.params['id']);
+      await requireProactivePlan(req, agentId);
+      res.json(await proactiveMetrics(req.org!.id, agentId));
     } catch (err) {
       next(err);
     }

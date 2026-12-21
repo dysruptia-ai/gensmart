@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useRouter } from 'next/navigation';
-import { Star, AlertTriangle, XCircle, Bell, UserRound, Clock, Unplug, MessageSquareWarning, LayoutTemplate } from 'lucide-react';
+import { Star, AlertTriangle, XCircle, Bell, UserRound, Clock, Unplug, MessageSquareWarning, LayoutTemplate, RotateCcw } from 'lucide-react';
 import { Notification } from '@/hooks/useNotifications';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatRelativeTime } from '@/lib/formatters';
@@ -29,6 +29,7 @@ function NotifIcon({ type }: { type: string }) {
   if (type === 'channel_disconnected') return <Unplug size={16} className={styles.iconWarning} />;
   if (type === 'message_undelivered') return <MessageSquareWarning size={16} className={styles.iconDanger} />;
   if (type === 'template_status') return <LayoutTemplate size={16} className={styles.iconNeutral} />;
+  if (type === 'proactive_followup') return <RotateCcw size={16} className={styles.iconWarning} />;
   return <Bell size={16} className={styles.iconNeutral} />;
 }
 
@@ -68,6 +69,11 @@ function getNavTarget(notif: Notification): string | null {
     if (typeof agentId === 'string') q.set('agent', agentId);
     if (typeof templateId === 'string') q.set('template', templateId);
     return `/dashboard/conversations/settings?${q.toString()}`;
+  }
+  // web-99: el tercer intento no salió (plantilla, pago o límite) → la pestaña del agente
+  if (notif.type === 'proactive_followup') {
+    const agentId = notif.data?.['agentId'];
+    return typeof agentId === 'string' ? `/dashboard/agents/${agentId}?tab=proactive` : null;
   }
   if (notif.type === 'plan_usage_80' || notif.type === 'plan_usage_100' || notif.type === 'plan_canceled') {
     return '/dashboard/billing';

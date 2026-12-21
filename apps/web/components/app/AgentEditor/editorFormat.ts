@@ -25,7 +25,7 @@ export function agentPlan(orgPlan: string | null | undefined, agent: { partnerDe
 
 // ── Pestañas ────────────────────────────────────────────────────────────────
 
-export type EditorTab = 'prompt' | 'configuration' | 'variables' | 'tools' | 'settings' | 'channels' | 'pricing' | 'versions';
+export type EditorTab = 'prompt' | 'configuration' | 'variables' | 'tools' | 'settings' | 'channels' | 'proactive' | 'pricing' | 'versions';
 export const EDITOR_TABS: readonly EditorTab[] = [
   'prompt',
   'configuration',
@@ -33,6 +33,8 @@ export const EDITOR_TABS: readonly EditorTab[] = [
   'tools',
   'settings',
   'channels',
+  // web-99: seguimiento proactivo (Pro y Enterprise; en Solo y Starter se ve con candado)
+  'proactive',
   'pricing',
   'versions',
 ];

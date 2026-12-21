@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ExternalLink, Megaphone, Plus, Trash2, TriangleAlert, User, X } from 'lucide-react';
+import { BellOff, ExternalLink, Megaphone, Plus, Trash2, TriangleAlert, User, X } from 'lucide-react';
 import { INBOX_LIMITS, knownService } from '@gensmart/shared';
 import { api } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -35,6 +35,10 @@ export interface ContactPanelProps {
   threadActivity?: Array<{ id: string; at: string; text: string }>;
   /** El selector de etiquetas, anclado a "+ Agregar". */
   labelPicker?: LabelPickerData;
+  /** web-99: owner o admin (administran los agentes): puede quitar "No quiere recibir seguimientos". */
+  canManageOptOut?: boolean;
+  onOptOutCleared?: () => void;
+  onToast?: (text: string) => void;
 }
 
 type Tab = 'contact' | 'activity' | 'notes';
@@ -92,6 +96,9 @@ export default function ContactPanel({
   onRemoveLabel,
   labelPicker,
   threadActivity,
+  canManageOptOut,
+  onOptOutCleared,
+  onToast,
 }: ContactPanelProps) {
   const { t, language } = useTranslation();
   const baseId = useId();
@@ -110,6 +117,21 @@ export default function ContactPanel({
   const [timeline, setTimeline] = useState<{ key: string; events: TimelineEvent[] | null } | null>(null);
 
   const contactId = c?.contact?.id ?? null;
+  const [clearingOptOut, setClearingOptOut] = useState(false);
+
+  async function clearOptOut() {
+    if (!contactId) return;
+    setClearingOptOut(true);
+    try {
+      await api.delete(`/api/contacts/${contactId}/proactive-opt-out`);
+      onOptOutCleared?.();
+      onToast?.(t('inbox.proactive.optOutCleared'));
+    } catch {
+      onToast?.(t('inbox.proactive.optOutClearFailed'));
+    } finally {
+      setClearingOptOut(false);
+    }
+  }
 
   // La actividad se pide al abrir la pestaña (y otra vez si cambia el contacto o llega algo nuevo)
   useEffect(() => {
@@ -276,6 +298,20 @@ export default function ContactPanel({
               </Link>
             ) : (
               <p className={styles.note}>{t('inbox.contact.noContact')}</p>
+            )}
+            {/* web-99: el contacto pidió no recibir seguimientos proactivos */}
+            {contact?.proactiveOptedOutAt && (
+              <div className={styles.optOut}>
+                <span className={styles.optOutText}>
+                  <BellOff size={14} aria-hidden="true" />
+                  {t('inbox.proactive.optedOut')}
+                </span>
+                {canManageOptOut && (
+                  <InboxButton loading={clearingOptOut} onClick={() => void clearOptOut()}>
+                    {t('inbox.proactive.optOutClear')}
+                  </InboxButton>
+                )}
+              </div>
             )}
             {/* web-77: agendar con el contacto y el agente de esta conversación ya elegidos */}
             {contact && (

@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
+import { validateAdminPresets } from '@gensmart/shared';
 import { requireAuth } from '../middleware/auth';
 import { requireSuperAdmin } from '../middleware/superAdmin';
 import { validate } from '../middleware/validate';
@@ -141,11 +142,46 @@ router.put(
         }
         req.body.value = String(days);
       }
+      // web-99: interruptor global del seguimiento proactivo: solo 'true' o 'false'
+      if (key === 'proactive_followups_enabled') {
+        const v = req.body.value.trim();
+        if (v !== 'true' && v !== 'false') {
+          throw new AppError(400, 'proactive_followups_enabled must be true or false', 'VALIDATION_ERROR');
+        }
+        req.body.value = v;
+      }
+      // web-99b: tiempos por objetivo (JSON). Vacío = los valores por defecto del código ("Restaurar").
+      if (key === 'proactive_presets') {
+        const v = req.body.value.trim();
+        if (v) {
+          let parsedJson: unknown;
+          try {
+            parsedJson = JSON.parse(v);
+          } catch {
+            throw new AppError(400, 'proactive_presets must be JSON', 'INVALID_CADENCE', { errors: [{ objective: '*', field: 'cadence', code: 'invalid' }] });
+          }
+          const errors = validateAdminPresets(parsedJson);
+          if (errors.length) throw new AppError(400, 'Invalid follow-up timing', 'INVALID_CADENCE', { errors });
+          req.body.value = JSON.stringify(parsedJson);
+        } else {
+          req.body.value = '';
+        }
+      }
+      // setSettingValue guarda quién y cuándo (updated_by / updated_at) e invalida la caché de la clave
       await platformSettings.setSettingValue(
         String(req.params['key']),
         req.body.value,
         req.user!.userId
       );
+      if (key === 'proactive_presets') {
+        // web-99b: invalida la caché (setSettingValue) y reprograma lo pendiente de los agentes en modo preset
+        const { rescheduleFollowups } = await import('../services/proactive-followup.service');
+        await rescheduleFollowups(null);
+        console.log(`[admin] proactive_presets updated by admin ${req.user!.userId}: ${req.body.value || '(defaults)'}`);
+      }
+      if (key === 'proactive_followups_enabled') {
+        console.log(`[admin] proactive_followups_enabled = ${req.body.value} by admin ${req.user!.userId}`);
+      }
       res.json({ message: 'Setting updated successfully' });
     } catch (err) {
       next(err);

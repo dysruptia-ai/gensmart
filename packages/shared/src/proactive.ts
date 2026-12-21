@@ -34,6 +34,9 @@ export const proactiveConfigSchema = z
     preset: z.enum(PROACTIVE_OBJECTIVES).optional(),
     quiet_hours: proactiveQuietHoursSchema.optional(),
     template_id: z.string().uuid().nullable().optional(),
+    // web-99b: tiempos del preset de su objetivo o personalizados (validados con validateCadence)
+    cadence_mode: z.enum(['preset', 'custom']).optional(),
+    custom_cadence: z.unknown().optional(),
   })
   .strict();
 
@@ -45,6 +48,9 @@ export interface ProactiveConfig {
   preset: ProactivePreset;
   quiet_hours: { start: string; end: string };
   template_id: string | null;
+  /** web-99b: 'preset' = los tiempos de su objetivo (Admin o código); 'custom' = `custom_cadence`. */
+  cadence_mode: 'preset' | 'custom';
+  custom_cadence: ProactiveCadence | null;
 }
 
 /** La configuración guardada (JSONB, puede venir vacía o vieja) con los valores por defecto. */
@@ -63,6 +69,8 @@ export function normalizeProactiveConfig(raw: unknown): ProactiveConfig {
     preset,
     quiet_hours: qh.success ? qh.data : { ...DEFAULT_PROACTIVE_QUIET_HOURS },
     template_id: typeof o['template_id'] === 'string' ? o['template_id'] : null,
+    cadence_mode: o['cadence_mode'] === 'custom' ? 'custom' : 'preset',
+    custom_cadence: parseCadence(o['custom_cadence']),
   };
 }
 
@@ -87,4 +95,196 @@ export const PROACTIVE_CHANNELS = ['whatsapp', 'instagram', 'facebook', 'web', '
 
 export function isProactiveChannel(channel: string | null | undefined): boolean {
   return !!channel && (PROACTIVE_CHANNELS as readonly string[]).includes(channel);
+}
+
+/**
+ * web-99: ¿el texto de un botón de respuesta rápida es un "no" claro? ("No, gracias", "No me interesa",
+ * "Stop", "No more messages"…). Se usa para el opt-out por botón de las plantillas del seguimiento.
+ */
+export function isOptOutButtonText(text: string | null | undefined): boolean {
+  const t = (text ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!t) return false;
+  const patterns = [
+    /^no$/,
+    /^no gracias$/,
+    /^no me interesa( mas)?$/,
+    /^ya no me interesa$/,
+    /^no quiero (recibir )?(mas )?(mensajes|seguimientos|informacion)?$/,
+    /^no (me )?escrib(an|as) mas$/,
+    /^no mas mensajes$/,
+    /^stop$/,
+    /^parar$/,
+    /^baja$/,
+    /^darme de baja$/,
+    /^unsubscribe$/,
+    /^no thanks?( you)?$/,
+    /^not interested$/,
+    /^no more messages$/,
+  ];
+  return patterns.some((p) => p.test(t));
+}
+
+// ── web-99b: cadencia editable (Admin y "Personalizado" por agente) ──────────────────────────────
+
+/** Todo en minutos. `null` = ese intento no se envía. */
+export interface ProactiveCadence {
+  attempt1: { afterAgentReplyMin: number };
+  attempt2: { afterCustomerMin: number } | null;
+  attempt3: { afterCustomerMin: number } | null;
+}
+
+/**
+ * Límites (minutos). Las reglas de Meta: texto libre solo dentro de las 24 h desde el último mensaje del
+ * cliente (WhatsApp, Instagram, Messenger); fuera, solo plantillas aprobadas.
+ * - Intento 1: 15 min (no presionar) a 22 h (dentro de la ventana, con margen).
+ * - Intento 2: al menos 1 h después del 1 (peor caso) y hasta 23 h (1 h de margen antes de cerrar la ventana).
+ * - Intento 3: plantilla, de 24 h a 7 días (más tarde ya no es retomar la conversación).
+ * - Al menos 1 h entre intentos consecutivos.
+ */
+export const CADENCE_LIMITS = {
+  attempt1: { min: 15, max: 22 * 60 },
+  attempt2: { max: 23 * 60 },
+  attempt3: { min: 24 * 60, max: 7 * 24 * 60 },
+  gap: 60,
+} as const;
+
+export type CadenceErrorCode =
+  | 'invalid'
+  | 'attempt1_min'
+  | 'attempt1_max'
+  | 'attempt2_gap'
+  | 'attempt2_max'
+  | 'attempt3_min'
+  | 'attempt3_max'
+  | 'attempt3_gap';
+
+export interface CadenceError {
+  field: 'attempt1' | 'attempt2' | 'attempt3' | 'cadence';
+  code: CadenceErrorCode;
+}
+
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** La forma de la cadencia (sin revisar límites); null si no es una cadencia. */
+export function parseCadence(raw: unknown): ProactiveCadence | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Record<string, unknown>;
+  const a1 = o['attempt1'] as Record<string, unknown> | undefined;
+  if (!a1 || !isNum(a1['afterAgentReplyMin'])) return null;
+  const step = (v: unknown): { afterCustomerMin: number } | null | undefined => {
+    if (v === null) return null;
+    if (!v || typeof v !== 'object' || !isNum((v as Record<string, unknown>)['afterCustomerMin'])) return undefined;
+    return { afterCustomerMin: (v as { afterCustomerMin: number }).afterCustomerMin };
+  };
+  const a2 = step(o['attempt2']);
+  const a3 = step(o['attempt3']);
+  if (a2 === undefined || a3 === undefined) return null;
+  return { attempt1: { afterAgentReplyMin: a1['afterAgentReplyMin'] as number }, attempt2: a2, attempt3: a3 };
+}
+
+/** Todos los errores de la cadencia (lista vacía = válida). La misma regla en la API, Admin, el motor y la UI. */
+export function validateCadence(raw: unknown): CadenceError[] {
+  const c = parseCadence(raw);
+  if (!c) return [{ field: 'cadence', code: 'invalid' }];
+  const errors: CadenceError[] = [];
+  const a1 = c.attempt1.afterAgentReplyMin;
+  if (!Number.isInteger(a1) || a1 < 0) errors.push({ field: 'attempt1', code: 'invalid' });
+  else if (a1 < CADENCE_LIMITS.attempt1.min) errors.push({ field: 'attempt1', code: 'attempt1_min' });
+  else if (a1 > CADENCE_LIMITS.attempt1.max) errors.push({ field: 'attempt1', code: 'attempt1_max' });
+  if (c.attempt2) {
+    const a2 = c.attempt2.afterCustomerMin;
+    if (!Number.isInteger(a2) || a2 < 0) errors.push({ field: 'attempt2', code: 'invalid' });
+    else if (a2 > CADENCE_LIMITS.attempt2.max) errors.push({ field: 'attempt2', code: 'attempt2_max' });
+    // Peor caso: el cliente escribió justo antes de la respuesta del agente (los dos cuentan desde ahí)
+    else if (a2 < a1 + CADENCE_LIMITS.gap) errors.push({ field: 'attempt2', code: 'attempt2_gap' });
+  }
+  if (c.attempt3) {
+    const a3 = c.attempt3.afterCustomerMin;
+    const prev = c.attempt2 ? c.attempt2.afterCustomerMin : a1;
+    if (!Number.isInteger(a3) || a3 < 0) errors.push({ field: 'attempt3', code: 'invalid' });
+    else if (a3 < CADENCE_LIMITS.attempt3.min) errors.push({ field: 'attempt3', code: 'attempt3_min' });
+    else if (a3 > CADENCE_LIMITS.attempt3.max) errors.push({ field: 'attempt3', code: 'attempt3_max' });
+    else if (a3 < prev + CADENCE_LIMITS.gap) errors.push({ field: 'attempt3', code: 'attempt3_gap' });
+  }
+  return errors;
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(Math.round(v), lo), hi);
+
+/**
+ * Una cadencia que siempre cumple los límites (datos viejos o editados a mano): ajusta cada valor al rango
+ * y la separación de 1 h. Si no tiene forma de cadencia, `fallback`.
+ */
+export function normalizeCadence(raw: unknown, fallback: ProactiveCadence = DEFAULT_PROACTIVE_CADENCE.other): ProactiveCadence {
+  const c = parseCadence(raw);
+  if (!c) return fallback;
+  const a1 = clamp(c.attempt1.afterAgentReplyMin, CADENCE_LIMITS.attempt1.min, CADENCE_LIMITS.attempt1.max);
+  const a2 = c.attempt2 ? clamp(c.attempt2.afterCustomerMin, a1 + CADENCE_LIMITS.gap, CADENCE_LIMITS.attempt2.max) : null;
+  const a3 = c.attempt3
+    ? clamp(c.attempt3.afterCustomerMin, Math.max(CADENCE_LIMITS.attempt3.min, (a2 ?? a1) + CADENCE_LIMITS.gap), CADENCE_LIMITS.attempt3.max)
+    : null;
+  return {
+    attempt1: { afterAgentReplyMin: a1 },
+    attempt2: a2 === null ? null : { afterCustomerMin: a2 },
+    attempt3: a3 === null ? null : { afterCustomerMin: a3 },
+  };
+}
+
+function fromMs([a1, a2, a3]: readonly [number, number, number]): ProactiveCadence {
+  return { attempt1: { afterAgentReplyMin: a1 / MIN }, attempt2: { afterCustomerMin: a2 / MIN }, attempt3: { afterCustomerMin: a3 / MIN } };
+}
+
+/** Los presets del código (los de web-98), en la forma editable. */
+export const DEFAULT_PROACTIVE_CADENCE: Record<ProactivePreset, ProactiveCadence> = {
+  scheduling: fromMs(PROACTIVE_CADENCE.scheduling),
+  sales: fromMs(PROACTIVE_CADENCE.sales),
+  dropshipping: fromMs(PROACTIVE_CADENCE.dropshipping),
+  leads: fromMs(PROACTIVE_CADENCE.leads),
+  other: fromMs(PROACTIVE_CADENCE.other),
+};
+
+/** Los presets de Admin (`proactive_presets`, JSON): cada objetivo normalizado; lo que falte, el del código. */
+export function parseAdminPresets(raw: string | null | undefined): Record<ProactivePreset, ProactiveCadence> {
+  let o: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    if (parsed && typeof parsed === 'object') o = parsed as Record<string, unknown>;
+  } catch {
+    o = {};
+  }
+  const out = { ...DEFAULT_PROACTIVE_CADENCE };
+  for (const key of PROACTIVE_OBJECTIVES) {
+    if (o[key] !== undefined) out[key] = normalizeCadence(o[key], DEFAULT_PROACTIVE_CADENCE[key]);
+  }
+  return out;
+}
+
+/** Errores de un JSON de presets de Admin, por objetivo (vacío = válido). */
+export function validateAdminPresets(raw: unknown): Array<CadenceError & { objective: string }> {
+  if (!raw || typeof raw !== 'object') return [{ objective: '*', field: 'cadence', code: 'invalid' }];
+  const o = raw as Record<string, unknown>;
+  const errors: Array<CadenceError & { objective: string }> = [];
+  for (const key of Object.keys(o)) {
+    if (!(PROACTIVE_OBJECTIVES as readonly string[]).includes(key)) {
+      errors.push({ objective: key, field: 'cadence', code: 'invalid' });
+      continue;
+    }
+    for (const e of validateCadence(o[key])) errors.push({ objective: key, ...e });
+  }
+  return errors;
+}
+
+/** La cadencia en milisegundos por intento (null = intento desactivado). */
+export function cadenceOffsetsMs(c: ProactiveCadence): [number, number | null, number | null] {
+  return [
+    c.attempt1.afterAgentReplyMin * MIN,
+    c.attempt2 ? c.attempt2.afterCustomerMin * MIN : null,
+    c.attempt3 ? c.attempt3.afterCustomerMin * MIN : null,
+  ];
 }

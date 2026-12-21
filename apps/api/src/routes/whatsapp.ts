@@ -1,3 +1,4 @@
+import { handleProactiveButtonReply } from '../services/proactive-followup.service';
 import { Router, Request, Response, NextFunction } from 'express';
 import { clearChannelHealth, forgetChannelHealth } from '../services/channel-health.service';
 import { applyWhatsAppStatus, type WhatsAppStatusUpdate } from '../services/whatsapp-delivery.service';
@@ -132,17 +133,48 @@ type WaInboundValue = {
     };
     context?: {
       referred_product?: Record<string, unknown>;
+      /** wamid del mensaje al que responde (p. ej. el botón de una plantilla). */
+      id?: string;
     };
+    /** Respuesta rápida de una plantilla. */
+    button?: { text?: string; payload?: string };
+    /** Respuesta a un mensaje interactivo (botones de respuesta). */
+    interactive?: { type?: string; button_reply?: { id?: string; title?: string } };
     timestamp: string;
   }>;
   statuses?: WhatsAppStatusUpdate[];
 };
+
+/** El texto de un botón pulsado (`button.text` o `interactive.button_reply.title`); null si no es un botón. */
+export function buttonReplyText(message: { type: string; button?: { text?: string; payload?: string }; interactive?: { type?: string; button_reply?: { title?: string } } }): string | null {
+  if (message.type === 'button') return (message.button?.text ?? message.button?.payload ?? '').trim();
+  if (message.type === 'interactive' && message.interactive?.type === 'button_reply') return (message.interactive.button_reply?.title ?? '').trim();
+  return null;
+}
 
 /** Flujo de siempre para un mensaje entrante (el primero del change), sin cambios desde antes de web-48. */
 async function processInboundValue(value: WaInboundValue): Promise<void> {
   if (!value.messages?.length) return;
   const message = value.messages[0];
   const phoneNumberId = value.metadata?.phone_number_id;
+
+  // web-99c: el botón de una plantilla (`button`) o de un mensaje interactivo (`button_reply`) es texto del
+  // cliente con el texto del botón: entra por el flujo normal, reabre el ciclo y el agente responde.
+  const buttonText = buttonReplyText(message);
+  if (buttonText !== null) {
+    // web-99: el "no" de una plantilla del seguimiento marca además la baja (y el agente solo se despide)
+    if (message.type === 'button' && phoneNumberId && message.from) {
+      await handleProactiveButtonReply({
+        phoneNumberId,
+        fromPhone: message.from,
+        text: buttonText,
+        contextWamid: message.context?.id ?? null,
+      });
+    }
+    if (!buttonText.trim()) return;
+    message.type = 'text';
+    message.text = { body: buttonText };
+  }
 
   // Handle text and image messages
   if (message.type !== 'text' && message.type !== 'image' && message.type !== 'audio') {

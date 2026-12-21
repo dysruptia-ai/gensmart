@@ -31,6 +31,7 @@ import { createNotification } from './notification.service';
 import { META_BASE_URL, getPhoneNumberInfo, isWhatsAppFakeSend, resolveAccessToken, sendTemplateMessage } from './whatsapp.service';
 import { deliveryErrorFrom, recordSendOutcome, type DeliveryState, type SendOutcome } from './whatsapp-delivery.service';
 import { observeSend } from './channel-health.service';
+import { incrementDemoMessages, incrementMessages, incrementWhatsAppMessages } from './usage.service';
 import { wabaPaymentMissing, wabaPaymentWarning, type WabaPaymentWarning } from './whatsapp-waba-payment.service';
 
 export const TEMPLATE_SYNC_STALE_MS = 10 * 60 * 1000;
@@ -833,7 +834,7 @@ export async function handleTemplateStatusUpdate(wabaId: string, value: Template
   }
 }
 
-// ── Enviar una plantilla desde la Bandeja ────────────────────────────────────
+// ── Enviar una plantilla (Bandeja y seguimiento proactivo) ────────────────────
 
 export interface SendTemplateResult {
   message: {
@@ -845,25 +846,70 @@ export interface SendTemplateResult {
   } & DeliveryState;
 }
 
-export async function sendTemplateToConversation(
-  organizationId: string,
-  userId: string,
-  conversationId: string,
-  body: { templateId?: unknown; params?: unknown }
-): Promise<SendTemplateResult> {
+/**
+ * web-99: quién envía la plantilla.
+ * - `user`: una persona desde la Bandeja (`role='human'`, `metadata.sentBy`).
+ * - `agent`: el seguimiento proactivo (`role='assistant'`, `metadata.proactive`). Cuenta el uso como el paso 12
+ *   del worker: 1 mensaje del plan (o del demo; nada si la clave BYO lo cubre) + el contador de WhatsApp.
+ */
+export type TemplateActor =
+  | { type: 'user'; userId: string }
+  | { type: 'agent'; followupId: string; attempt: number; cycle?: number; countPlanMessage?: boolean };
+
+export interface DeliverTemplateInput {
+  organizationId: string;
+  conversationId: string;
+  templateId: unknown;
+  params: unknown;
+  actor: TemplateActor;
+}
+
+export interface DeliverTemplateResult {
+  message: {
+    id: string;
+    role: 'human' | 'assistant';
+    content: string;
+    metadata: Record<string, unknown>;
+    createdAt: string;
+  } & DeliveryState;
+  outcome: SendOutcome;
+}
+
+/** Plantillas enviadas en las últimas 24 h mientras el cliente no responde (las que fallaron no cuentan). */
+export async function templatesSentSinceCustomer(conversationId: string): Promise<number> {
+  const sentCount = await query<{ n: string }>(
+    `SELECT COUNT(*) AS n FROM messages
+     WHERE conversation_id = $1 AND role IN ('human', 'assistant') AND metadata ? 'template'
+       AND created_at > NOW() - interval '24 hours'
+       AND created_at > COALESCE((SELECT MAX(created_at) FROM messages WHERE conversation_id = $1 AND role = 'user'), '-infinity'::timestamptz)
+       AND COALESCE(delivery_status, '') <> 'failed'`,
+    [conversationId]
+  );
+  return Number(sentCount.rows[0]?.n ?? 0);
+}
+
+/**
+ * El núcleo del envío de una plantilla: valida la plantilla (aprobada y compatible) y sus variables, aplica
+ * el límite de 3 por conversación en 24 h, envía (la función central registra el wamid propio), guarda el
+ * resultado, actualiza la conversación y emite los sockets. Lanza AppError con los mismos códigos de siempre.
+ */
+export async function deliverTemplate(input: DeliverTemplateInput): Promise<DeliverTemplateResult> {
+  const { organizationId, conversationId, actor } = input;
   const conv = (
-    await query<{ id: string; status: string; taken_over_by: string | null; channel: string; agent_id: string; contact_id: string | null }>(
-      'SELECT id, status, taken_over_by, channel, agent_id, contact_id FROM conversations WHERE id = $1 AND organization_id = $2',
+    await query<{ id: string; channel: string; agent_id: string; contact_id: string | null }>(
+      'SELECT id, channel, agent_id, contact_id FROM conversations WHERE id = $1 AND organization_id = $2',
       [conversationId, organizationId]
     )
   ).rows[0];
   if (!conv) throw new AppError(404, 'Conversation not found', 'NOT_FOUND');
-  if (conv.status !== 'human_takeover') throw new AppError(400, 'Conversation is not in takeover mode', 'NOT_IN_TAKEOVER');
-  if (conv.taken_over_by !== userId) throw new AppError(403, 'You are not the active agent for this conversation', 'FORBIDDEN');
   if (conv.channel !== 'whatsapp') throw new AppError(400, 'Templates are only for WhatsApp', 'NOT_WHATSAPP');
 
-  const agent = (await query<{ whatsapp_config: Record<string, unknown> | null }>('SELECT whatsapp_config FROM agents WHERE id = $1', [conv.agent_id]))
-    .rows[0];
+  const agent = (
+    await query<{ whatsapp_config: Record<string, unknown> | null; partner_demo_of: string | null }>(
+      'SELECT whatsapp_config, partner_demo_of FROM agents WHERE id = $1',
+      [conv.agent_id]
+    )
+  ).rows[0];
   const cfg = agent?.whatsapp_config ?? {};
   const fake = isWhatsAppFakeSend();
   if (!cfg['connected'] || !cfg['phone_number_id'] || !(cfg['access_token_encrypted'] || fake)) {
@@ -871,7 +917,7 @@ export async function sendTemplateToConversation(
   }
   const wabaId = typeof cfg['waba_id'] === 'string' ? cfg['waba_id'] : '';
 
-  const templateId = typeof body.templateId === 'string' ? body.templateId : '';
+  const templateId = typeof input.templateId === 'string' ? input.templateId : '';
   if (!/^[0-9a-f-]{36}$/i.test(templateId)) throw new AppError(400, 'templateId is required', 'VALIDATION_ERROR');
   const row = (await query<TemplateRow>('SELECT * FROM whatsapp_templates WHERE id = $1 AND organization_id = $2', [templateId, organizationId]))
     .rows[0];
@@ -881,7 +927,7 @@ export async function sendTemplateToConversation(
   if (!templateSupport(row.components).supported) throw new AppError(409, 'This template cannot be sent from GenSmart yet', 'TEMPLATE_UNSUPPORTED');
 
   // Variables: todas, sin vacíos ni saltos de línea, y ninguna de más
-  const raw = body.params && typeof body.params === 'object' && !Array.isArray(body.params) ? (body.params as Record<string, unknown>) : {};
+  const raw = input.params && typeof input.params === 'object' && !Array.isArray(input.params) ? (input.params as Record<string, unknown>) : {};
   const names = (row.params ?? []).map((p) => p.name);
   const extra = Object.keys(raw).filter((k) => !names.includes(k));
   if (extra.length) throw new AppError(400, 'Unknown template variables', 'TEMPLATE_PARAMS', { param: extra[0]!, reason: 'param_unknown' });
@@ -894,15 +940,7 @@ export async function sendTemplateToConversation(
   }
 
   // Límite por conversación: 3 en 24 h mientras el cliente no responde (las que fallaron no cuentan)
-  const sentCount = await query<{ n: string }>(
-    `SELECT COUNT(*) AS n FROM messages
-     WHERE conversation_id = $1 AND role = 'human' AND metadata ? 'template'
-       AND created_at > NOW() - interval '24 hours'
-       AND created_at > COALESCE((SELECT MAX(created_at) FROM messages WHERE conversation_id = $1 AND role = 'user'), '-infinity'::timestamptz)
-       AND COALESCE(delivery_status, '') <> 'failed'`,
-    [conversationId]
-  );
-  if (Number(sentCount.rows[0]?.n ?? 0) >= WHATSAPP_TEMPLATE_LIMITS.perConversationPerDay) {
+  if ((await templatesSentSinceCustomer(conversationId)) >= WHATSAPP_TEMPLATE_LIMITS.perConversationPerDay) {
     throw new AppError(429, 'Template limit reached for this conversation', 'TEMPLATE_LIMIT');
   }
 
@@ -911,15 +949,24 @@ export async function sendTemplateToConversation(
     : null;
   if (!phone) throw new AppError(409, 'The contact has no phone number', 'NO_PHONE');
 
-  const sender = await query<{ name: string | null }>('SELECT name FROM users WHERE id = $1', [userId]);
   const content = fillTemplate(row.body_text, values);
-  const metadata: Record<string, unknown> = {
-    sentBy: { id: userId, name: sender.rows[0]?.name ?? null },
-    template: { id: row.id, name: row.name, language: row.language, category: row.category, params: values },
-  };
+  const template = { id: row.id, name: row.name, language: row.language, category: row.category, params: values };
+  let role: 'human' | 'assistant';
+  let metadata: Record<string, unknown>;
+  if (actor.type === 'user') {
+    const sender = await query<{ name: string | null }>('SELECT name FROM users WHERE id = $1', [actor.userId]);
+    role = 'human';
+    metadata = { sentBy: { id: actor.userId, name: sender.rows[0]?.name ?? null }, template };
+  } else {
+    role = 'assistant';
+    metadata = {
+      proactive: { attempt: actor.attempt, followupId: actor.followupId, ...(actor.cycle && actor.cycle > 1 ? { cycle: actor.cycle } : {}) },
+      template,
+    };
+  }
   const saved = await query<{ id: string; created_at: string }>(
-    `INSERT INTO messages (conversation_id, role, content, metadata, created_at) VALUES ($1, 'human', $2, $3, NOW()) RETURNING id, created_at`,
-    [conversationId, content, JSON.stringify(metadata)]
+    `INSERT INTO messages (conversation_id, role, content, metadata, created_at) VALUES ($1, $2, $3, $4, NOW()) RETURNING id, created_at`,
+    [conversationId, role, content, JSON.stringify(metadata)]
   );
   const messageId = saved.rows[0]!.id;
 
@@ -945,7 +992,14 @@ export async function sendTemplateToConversation(
     conversationId,
   ]);
 
-  const message = { id: messageId, role: 'human' as const, content, metadata, createdAt: saved.rows[0]!.created_at, ...delivery };
+  // Uso del seguimiento proactivo: la misma regla del paso 12 del worker
+  if (actor.type === 'agent') {
+    if (agent?.partner_demo_of) await incrementDemoMessages(conv.agent_id);
+    else if (actor.countPlanMessage !== false) await incrementMessages(organizationId);
+    await incrementWhatsAppMessages(organizationId);
+  }
+
+  const message = { id: messageId, role, content, metadata, createdAt: saved.rows[0]!.created_at, ...delivery };
   try {
     const io = getIO();
     io.to(`org:${organizationId}`).emit('message:new', { conversationId, messages: [message] });
@@ -958,5 +1012,31 @@ export async function sendTemplateToConversation(
   } catch {
     // WebSocket no inicializado
   }
-  return { message };
+  return { message, outcome };
+}
+
+/** Desde la Bandeja: exige el control de la conversación y la persona que lo tiene. */
+export async function sendTemplateToConversation(
+  organizationId: string,
+  userId: string,
+  conversationId: string,
+  body: { templateId?: unknown; params?: unknown }
+): Promise<SendTemplateResult> {
+  const conv = (
+    await query<{ id: string; status: string; taken_over_by: string | null }>(
+      'SELECT id, status, taken_over_by FROM conversations WHERE id = $1 AND organization_id = $2',
+      [conversationId, organizationId]
+    )
+  ).rows[0];
+  if (!conv) throw new AppError(404, 'Conversation not found', 'NOT_FOUND');
+  if (conv.status !== 'human_takeover') throw new AppError(400, 'Conversation is not in takeover mode', 'NOT_IN_TAKEOVER');
+  if (conv.taken_over_by !== userId) throw new AppError(403, 'You are not the active agent for this conversation', 'FORBIDDEN');
+  const { message } = await deliverTemplate({
+    organizationId,
+    conversationId,
+    templateId: body.templateId,
+    params: body.params,
+    actor: { type: 'user', userId },
+  });
+  return { message: { ...message, role: 'human' } };
 }

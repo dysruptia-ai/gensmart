@@ -778,7 +778,8 @@
           "mcp": "External tools (MCP)",
           "emailAlerts": "Email alerts",
           "subAccounts": "Sub-accounts",
-          "takeover": "Human takeover"
+          "takeover": "Human takeover",
+          "proactive": "Proactive follow-up"
         },
         "memory": "Last {n} messages",
         "length": {

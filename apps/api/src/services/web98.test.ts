@@ -53,7 +53,7 @@ test('configuración: zod y valores por defecto', () => {
   assert.equal(proactiveConfigSchema.safeParse({ enabled: true, objective: 'sales', quiet_hours: { start: '25:00', end: '08:00' } }).success, false);
   assert.equal(proactiveConfigSchema.safeParse({ enabled: true, objective: 'sales', extra: 1 }).success, false);
   const d = normalizeProactiveConfig({});
-  assert.deepEqual(d, { enabled: false, objective: 'other', preset: 'other', quiet_hours: { start: '20:00', end: '08:00' }, template_id: null });
+  assert.deepEqual(d, { enabled: false, objective: 'other', preset: 'other', quiet_hours: { start: '20:00', end: '08:00' }, template_id: null, cadence_mode: 'preset', custom_cadence: null });
   assert.equal(normalizeProactiveConfig({ enabled: true, objective: 'leads' }).preset, 'leads');
 });
 
@@ -124,13 +124,13 @@ test('al menos 1 h entre intentos; horario silencioso; horario inteligente', () 
 });
 
 // ── Ventanas ──
-test('ventana: WhatsApp 2 → 3, el 3 es plantilla (web-99); Instagram/Messenger solo standard; web y Telegram sin ventana', () => {
+test('ventana: WhatsApp 2 → 3, el 3 es plantilla; Instagram/Messenger solo standard; web y Telegram sin ventana', () => {
   const customer = new Date('2026-12-21T00:00:00Z');
   const inside = new Date('2026-12-21T20:00:00Z');
   const outside = new Date('2026-12-22T01:00:00Z');
   assert.deepEqual(windowVerdict('whatsapp', 2, customer, inside), { ok: true, windowOpen: true });
   assert.deepEqual(windowVerdict('whatsapp', 2, customer, outside), { ok: false, reason: 'window_closed', nextAttempt: true });
-  assert.deepEqual(windowVerdict('whatsapp', 3, customer, outside), { ok: false, reason: 'template_pending_web99', nextAttempt: false });
+  assert.deepEqual(windowVerdict('whatsapp', 3, customer, outside), { ok: false, reason: 'template', nextAttempt: false });
   for (const ch of ['instagram', 'facebook']) {
     assert.deepEqual(windowVerdict(ch, 1, customer, inside), { ok: true, windowOpen: true });
     // human_agent (24 h – 7 días) nunca: cerrada y sin más intentos
@@ -209,7 +209,6 @@ test('web-98 con la base', { skip: !dbEnabled }, async (t) => {
   const { cancelProactiveFollowUp } = await import('./coexistence-echo.service');
   const fx = await startInboxFixture('iweb98');
   const q = fx.query;
-  const prevSwitch = process.env['PROACTIVE_FOLLOWUPS_ENABLED'];
 
   const jobs = new Map<string, string>();
   const removed: string[] = [];
@@ -271,14 +270,14 @@ test('web-98 con la base', { skip: !dbEnabled }, async (t) => {
     const due = async (id: string) => q(`UPDATE agent_followups SET scheduled_for = NOW() - interval '1 minute' WHERE id = $1`, [id]);
 
     await t.test('interruptor global apagado: nada se programa', async () => {
-      delete process.env['PROACTIVE_FOLLOWUPS_ENABLED'];
+      svc.setProactiveGlobalForTests(false);
       const conv = await quietConv();
       await replied(conv);
       assert.equal((await fus(conv)).length, 0);
       assert.equal(jobs.size, 0);
     });
 
-    process.env['PROACTIVE_FOLLOWUPS_ENABLED'] = 'true';
+    svc.setProactiveGlobalForTests(true);
 
     await t.test('programa el intento 1 (y no en Starter, ni con el agente apagado, ni por email)', async () => {
       const conv = await quietConv();
@@ -430,10 +429,11 @@ test('web-98 con la base', { skip: !dbEnabled }, async (t) => {
       await replied(conv3);
       const [row3] = await fus(conv3);
       await due(row3!.id);
-      delete process.env['PROACTIVE_FOLLOWUPS_ENABLED'];
+      svc.setProactiveGlobalForTests(false);
       assert.equal(await svc.runFollowup(row3!.id, deps), 'skipped');
-      assert.equal((await fus(conv3))[0]!.reason, 'disabled');
-      process.env['PROACTIVE_FOLLOWUPS_ENABLED'] = 'true';
+      // web-99: el interruptor global (Admin) tiene su propio motivo
+      assert.equal((await fus(conv3))[0]!.reason, 'global_off');
+      svc.setProactiveGlobalForTests(true);
       assert.equal(decideCalls, calls);
     });
 
@@ -450,7 +450,7 @@ test('web-98 con la base', { skip: !dbEnabled }, async (t) => {
       assert.deepEqual(rows.map((r) => [r.status, r.reason]), [['failed', 'meta_per_user_limit']]);
     });
 
-    await t.test('WhatsApp: el intento 2 fuera de la ventana pasa al 3 (plantilla pendiente de web-99)', async () => {
+    await t.test('WhatsApp: el intento 2 fuera de la ventana pasa al 3 (plantilla)', async () => {
       const conv = await quietConv(proOrg, agent, 'whatsapp');
       // el cliente escribió hace 23 h 50 min: con 1 h tras el intento 1, el 2 cae fuera de la ventana
       await q(`UPDATE messages SET created_at = NOW() - interval '23 hours 50 minutes' WHERE conversation_id = $1 AND role = 'user'`, [conv]);
@@ -470,7 +470,8 @@ test('web-98 con la base', { skip: !dbEnabled }, async (t) => {
       // cuando le toca (días después), la ventana está cerrada
       await q(`UPDATE messages SET created_at = NOW() - interval '3 days' WHERE conversation_id = $1 AND role = 'user'`, [conv]);
       assert.equal(await svc.runFollowup(rows[2]!.id, deps), 'skipped');
-      assert.equal((await fus(conv))[2]!.reason, 'template_pending_web99');
+      // web-99: va por plantilla; este agente no tiene una elegida → omitido con aviso
+      assert.equal((await fus(conv))[2]!.reason, 'no_template');
     });
 
     await t.test('Instagram fuera de las 24 h: nada se programa', async () => {
@@ -515,8 +516,7 @@ test('web-98 con la base', { skip: !dbEnabled }, async (t) => {
     });
   } finally {
     svc.setFollowupQueueForTests(null);
-    if (prevSwitch === undefined) delete process.env['PROACTIVE_FOLLOWUPS_ENABLED'];
-    else process.env['PROACTIVE_FOLLOWUPS_ENABLED'] = prevSwitch;
+    svc.setProactiveGlobalForTests(null);
     if (redisKeys.length) await redis.del(...redisKeys);
     await fx.cleanup();
     redis.disconnect();
