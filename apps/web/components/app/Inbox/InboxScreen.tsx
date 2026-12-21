@@ -362,6 +362,11 @@ export default function InboxScreen() {
         l.patch({ conversationId: data.conversationId, handoffAt: data.handedOffAt });
         if (data.conversationId === openId) th.applyHandoff(data.handedOffAt, data.event);
       }
+      // web-97: coexistencia, el aviso "Estás respondiendo desde el celular" del hilo abierto
+      if (data.humanActiveUntil !== undefined && data.conversationId === openId) {
+        const until = data.humanActiveUntil;
+        th.patchConversation((c) => ({ ...c, humanActiveUntil: until }));
+      }
       // web-46: el resumen con IA solo le importa al hilo abierto
       if (data.aiSummary && data.conversationId === openId) th.applyChange({ aiSummary: data.aiSummary, updatedAt: data.updatedAt });
       const changed = !!status || Object.keys(fields).length > 0 || data.takenOverBy !== undefined;
@@ -378,6 +383,12 @@ export default function InboxScreen() {
       });
       if (data.conversationId === openId) th.applyChange(data);
       rc();
+    };
+
+    // web-97: edición, eliminación o reacción del dueño desde la app (no crea un mensaje nuevo)
+    const handleMessageUpdate: WebSocketEvents['message:update'] = (data) => {
+      const { thread: th, conversationId: openId } = live.current;
+      if (data.conversationId === openId) th.patchMessage(data.messageId, { content: data.content, metadata: data.metadata });
     };
 
     const handleTakeover: WebSocketEvents['takeover:status'] = (data) => {
@@ -468,6 +479,7 @@ export default function InboxScreen() {
     on('inbox-views:changed', handleViews);
     on('message:new', handleMessage);
     on('message:status', handleStatus);
+    on('message:update', handleMessageUpdate);
     on('conversation:note', handleNote);
     on('conversation:note-deleted', handleNoteDeleted);
     on('inbox-labels:changed', handleLabels);
@@ -481,6 +493,7 @@ export default function InboxScreen() {
       off('inbox-views:changed', handleViews);
       off('message:new', handleMessage);
       off('message:status', handleStatus);
+      off('message:update', handleMessageUpdate);
       off('conversation:note', handleNote);
       off('conversation:note-deleted', handleNoteDeleted);
       off('inbox-labels:changed', handleLabels);

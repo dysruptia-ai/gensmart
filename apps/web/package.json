@@ -40,6 +40,7 @@
     "test:web80": "tsx --test lib/partner-invite.test.ts lib/proxy-web80.test.ts components/app/Partners/partnersFormat.test.ts components/app/AgentEditor/editorFormat.test.ts lib/app-i18n-keys.test.ts",
     "test:web86b": "tsx --test lib/i18n-braces-web86b.test.ts lib/translate.test.ts lib/app-i18n-keys.test.ts",
     "test:web94": "tsx --require ./scripts/test-css-stub.cjs --test components/app/AgentEditor/channels/whatsAppCoexistenceSync.test.tsx components/app/AgentEditor/channels/whatsAppCoexistenceCard.test.tsx lib/app-i18n-keys.test.ts",
+    "test:web97": "tsx --require ./scripts/test-css-stub.cjs --test components/app/web97.test.tsx components/app/AgentEditor/channels/whatsAppCoexistenceSync.test.tsx components/app/AgentEditor/channels/whatsAppCoexistenceCard.test.tsx lib/app-i18n-keys.test.ts",
     "test:web96": "tsx --require ./scripts/test-css-stub.cjs --test components/app/AgentEditor/channels/whatsAppCoexistenceSync.test.tsx lib/app-i18n-keys.test.ts",
     "test:web93": "tsx --require ./scripts/test-css-stub.cjs --test components/app/AgentEditor/channels/fbLogin.test.ts components/app/AgentEditor/channels/whatsAppCoexistenceCard.test.tsx lib/app-i18n-keys.test.ts",
     "test:web86": "tsx --test components/app/Partners/web86Format.test.ts components/app/Admin/partnersAdminFormat.test.ts lib/legal-web70.test.ts lib/app-i18n-keys.test.ts"

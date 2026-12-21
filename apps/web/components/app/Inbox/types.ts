@@ -191,6 +191,14 @@ export interface MessageMetadata {
   template?: { id: string; name: string; language: string; category: string | null; params: Record<string, string> };
   /** web-91: salió por Messenger/Instagram con la etiqueta HUMAN_AGENT de Meta. */
   metaTag?: 'HUMAN_AGENT';
+  /** web-96/97: coexistencia. `business_app` = el dueño respondió desde la app WhatsApp Business. */
+  source?: string;
+  /** web-95: llegó con el historial importado de la app. */
+  imported?: boolean;
+  /** web-97: el dueño lo editó o eliminó en la app. */
+  edited?: boolean;
+  edited_at?: string;
+  revoked?: boolean;
   [key: string]: unknown;
 }
 
@@ -252,6 +260,8 @@ export interface ConversationDetail {
   closedBy?: string | null;
   closedByName?: string | null;
   labels?: LabelRef[];
+  /** web-97: coexistencia. El dueño responde desde la app hasta esta hora; null = el agente atiende. */
+  humanActiveUntil?: string | null;
 }
 
 export type ConversationEventType =

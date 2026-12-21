@@ -642,6 +642,7 @@ router.get(
         closed_by: string | null;
         closed_by_name: string | null;
         agent_variables: unknown;
+        human_active_until: string | null;
       }>(
         `SELECT
            c.id, c.agent_id, a.name as agent_name, a.variables AS agent_variables, c.organization_id,
@@ -660,7 +661,8 @@ router.get(
            ${WAITING_SINCE_SQL} AS waiting_since,
            (SELECT MAX(created_at) FROM messages WHERE conversation_id = c.id AND role = 'user') AS last_customer_message_at,
            c.snoozed_until, c.snoozed_by, sb.name AS snoozed_by_name, c.follow_up_at,
-           c.closed_outcome, c.closed_at, c.closed_by, cb.name AS closed_by_name
+           c.closed_outcome, c.closed_at, c.closed_by, cb.name AS closed_by_name,
+           c.human_active_until
          ${INBOX_FROM}
          LEFT JOIN users u ON c.taken_over_by = u.id
          LEFT JOIN users sb ON c.snoozed_by = sb.id
@@ -774,6 +776,8 @@ router.get(
           closedAt: conv.closed_at,
           closedBy: conv.closed_by,
           closedByName: conv.closed_by_name,
+          // web-97: coexistencia, el dueño responde desde la app hasta esta hora (null = el agente atiende)
+          humanActiveUntil: conv.human_active_until,
           labels,
         },
         events,
@@ -1245,6 +1249,27 @@ router.post(
       const releasedEvent = await releaseToAgent(conv, req.user!.userId);
 
       res.json({ message: 'Conversation released to AI', status: 'active', event: releasedEvent });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// ── POST /api/conversations/:id/resume-agent (web-97) ───────────────────────
+// Coexistencia: el dueño respondía desde la app WhatsApp Business. Mismos permisos que tomar/devolver.
+router.post(
+  '/:id/resume-agent',
+  validateUUID('id'),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const conversationId = String(req.params['id']);
+      const { resumeAgentNow } = await import('../services/coexistence-echo.service');
+      const { humanIdleDeps, cancelHumanIdleJob } = await import('../workers/human-idle.worker');
+      const outcome = await resumeAgentNow(conversationId, req.org!.id, { ...humanIdleDeps, cancelScheduled: cancelHumanIdleJob });
+      if (outcome === null) throw new AppError(404, 'Conversation not found', 'NOT_FOUND');
+      console.log(`[human-idle] Conversation ${conversationId}: resumed from the inbox (${outcome})`);
+      emitConversationChange(req.org!.id, conversationId, { humanActiveUntil: null });
+      res.json({ humanActiveUntil: null, outcome });
     } catch (err) {
       next(err);
     }

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { memo } from 'react';
-import { FileText, Image as ImageIcon, LayoutTemplate, Mic, RefreshCw, UserRound, X } from 'lucide-react';
+import { FileText, Image as ImageIcon, LayoutTemplate, Mic, RefreshCw, Smartphone, Trash2, UserRound, X } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { clockTime } from './inboxFormat';
 import AgentStepsBlock from './AgentStepsBlock';
@@ -9,6 +9,7 @@ import LinkifiedText from '@/components/app/LinkifiedText/LinkifiedText';
 import { MESSAGE_LINK_REL, readLinkButton } from '@/lib/linkify';
 import { deliveryReason, humanTemplateName } from './whatsappTemplates';
 import { sentWithHumanAgentTag } from './metaWindow';
+import { isFromBusinessApp } from './businessApp';
 import type { ThreadMessage } from './types';
 import styles from './ThreadBubble.module.css';
 
@@ -78,6 +79,8 @@ function ThreadBubble({
   const undelivered = !message.delivery && message.deliveryStatus === 'failed' && role !== 'user';
   const kind = message.deliveryError?.kind ?? 'other';
   const reason = undelivered ? deliveryReason(message.deliveryError, channel, t, channelLabel) : '';
+  // web-97: el dueño respondió desde la app WhatsApp Business (coexistencia)
+  const fromPhone = isFromBusinessApp(message);
   const template = metadata.template && typeof metadata.template.name === 'string' ? metadata.template : null;
 
   return (
@@ -89,6 +92,18 @@ function ThreadBubble({
           <span className={styles.template}>
             <LayoutTemplate size={12} aria-hidden="true" />
             {t('inbox.templates.bubbleLabel', { name: humanTemplateName(template.name) })}
+          </span>
+        )}
+        {role === 'human' && fromPhone && (
+          <span className={styles.template} title={t('inbox.businessApp.fromPhoneTooltip')}>
+            <Smartphone size={12} aria-hidden="true" />
+            {t('inbox.businessApp.fromPhoneTag')}
+          </span>
+        )}
+        {metadata.revoked === true && (
+          <span className={styles.template}>
+            <Trash2 size={12} aria-hidden="true" />
+            {t('inbox.businessApp.revoked')}
           </span>
         )}
         {role === 'human' && sentWithHumanAgentTag(metadata) && (
@@ -175,7 +190,10 @@ function ThreadBubble({
           ) : undelivered ? (
             <span className={styles.failText}>{t('inbox.delivery.undelivered')}</span>
           ) : (
-            <time dateTime={message.createdAt}>{clockTime(message.createdAt, language)}</time>
+            <>
+              {metadata.edited === true && <span className={styles.edited}>{t('inbox.businessApp.edited')} </span>}
+              <time dateTime={message.createdAt}>{clockTime(message.createdAt, language)}</time>
+            </>
           )}
         </span>
         {undelivered && <span className="gsSr">{t('inbox.delivery.srLabel', { reason })}</span>}

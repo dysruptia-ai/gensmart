@@ -550,3 +550,49 @@ export async function storeCoexistenceChange(
   }
   return inserted.rows[0]?.id ?? null;
 }
+
+// ── web-97: un número de coexistencia nunca pasa por el registro de la Cloud API ──
+
+export const USE_COEXISTENCE_MESSAGE =
+  'This number is on the WhatsApp Business app. Connect it with the WhatsApp Business app card.';
+
+/**
+ * Guardia de `embedded-signup-complete` y de `/connect`, antes de cualquier escritura y del registro del
+ * número (paso 7): registrar en la Cloud API un número de la app WhatsApp Business puede sacarlo de la app
+ * del celular. Cuida **el número de la app**, no al agente (web-97b):
+ *   1. Agente conectado en coexistencia → 409 `USE_COEXISTENCE`.
+ *   2. Agente que estuvo en coexistencia (desconectado) y elige **el mismo** número → 409, diga lo que diga Meta.
+ *   3. Cualquier otro caso → `is_on_biz_app` en Meta: `true` → 409; `false` o la consulta falla → se permite
+ *      (decisión de web-97: no romper conexiones normales por un fallo de Meta).
+ */
+export async function assertNotCoexistencePhone(
+  agentId: string,
+  phoneNumberId: string,
+  businessToken: string,
+  knownOnBizApp?: boolean,
+): Promise<void> {
+  const cfg = (await dbQuery<{ whatsapp_config: Record<string, unknown> | null }>(
+    'SELECT whatsapp_config FROM agents WHERE id = $1',
+    [agentId],
+  )).rows[0]?.whatsapp_config;
+  const fail = (): never => {
+    throw new AppError(409, USE_COEXISTENCE_MESSAGE, 'USE_COEXISTENCE');
+  };
+  if (cfg?.['connection_mode'] === 'coexistence') {
+    if (cfg['connected'] === true) fail(); // 1
+    if (cfg['phone_number_id'] === phoneNumberId) fail(); // 2
+  }
+  let onBizApp = knownOnBizApp; // 3
+  if (onBizApp === undefined) {
+    try {
+      const res = await fetch(`${GRAPH}/${encodeURIComponent(phoneNumberId)}?fields=is_on_biz_app`, {
+        headers: { Authorization: `Bearer ${businessToken}` },
+      });
+      if (res.ok) onBizApp = ((await res.json()) as { is_on_biz_app?: unknown }).is_on_biz_app === true;
+      else console.warn(`[whatsapp] is_on_biz_app lookup failed: status=${res.status}`);
+    } catch (err) {
+      console.warn('[whatsapp] is_on_biz_app lookup threw:', (err as Error).message);
+    }
+  }
+  if (onBizApp === true) fail();
+}

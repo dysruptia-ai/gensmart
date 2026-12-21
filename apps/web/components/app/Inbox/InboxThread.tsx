@@ -30,6 +30,8 @@ import InboxButton from './InboxButton';
 import { useHeaderFit } from './useHeaderFit';
 import { attachReleaseSummaries } from './releaseSummary';
 import ThreadBubble from './ThreadBubble';
+import { firstImportedId, isFromBusinessApp, ownerActive } from './businessApp';
+import OwnerActiveNotice from './OwnerActiveNotice';
 import AgentSummary from './AgentSummary';
 import { useSuggestions, type SuggestionsState } from './useSuggestions';
 import ThreadComposer from './ThreadComposer';
@@ -104,7 +106,8 @@ type Item =
   | { type: 'message'; key: string; message: ThreadMessage; continued: boolean }
   | { type: 'event'; key: string; event: ThreadEvent }
   | { type: 'note'; key: string; note: ApiNote }
-  | { type: 'window'; key: string; at: string };
+  | { type: 'window'; key: string; at: string }
+  | { type: 'imported'; key: string };
 const HANDOFF_CAUSES = new Set<string>(HANDOFF_REASONS);
 
 interface MenuItem {
@@ -292,6 +295,8 @@ export default function InboxThread(props: InboxThreadProps) {
     const out: Item[] = [];
     let day = '';
     let prevAuthor = '';
+    // web-97: un solo separador antes del primer mensaje importado de la app (no en cada burbuja)
+    const importedFirst = firstImportedId(entries.flatMap((e) => (e.msg ? [e.msg] : [])));
     for (const entry of entries) {
       const iso = entry.msg?.createdAt ?? entry.note?.createdAt ?? entry.windowAt ?? entry.event!.at;
       const key = dayKey(iso);
@@ -311,7 +316,11 @@ export default function InboxThread(props: InboxThreadProps) {
         out.push({ type: 'event', key: entry.event.id, event: entry.event });
       } else if (entry.msg) {
         const m = entry.msg;
-        const author = m.role === 'human' ? `human:${m.metadata.sentBy?.id ?? ''}` : m.role;
+        if (m.id === importedFirst) {
+          prevAuthor = '';
+          out.push({ type: 'imported', key: `imported-${m.id}` });
+        }
+        const author = isFromBusinessApp(m) ? 'human:business_app' : m.role === 'human' ? `human:${m.metadata.sentBy?.id ?? ''}` : m.role;
         out.push({ type: 'message', key: m.id, message: m, continued: author === prevAuthor });
         prevAuthor = m.role === 'system' ? '' : author;
       }
@@ -785,6 +794,13 @@ export default function InboxThread(props: InboxThreadProps) {
             if (item.type === 'note') {
               return <ThreadNote key={item.key} note={item.note} userId={userId} onAskDelete={props.onAskDeleteNote} />;
             }
+            if (item.type === 'imported') {
+              return (
+                <div key={item.key} className={styles.eventBlock}>
+                  <p className={styles.event}>{t('inbox.businessApp.importedSeparator')}</p>
+                </div>
+              );
+            }
             if (item.type === 'window') {
               return (
                 <div key={item.key} className={styles.eventBlock}>
@@ -808,8 +824,9 @@ export default function InboxThread(props: InboxThreadProps) {
               );
             }
             const m = item.message;
-            const author =
-              m.role === 'human'
+            const author = isFromBusinessApp(m)
+              ? t('inbox.businessApp.fromPhone')
+              : m.role === 'human'
                 ? m.metadata.sentBy?.id && m.metadata.sentBy.id === userId
                   ? t('inbox.row.you')
                   : m.metadata.sentBy?.name || c.takeoverUserName
@@ -842,6 +859,17 @@ export default function InboxThread(props: InboxThreadProps) {
       </div>
 
       {!closed && props.composerNotices}
+      {!closed && c.humanActiveUntil && ownerActive(c.humanActiveUntil, now) && (
+        <OwnerActiveNotice
+          conversationId={c.id}
+          until={c.humanActiveUntil}
+          onResumed={() => {
+            thread.patchConversation((x) => ({ ...x, humanActiveUntil: null }));
+            props.onToast?.(t('inbox.businessApp.resumed'));
+          }}
+          onFailed={() => props.onToast?.(t('inbox.businessApp.resumeFailed'))}
+        />
+      )}
 
       {closed ? (
         closedBar

@@ -48,6 +48,17 @@ export async function enqueuePendingReply(job: HumanIdleJob, messageIds: string[
   );
 }
 
+/** web-97: quita el vencimiento programado (el agente retomó antes). Si está corriendo, no hace falta. */
+export async function cancelHumanIdleJob(conversationId: string): Promise<void> {
+  const previous = await humanIdleQueue.getJob(humanIdleJobId(conversationId));
+  if (!previous) return;
+  try {
+    await previous.remove();
+  } catch {
+    // Corriendo ahora: verá la ventana limpia y aplicará la misma lógica (sin duplicar: jobId de la respuesta)
+  }
+}
+
 export const humanIdleDeps: HumanIdleDeps = {
   query,
   hasBufferedJob: async (conversationId) => (await redis.exists(`job_id:${conversationId}`)) === 1,

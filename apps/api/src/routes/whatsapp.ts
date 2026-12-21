@@ -42,6 +42,7 @@ import { AGENT_ADMIN_ROLES } from '../services/access-rules';
 import { isPhoneUniqueViolation, phoneAlreadyConnectedError } from '../services/whatsapp-phone-unique';
 import { z } from 'zod';
 import {
+  assertNotCoexistencePhone,
   completeCoexistenceSignup,
   isCoexistenceField,
   publicCoexistenceSync,
@@ -600,6 +601,9 @@ router.post(
       if (!finalAccessToken) {
         throw new AppError(400, 'An access token is required. Provide one or connect with Facebook.', 'VALIDATION_ERROR');
       }
+
+      // web-97b: a WhatsApp Business app (coexistence) number never connects through the normal flow
+      await assertNotCoexistencePhone(agentId, phoneNumberId, finalAccessToken);
 
       // Validate access token by calling Meta API
       let phoneDisplay = phoneNumberId;
@@ -1222,6 +1226,10 @@ router.post(
         throw new AppError(409, 'This WhatsApp number is already connected to another agent', 'PHONE_ALREADY_CONNECTED');
       }
 
+      // web-97: a WhatsApp Business app (coexistence) number must never reach /register. Checked before
+      // anything is saved; for every other number the flow below is unchanged.
+      await assertNotCoexistencePhone(agentId, phoneNumberId, fbAccessToken);
+
       // Diagnostic only: log WABA health/review status. Non-blocking — never throws.
       try {
         const healthRes = await fetch(
@@ -1555,6 +1563,18 @@ router.get(
         connectionMode: whatsappConnectionMode(cfg),
         ...(cfg['connection_mode'] === 'coexistence'
           ? { coexistenceSync: publicCoexistenceSync(cfg), humanIdleMinutes: humanIdleMinutes(cfg) }
+          : {}),
+        // web-97: canal de coexistencia caído (PARTNER_REMOVED / ACCOUNT_OFFBOARDED, web-95): el motivo
+        // para la tarjeta, y la tarjeta WhatsApp no ofrece el flujo normal (/register)
+        ...(!connected && cfg['connection_mode'] === 'coexistence'
+          ? {
+              coexistenceDisconnection: {
+                reason: typeof cfg['disconnection_reason'] === 'string' ? cfg['disconnection_reason'] : null,
+                initiatedBy: typeof cfg['initiated_by'] === 'string' ? cfg['initiated_by'] : null,
+                event: typeof cfg['disconnection_event'] === 'string' ? cfg['disconnection_event'] : null,
+                at: typeof cfg['coexistence_disconnected_at'] === 'string' ? cfg['coexistence_disconnected_at'] : null,
+              },
+            }
           : {}),
       });
     } catch (err) {

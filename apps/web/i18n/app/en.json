@@ -3506,6 +3506,18 @@
       "closed7d": "The customer hasn't written in more than 7 days. Meta doesn't allow replies until the customer writes again.",
       "tag": "Human agent",
       "tagTooltip": "Sent with Meta's HUMAN_AGENT tag"
+    },
+    "businessApp": {
+      "fromPhone": "From the phone",
+      "fromPhoneTag": "WhatsApp Business app",
+      "fromPhoneTooltip": "Replied from the WhatsApp Business app on the phone",
+      "edited": "(edited)",
+      "revoked": "Deleted in the app",
+      "importedSeparator": "History imported from the WhatsApp Business app",
+      "ownerActive": "You are replying from the phone. If the customer is left waiting, the agent takes over again at {time}.",
+      "resumeNow": "Let the agent take over now",
+      "resumeFailed": "We could not hand the conversation back to the agent. Try again.",
+      "resumed": "The agent took the conversation back."
     }
   },
   "reports": {
@@ -4554,8 +4566,13 @@
           "invalidSelection": "That option is no longer available. Click “{button}” again.",
           "invalidFbToken": "Facebook didn't accept the permission. Click “{button}” again.",
           "codeExchangeFailed": "Facebook didn't confirm the connection. Click “{button}” again.",
-          "webhookSubscribeFailed": "Couldn't turn on the account's messages. Click “{button}” again."
-        }
+          "webhookSubscribeFailed": "Couldn't turn on the account's messages. Click “{button}” again.",
+          "useCoexistence": "This number is on the WhatsApp Business app. Connect it with the WhatsApp Business app card."
+        },
+        "coexistenceLine": "Connected with the WhatsApp Business app. To reconnect, use the WhatsApp Business app card.",
+        "coexistenceDisconnectedLine": "This agent was connected with the WhatsApp Business app. To use that number again, reconnect it in the WhatsApp Business app card.",
+        "disconnectCoexistence": "This turns the agent off in GenSmart. To remove the link completely, also disconnect it from the WhatsApp Business app (Settings → Business platform).",
+        "connectOtherNumber": "Connect another number through the API"
       },
       "coexistence": {
         "name": "WhatsApp Business app",
@@ -4606,6 +4623,17 @@
           "help": "When you reply from your phone, the agent waits this long after your last message. If the customer is still waiting, the agent replies.",
           "saved": "Saved: the agent takes over again after the time you chose.",
           "saveFailed": "We couldn't save the time. Please try again."
+        },
+        "disconnected": {
+          "title": "Disconnected",
+          "since": "Since {date}",
+          "reasonPhoneApp": "It was disconnected from the phone app.",
+          "reasonNumberChange": "The number changed in the WhatsApp Business app.",
+          "reasonInactivity": "Inactivity: open the WhatsApp Business app at least every 14 days.",
+          "reasonOffboarded": "Meta removed this account's link with GenSmart.",
+          "reasonOther": "Meta disconnected the number ({code}).",
+          "historyNote": "Reconnecting is a new connection: we ask for your contacts and history again, but only what Meta sends arrives. Messages we already imported are not duplicated.",
+          "reconnect": "Reconnect my WhatsApp Business"
         }
       },
       "meta": {
