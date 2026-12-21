@@ -34,7 +34,8 @@ export type ThreadEventKind =
   | 'closed'
   | 'reopened'
   | 'note_deleted'
-  | 'assigned';
+  | 'assigned'
+  | 'proactive_followup_sent';
 
 /**
  * Evento que se pinta centrado en el hilo. Sale de `conversation_events` (web-42); en las

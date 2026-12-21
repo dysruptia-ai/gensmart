@@ -2596,6 +2596,7 @@
         "takenYou": "Tú tomaste la conversación",
         "releasedYou": "Tú la devolviste al agente",
         "releasedPlain": "Devuelta al agente",
+        "proactiveFollowupSent": "Seguimiento proactivo enviado",
         "transferred": "{name} se la transfirió a {target}",
         "transferredYou": "Tú se la transferiste a {target}",
         "transferredToYou": "{name} te transfirió la conversación",

@@ -80,12 +80,12 @@ export const defaultEchoDeps: EchoDeps = {
 };
 
 /**
- * Punto de corte para el seguimiento proactivo (web-98+): cuando el dueño escribe desde el celular, el
- * seguimiento programado de esa conversación se cancela. Hoy no hay seguimiento proactivo: no hace nada.
+ * web-98: cuando el dueño escribe desde el celular (eco de coexistencia), el seguimiento proactivo
+ * programado de esa conversación se cancela. Nunca lanza.
  */
 export async function cancelProactiveFollowUp(conversationId: string): Promise<void> {
-  // TODO(web-98): cancelar el seguimiento proactivo pendiente de `conversationId`.
-  void conversationId;
+  const { cancelConversationFollowups } = await import('./proactive-followup.service');
+  await cancelConversationFollowups(conversationId, 'owner_echo');
 }
 
 // ── Ecos ─────────────────────────────────────────────────────────────────────

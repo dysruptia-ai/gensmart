@@ -2596,6 +2596,7 @@
         "takenYou": "You took the conversation",
         "releasedYou": "You handed it back to the agent",
         "releasedPlain": "Handed back to the agent",
+        "proactiveFollowupSent": "Proactive follow-up sent",
         "transferred": "{name} transferred it to {target}",
         "transferredYou": "You transferred it to {target}",
         "transferredToYou": "{name} transferred the conversation to you",

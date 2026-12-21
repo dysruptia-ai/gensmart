@@ -19,6 +19,7 @@ import {
   recordEventSafe,
   transferNotificationText,
 } from './conversation-events.service';
+import { cancelConversationFollowups } from './proactive-followup.service';
 import { type LabelRef, getConversationLabels } from './inbox-annotations.service';
 
 export interface Actor {
@@ -260,6 +261,8 @@ export async function transferConversation(input: TransferInput): Promise<Transf
     throw new AppError(400, 'Conversation is closed', 'ALREADY_CLOSED');
   }
 
+  // web-98: con alguien a cargo, el seguimiento proactivo pendiente se cancela
+  await cancelConversationFollowups(conversationId, 'takeover');
   const takingItMyself = !system && toUserId === me;
   const event = await recordEventSafe(
     system
@@ -387,6 +390,8 @@ export async function closeConversation(input: {
     throw new AppError(400, 'Conversation is already closed', 'ALREADY_CLOSED');
   }
   const closedAt = closedResult.rows[0].closed_at;
+  // web-98: cerrar cancela el seguimiento proactivo pendiente
+  await cancelConversationFollowups(conversationId, 'closed');
   const closedEvent = await recordEventSafe({
     organizationId,
     conversationId,

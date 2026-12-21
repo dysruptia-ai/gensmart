@@ -19,7 +19,9 @@ export type ConversationEventType =
   | 'closed'
   | 'reopened'
   | 'note_deleted'
-  | 'assigned';
+  | 'assigned'
+  // web-98: el agente retomó una conversación quieta (seguimiento proactivo)
+  | 'proactive_followup_sent';
 
 export const CLOSE_OUTCOMES = ['sold', 'resolved', 'no_response', 'spam'] as const;
 export type CloseOutcome = (typeof CLOSE_OUTCOMES)[number];

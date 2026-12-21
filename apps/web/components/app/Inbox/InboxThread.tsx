@@ -241,6 +241,8 @@ export function eventText(e: ThreadEvent, userId: string | undefined, t: Transla
       return k('reopened');
     case 'note_deleted':
       return k('noteDeleted');
+    case 'proactive_followup_sent':
+      return t('inbox.thread.events.proactiveFollowupSent');
     default:
       return '';
   }

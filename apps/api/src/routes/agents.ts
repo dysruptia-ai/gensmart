@@ -1,4 +1,6 @@
 
+import { cancelAgentFollowups, isProactiveFollowupsEnabled } from '../services/proactive-followup.service';
+import { normalizeProactiveConfig, proactiveConfigSchema } from '@gensmart/shared';
 import { clampWebConfigToPlan } from '../services/plan-web-config';
 import { Router, Request, Response, NextFunction } from 'express';
 import type { ChatMessage, ToolCall } from '../services/llm.service';
@@ -2685,6 +2687,8 @@ router.patch(
       );
       const row = r.rows[0];
       if (!row) throw new AppError(404, 'Agent not found', 'AGENT_NOT_FOUND');
+      // web-98: pausar el agente cancela el seguimiento proactivo pendiente de sus conversaciones
+      if (paused) await cancelAgentFollowups(agentId, 'agent_paused');
       const payload = { agentId, inboxPausedAt: row.inbox_paused_at, inboxPausedByName: row.inbox_paused_by_name };
       try {
         getIO().to(`org:${req.org!.id}`).emit('agent:update', payload);
@@ -2692,6 +2696,66 @@ router.patch(
         // WebSocket not initialized (tests)
       }
       res.json(payload);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// ── GET/PUT /api/agents/:id/proactive (web-98) ─────────────────────────────
+// Seguimiento proactivo del agente. Owner y admin (AGENT_ADMIN_ROLES); Pro, Enterprise y el agente demo de
+// socios. El interruptor global (PROACTIVE_FOLLOWUPS_ENABLED) no bloquea guardar: solo que algo se envíe.
+async function proactiveRow(req: Request, agentId: string): Promise<{ proactive_config: unknown }> {
+  const r = await query<{ proactive_config: unknown }>('SELECT proactive_config FROM agents WHERE id = $1 AND organization_id = $2', [
+    agentId,
+    req.org!.id,
+  ]);
+  if (!r.rows[0]) throw new AppError(404, 'Agent not found', 'AGENT_NOT_FOUND');
+  return r.rows[0];
+}
+
+router.get(
+  '/:id/proactive',
+  validateUUID('id'),
+  requireRole(...AGENT_ADMIN_ROLES),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const agentId = String(req.params['id']);
+      const row = await proactiveRow(req, agentId);
+      res.json({
+        config: normalizeProactiveConfig(row.proactive_config),
+        planAllows: (await agentLimits(req, agentId)).proactiveFollowups,
+        globalEnabled: isProactiveFollowupsEnabled(),
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.put(
+  '/:id/proactive',
+  validateUUID('id'),
+  requireRole(...AGENT_ADMIN_ROLES),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const agentId = String(req.params['id']);
+      await proactiveRow(req, agentId);
+      if (!(await agentLimits(req, agentId)).proactiveFollowups) {
+        throw new AppError(403, 'Proactive follow-ups require the Pro plan or higher', 'PLAN_LIMIT');
+      }
+      const parsed = proactiveConfigSchema.safeParse(req.body);
+      if (!parsed.success) {
+        throw new AppError(400, parsed.error.issues[0]?.message ?? 'Invalid proactive config', 'VALIDATION_ERROR');
+      }
+      const config = normalizeProactiveConfig({ ...parsed.data, preset: parsed.data.preset ?? parsed.data.objective });
+      await query('UPDATE agents SET proactive_config = $3::jsonb, updated_at = NOW() WHERE id = $1 AND organization_id = $2', [
+        agentId,
+        req.org!.id,
+        JSON.stringify(config),
+      ]);
+      if (!config.enabled) await cancelAgentFollowups(agentId, 'disabled');
+      res.json({ config, planAllows: true, globalEnabled: isProactiveFollowupsEnabled() });
     } catch (err) {
       next(err);
     }
