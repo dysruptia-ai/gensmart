@@ -202,7 +202,11 @@ export interface WebSocketEvents {
     event?: InboxEventPayload;
     /** web-46: el resumen con IA del pedido de ayuda, cuando termina de generarse. */
     aiSummary?: { text: string; createdAt: string; eventId: string };
+    /** web-97: coexistencia, el dueño responde desde la app hasta esta hora (null = el agente retomó). */
+    humanActiveUntil?: string | null;
   }) => void;
+  /** web-97: el dueño editó, eliminó o reaccionó a un mensaje desde la app WhatsApp Business. */
+  'message:update': (data: { conversationId: string; messageId: string; content?: string; metadata?: Record<string, unknown> }) => void;
   /** web-43: nota interna nueva (solo la Bandeja; el agente nunca la lee). */
   'conversation:note': (data: {
     conversationId: string;

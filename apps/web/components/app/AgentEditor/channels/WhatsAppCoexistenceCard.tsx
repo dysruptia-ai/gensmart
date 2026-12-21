@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Info, Smartphone } from 'lucide-react';
+import { Info, Smartphone, Unplug } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from '../../Inbox/InboxButton';
@@ -10,7 +10,7 @@ import ChannelCard, { Spinner } from './ChannelCard';
 import { FACEBOOK_APP_ID, getFB, useFacebookSdk } from './facebookSdk';
 import { fbLoginEmbeddedSignup } from './fbLogin';
 import { isAbortEvent, isFinishEvent, parseSignupMessage, type SignupEvent } from './signupEvent';
-import { coexistenceErrorKey } from './coexistenceErrors';
+import { coexistenceDisconnectionKey, coexistenceErrorKey } from './coexistenceErrors';
 import styles from './Channels.module.css';
 import c from './WhatsAppCoexistenceCard.module.css';
 
@@ -24,6 +24,8 @@ export interface CoexistenceStatus {
   coexistenceSync?: CoexistenceSyncStatus | null;
   /** web-96: solo en coexistencia. Minutos que el agente espera desde el último mensaje del dueño en la app. */
   humanIdleMinutes?: number;
+  /** web-97: el canal de coexistencia se cayó (PARTNER_REMOVED, web-95). */
+  coexistenceDisconnection?: { reason: string | null; initiatedBy: string | null; event: string | null; at: string | null } | null;
 }
 
 /** web-96: opciones de "El agente retoma después de" (la API acepta 3–60). */
@@ -267,7 +269,7 @@ const SYNC_LABEL: Record<SyncState, string> = {
 export function CoexistenceView({
   status, loadFailed, readOnly, connecting, step, onRetry, onConnect, retryingSync = false, onRetrySync, savingHumanIdle = false, onHumanIdleChange,
 }: CoexistenceViewProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const tc = (key: string, values?: Record<string, string | number>) => t(`agentEditor.channels.coexistence.${key}`, values);
   const idleId = useId();
   const humanIdle = status?.humanIdleMinutes ?? HUMAN_IDLE_DEFAULT;
@@ -336,7 +338,34 @@ export function CoexistenceView({
 
       {status && mode === 'cloud_api' && <span>{tc('cloudApiNote')}</span>}
 
-      {status && !connected && (
+      {status && !connected && status.coexistenceDisconnection && (
+        <>
+          <span className={c.badge}>
+            <Unplug size={12} aria-hidden="true" />
+            {tc('disconnected.title')}
+          </span>
+          <p role="status">
+            {t(coexistenceDisconnectionKey(status.coexistenceDisconnection), { code: status.coexistenceDisconnection.reason ?? '-' })}
+            {status.coexistenceDisconnection.at && (
+              <span className={styles.small}>{' '}{tc('disconnected.since', { date: new Date(status.coexistenceDisconnection.at).toLocaleDateString(language) })}</span>
+            )}
+          </p>
+          <div className={c.notice}>
+            <Info size={14} className={c.noticeIcon} aria-hidden="true" />
+            <span>{tc('disconnected.historyNote')}</span>
+          </div>
+          {!readOnly && (
+            <span className={styles.actions}>
+              <InboxButton variant="primary" loading={connecting} onClick={onConnect}>
+                {tc('disconnected.reconnect')}
+              </InboxButton>
+            </span>
+          )}
+          {connecting && step && <Spinner label={step} />}
+        </>
+      )}
+
+      {status && !connected && !status.coexistenceDisconnection && (
         <>
           <span>{tc('description')}</span>
           <p className={c.title}>{tc('requirementsTitle')}</p>

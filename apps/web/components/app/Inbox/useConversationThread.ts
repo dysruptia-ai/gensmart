@@ -319,6 +319,19 @@ export function useConversationThread(conversationId: string | null, me: Me | nu
     );
   }, []);
 
+  /** web-97: `message:update` (edición, eliminación o reacción desde la app WhatsApp Business). */
+  const patchMessage = useCallback((messageId: string, fields: { content?: string; metadata?: Record<string, unknown> }) => {
+    setMessages((prev) =>
+      prev.some((m) => m.id === messageId)
+        ? prev.map((m) =>
+            m.id === messageId
+              ? { ...m, ...(fields.content !== undefined ? { content: fields.content } : {}), ...(fields.metadata ? { metadata: { ...m.metadata, ...fields.metadata } } : {}) }
+              : m,
+          )
+        : prev,
+    );
+  }, []);
+
   const pushEvent = useCallback((event: ThreadEvent) => {
     setEvents((prev) => (prev.some((e) => e.id === event.id) ? prev : [...prev, event]));
   }, []);
@@ -743,6 +756,7 @@ export function useConversationThread(conversationId: string | null, me: Me | nu
     loadOlder,
     addMessages,
     applyStatus,
+    patchMessage,
     windowClosedByServer,
     sendTemplate,
     applyTakeover,

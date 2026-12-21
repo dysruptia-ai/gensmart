@@ -110,7 +110,19 @@ interface AgentRow {
   whatsapp_config: Record<string, unknown> | null;
 }
 
-export type EchoOutcome = 'saved' | 'own_message' | 'duplicate' | 'no_phone' | 'no_id' | 'not_coexistence';
+export type EchoOutcome =
+  | 'saved'
+  | 'own_message'
+  | 'duplicate'
+  | 'no_phone'
+  | 'no_id'
+  | 'not_coexistence'
+  // web-97: ecos que no crean mensaje (edición, reacción, eliminación)
+  | 'edited'
+  | 'reacted'
+  | 'revoked'
+  | 'window_only'
+  | 'no_conversation';
 
 export interface EchoResult {
   outcomes: EchoOutcome[];
@@ -191,6 +203,140 @@ async function conversationFor(deps: EchoDeps, agent: AgentRow, contactId: strin
   return created.rows[0]!.id;
 }
 
+/**
+ * web-97: alarga la ventana del dueño (solo se alarga), avisa a la Bandeja y reprograma el vencimiento.
+ * `countMessage`: el eco creó un mensaje (suma a `message_count` y mueve `last_message_at`).
+ */
+async function extendOwnerWindow(
+  deps: EchoDeps,
+  agent: AgentRow,
+  conversationId: string,
+  opts: { messageAt?: string; lastMessage?: string } = {},
+): Promise<Date> {
+  const now = deps.now();
+  const minutes = humanIdleMinutes(agent.whatsapp_config);
+  const until = new Date(now.getTime() + minutes * 60_000);
+  const counted = opts.messageAt !== undefined;
+  const upd = await deps.query<{ human_active_until: string }>(
+    `UPDATE conversations
+        SET last_message_at = CASE WHEN $4 THEN GREATEST(COALESCE(last_message_at, $2::timestamptz), $2::timestamptz) ELSE last_message_at END,
+            message_count = message_count + CASE WHEN $4 THEN 1 ELSE 0 END,
+            human_active_until = GREATEST(COALESCE(human_active_until, $3), $3),
+            updated_at = NOW()
+      WHERE id = $1
+      RETURNING human_active_until`,
+    [conversationId, opts.messageAt ?? now, until, counted],
+  );
+  const activeUntil = new Date(upd.rows[0]?.human_active_until ?? until);
+  deps.emit(agent.organization_id, conversationId, 'conversation:update', {
+    conversationId,
+    ...(opts.lastMessage !== undefined ? { lastMessage: opts.lastMessage.slice(0, 100) } : {}),
+    humanActiveUntil: activeUntil.toISOString(),
+    updatedAt: now.toISOString(),
+  });
+  await deps.scheduleHumanIdle({ conversationId, agentId: agent.id, organizationId: agent.organization_id }, activeUntil);
+  // El seguimiento proactivo (web-98+) se cancela cuando el dueño atiende
+  await cancelProactiveFollowUp(conversationId);
+  return activeUntil;
+}
+
+interface OriginalRow {
+  id: string;
+  conversation_id: string;
+  metadata: Record<string, unknown> | null;
+}
+
+/** El mensaje original por su id de Meta, dentro de las conversaciones de este agente. */
+async function findOriginal(deps: EchoDeps, agent: AgentRow, wamid: unknown): Promise<OriginalRow | null> {
+  if (typeof wamid !== 'string' || !wamid) return null;
+  const r = await deps.query<OriginalRow>(
+    `SELECT m.id, m.conversation_id, m.metadata FROM messages m JOIN conversations c ON c.id = m.conversation_id
+     WHERE c.agent_id = $1 AND m.external_id = $2
+     ORDER BY m.created_at DESC LIMIT 1`,
+    [agent.id, wamid],
+  );
+  return r.rows[0] ?? null;
+}
+
+/** Conversación abierta existente para el teléfono (sin crear contacto ni conversación). */
+async function existingConversationFor(deps: EchoDeps, agent: AgentRow, phone: string | null): Promise<string | null> {
+  if (!phone) return null;
+  const r = await deps.query<{ id: string }>(
+    `SELECT c.id FROM conversations c JOIN contacts co ON co.id = c.contact_id
+     WHERE c.agent_id = $1 AND co.organization_id = $2 AND co.phone = $3 AND c.channel = 'whatsapp' AND c.status != 'closed'
+       AND (c.channel_metadata->>'wa_from' IS NULL OR c.channel_metadata->>'wa_from' = $3)
+     ORDER BY c.created_at DESC LIMIT 1`,
+    [agent.id, agent.organization_id, phone],
+  );
+  return r.rows[0]?.id ?? null;
+}
+
+function emitMessageUpdate(deps: EchoDeps, agent: AgentRow, conversationId: string, messageId: string, fields: Record<string, unknown>): void {
+  deps.emit(agent.organization_id, conversationId, 'message:update', { conversationId, messageId, ...fields });
+}
+
+/**
+ * web-97: edición, reacción y eliminación desde la app (Meta, referencia de `smb_message_echoes`):
+ *   edit   → `{ type: 'edit', edit: { original_message_id, message: { type, text|image|… } } }`
+ *   revoke → `{ type: 'revoke', revoke: { original_message_id } }`
+ *   reaction (no documentado para ecos; mismo formato que el webhook `messages`):
+ *            `{ type: 'reaction', reaction: { message_id, emoji? } }` (sin `emoji` = quitó la reacción)
+ * Nunca crean un mensaje nuevo; siempre alargan la ventana del dueño. Devuelve null si no es uno de esos tipos.
+ */
+async function processActionEcho(
+  deps: EchoDeps,
+  agent: AgentRow,
+  echo: NonNullable<EchoValue['message_echoes']>[number],
+  contacts: EchoValue['contacts'],
+): Promise<EchoOutcome | null> {
+  const type = echo.type;
+  if (type !== 'edit' && type !== 'revoke' && type !== 'reaction') return null;
+  const obj = (echo[type] ?? {}) as Record<string, unknown>;
+  const originalId = type === 'reaction' ? obj['message_id'] : obj['original_message_id'];
+  const original = await findOriginal(deps, agent, originalId);
+  const conversationId = original?.conversation_id ?? (await existingConversationFor(deps, agent, echoCustomerPhone(echo, contacts)));
+  if (!conversationId) return 'no_conversation';
+
+  let outcome: EchoOutcome = 'window_only';
+  if (original) {
+    const now = deps.now().toISOString();
+    if (type === 'edit') {
+      const inner = (obj['message'] ?? {}) as Parameters<typeof historyMessageContent>[0];
+      const { content } = historyMessageContent(inner);
+      const patch = { edited: true, edited_at: now };
+      const r = await deps.query<{ metadata: Record<string, unknown> }>(
+        `UPDATE messages SET content = $2, metadata = COALESCE(metadata, '{}'::jsonb) || $3::jsonb WHERE id = $1 RETURNING metadata`,
+        [original.id, content, JSON.stringify(patch)],
+      );
+      emitMessageUpdate(deps, agent, conversationId, original.id, { content, metadata: r.rows[0]?.metadata ?? patch });
+      outcome = 'edited';
+    } else if (type === 'revoke') {
+      const patch = { revoked: true, revoked_at: now };
+      const r = await deps.query<{ metadata: Record<string, unknown> }>(
+        `UPDATE messages SET metadata = COALESCE(metadata, '{}'::jsonb) || $2::jsonb WHERE id = $1 RETURNING metadata`,
+        [original.id, JSON.stringify(patch)],
+      );
+      emitMessageUpdate(deps, agent, conversationId, original.id, { metadata: r.rows[0]?.metadata ?? patch });
+      outcome = 'revoked';
+    } else {
+      const emoji = typeof obj['emoji'] === 'string' ? obj['emoji'].slice(0, 16) : '';
+      // Una reacción por autor (el dueño): reemplaza la anterior; sin emoji, la quita
+      const reactions = emoji ? { business_app: emoji } : {};
+      const r = await deps.query<{ metadata: Record<string, unknown> }>(
+        `UPDATE messages
+            SET metadata = COALESCE(metadata, '{}'::jsonb)
+                || jsonb_build_object('reactions', (COALESCE(metadata->'reactions', '{}'::jsonb) - 'business_app') || $2::jsonb)
+          WHERE id = $1 RETURNING metadata`,
+        [original.id, JSON.stringify(reactions)],
+      );
+      emitMessageUpdate(deps, agent, conversationId, original.id, { metadata: r.rows[0]?.metadata ?? {} });
+      outcome = 'reacted';
+    }
+  }
+  await extendOwnerWindow(deps, agent, conversationId);
+  return outcome;
+}
+
 async function processOneEcho(
   deps: EchoDeps,
   agent: AgentRow,
@@ -208,6 +354,10 @@ async function processOneEcho(
   );
   if (own.rows[0]) return own.rows[0].source === 'business_app' ? 'duplicate' : 'own_message';
   if (await deps.isOwnWamid(wamid)) return 'own_message';
+
+  // web-97: edición, reacción o eliminación: no crean mensaje
+  const action = await processActionEcho(deps, agent, echo, contacts);
+  if (action) return action;
 
   // 2. Cliente
   const phone = echoCustomerPhone(echo, contacts);
@@ -235,36 +385,13 @@ async function processOneEcho(
   const row = inserted.rows[0];
   if (!row) return 'duplicate';
 
-  // 5 y 6. Conversación al día + ventana del dueño (solo se alarga, nunca se acorta)
-  const minutes = humanIdleMinutes(agent.whatsapp_config);
-  const until = new Date(now.getTime() + minutes * 60_000);
-  const upd = await deps.query<{ human_active_until: string }>(
-    `UPDATE conversations
-        SET last_message_at = GREATEST(COALESCE(last_message_at, $2), $2),
-            message_count = message_count + 1,
-            human_active_until = GREATEST(COALESCE(human_active_until, $3), $3),
-            updated_at = NOW()
-      WHERE id = $1
-      RETURNING human_active_until`,
-    [conversationId, row.created_at, until],
-  );
-  const activeUntil = new Date(upd.rows[0]?.human_active_until ?? until);
-
   deps.emit(agent.organization_id, conversationId, 'message:new', {
     conversationId,
     messages: [{ id: row.id, role: 'human', content, metadata, createdAt: row.created_at }],
   });
-  deps.emit(agent.organization_id, conversationId, 'conversation:update', {
-    conversationId,
-    lastMessage: content.slice(0, 100),
-    updatedAt: now.toISOString(),
-  });
 
-  // 7. Job retrasado para el vencimiento
-  await deps.scheduleHumanIdle({ conversationId, agentId: agent.id, organizationId: agent.organization_id }, activeUntil);
-
-  // 8. El seguimiento proactivo (web-98+) se cancela cuando el dueño atiende
-  await cancelProactiveFollowUp(conversationId);
+  // 5 a 8. Conversación al día, ventana del dueño (solo se alarga), vencimiento y seguimiento proactivo
+  await extendOwnerWindow(deps, agent, conversationId, { messageAt: row.created_at, lastMessage: content });
   return 'saved';
 }
 
@@ -368,4 +495,34 @@ export async function handleHumanIdle(job: HumanIdleJob, deps: HumanIdleDeps): P
   // 5. El agente responde una vez, por el mismo flujo de processMessage
   await deps.enqueuePendingReply(job, pending.rows.map((p) => p.id));
   return 'reply_enqueued';
+}
+
+// ── "Que el agente retome ahora" (web-97) ───────────────────────────────────
+
+export type ResumeAgentOutcome = HumanIdleOutcome | 'not_active';
+
+/**
+ * Bandeja → "Que el agente retome ahora": limpia la ventana del dueño y aplica **la misma** lógica del
+ * vencimiento (`handleHumanIdle`): si lo último es del cliente, el agente responde; si no, nada.
+ */
+export async function resumeAgentNow(
+  conversationId: string,
+  organizationId: string,
+  deps: HumanIdleDeps & { cancelScheduled: (conversationId: string) => Promise<void> },
+): Promise<ResumeAgentOutcome | null> {
+  const r = await deps.query<{ agent_id: string; was_active: boolean }>(
+    `UPDATE conversations c
+        SET human_active_until = CASE WHEN old.was_active THEN NULL ELSE c.human_active_until END
+       FROM (SELECT id, COALESCE(human_active_until > NOW(), false) AS was_active
+               FROM conversations WHERE id = $1 AND organization_id = $2 FOR UPDATE) old
+      WHERE c.id = old.id
+      RETURNING c.agent_id, old.was_active`,
+    [conversationId, organizationId],
+  );
+  const row = r.rows[0];
+  if (!row) return null;
+  // Sin ventana activa (o ya vencida, con su job por correr): no se toca nada
+  if (row.was_active !== true) return 'not_active';
+  await deps.cancelScheduled(conversationId);
+  return handleHumanIdle({ conversationId, agentId: row.agent_id, organizationId }, deps);
 }

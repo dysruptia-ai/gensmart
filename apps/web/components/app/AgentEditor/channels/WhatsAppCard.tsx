@@ -17,7 +17,7 @@ import { isAbortEvent, isFinishEvent, parseSignupMessage, type SignupEvent } fro
 import f from '../editorForm.module.css';
 import styles from './Channels.module.css';
 
-interface WhatsAppStatus {
+export interface WhatsAppStatus {
   connected: boolean;
   displayPhone?: string | null;
   verifiedName?: string | null;
@@ -25,6 +25,10 @@ interface WhatsAppStatus {
   wabaId: string | null;
   verifyToken: string | null;
   webhookUrl: string | null;
+  /** web-93: cómo está conectado (null = sin conectar). */
+  connectionMode?: 'cloud_api' | 'coexistence' | null;
+  /** web-97: canal de coexistencia caído (web-95). Presente solo en ese caso. */
+  coexistenceDisconnection?: { reason: string | null; initiatedBy: string | null; event: string | null; at: string | null } | null;
 }
 
 type SelectionOption = { id: string; name: string; verifiedName?: string; detail?: string };
@@ -45,14 +49,20 @@ export interface WhatsAppCardProps {
   onConnectionChange: () => void;
   notify: (text: string, action?: ToastData['action']) => void;
   onOpenTemplates: () => void;
+  /** Solo pruebas (render estático): estado inicial en vez de "cargando". */
+  initialStatus?: WhatsAppStatus;
+  /** Solo pruebas: el diálogo de desconectar ya abierto. */
+  initialConfirmDisconnect?: boolean;
 }
 
-export default function WhatsAppCard({ agentId, enabled, readOnly, issue, onToggle, onConnectionChange, notify, onOpenTemplates }: WhatsAppCardProps) {
+export default function WhatsAppCard({
+  agentId, enabled, readOnly, issue, onToggle, onConnectionChange, notify, onOpenTemplates, initialStatus, initialConfirmDisconnect = false,
+}: WhatsAppCardProps) {
   const { t, language } = useTranslation();
   const tw = (key: string, values?: Record<string, string | number>) => t(`agentEditor.channels.whatsapp.${key}`, values);
   useFacebookSdk();
 
-  const [status, setStatus] = useState<WhatsAppStatus | null>(null);
+  const [status, setStatus] = useState<WhatsAppStatus | null>(initialStatus ?? null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [templates, setTemplates] = useState<Templates>({ kind: 'unknown' });
   const [createSuggested, setCreateSuggested] = useState(true);
@@ -63,7 +73,7 @@ export default function WhatsAppCard({ agentId, enabled, readOnly, issue, onTogg
   const [phoneNumberId, setPhoneNumberId] = useState('');
   const [wabaId, setWabaId] = useState('');
   const [accessToken, setAccessToken] = useState('');
-  const [confirmDisconnect, setConfirmDisconnect] = useState(false);
+  const [confirmDisconnect, setConfirmDisconnect] = useState(initialConfirmDisconnect);
   const [disconnecting, setDisconnecting] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const signupEventRef = useRef<SignupEvent | null>(null);
@@ -149,6 +159,8 @@ export default function WhatsAppCard({ agentId, enabled, readOnly, issue, onTogg
         return tw('errors.codeExchangeFailed', { button });
       case 'WEBHOOK_SUBSCRIBE_FAILED':
         return tw('errors.webhookSubscribeFailed', { button });
+      case 'USE_COEXISTENCE':
+        return tw('errors.useCoexistence');
       default:
         return err.message; // PHONE_REGISTER_FAILED ya trae el mensaje de Meta
     }
@@ -307,6 +319,10 @@ export default function WhatsAppCard({ agentId, enabled, readOnly, issue, onTogg
   }
 
   const connected = !!status?.connected;
+  // web-97: con coexistencia conectada, esta tarjeta no conecta ni reconecta (el número es de la app)
+  const coexistence = status?.connectionMode === 'coexistence';
+  // web-97b: coexistencia desconectada: se puede conectar **otro** número por la API (el servidor bloquea el de la app)
+  const coexistenceDown = !connected && !!status?.coexistenceDisconnection;
   const cost = (
     <p className={styles.small}>
       {tw('cost')}{' '}
@@ -328,7 +344,7 @@ export default function WhatsAppCard({ agentId, enabled, readOnly, issue, onTogg
   );
   const signupButton = FACEBOOK_APP_ID ? (
     <InboxButton variant={connected ? 'ghost' : 'primary'} loading={connecting} onClick={startSignup}>
-      {connected ? t('agentEditor.channels.issue.reconnect') : tw('connectFacebook')}
+      {connected ? t('agentEditor.channels.issue.reconnect') : coexistenceDown ? tw('connectOtherNumber') : tw('connectFacebook')}
     </InboxButton>
   ) : null;
 
@@ -340,7 +356,7 @@ export default function WhatsAppCard({ agentId, enabled, readOnly, issue, onTogg
       state={!status ? 'loading' : enabled && connected ? 'on' : connected ? 'connected' : 'off'}
       toggle={{ checked: enabled, canTurnOn: connected, readOnly, onChange: onToggle }}
       issue={connected ? issue : null}
-      onReconnect={!readOnly && FACEBOOK_APP_ID ? startSignup : undefined}
+      onReconnect={!readOnly && FACEBOOK_APP_ID && !coexistence ? startSignup : undefined}
     >
       {loadFailed && (
         <p role="alert">
@@ -375,12 +391,13 @@ export default function WhatsAppCard({ agentId, enabled, readOnly, issue, onTogg
           </span>
           {!readOnly && (
             <span className={styles.actions}>
-              {issue && signupButton}
+              {issue && !coexistence && signupButton}
               <InboxButton icon={Unplug} onClick={() => setConfirmDisconnect(true)}>
                 {tw('disconnect')}
               </InboxButton>
             </span>
           )}
+          {coexistence && <p className={styles.small}>{tw('coexistenceLine')}</p>}
           {!readOnly && (status.webhookUrl || status.verifyToken) && (
             <details className={styles.disclosure}>
               <summary>{tw('webhookTitle')}</summary>
@@ -397,7 +414,7 @@ export default function WhatsAppCard({ agentId, enabled, readOnly, issue, onTogg
 
       {status && !connected && (
         <>
-          <span>{tw('description')}</span>
+          <span>{coexistenceDown ? tw('coexistenceDisconnectedLine') : tw('description')}</span>
           {!readOnly && (
             <>
               {FACEBOOK_APP_ID && <span className={styles.actions}>{signupButton}</span>}
@@ -489,6 +506,7 @@ export default function WhatsAppCard({ agentId, enabled, readOnly, issue, onTogg
           }
         >
           <p id="wa-disconnect-body">{tw('disconnectBody')}</p>
+          {coexistence && <p>{tw('disconnectCoexistence')}</p>}
         </InboxDialog>
       )}
     </ChannelCard>

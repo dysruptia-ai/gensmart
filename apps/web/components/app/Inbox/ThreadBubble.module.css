@@ -279,3 +279,8 @@
     max-width: 86%;
   }
 }
+
+/* web-97: "(editado)" junto a la hora */
+.edited {
+  font-style: italic;
+}
