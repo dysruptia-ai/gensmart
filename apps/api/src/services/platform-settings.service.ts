@@ -114,7 +114,7 @@ export async function getAllSettings(): Promise<Array<{
   }));
 }
 
-export type SettingCategory = 'whatsapp' | 'mastershop' | 'dropi' | 'zendrop' | 'synchroteam' | 'other';
+export type SettingCategory = 'whatsapp' | 'mastershop' | 'dropi' | 'zendrop' | 'synchroteam' | 'features' | 'other';
 
 export interface PlatformSettingMeta {
   key: string;
@@ -137,6 +137,8 @@ export function inferCategory(key: string): SettingCategory {
   if (key.startsWith('dropi_')) return 'dropi';
   if (key.startsWith('zendrop_')) return 'zendrop';
   if (key.startsWith('synchroteam_')) return 'synchroteam';
+  // web-99: interruptores de funciones de la plataforma (p. ej. proactive_followups_enabled)
+  if (key === 'proactive_followups_enabled' || key === 'proactive_presets') return 'features';
   return 'other';
 }
 

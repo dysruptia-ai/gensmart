@@ -957,3 +957,37 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* web-99b: tiempos por objetivo del seguimiento proactivo */
+.presetsRow {
+  align-items: flex-start;
+}
+
+.presetsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  flex: 1;
+}
+
+.presetsGroup {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg-card);
+}
+
+.presetsLegend {
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.presetsActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  grid-column: 1 / -1;
+}

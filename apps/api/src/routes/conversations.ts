@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { cancelConversationFollowups } from '../services/proactive-followup.service';
+import { cancelConversationFollowups, scheduledFollowupOf } from '../services/proactive-followup.service';
 import { requireAuth } from '../middleware/auth';
 import { orgContext } from '../middleware/orgContext';
 import { validateUUID } from '../middleware/validateUUID';
@@ -638,6 +638,7 @@ router.get(
         snoozed_by: string | null;
         snoozed_by_name: string | null;
         follow_up_at: string | null;
+        contact_proactive_opted_out_at: string | null;
         closed_outcome: string | null;
         closed_at: string | null;
         closed_by: string | null;
@@ -663,7 +664,8 @@ router.get(
            (SELECT MAX(created_at) FROM messages WHERE conversation_id = c.id AND role = 'user') AS last_customer_message_at,
            c.snoozed_until, c.snoozed_by, sb.name AS snoozed_by_name, c.follow_up_at,
            c.closed_outcome, c.closed_at, c.closed_by, cb.name AS closed_by_name,
-           c.human_active_until
+           c.human_active_until,
+           co.proactive_opted_out_at AS contact_proactive_opted_out_at
          ${INBOX_FROM}
          LEFT JOIN users u ON c.taken_over_by = u.id
          LEFT JOIN users sb ON c.snoozed_by = sb.id
@@ -745,6 +747,8 @@ router.get(
                 funnelStage: conv.contact_funnel_stage,
                 customVariables: conv.contact_custom_variables ?? {},
                 aiService: conv.contact_ai_service,
+                // web-99: pidió no recibir seguimientos proactivos
+                proactiveOptedOutAt: conv.contact_proactive_opted_out_at,
               }
             : null,
           channel: conv.channel,
@@ -779,6 +783,8 @@ router.get(
           closedByName: conv.closed_by_name,
           // web-97: coexistencia, el dueño responde desde la app hasta esta hora (null = el agente atiende)
           humanActiveUntil: conv.human_active_until,
+          // web-99: el intento de seguimiento proactivo programado, si hay
+          proactiveFollowup: await scheduledFollowupOf(conversationId),
           labels,
         },
         events,
@@ -1397,6 +1403,36 @@ router.post(
 
 // ── POST /api/conversations/:id/snooze (web-42) ─────────────────────────────
 // Body: { until: ISO date }. The screen computes it (organization's timezone) from the four options.
+// ── POST /api/conversations/:id/proactive/cancel (web-99) ───────────────────
+// "Cancelar seguimiento" en la Bandeja: los mismos permisos que tomar el control (plan con takeover).
+router.post(
+  '/:id/proactive/cancel',
+  validateUUID('id'),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const conversationId = String(req.params['id']);
+      const convAgent = await query<{ partner_demo_of: string | null }>(
+        `SELECT a.partner_demo_of FROM conversations c JOIN agents a ON a.id = c.agent_id
+         WHERE c.id = $1 AND c.organization_id = $2`,
+        [conversationId, req.org!.id]
+      );
+      if (!convAgent.rows[0]) throw new AppError(404, 'Conversation not found', 'NOT_FOUND');
+      if (!planAllowsTakeover(req.org!.plan, convAgent.rows[0])) {
+        throw new AppError(403, 'Human takeover is not available on your plan. Upgrade to enable this feature.', 'PLAN_LIMIT');
+      }
+      const cancelled = await cancelConversationFollowups(conversationId, 'inbox_cancelled');
+      try {
+        getIO().to(`org:${req.org!.id}`).emit('conversation:update', { conversationId, proactiveFollowup: null });
+      } catch {
+        // WebSocket not initialized
+      }
+      res.json({ cancelled });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 router.post(
   '/:id/snooze',
   validateUUID('id'),

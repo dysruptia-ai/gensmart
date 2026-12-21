@@ -32,6 +32,7 @@ import { attachReleaseSummaries } from './releaseSummary';
 import ThreadBubble from './ThreadBubble';
 import { firstImportedId, isFromBusinessApp, ownerActive } from './businessApp';
 import OwnerActiveNotice from './OwnerActiveNotice';
+import ProactiveFollowupNotice from './ProactiveFollowupNotice';
 import AgentSummary from './AgentSummary';
 import { useSuggestions, type SuggestionsState } from './useSuggestions';
 import ThreadComposer from './ThreadComposer';
@@ -861,6 +862,19 @@ export default function InboxThread(props: InboxThreadProps) {
       </div>
 
       {!closed && props.composerNotices}
+      {!closed && c.proactiveFollowup && (
+        <ProactiveFollowupNotice
+          conversationId={c.id}
+          scheduledFor={c.proactiveFollowup.scheduledFor}
+          attempt={c.proactiveFollowup.attempt}
+          canCancel={props.canTakeover === true}
+          onCancelled={() => {
+            thread.patchConversation((x) => ({ ...x, proactiveFollowup: null }));
+            props.onToast?.(t('inbox.proactive.cancelled'));
+          }}
+          onFailed={() => props.onToast?.(t('inbox.proactive.cancelFailed'))}
+        />
+      )}
       {!closed && c.humanActiveUntil && ownerActive(c.humanActiveUntil, now) && (
         <OwnerActiveNotice
           conversationId={c.id}

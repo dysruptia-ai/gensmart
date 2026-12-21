@@ -1,7 +1,7 @@
 'use client';
 
 import React, { memo } from 'react';
-import { FileText, Image as ImageIcon, LayoutTemplate, Mic, RefreshCw, Smartphone, Trash2, UserRound, X } from 'lucide-react';
+import { FileText, Image as ImageIcon, LayoutTemplate, Mic, RefreshCw, RotateCcw, Smartphone, Trash2, UserRound, X } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { clockTime } from './inboxFormat';
 import AgentStepsBlock from './AgentStepsBlock';
@@ -10,6 +10,7 @@ import { MESSAGE_LINK_REL, readLinkButton } from '@/lib/linkify';
 import { deliveryReason, humanTemplateName } from './whatsappTemplates';
 import { sentWithHumanAgentTag } from './metaWindow';
 import { isFromBusinessApp } from './businessApp';
+import { isProactiveMessage } from './proactive';
 import type { ThreadMessage } from './types';
 import styles from './ThreadBubble.module.css';
 
@@ -92,6 +93,12 @@ function ThreadBubble({
           <span className={styles.template}>
             <LayoutTemplate size={12} aria-hidden="true" />
             {t('inbox.templates.bubbleLabel', { name: humanTemplateName(template.name) })}
+          </span>
+        )}
+        {role === 'assistant' && isProactiveMessage(metadata) && (
+          <span className={styles.template} title={t('inbox.proactive.bubbleTooltip')}>
+            <RotateCcw size={12} aria-hidden="true" />
+            {t('inbox.proactive.bubbleTag')}
           </span>
         )}
         {role === 'human' && fromPhone && (

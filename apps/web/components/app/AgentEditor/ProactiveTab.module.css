@@ -1,0 +1,259 @@
+/* web-99: pestaña "Seguimiento proactivo". Tokens --app-*, los dos temas. */
+
+.headIcon,
+.lockIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--app-r-md);
+  background: var(--app-card-2);
+  color: var(--app-ink);
+}
+
+.lockIcon {
+  color: var(--app-mute);
+}
+
+.locked {
+  border-style: dashed;
+}
+
+.upgrade {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--app-r-pill);
+  background: var(--app-go);
+  color: var(--app-go-ink, #0b1f12);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.upgrade:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.objectiveRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.objectiveRow select {
+  flex: 1 1 240px;
+  width: auto;
+}
+
+.suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-md);
+  background: var(--app-card-2);
+}
+
+.suggestionText {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--app-ink);
+}
+
+.table {
+  width: 100%;
+  max-width: 480px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  color: var(--app-ink);
+}
+
+.table th,
+.table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--app-line);
+  text-align: left;
+}
+
+.table th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--app-mute);
+}
+
+.table td:first-child {
+  width: 72px;
+  font-variant-numeric: tabular-nums;
+}
+
+.warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--app-warn);
+}
+
+.warn svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.saveRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.simResult {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-md);
+  background: var(--app-bg);
+}
+
+.simLine,
+.simNote {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--app-ink);
+}
+
+.simNote {
+  color: var(--app-mute);
+}
+
+.simDl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.simDl dt {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  color: var(--app-mute);
+}
+
+.simDl dd {
+  margin: 0;
+  color: var(--app-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mono {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 12.5px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-md);
+}
+
+.metric dt {
+  font-size: 12.5px;
+  color: var(--app-mute);
+}
+
+.metric dd {
+  margin: 0;
+  font-family: var(--app-font-display);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--app-ink);
+}
+
+@media (max-width: 720px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* web-99b: tiempos personalizados */
+.modeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.modeOption {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--color-text-primary);
+}
+
+.cadenceEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cadenceRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cadenceHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cadenceToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.cadenceInput {
+  width: 96px;
+}
+
+.cadenceError {
+  font-size: 13px;
+  color: var(--color-danger);
+}
+
+.summary {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--color-bg-sidebar);
+  font-size: 14px;
+  color: var(--color-text-primary);
+}

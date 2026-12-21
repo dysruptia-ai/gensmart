@@ -778,7 +778,8 @@
           "mcp": "Herramientas externas (MCP)",
           "emailAlerts": "Avisos por correo",
           "subAccounts": "Subcuentas",
-          "takeover": "Traspaso a una persona"
+          "takeover": "Traspaso a una persona",
+          "proactive": "Seguimiento proactivo"
         },
         "memory": "Últimos {n} mensajes",
         "length": {

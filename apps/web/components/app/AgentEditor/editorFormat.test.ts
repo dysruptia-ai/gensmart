@@ -49,9 +49,9 @@ test('readTab: valores de hoy y desconocidos', () => {
 });
 
 test('visibleTabs: Configuración siempre, Precios solo con Mastershop', () => {
-  assert.deepEqual(visibleTabs({ hasPricing: false }), ['prompt', 'configuration', 'variables', 'tools', 'settings', 'channels', 'versions']);
+  assert.deepEqual(visibleTabs({ hasPricing: false }), ['prompt', 'configuration', 'variables', 'tools', 'settings', 'channels', 'proactive', 'versions']);
   assert.deepEqual(visibleTabs({ hasPricing: true }), [
-    'prompt', 'configuration', 'variables', 'tools', 'settings', 'channels', 'pricing', 'versions',
+    'prompt', 'configuration', 'variables', 'tools', 'settings', 'channels', 'proactive', 'pricing', 'versions',
   ]);
 });
 

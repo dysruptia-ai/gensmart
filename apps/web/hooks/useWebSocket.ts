@@ -204,6 +204,8 @@ export interface WebSocketEvents {
     aiSummary?: { text: string; createdAt: string; eventId: string };
     /** web-97: coexistencia, el dueño responde desde la app hasta esta hora (null = el agente retomó). */
     humanActiveUntil?: string | null;
+    /** web-99: se canceló el seguimiento proactivo programado. */
+    proactiveFollowup?: null;
   }) => void;
   /** web-97: el dueño editó, eliminó o reaccionó a un mensaje desde la app WhatsApp Business. */
   'message:update': (data: { conversationId: string; messageId: string; content?: string; metadata?: Record<string, unknown> }) => void;

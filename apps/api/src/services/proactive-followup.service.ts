@@ -10,12 +10,22 @@
  */
 import { z } from 'zod';
 import {
+  DEFAULT_PROACTIVE_CADENCE,
   PROACTIVE_CADENCE,
   PROACTIVE_MAX_ATTEMPTS,
+  cadenceOffsetsMs,
+  normalizeCadence,
+  parseAdminPresets,
+  type ProactiveCadence,
   PROACTIVE_MIN_GAP_MS,
   PROACTIVE_SMART_MAX_MS,
+  WHATSAPP_TEMPLATE_LIMITS,
+  fillTemplate,
+  isOptOutButtonText,
   isProactiveChannel,
   isWhatsAppWindowOpen,
+  templateParamValueError,
+  templateSupport,
   limitsForAgent,
   metaMessagingWindow,
   normalizeProactiveConfig,
@@ -34,12 +44,40 @@ import { byoCoversProvider } from './byo-coverage';
 import { incrementDemoMessages, incrementMessages, incrementWhatsAppMessages } from './usage.service';
 import { sendToChannel, type ChannelSendConversation } from './channel-send.service';
 import { recordSendOutcome, type SendOutcome } from './whatsapp-delivery.service';
+import { AppError } from '../middleware/errorHandler';
+import {
+  deliverTemplate,
+  templatesSentSinceCustomer,
+  type DeliverTemplateInput,
+  type DeliverTemplateResult,
+  type TemplateRow,
+} from './whatsapp-templates.service';
+import { isWhatsAppFakeSend, resolveAccessToken } from './whatsapp.service';
+import { wabaPaymentMissing } from './whatsapp-waba-payment.service';
 
 // ── Interruptor global ───────────────────────────────────────────────────────
 
-/** `PROACTIVE_FOLLOWUPS_ENABLED=true`. Se lee en cada uso (las pruebas y un reinicio lo cambian). */
-export function isProactiveFollowupsEnabled(): boolean {
-  return process.env['PROACTIVE_FOLLOWUPS_ENABLED'] === 'true';
+/** web-99: ajuste de plataforma (Admin › Ajustes). 'true' = encendido; 'false' o sin valor = apagado. */
+export const PROACTIVE_GLOBAL_SETTING_KEY = 'proactive_followups_enabled';
+
+let globalOverride: boolean | null = null;
+/** Solo pruebas: fija el interruptor global sin tocar la base (null = leer el ajuste). */
+export function setProactiveGlobalForTests(value: boolean | null): void {
+  globalOverride = value;
+}
+
+/**
+ * El interruptor global. Lee el ajuste `proactive_followups_enabled` con la caché de Redis de
+ * platform-settings (se invalida al guardarlo en Admin). Si falta o no se puede leer: apagado.
+ */
+export async function isProactiveFollowupsEnabled(): Promise<boolean> {
+  if (globalOverride !== null) return globalOverride;
+  try {
+    const { getSettingValue } = await import('./platform-settings.service');
+    return (await getSettingValue(PROACTIVE_GLOBAL_SETTING_KEY)).trim() === 'true';
+  } catch {
+    return false;
+  }
 }
 
 export const PROACTIVE_DECISION_MODEL = 'claude-haiku-5-5';
@@ -49,10 +87,13 @@ export const META_PER_USER_LIMIT_CODE = 131049;
 
 export type FollowupStatus = 'scheduled' | 'sent' | 'skipped' | 'cancelled' | 'failed';
 
-/** BullMQ no acepta `:` en los ids. */
-export function followupJobId(conversationId: string, attempt: number): string {
-  return `agent-followup-${conversationId}-${attempt}`;
+/** BullMQ no acepta `:` en los ids. El ciclo 1 conserva el formato de web-98. */
+export function followupJobId(conversationId: string, attempt: number, cycle = 1): string {
+  return cycle > 1 ? `agent-followup-${conversationId}-c${cycle}-${attempt}` : `agent-followup-${conversationId}-${attempt}`;
 }
+
+/** Como mucho 6 envíos por conversación en 30 días, aunque haya varios ciclos (regla dura `monthly_cap`). */
+export const PROACTIVE_MONTHLY_CAP = 6;
 
 // ── Horario silencioso ───────────────────────────────────────────────────────
 
@@ -104,14 +145,18 @@ export interface AttemptTimeInput {
   previousAttemptAt: Date | null;
   /** Horario inteligente: lo que dijo el cliente ("escríbeme el lunes"), ya validado. */
   smartAt?: Date | null;
+  /** web-99b: la cadencia resuelta (personalizada → Admin → código), en ms. Sin ella, el preset del código. */
+  offsets?: [number, number | null, number | null];
   tz: string;
   quietHours: { start: string; end: string };
 }
 
 /** Cuándo toca el intento: cadencia (u horario inteligente), al menos 1 h tras el anterior, fuera del horario silencioso. */
 export function computeAttemptTime(input: AttemptTimeInput): Date {
-  const offsets = PROACTIVE_CADENCE[input.preset];
-  const offset = offsets[Math.min(Math.max(input.attempt, 1), PROACTIVE_MAX_ATTEMPTS) - 1]!;
+  const offsets = input.offsets ?? PROACTIVE_CADENCE[input.preset];
+  const idx = Math.min(Math.max(input.attempt, 1), PROACTIVE_MAX_ATTEMPTS) - 1;
+  // Un intento desactivado no se programa (scheduleNext lo salta); por las dudas, el del código
+  const offset = offsets[idx] ?? PROACTIVE_CADENCE[input.preset][idx]!;
   let at: number;
   if (input.smartAt) {
     at = input.smartAt.getTime();
@@ -138,18 +183,20 @@ export function parseSmartTime(value: string | null | undefined, now: Date): Dat
 export type WindowVerdict =
   | { ok: true; windowOpen: boolean | null }
   /** `nextAttempt`: el intento se omite, pero el siguiente se puede programar (WhatsApp 2 → 3). */
-  | { ok: false; reason: 'window_closed' | 'template_pending_web99'; nextAttempt: boolean };
+  | { ok: false; reason: 'window_closed'; nextAttempt: boolean }
+  /** WhatsApp, intento 3 fuera de las 24 h: va por plantilla aprobada (web-99). */
+  | { ok: false; reason: 'template'; nextAttempt: false };
 
 /**
  * ¿Se puede enviar texto libre en `at`?
- * - WhatsApp: dentro de las 24 h. Fuera: el intento 1–2 se omite y pasa al siguiente; el 3 es plantilla (web-99).
+ * - WhatsApp: dentro de las 24 h. Fuera: el intento 1–2 se omite y pasa al siguiente; el 3 va por plantilla.
  * - Instagram / Messenger: solo `standard` (24 h), nunca HUMAN_AGENT. Fuera: se omite y no hay más intentos.
  * - Web y Telegram: sin ventana.
  */
 export function windowVerdict(channel: string, attempt: number, lastCustomerAt: Date | null, at: Date): WindowVerdict {
   if (channel === 'whatsapp') {
     if (isWhatsAppWindowOpen(lastCustomerAt, at)) return { ok: true, windowOpen: true };
-    if (attempt >= PROACTIVE_MAX_ATTEMPTS) return { ok: false, reason: 'template_pending_web99', nextAttempt: false };
+    if (attempt >= PROACTIVE_MAX_ATTEMPTS) return { ok: false, reason: 'template', nextAttempt: false };
     return { ok: false, reason: 'window_closed', nextAttempt: true };
   }
   if (channel === 'instagram' || channel === 'facebook') {
@@ -168,11 +215,13 @@ export const proactiveDecisionSchema = z.object({
   message: z.string().max(600),
   customer_said_when: z.string().nullable(),
   opted_out: z.boolean(),
+  /** web-99: solo con plantilla, las variables que no son nombre, agente ni empresa. */
+  template_vars: z.record(z.string().max(200)).nullable().optional(),
 });
 export type ProactiveDecision = z.infer<typeof proactiveDecisionSchema>;
 
 /** Saca el JSON de la respuesta (con o sin ```json) y lo valida. null si no es válido. */
-export function parseDecision(raw: string): ProactiveDecision | null {
+export function parseDecision(raw: string, options: { template?: boolean } = {}): ProactiveDecision | null {
   const text = raw.trim();
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const body = fenced ? fenced[1]! : text;
@@ -182,7 +231,7 @@ export function parseDecision(raw: string): ProactiveDecision | null {
   try {
     const parsed = proactiveDecisionSchema.safeParse(JSON.parse(body.slice(start, end + 1)));
     if (!parsed.success) return null;
-    if (parsed.data.should_send && !parsed.data.message.trim()) return null;
+    if (parsed.data.should_send && !options.template && !parsed.data.message.trim()) return null;
     return parsed.data;
   } catch {
     return null;
@@ -197,11 +246,239 @@ const OBJECTIVE_TEXT: Record<ProactiveObjective, string> = {
   other: 'help the customer finish what they started',
 };
 
-/** El prompt del agente recortado: la decisión no necesita todo (y es más barata). */
+// ── Contexto de la decisión (web-99c) ────────────────────────────────────────
+
+/** Palabras que marcan una sección con información del negocio (ES/EN). */
+const BUSINESS_SECTION_RE =
+  /\b(servicios?|services?|productos?|products?|cat[aá]logo|catalog|precios?|prices?|pricing|tarifas?|rates?|costos?|costs?|horarios?|hours|schedule|opening|pol[ií]ticas?|polic(?:y|ies)|env[ií]os?|shipping|delivery|entregas?|pagos?|payments?|m[eé]todos de pago|garant[ií]as?|warranty|devoluci[oó]n(?:es)?|returns?|refunds?|ubicaci[oó]n|locations?|direcci[oó]n|address|sedes?|promociones?|promotions?|ofertas?|offers?|condiciones|terms|planes|plans|citas?|appointments?|tratamientos?|treatments?)\b/i;
+
+/** ¿La línea es un encabezado? Markdown, "TÍTULO:" o una línea corta en mayúsculas. */
+function isHeading(line: string): boolean {
+  const l = line.trim();
+  if (!l) return false;
+  if (/^#{1,6}\s+\S/.test(l)) return true;
+  if (/^\*\*[^*]{2,80}\*\*:?$/.test(l)) return true;
+  if (l.length <= 60 && /:$/.test(l) && !/[.!?]\s/.test(l)) return true;
+  const letters = l.replace(/[^A-Za-zÁÉÍÓÚÑÜáéíóúñü]/g, '');
+  return letters.length >= 4 && l.length <= 60 && letters === letters.toUpperCase();
+}
+
+/**
+ * El prompt del agente recortado a ~4.000 caracteres, sin IA. Si tiene secciones, van primero las del negocio
+ * (servicios, precios, horarios, políticas…) en su orden y después el resto. Sin estructura, los primeros
+ * caracteres (como en web-98).
+ */
 export function summarizeAgentPrompt(prompt: string, max = 4000): string {
   const clean = prompt.replace(/\n{3,}/g, '\n\n').trim();
-  return clean.length <= max ? clean : `${clean.slice(0, max)}\n[...]`;
+  if (clean.length <= max) return clean;
+  const sections: string[] = [];
+  let current: string[] = [];
+  for (const line of clean.split('\n')) {
+    if (isHeading(line) && current.some((l) => l.trim())) {
+      sections.push(current.join('\n').trim());
+      current = [];
+    }
+    current.push(line);
+  }
+  if (current.some((l) => l.trim())) sections.push(current.join('\n').trim());
+  if (sections.length < 2) return `${clean.slice(0, max)}\n[...]`;
+  const headOf = (sec: string) => sec.split('\n')[0] ?? '';
+  const business = sections.filter((sec) => isHeading(headOf(sec)) && BUSINESS_SECTION_RE.test(headOf(sec)));
+  const rest = sections.filter((sec) => !business.includes(sec));
+  // Sin encabezados de negocio: las secciones cuyo texto habla del negocio van primero
+  const ordered = business.length ? [...business, ...rest] : [...sections.filter((x) => BUSINESS_SECTION_RE.test(x)), ...sections.filter((x) => !BUSINESS_SECTION_RE.test(x))];
+  let out = '';
+  for (const sec of ordered) {
+    const sep = out ? '\n\n' : '';
+    if (out.length + sep.length + sec.length <= max) {
+      out += sep + sec;
+    } else {
+      const room = max - out.length - sep.length;
+      if (room > 200) out += sep + sec.slice(0, room);
+      break;
+    }
+  }
+  return `${out}\n[...]`;
 }
+
+/** Una fila del historial, como la consulta del motor la trae (cronológica). */
+export interface DecisionHistoryRow {
+  role: string;
+  content: string;
+  metadata?: Record<string, unknown> | null;
+}
+
+/**
+ * Las últimas filas que ve la IA: cliente, agente y personas del negocio, sin lo interno (órdenes al widget
+ * del carrito, textos intermedios antes de las herramientas, notas del sistema), las últimas `limit`.
+ */
+export function decisionHistory(rows: DecisionHistoryRow[], limit = 20): DecisionHistoryRow[] {
+  return rows
+    .filter((m) => m.role === 'user' || m.role === 'assistant' || m.role === 'human')
+    .filter((m) => !m.metadata?.['cart_action'] && !m.metadata?.['cart_query'] && !m.metadata?.['intermediate'])
+    .filter((m) => (m.content ?? '').trim() !== '')
+    .slice(-limit);
+}
+
+/** La etiqueta de cada fila: Customer, Assistant, Assistant [follow-up n], Human advisor, Business owner (from phone). */
+export function historyLabel(m: DecisionHistoryRow): string {
+  if (m.role === 'user') return 'Customer';
+  if (m.role === 'human') return m.metadata?.['source'] === 'business_app' ? 'Business owner (from phone)' : 'Human advisor';
+  const proactive = m.metadata?.['proactive'] as { attempt?: number } | undefined;
+  if (proactive && typeof proactive.attempt === 'number') return `Assistant [follow-up ${proactive.attempt}]`;
+  return 'Assistant';
+}
+
+/** Lo que el CRM sabe del cliente (solo lo que existe). */
+export interface CustomerProfile {
+  firstName: string | null;
+  captured: Array<{ key: string; value: string }>;
+  funnelStage: string | null;
+  score: number | null;
+  summary: string | null;
+}
+
+const SENSITIVE_KEY_RE =
+  /(e-?mail|correo|mail|phone|tel[eé]fono|telefono|celular|m[oó]vil|movil|whatsapp|n[uú]mero de contacto|documento|document|c[eé]dula|cedula|dni|nit|rut|curp|ssn|pasaporte|passport|id_?number|identificaci[oó]n|tax_?id)/i;
+const EMAIL_RE = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+const PHONE_LIKE_RE = /^\+?[\d\s().-]{7,}$/;
+
+/** El primer nombre (para saludar), sin teléfonos ni correos. */
+export function firstNameOf(name: string | null | undefined): string | null {
+  const n = (name ?? '').trim();
+  if (!n || EMAIL_RE.test(n) || PHONE_LIKE_RE.test(n) || /\d{4,}/.test(n)) return null;
+  const first = n.split(/\s+/)[0]!;
+  return first.length > 1 ? first.slice(0, 40) : null;
+}
+
+/** Las variables capturadas sin datos sensibles o de identificación (correo, teléfono, documento). */
+export function safeCapturedVariables(raw: unknown): Array<{ key: string; value: string }> {
+  if (!raw || typeof raw !== 'object') return [];
+  const out: Array<{ key: string; value: string }> = [];
+  for (const [key, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (SENSITIVE_KEY_RE.test(key)) continue;
+    if (/^(name|nombre|full_?name|nombre_completo)$/i.test(key)) continue; // el nombre va aparte, solo el primero
+    if (v === null || v === undefined || typeof v === 'object') continue;
+    const value = String(v).trim();
+    if (!value || EMAIL_RE.test(value) || PHONE_LIKE_RE.test(value)) continue;
+    out.push({ key, value: value.slice(0, 120) });
+    if (out.length >= 12) break;
+  }
+  return out;
+}
+
+/** El bloque "Customer profile" (null si no hay nada que decir). */
+export function customerProfileBlock(p: CustomerProfile | null | undefined): string | null {
+  if (!p) return null;
+  const lines: string[] = [];
+  if (p.firstName) lines.push(`- First name: ${p.firstName}`);
+  for (const c of p.captured) lines.push(`- ${c.key.replace(/_/g, ' ')}: ${c.value}`);
+  if (p.funnelStage) lines.push(`- Funnel stage: ${p.funnelStage}`);
+  if (p.score !== null && p.score !== undefined) lines.push(`- Lead score: ${p.score}/10`);
+  if (p.summary) lines.push(`- Summary: ${p.summary.replace(/\s+/g, ' ').trim().slice(0, 500)}`);
+  return lines.length ? `Customer profile (use it to mention concrete things; never list it):\n${lines.join('\n')}` : null;
+}
+
+const INTEREST_KEY_RE = /(servic|product|producto|inter[eé]s|interest|tratamiento|treatment|plan|modelo|model|item|art[ií]culo|curso|course|propiedad|property)/i;
+
+/** La consulta a la base de conocimiento, sin IA: lo último que dijo el cliente + lo que le interesa. */
+export function knowledgeQuery(history: DecisionHistoryRow[], captured: Array<{ key: string; value: string }>): string {
+  const customer = history.filter((m) => m.role === 'user').slice(-3).map((m) => m.content.trim().slice(0, 300));
+  const interest = captured.filter((c) => INTEREST_KEY_RE.test(c.key)).map((c) => c.value);
+  return [...interest, ...customer].join('\n').slice(0, 1000);
+}
+
+/** Los fragmentos de `queryKnowledgeBase` (sin su encabezado ni sus instrucciones para el agente). */
+export function knowledgeFragments(text: string, max = 3): string[] {
+  if (!text.trim()) return [];
+  const body = text.replace(/^KNOWLEDGE BASE CONTEXT:\s*/, '').split(/\n---\n/)[0] ?? '';
+  return body
+    .split(/\n\n(?=\[Source: )/)
+    .map((f) => f.replace(/^\[Source: [^\]]*\]\n?/, '').trim())
+    .filter(Boolean)
+    .slice(0, max);
+}
+
+/** Recorta los fragmentos a `max` caracteres en total. */
+export function knowledgeBlock(fragments: string[], max = 2500): string | null {
+  let out = '';
+  for (const f of fragments) {
+    const piece = `- ${f.replace(/\s+/g, ' ')}`;
+    const sep = out ? '\n' : '';
+    if (out.length + sep.length + piece.length <= max) out += sep + piece;
+    else {
+      const room = max - out.length - sep.length;
+      if (room > 80) out += sep + piece.slice(0, room - 3) + '...';
+      break;
+    }
+  }
+  return out ? `Relevant business information (from the knowledge base):\n${out}` : null;
+}
+
+/** Palabras normalizadas: minúsculas, sin tildes ni signos. */
+function words(text: string): string[] {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9ñ\s]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+/** Jaccard de palabras ≥ 0,6, o las mismas primeras 5 palabras: demasiado parecido a un seguimiento anterior. */
+export function isTooSimilar(message: string, previous: string[]): boolean {
+  const a = words(message);
+  if (!a.length) return false;
+  const setA = new Set(a);
+  for (const prev of previous) {
+    const b = words(prev);
+    if (!b.length) continue;
+    if (a.length >= 5 && b.length >= 5 && a.slice(0, 5).join(' ') === b.slice(0, 5).join(' ')) return true;
+    const setB = new Set(b);
+    let inter = 0;
+    for (const w of setA) if (setB.has(w)) inter += 1;
+    const union = setA.size + setB.size - inter;
+    if (union > 0 && inter / union >= 0.6) return true;
+  }
+  return false;
+}
+
+/** Las preguntas de un texto ("¿…?" o la frase que termina en "?"). */
+function questionsOf(text: string): string[] {
+  // En español, de "¿" a "?" (los puntos de "a. m." no cortan la pregunta); si no, la frase que termina en "?"
+  const spanish = text.match(/¿[^?]*\?/g);
+  const found = spanish && spanish.length ? spanish : (text.match(/[^.!?\n]*\?/g) ?? []);
+  return found.map((q) => q.trim()).filter((q) => words(q).length >= 3);
+}
+
+/**
+ * web-99d: ¿el mensaje repite una pregunta de los anteriores? (Jaccard de palabras ≥ 0,6 entre preguntas).
+ * Así el intento 2 no vuelve a hacer la misma pregunta de horarios del 1 o de la última respuesta del agente.
+ */
+export function repeatsQuestion(message: string, previous: string[]): boolean {
+  const mine = questionsOf(message);
+  if (!mine.length) return false;
+  const theirs = previous.flatMap(questionsOf);
+  return mine.some((q) => {
+    const a = new Set(words(q));
+    return theirs.some((t) => {
+      const b = new Set(words(t));
+      let inter = 0;
+      for (const w of a) if (b.has(w)) inter += 1;
+      const union = a.size + b.size - inter;
+      return union > 0 && inter / union >= 0.6;
+    });
+  });
+}
+
+/** Tokens estimados sin el tokenizador: ~2,6 caracteres por token (medido con Haiku 5.5 en ES: 4.500 caracteres ≈ 1.720 tokens). */
+export function estimateTokens(text: string): number {
+  return Math.ceil(text.length / 2.6);
+}
+
+/** Tope de la entrada de la decisión. */
+export const DECISION_INPUT_TOKEN_BUDGET = 8000;
 
 export interface DecisionInput {
   agentPrompt: string;
@@ -210,36 +487,98 @@ export interface DecisionInput {
   channel: string;
   windowOpen: boolean | null;
   localTime: string;
-  history: Array<{ role: string; content: string }>;
+  history: DecisionHistoryRow[];
+  /** web-99: el intento va por plantilla (ventana cerrada). Las variables que debe llenar la IA. */
+  template?: { body: string; aiVariables: string[] } | null;
+  /** web-99c: lo que sabe el CRM del cliente. */
+  profile?: CustomerProfile | null;
+  /** web-99c: fragmentos de la base de conocimiento. */
+  knowledge?: string[];
 }
 
-export function buildDecisionPrompt(input: DecisionInput): { system: string; user: string } {
-  const system = [
+const ATTEMPT_FOCUS: Record<number, string> = {
+  1: 'Attempt 1, pick up: pick up what was left pending (the quote, the service, the dates) keeping it concrete, but do NOT repeat the assistant\'s last question word for word: rephrase it so it is easier to answer (e.g. they can reply with one word or a number, or ask only for the part of the day: morning or afternoon).',
+  2: 'Attempt 2, add value and change the angle: add something useful and concrete (a fact from the business information, the answer to a likely doubt). Do NOT repeat the question or the options of attempt 1 or of the assistant\'s last reply. If there were time slots, offer a different alternative (another day, another part of the day) only if it appears in the conversation or the business information; otherwise ask what is keeping them from deciding. If there is no real alternative, end with one short open question.',
+  3: 'Attempt 3, friendly close: brief, no pressure, leave the door open (e.g. "I\'m here if…").',
+};
+
+function decisionSystem(input: DecisionInput): string {
+  let system = [
     'You decide whether a business assistant should send ONE follow-up message to a customer who went quiet.',
     'Answer ONLY with a JSON object, no other text:',
     '{"should_send": boolean, "stage": string, "reason": string, "message": string, "customer_said_when": string|null, "opted_out": boolean}',
     'Rules:',
-    '- Never invent prices, schedules, promotions, stock or any fact that is not in the assistant instructions or in the conversation.',
-    '- One short, natural and useful message that picks up what was pending. Do not pressure the customer.',
+    '- Never invent prices, schedules, promotions, stock or any fact that is not in the assistant instructions, the business information or the conversation.',
+    '- Business information: use it only if it says exactly that (hours, prices, conditions); if it is not there, do not mention it.',
+    '- Customer profile: use it to mention the concrete thing (the service, the date, the quote); never list the data or sound like a record.',
+    '- If a person from the business ("Human advisor" or "Business owner (from phone)") replied after the assistant\'s last message, do not contradict or repeat what they said: continue from there, or should_send = false if it was already resolved.',
+    '- Messages marked [follow-up n] were already sent by this follow-up: do not repeat them, do not start the same way, do not reuse their wording.',
     '- Write "message" in the language of the conversation. Max 600 characters. Empty when should_send is false.',
     '- should_send = false if the conversation was resolved, the customer said goodbye, or there is nothing useful to add.',
     '- opted_out = true only if the customer explicitly asked not to receive more messages (e.g. "no me escriban", "no gracias, no me interesa", "stop"). Then should_send = false.',
     '- customer_said_when: if the customer said when to contact them (e.g. "write me on Monday"), that moment as an ISO 8601 date-time with offset; otherwise null.',
     '- "stage": one or two words for where the customer is (e.g. "quoting", "checkout", "booking").',
     '- "reason": max 140 characters, no names, phone numbers, emails or other personal data.',
+    'Style of "message":',
+    '- Write like a person from the business would on WhatsApp: short (1 to 3 sentences), natural, in the language and tone of the conversation (keep "tú" or "usted" as the assistant was using it).',
+    '- Greet by first name only if it fits, and not if an earlier follow-up already did.',
+    '- Forbidden: starting like any earlier message; template phrases such as "solo quería hacer seguimiento", "just following up", "espero que estés bien", "hope you are well", "¿sigues interesado?", "are you still interested?", "te escribo para saber si…"; more than one exclamation mark; emojis if the conversation did not use them; words in capitals for emphasis; saying it is an automatic message or a "follow-up".',
+    '- Do not repeat information the customer already has.',
+    `Focus for this message: ${ATTEMPT_FOCUS[Math.min(Math.max(input.attempt, 1), 3)]}`,
   ].join('\n');
-  const historyText = input.history
-    .map((m) => `${m.role === 'user' ? 'Customer' : 'Assistant'}: ${m.content.slice(0, 1000)}`)
-    .join('\n');
-  const user = [
+  if (input.template) {
+    system +=
+      '\n- This attempt is sent as an approved WhatsApp template (the window is closed), so "message" is ignored: leave it empty and only fill the variables.' +
+      '\n- "template_vars": an object with a short value (no line breaks, max 60 characters, no invented facts) for each of these template variables: ' +
+      (input.template.aiVariables.length ? input.template.aiVariables.join(', ') : '(none, use null)') +
+      '. Use null if there are none.';
+  }
+  return system;
+}
+
+function decisionUser(input: DecisionInput): string {
+  const historyText = input.history.map((m) => `${historyLabel(m)}: ${m.content.slice(0, 1000)}`).join('\n');
+  const profile = customerProfileBlock(input.profile);
+  const knowledge = knowledgeBlock(input.knowledge ?? []);
+  return [
     `Assistant instructions (summary):\n${input.agentPrompt}`,
     `Objective: ${OBJECTIVE_TEXT[input.objective]}.`,
     `Follow-up attempt: ${input.attempt} of ${PROACTIVE_MAX_ATTEMPTS}.`,
     `Channel: ${input.channel}. Messaging window: ${input.windowOpen === null ? 'no window' : input.windowOpen ? 'open' : 'closed'}.`,
     `Customer local time: ${input.localTime}.`,
+    ...(profile ? [profile] : []),
+    ...(knowledge ? [knowledge] : []),
     `Last messages:\n${historyText || '(none)'}`,
+    ...(input.template ? [`Template body:\n${input.template.body}`] : []),
   ].join('\n\n');
-  return { system, user };
+}
+
+/**
+ * Ajusta la entrada al tope de tokens, recortando en este orden: base de conocimiento, resumen de la IA,
+ * historial más antiguo (siempre quedan los 4 últimos mensajes).
+ */
+export function fitDecisionBudget(input: DecisionInput, budget = DECISION_INPUT_TOKEN_BUDGET): { input: DecisionInput; trimmed: string[] } {
+  const size = (i: DecisionInput) => estimateTokens(decisionSystem(i)) + estimateTokens(decisionUser(i));
+  let cur: DecisionInput = { ...input, knowledge: [...(input.knowledge ?? [])], history: [...input.history] };
+  const trimmed: string[] = [];
+  while (size(cur) > budget && (cur.knowledge ?? []).length) {
+    cur = { ...cur, knowledge: (cur.knowledge ?? []).slice(0, -1) };
+    if (!trimmed.includes('knowledge')) trimmed.push('knowledge');
+  }
+  if (size(cur) > budget && cur.profile?.summary) {
+    cur = { ...cur, profile: { ...cur.profile, summary: null } };
+    trimmed.push('summary');
+  }
+  while (size(cur) > budget && cur.history.length > 4) {
+    cur = { ...cur, history: cur.history.slice(1) };
+    if (!trimmed.includes('history')) trimmed.push('history');
+  }
+  return { input: cur, trimmed };
+}
+
+export function buildDecisionPrompt(input: DecisionInput): { system: string; user: string } {
+  const fitted = fitDecisionBudget(input).input;
+  return { system: decisionSystem(fitted), user: decisionUser(fitted) };
 }
 
 // ── Base de datos ────────────────────────────────────────────────────────────
@@ -250,9 +589,11 @@ export interface FollowupRow {
   agent_id: string;
   conversation_id: string;
   attempt: number;
+  cycle: number;
   status: FollowupStatus;
   scheduled_for: string;
   channel: string;
+  kind: 'text' | 'template';
 }
 
 async function finalize(
@@ -325,21 +666,25 @@ export type CancelReason =
   | 'agent_paused'
   | 'rescheduled'
   | 'opted_out'
-  | 'disabled';
+  | 'disabled'
+  | 'inbox_cancelled';
+
+async function removeJobs(rows: Array<{ conversation_id: string; attempt: number; cycle: number }>): Promise<void> {
+  if (!rows.length) return;
+  const q = await queueDeps();
+  for (const row of rows) await q.remove(followupJobId(row.conversation_id, row.attempt, row.cycle));
+}
 
 /** Cancela todo lo pendiente de una conversación (fila `cancelled` + quitar el job). Nunca lanza. */
 export async function cancelConversationFollowups(conversationId: string, reason: CancelReason): Promise<number> {
   try {
-    const r = await query<{ conversation_id: string; attempt: number }>(
+    const r = await query<{ conversation_id: string; attempt: number; cycle: number }>(
       `UPDATE agent_followups SET status = 'cancelled', reason = $2, decided_at = NOW()
        WHERE conversation_id = $1 AND status = 'scheduled'
-       RETURNING conversation_id, attempt`,
+       RETURNING conversation_id, attempt, cycle`,
       [conversationId, reason]
     );
-    if (r.rows.length) {
-      const q = await queueDeps();
-      for (const row of r.rows) await q.remove(followupJobId(row.conversation_id, row.attempt));
-    }
+    await removeJobs(r.rows);
     return r.rows.length;
   } catch (err) {
     console.error('[proactive] Cancel failed:', (err as Error).message);
@@ -350,21 +695,58 @@ export async function cancelConversationFollowups(conversationId: string, reason
 /** Pausar el agente en la Bandeja (o apagar la función): cancela lo pendiente de todas sus conversaciones. */
 export async function cancelAgentFollowups(agentId: string, reason: CancelReason): Promise<number> {
   try {
-    const r = await query<{ conversation_id: string; attempt: number }>(
+    const r = await query<{ conversation_id: string; attempt: number; cycle: number }>(
       `UPDATE agent_followups SET status = 'cancelled', reason = $2, decided_at = NOW()
        WHERE agent_id = $1 AND status = 'scheduled'
-       RETURNING conversation_id, attempt`,
+       RETURNING conversation_id, attempt, cycle`,
       [agentId, reason]
     );
-    if (r.rows.length) {
-      const q = await queueDeps();
-      for (const row of r.rows) await q.remove(followupJobId(row.conversation_id, row.attempt));
-    }
+    await removeJobs(r.rows);
     return r.rows.length;
   } catch (err) {
     console.error('[proactive] Cancel (agent) failed:', (err as Error).message);
     return 0;
   }
+}
+
+/** El intento programado de una conversación (para la Bandeja), o null. */
+export async function scheduledFollowupOf(
+  conversationId: string
+): Promise<{ id: string; attempt: number; cycle: number; scheduledFor: string; kind: string } | null> {
+  const r = await query<{ id: string; attempt: number; cycle: number; scheduled_for: string; kind: string }>(
+    `SELECT id, attempt, cycle, scheduled_for, kind FROM agent_followups
+     WHERE conversation_id = $1 AND status = 'scheduled' ORDER BY scheduled_for ASC LIMIT 1`,
+    [conversationId]
+  );
+  const row = r.rows[0];
+  return row ? { id: row.id, attempt: row.attempt, cycle: row.cycle, scheduledFor: row.scheduled_for, kind: row.kind } : null;
+}
+
+// ── Cadencia (web-99b) ───────────────────────────────────────────────────────
+
+export const PROACTIVE_PRESETS_SETTING_KEY = 'proactive_presets';
+/** Nunca se adelanta un envío a menos de esto de ahora al reprogramar con tiempos nuevos. */
+export const RESCHEDULE_MIN_LEAD_MS = 15 * 60 * 1000;
+
+/** Los presets de Admin (`proactive_presets`); sin valor o ilegibles, los del código. */
+export async function getAdminPresets(): Promise<Record<ProactivePreset, ProactiveCadence>> {
+  try {
+    const { getSettingValue } = await import('./platform-settings.service');
+    return parseAdminPresets(await getSettingValue(PROACTIVE_PRESETS_SETTING_KEY));
+  } catch {
+    return parseAdminPresets(null);
+  }
+}
+
+/**
+ * La cadencia del agente: la personalizada (si eligió "Personalizado"), si no el preset de Admin para su
+ * objetivo, si no el del código. Siempre pasa por `normalizeCadence` (datos viejos o editados a mano).
+ */
+export async function getCadenceForAgent(config: Pick<ProactiveConfig, 'cadence_mode' | 'custom_cadence' | 'preset'>): Promise<ProactiveCadence> {
+  const presets = await getAdminPresets();
+  const preset = presets[config.preset] ?? DEFAULT_PROACTIVE_CADENCE[config.preset];
+  if (config.cadence_mode === 'custom' && config.custom_cadence) return normalizeCadence(config.custom_cadence, preset);
+  return normalizeCadence(preset, DEFAULT_PROACTIVE_CADENCE[config.preset]);
 }
 
 // ── Programar ────────────────────────────────────────────────────────────────
@@ -388,28 +770,78 @@ async function lastCustomerAtOf(conversationId: string): Promise<Date | null> {
   return r.rows[0]?.at ? new Date(r.rows[0].at) : null;
 }
 
+export interface CyclePosition {
+  cycle: number;
+  /** El siguiente número de intento dentro del ciclo (puede pasar de 3: ya no queda nada). */
+  attempt: number;
+  /** Cuándo fue el intento anterior del ciclo (para la separación mínima de 1 h). */
+  previousAttemptAt: Date | null;
+}
+
 /**
- * Programa el siguiente intento (el número que sigue a los ya usados; los cancelados no cuentan). Si la
- * ventana de WhatsApp ya estaría cerrada para el intento 1–2, lo deja `skipped` y pasa al siguiente.
+ * web-99: máximo 3 intentos por ciclo de silencio. El ciclo sigue abierto mientras el cliente no haya
+ * escrito después del último intento (no cancelado); si escribió, empieza uno nuevo desde el intento 1.
+ * Puro: lo usan la programación y el simulador.
+ */
+export function cyclePositionFrom(
+  last: { cycle: number; attempt: number; at: Date } | null,
+  lastCustomerAt: Date | null
+): CyclePosition {
+  if (!last) return { cycle: 1, attempt: 1, previousAttemptAt: null };
+  if (lastCustomerAt && lastCustomerAt.getTime() > last.at.getTime()) {
+    return { cycle: last.cycle + 1, attempt: 1, previousAttemptAt: null };
+  }
+  return { cycle: last.cycle, attempt: last.attempt + 1, previousAttemptAt: last.at };
+}
+
+async function cyclePosition(conversationId: string, lastCustomerAt: Date | null): Promise<CyclePosition> {
+  const r = await query<{ cycle: number; attempt: number; at: string }>(
+    `SELECT cycle, attempt, COALESCE(sent_at, decided_at, scheduled_for) AS at
+     FROM agent_followups WHERE conversation_id = $1 AND status <> 'cancelled'
+     ORDER BY cycle DESC, attempt DESC LIMIT 1`,
+    [conversationId]
+  );
+  const row = r.rows[0];
+  return cyclePositionFrom(row ? { cycle: row.cycle, attempt: row.attempt, at: new Date(row.at) } : null, lastCustomerAt);
+}
+
+/** Envíos del seguimiento en la conversación en los últimos 30 días (todos los ciclos). */
+async function sentLast30Days(conversationId: string): Promise<number> {
+  const r = await query<{ n: string }>(
+    `SELECT COUNT(*) AS n FROM agent_followups
+     WHERE conversation_id = $1 AND status = 'sent' AND sent_at > NOW() - INTERVAL '30 days'`,
+    [conversationId]
+  );
+  return Number(r.rows[0]?.n ?? 0);
+}
+
+/**
+ * Programa el siguiente intento del ciclo (o el 1 de un ciclo nuevo si el cliente escribió). Si la ventana
+ * de WhatsApp ya estaría cerrada para el intento 1–2, lo deja `skipped` y pasa al siguiente.
  * Devuelve la fila programada, o null si no queda nada que programar.
  */
-async function scheduleNext(ctx: ScheduleContext): Promise<{ id: string; attempt: number; at: Date } | null> {
-  const used = await query<{ attempt: number | null; last_at: string | null }>(
-    `SELECT MAX(attempt) AS attempt, MAX(COALESCE(sent_at, decided_at, scheduled_for)) AS last_at
-     FROM agent_followups WHERE conversation_id = $1 AND status <> 'cancelled'`,
-    [ctx.conversationId]
-  );
-  let attempt = (used.rows[0]?.attempt ?? 0) + 1;
-  let previousAttemptAt = used.rows[0]?.last_at ? new Date(used.rows[0].last_at) : null;
+async function scheduleNext(ctx: ScheduleContext): Promise<{ id: string; attempt: number; cycle: number; at: Date } | null> {
+  const lastCustomerAt = await lastCustomerAtOf(ctx.conversationId);
+  const pos = await cyclePosition(ctx.conversationId, lastCustomerAt);
+  let attempt = pos.attempt;
+  const cycle = pos.cycle;
+  let previousAttemptAt = pos.previousAttemptAt;
   if (attempt > PROACTIVE_MAX_ATTEMPTS) return null;
+  if ((await sentLast30Days(ctx.conversationId)) >= PROACTIVE_MONTHLY_CAP) return null;
 
   const tz = (await getOrgTimezone(ctx.organizationId)) ?? DEFAULT_PROACTIVE_TIMEZONE;
-  const lastCustomerAt = await lastCustomerAtOf(ctx.conversationId);
   if (ctx.channel !== 'web' && ctx.channel !== 'telegram' && !lastCustomerAt) return null;
+  const offsets = cadenceOffsetsMs(await getCadenceForAgent(ctx.config));
 
   let smartAt = ctx.smartAt ?? null;
   while (attempt <= PROACTIVE_MAX_ATTEMPTS) {
+    // web-99b: intento desactivado en la cadencia → se salta (sin fila)
+    if (offsets[attempt - 1] === null) {
+      attempt += 1;
+      continue;
+    }
     const at = computeAttemptTime({
+      offsets,
       attempt,
       preset: ctx.config.preset,
       now: ctx.now,
@@ -425,32 +857,91 @@ async function scheduleNext(ctx: ScheduleContext): Promise<{ id: string; attempt
       // Instagram/Messenger: nada más. WhatsApp 1–2: se registra omitido y se pasa al siguiente.
       if (!verdict.nextAttempt) return null;
       await query(
-        `INSERT INTO agent_followups (organization_id, agent_id, conversation_id, attempt, status, scheduled_for, decided_at, reason, channel, kind)
-         VALUES ($1, $2, $3, $4, 'skipped', $5, NOW(), 'window_closed', $6, 'text')
+        `INSERT INTO agent_followups (organization_id, agent_id, conversation_id, attempt, cycle, status, scheduled_for, decided_at, reason, channel, kind)
+         VALUES ($1, $2, $3, $4, $5, 'skipped', $6, NOW(), 'window_closed', $7, 'text')
          ON CONFLICT DO NOTHING`,
-        [ctx.organizationId, ctx.agentId, ctx.conversationId, attempt, at.toISOString(), ctx.channel]
+        [ctx.organizationId, ctx.agentId, ctx.conversationId, attempt, cycle, at.toISOString(), ctx.channel]
       );
       previousAttemptAt = null;
       smartAt = null;
       attempt += 1;
       continue;
     }
-    // template_pending_web99 se programa igual: al vencer se registra omitido (web-99 lo completa)
-    const kind = !verdict.ok && verdict.reason === 'template_pending_web99' ? 'template' : 'text';
+    // WhatsApp, intento 3 fuera de la ventana: plantilla (si al vencer la ventana sigue abierta, va como texto)
+    const kind = !verdict.ok && verdict.reason === 'template' ? 'template' : 'text';
     const ins = await query<{ id: string }>(
-      `INSERT INTO agent_followups (organization_id, agent_id, conversation_id, attempt, status, scheduled_for, channel, kind)
-       VALUES ($1, $2, $3, $4, 'scheduled', $5, $6, $7)
+      `INSERT INTO agent_followups (organization_id, agent_id, conversation_id, attempt, cycle, status, scheduled_for, channel, kind)
+       VALUES ($1, $2, $3, $4, $5, 'scheduled', $6, $7, $8)
        ON CONFLICT DO NOTHING
        RETURNING id`,
-      [ctx.organizationId, ctx.agentId, ctx.conversationId, attempt, at.toISOString(), ctx.channel, kind]
+      [ctx.organizationId, ctx.agentId, ctx.conversationId, attempt, cycle, at.toISOString(), ctx.channel, kind]
     );
     const id = ins.rows[0]?.id;
     if (!id) return null; // otro proceso lo programó a la vez (índice único)
     const q = await queueDeps();
-    await q.add(followupJobId(ctx.conversationId, attempt), id, Math.max(at.getTime() - Date.now(), 0));
-    return { id, attempt, at };
+    await q.add(followupJobId(ctx.conversationId, attempt, cycle), id, Math.max(at.getTime() - Date.now(), 0));
+    return { id, attempt, cycle, at };
   }
   return null;
+}
+
+/**
+ * web-99b: con tiempos nuevos (el agente o Admin), los intentos `scheduled` se reprograman con la cadencia
+ * nueva. Nunca se adelanta un envío a menos de 15 min de ahora; un intento que quedó desactivado se cancela.
+ * `agentIds` null = todos los agentes con intentos programados en modo preset (cambio en Admin). Nunca lanza.
+ */
+export async function rescheduleFollowups(agentIds: string[] | null, now = new Date()): Promise<number> {
+  try {
+    const rows = await query<{
+      id: string; organization_id: string; agent_id: string; conversation_id: string; attempt: number; cycle: number; channel: string; proactive_config: unknown;
+    }>(
+      `SELECT f.id, f.organization_id, f.agent_id, f.conversation_id, f.attempt, f.cycle, f.channel, a.proactive_config
+       FROM agent_followups f JOIN agents a ON a.id = f.agent_id
+       WHERE f.status = 'scheduled' AND f.decided_at IS NULL
+         AND ($1::uuid[] IS NULL OR f.agent_id = ANY($1::uuid[]))
+         AND ($1::uuid[] IS NOT NULL OR COALESCE(a.proactive_config->>'cadence_mode', 'preset') <> 'custom')`,
+      [agentIds]
+    );
+    let changed = 0;
+    const q = await queueDeps();
+    for (const r of rows.rows) {
+      const config = normalizeProactiveConfig(r.proactive_config);
+      const offsets = cadenceOffsetsMs(await getCadenceForAgent(config));
+      if (offsets[r.attempt - 1] === null) {
+        await query(`UPDATE agent_followups SET status = 'cancelled', reason = 'rescheduled', decided_at = NOW() WHERE id = $1 AND status = 'scheduled'`, [r.id]);
+        await q.remove(followupJobId(r.conversation_id, r.attempt, r.cycle));
+        changed += 1;
+        continue;
+      }
+      const times = await query<{ last_agent: string | null; last_customer: string | null; prev: string | null }>(
+        `SELECT (SELECT MAX(created_at) FROM messages WHERE conversation_id = $1 AND role = 'assistant') AS last_agent,
+                (SELECT MAX(created_at) FROM messages WHERE conversation_id = $1 AND role = 'user') AS last_customer,
+                (SELECT MAX(COALESCE(sent_at, decided_at)) FROM agent_followups
+                  WHERE conversation_id = $1 AND cycle = $2 AND attempt < $3 AND status <> 'cancelled') AS prev`,
+        [r.conversation_id, r.cycle, r.attempt]
+      );
+      const t = times.rows[0]!;
+      const tz = (await getOrgTimezone(r.organization_id)) ?? DEFAULT_PROACTIVE_TIMEZONE;
+      const at = computeAttemptTime({
+        attempt: r.attempt,
+        preset: config.preset,
+        offsets,
+        now: new Date(now.getTime() + RESCHEDULE_MIN_LEAD_MS),
+        lastAgentAt: t.last_agent ? new Date(t.last_agent) : now,
+        lastCustomerAt: t.last_customer ? new Date(t.last_customer) : null,
+        previousAttemptAt: t.prev ? new Date(t.prev) : null,
+        tz,
+        quietHours: config.quiet_hours,
+      });
+      await query(`UPDATE agent_followups SET scheduled_for = $2 WHERE id = $1 AND status = 'scheduled'`, [r.id, at.toISOString()]);
+      await q.add(followupJobId(r.conversation_id, r.attempt, r.cycle), r.id, Math.max(at.getTime() - Date.now(), 0));
+      changed += 1;
+    }
+    return changed;
+  } catch (err) {
+    console.error('[proactive] Reschedule failed:', (err as Error).message);
+    return 0;
+  }
 }
 
 export interface AgentRepliedInput {
@@ -470,9 +961,9 @@ export interface AgentRepliedInput {
  */
 export async function onAgentReplied(input: AgentRepliedInput): Promise<void> {
   try {
-    if (!isProactiveFollowupsEnabled()) return;
     if (!isProactiveChannel(input.channel)) return;
     if (!limitsForAgent(input.plan, { partner_demo_of: input.partnerDemoOf }).proactiveFollowups) return;
+    if (!(await isProactiveFollowupsEnabled())) return;
     const r = await query<{ proactive_config: unknown }>(
       'SELECT proactive_config FROM agents WHERE id = $1 AND organization_id = $2',
       [input.agentId, input.organizationId]
@@ -491,7 +982,9 @@ export async function onAgentReplied(input: AgentRepliedInput): Promise<void> {
       lastAgentAt: now,
     });
     if (scheduled) {
-      console.log(`[proactive] Scheduled attempt ${scheduled.attempt} for ${input.conversationId} at ${scheduled.at.toISOString()}`);
+      console.log(
+        `[proactive] Scheduled attempt ${scheduled.attempt} (cycle ${scheduled.cycle}) for ${input.conversationId} at ${scheduled.at.toISOString()}`
+      );
     }
   } catch (err) {
     console.error('[proactive] Scheduling failed:', (err as Error).message);
@@ -505,6 +998,43 @@ export interface RunDeps {
   /** Una llamada a la IA. Por defecto `chat()` con Haiku 5.5. */
   decide: (params: { system: string; user: string; byoApiKey?: string }) => Promise<ChatResponse>;
   send: (conv: ChannelSendConversation, conversationId: string, agentId: string, text: string) => Promise<SendOutcome | null>;
+  /** web-99: el intento 3 por plantilla. Por defecto `deliverTemplate`. */
+  sendTemplate?: (input: DeliverTemplateInput) => Promise<DeliverTemplateResult>;
+  /** web-99: ¿la WABA no tiene método de pago? Por defecto consulta a Meta (con caché de 6 h). */
+  paymentMissing?: (wabaId: string, waConfig: Record<string, unknown>) => Promise<boolean | null>;
+  /** web-99c: fragmentos de la base de conocimiento para la consulta (vacío si no hay base, falla o tarda). */
+  knowledge?: (agentId: string, query: string) => Promise<string[]>;
+}
+
+/** Límite de la consulta RAG: si tarda más, el intento sigue sin ella. */
+export const PROACTIVE_RAG_TIMEOUT_MS = 5000;
+
+/** `queryKnowledgeBase(agentId, consulta, 3)` si el agente tiene base; nunca lanza ni tarda más de 5 s. */
+export interface KnowledgeSource {
+  hasKnowledgeBase: (agentId: string) => Promise<boolean>;
+  queryKnowledgeBase: (agentId: string, q: string, limit: number) => Promise<string>;
+}
+
+export async function defaultKnowledge(
+  agentId: string,
+  q: string,
+  opts: { timeoutMs?: number; source?: KnowledgeSource } = {}
+): Promise<string[]> {
+  if (!q.trim()) return [];
+  const timeoutMs = opts.timeoutMs ?? PROACTIVE_RAG_TIMEOUT_MS;
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const rag: KnowledgeSource = opts.source ?? (await import('./rag.service'));
+    const work = (async () => ((await rag.hasKnowledgeBase(agentId)) ? knowledgeFragments(await rag.queryKnowledgeBase(agentId, q, 3), 3) : []))();
+    const timeout = new Promise<string[]>((resolve) => {
+      timer = setTimeout(() => resolve([]), timeoutMs);
+    });
+    return await Promise.race([work.catch(() => [] as string[]), timeout]);
+  } catch {
+    return [];
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 export const defaultRunDeps: RunDeps = {
@@ -517,10 +1047,21 @@ export const defaultRunDeps: RunDeps = {
       messages: [{ role: 'user', content: user }],
       temperature: 0.3,
       maxTokens: 500,
+      // web-99c: sin razonamiento: Haiku 5.5 piensa por defecto y se comía los 500 tokens (JSON cortado)
+      disableThinking: true,
       byoApiKey,
     }),
   send: sendToChannel,
 };
+
+async function defaultPaymentMissing(wabaId: string, waConfig: Record<string, unknown>): Promise<boolean | null> {
+  if (isWhatsAppFakeSend() && !waConfig['access_token_encrypted']) return null;
+  try {
+    return await wabaPaymentMissing(wabaId, await resolveAccessToken(waConfig));
+  } catch {
+    return null;
+  }
+}
 
 export type RunOutcome =
   | 'not_found'
@@ -531,17 +1072,22 @@ export type RunOutcome =
   | 'failed';
 
 interface RunContextRow {
+  agent_id: string;
   conv_status: string;
   channel: string;
   contact_id: string | null;
+  contact_name: string | null;
   snoozed_until: string | null;
   human_active_until: string | null;
   handoff_active: boolean;
   inbox_paused_at: string | null;
   agent_status: string;
+  agent_name: string;
+  org_name: string | null;
   system_prompt: string;
   proactive_config: unknown;
   partner_demo_of: string | null;
+  whatsapp_config: Record<string, unknown> | null;
   llm_provider: string;
   llm_model: string;
   opted_out_at: string | null;
@@ -557,10 +1103,20 @@ export function hardRuleReason(
   c: Pick<
     RunContextRow,
     'conv_status' | 'snoozed_until' | 'human_active_until' | 'handoff_active' | 'inbox_paused_at' | 'opted_out_at' | 'last_role' | 'agent_status'
-  > & { planAllows: boolean; enabled: boolean; channel: string; attempt: number },
+  > & {
+    planAllows: boolean;
+    enabled: boolean;
+    channel: string;
+    attempt: number;
+    /** web-99: el interruptor global de Admin (por defecto encendido). */
+    globalEnabled?: boolean;
+    /** web-99: envíos de la conversación en los últimos 30 días. */
+    sentLast30d?: number;
+  },
   now: Date
 ): string | null {
   if (!c.planAllows) return 'plan';
+  if (c.globalEnabled === false) return 'global_off';
   if (!c.enabled) return 'disabled';
   if (!isProactiveChannel(c.channel)) return 'channel';
   if (c.agent_status === 'draft') return 'agent_unpublished';
@@ -573,6 +1129,7 @@ export function hardRuleReason(
   if (c.opted_out_at) return 'opted_out';
   if (c.last_role === 'user') return 'customer_last';
   if (c.attempt > PROACTIVE_MAX_ATTEMPTS) return 'max_attempts';
+  if ((c.sentLast30d ?? 0) >= PROACTIVE_MONTHLY_CAP) return 'monthly_cap';
   return null;
 }
 
@@ -581,7 +1138,7 @@ async function claim(followupId: string): Promise<FollowupRow | null> {
   const r = await query<FollowupRow>(
     `UPDATE agent_followups SET decided_at = NOW()
      WHERE id = $1 AND status = 'scheduled' AND (decided_at IS NULL OR decided_at < NOW() - INTERVAL '10 minutes')
-     RETURNING id, organization_id, agent_id, conversation_id, attempt, status, scheduled_for, channel`,
+     RETURNING id, organization_id, agent_id, conversation_id, attempt, cycle, status, scheduled_for, channel, kind`,
     [followupId]
   );
   return r.rows[0] ?? null;
@@ -621,107 +1178,313 @@ function localTimeLabel(at: Date, tz: string): string {
   }).format(at);
 }
 
-/** Ejecuta un intento vencido. Idempotente: si la fila ya no está `scheduled`, no hace nada. */
-export async function runFollowup(followupId: string, deps: RunDeps = defaultRunDeps): Promise<RunOutcome> {
-  const now = deps.now();
-  const row = await claim(followupId);
-  if (!row) return 'not_found';
-  if (new Date(row.scheduled_for).getTime() > now.getTime() + 60_000) {
-    // Llegó antes de tiempo (reloj o barrido): se libera
-    await query('UPDATE agent_followups SET decided_at = NULL WHERE id = $1', [row.id]);
-    return 'not_due';
-  }
+// ── Plantilla del intento 3 (web-99) ─────────────────────────────────────────
 
+/** Variables que GenSmart llena solo: nombre del contacto, del agente y de la organización (ES y EN). */
+const CONTACT_VARS = new Set(['nombre', 'first_name', 'name']);
+const AGENT_VARS = new Set(['agente', 'agent_name', 'agent']);
+const COMPANY_VARS = new Set(['empresa', 'company', 'company_name']);
+
+export function isAutoTemplateVariable(name: string): boolean {
+  return CONTACT_VARS.has(name) || AGENT_VARS.has(name) || COMPANY_VARS.has(name);
+}
+
+/** El primer nombre, limpio para una variable de plantilla; null si no sirve. */
+function firstName(name: string | null | undefined): string | null {
+  const clean = (name ?? '').replace(/\s+/g, ' ').trim();
+  if (!clean || /^\+?\d[\d\s-]*$/.test(clean)) return null; // un teléfono no es un nombre
+  return clean.split(' ')[0]!.slice(0, 40);
+}
+
+export interface TemplateFillContext {
+  contactName: string | null;
+  agentName: string;
+  orgName: string | null;
+  language: string;
+}
+
+/**
+ * Los valores de la plantilla: nombre, agente y empresa los llena GenSmart (si falta el nombre del contacto:
+ * "cliente" / "there"); las demás salen de `template_vars` de la IA. Todas se validan con
+ * `templateParamValueError`. Devuelve el error de la primera que no sirva.
+ */
+export function fillProactiveTemplateValues(
+  names: string[],
+  ctx: TemplateFillContext,
+  aiVars: Record<string, string> | null | undefined
+): { ok: true; values: Record<string, string> } | { ok: false; param: string; reason: string } {
+  const es = !ctx.language.toLowerCase().startsWith('en');
+  const values: Record<string, string> = {};
+  for (const name of names) {
+    let value: string;
+    if (CONTACT_VARS.has(name)) value = firstName(ctx.contactName) ?? (es ? 'cliente' : 'there');
+    else if (AGENT_VARS.has(name)) value = ctx.agentName.trim();
+    else if (COMPANY_VARS.has(name)) value = (ctx.orgName ?? '').trim() || ctx.agentName.trim();
+    else value = (aiVars?.[name] ?? '').replace(/\s+/g, ' ').trim();
+    const problem = templateParamValueError(value);
+    if (problem) return { ok: false, param: name, reason: problem };
+    values[name] = value;
+  }
+  return { ok: true, values };
+}
+
+export type TemplateBlockReason = 'no_template' | 'template_not_approved' | 'waba_payment_missing' | 'template_limit' | 'whatsapp_not_connected';
+
+interface TemplateReady {
+  row: TemplateRow;
+  paramNames: string[];
+}
+
+async function templateReadiness(
+  organizationId: string,
+  conversationId: string,
+  config: ProactiveConfig,
+  waConfig: Record<string, unknown> | null,
+  deps: RunDeps
+): Promise<{ ok: true; ready: TemplateReady } | { ok: false; reason: TemplateBlockReason }> {
+  const cfg = waConfig ?? {};
+  const wabaId = typeof cfg['waba_id'] === 'string' ? cfg['waba_id'] : '';
+  if (!config.template_id) return { ok: false, reason: 'no_template' };
+  if (!wabaId || cfg['connected'] === false) return { ok: false, reason: 'whatsapp_not_connected' };
+  const r = await query<TemplateRow>('SELECT * FROM whatsapp_templates WHERE id = $1 AND organization_id = $2', [config.template_id, organizationId]);
+  const row = r.rows[0];
+  if (!row || row.status === 'DELETED') return { ok: false, reason: 'no_template' };
+  if (row.waba_id !== wabaId || row.status !== 'APPROVED' || !templateSupport(row.components).supported) {
+    return { ok: false, reason: 'template_not_approved' };
+  }
+  const missing = await (deps.paymentMissing ?? defaultPaymentMissing)(wabaId, cfg);
+  if (missing === true) return { ok: false, reason: 'waba_payment_missing' };
+  if ((await templatesSentSinceCustomer(conversationId)) >= WHATSAPP_TEMPLATE_LIMITS.perConversationPerDay) {
+    return { ok: false, reason: 'template_limit' };
+  }
+  return { ok: true, ready: { row, paramNames: (row.params ?? []).map((p) => p.name) } };
+}
+
+const NOTICE_TEXT: Record<TemplateBlockReason | 'template_vars_invalid', { es: string; en: string }> = {
+  no_template: {
+    es: 'Elige una plantilla para el tercer intento en la pestaña Seguimiento proactivo del agente.',
+    en: "Pick a template for the third attempt in the agent's Proactive follow-up tab.",
+  },
+  template_not_approved: {
+    es: 'La plantilla del tercer intento ya no está aprobada por Meta. Elige otra en la pestaña Seguimiento proactivo.',
+    en: 'The third-attempt template is no longer approved by Meta. Pick another one in the Proactive follow-up tab.',
+  },
+  waba_payment_missing: {
+    es: 'Tu cuenta de WhatsApp Business no tiene un método de pago en Meta, así que no se pueden enviar plantillas.',
+    en: 'Your WhatsApp Business account has no payment method in Meta, so templates cannot be sent.',
+  },
+  template_limit: {
+    es: 'Se alcanzó el límite de 3 plantillas en 24 horas para una conversación.',
+    en: 'A conversation reached the limit of 3 templates in 24 hours.',
+  },
+  whatsapp_not_connected: {
+    es: 'El agente no tiene WhatsApp conectado.',
+    en: 'The agent has no WhatsApp connected.',
+  },
+  template_vars_invalid: {
+    es: 'No se pudieron llenar las variables de la plantilla del tercer intento. Revisa la plantilla elegida.',
+    en: 'The variables of the third-attempt template could not be filled. Check the selected template.',
+  },
+};
+
+/** Avisa a owners y admins (Notificaciones), como mucho una vez al día por agente y motivo. Nunca lanza. */
+async function notifyTemplateIssue(organizationId: string, agentId: string, agentName: string, reason: keyof typeof NOTICE_TEXT): Promise<void> {
+  try {
+    const { redis } = await import('../config/redis');
+    const fresh = await redis.set(`proactive:notice:${agentId}:${reason}`, '1', 'EX', 24 * 3600, 'NX').catch(() => 'OK');
+    if (fresh !== 'OK') return;
+    const { createNotification } = await import('./notification.service');
+    const admins = await query<{ id: string; language: string | null }>(
+      `SELECT u.id, u.language FROM user_organizations uo JOIN users u ON u.id = uo.user_id
+       WHERE uo.organization_id = $1 AND uo.role IN ('owner', 'admin')`,
+      [organizationId]
+    );
+    for (const admin of admins.rows) {
+      const es = (admin.language ?? 'en').startsWith('es');
+      await createNotification({
+        userId: admin.id,
+        organizationId,
+        type: 'proactive_followup',
+        title: es ? `Seguimiento proactivo de ${agentName}: no se envió el tercer intento` : `${agentName} proactive follow-up: the third attempt was not sent`,
+        message: es ? NOTICE_TEXT[reason].es : NOTICE_TEXT[reason].en,
+        data: { agentId, reason },
+        sendEmail: false,
+      });
+    }
+  } catch (err) {
+    console.error('[proactive] Notice failed:', (err as Error).message);
+  }
+}
+
+// ── Evaluación (worker y simulador) ──────────────────────────────────────────
+
+export interface EvaluateInput {
+  organizationId: string;
+  conversationId: string;
+  attempt: number;
+  cycle: number;
+  /** La fila programada (en el simulador no hay). */
+  kind?: 'text' | 'template';
+  /**
+   * Solo simulación: los interruptores (global y del agente) no detienen la evaluación, se informan en
+   * `switchesOff` para que se pueda probar antes de encenderlo. Nada más cambia.
+   */
+  simulate?: boolean;
+}
+
+/** Lo que el motor haría con un intento. No escribe nada: el worker aplica el resultado, el simulador lo muestra. */
+export type FollowupEvaluation =
+  | { step: 'missing' }
+  | { step: 'hard_rule'; reason: string }
+  | { step: 'gate'; reason: 'org_suspended' | 'usage_limit' }
+  | { step: 'window'; reason: 'window_closed'; nextAttempt: boolean }
+  | { step: 'template_blocked'; reason: TemplateBlockReason | 'template_vars_invalid' }
+  | { step: 'ai_error'; reason: 'llm_error' | 'invalid_ai_output'; costUsd: number | null }
+  /** web-99c: el mensaje de la IA se parece demasiado a un seguimiento anterior: no se envía. */
+  | { step: 'too_similar'; decision: ProactiveDecision; costUsd: number | null }
+  | {
+      step: 'decided';
+      decision: ProactiveDecision;
+      costUsd: number | null;
+      smartAt: Date | null;
+      kind: 'text' | 'template';
+      template: { templateId: string; name: string; values: Record<string, string>; preview: string } | null;
+    };
+
+export interface EvaluationContext {
+  ctx: RunContextRow;
+  config: ProactiveConfig;
+  plan: string;
+  isDemoAgent: boolean;
+  byoCovered: boolean;
+}
+
+/**
+ * El servicio de decisión: reglas duras, puerta de uso, ventana, plantilla (intento 3 de WhatsApp fuera de
+ * la ventana) y la llamada a la IA. Lo usan `runFollowup` (el worker) y `simulateFollowup` (la pestaña), así
+ * que el simulador ve exactamente lo que haría el worker. No escribe en la base ni envía nada.
+ */
+export async function evaluateFollowup(
+  input: EvaluateInput,
+  now: Date,
+  deps: RunDeps
+): Promise<{ evaluation: FollowupEvaluation; context: EvaluationContext | null; switchesOff: string[] }> {
   const ctxResult = await query<RunContextRow>(
-    `SELECT c.status AS conv_status, c.channel, c.contact_id, c.snoozed_until, c.human_active_until,
+    `SELECT c.agent_id, c.status AS conv_status, c.channel, c.contact_id, ct.name AS contact_name, c.snoozed_until, c.human_active_until,
             ${HANDOFF_ACTIVE_SQL} AS handoff_active,
-            a.inbox_paused_at, a.status AS agent_status, a.system_prompt, a.proactive_config, a.partner_demo_of,
-            a.llm_provider, a.llm_model,
+            a.inbox_paused_at, a.status AS agent_status, a.name AS agent_name, o.name AS org_name, a.system_prompt,
+            a.proactive_config, a.partner_demo_of, a.whatsapp_config, a.llm_provider, a.llm_model,
             ct.proactive_opted_out_at AS opted_out_at,
             lm.role AS last_role, lm.created_at AS last_at
      FROM conversations c
      JOIN agents a ON a.id = c.agent_id
+     JOIN organizations o ON o.id = c.organization_id
      LEFT JOIN contacts ct ON ct.id = c.contact_id
      LEFT JOIN LATERAL (
        SELECT role, created_at FROM messages m WHERE m.conversation_id = c.id AND m.role IN ('user', 'assistant')
        ORDER BY created_at DESC LIMIT 1
      ) lm ON true
      WHERE c.id = $1 AND c.organization_id = $2`,
-    [row.conversation_id, row.organization_id]
+    [input.conversationId, input.organizationId]
   );
   const ctx = ctxResult.rows[0];
-  if (!ctx) {
-    await finalize(row.id, 'cancelled', { reason: 'conversation_missing' });
-    return 'cancelled';
-  }
+  if (!ctx) return { evaluation: { step: 'missing' }, context: null, switchesOff: [] };
 
-  const orgResult = await query<ReplyGateOrg & { byo_anthropic_key_encrypted: string | null }>(SQL_REPLY_GATE_ORG, [row.organization_id]);
+  const orgResult = await query<ReplyGateOrg & { byo_anthropic_key_encrypted: string | null }>(SQL_REPLY_GATE_ORG, [input.organizationId]);
   const org = orgResult.rows[0];
   const plan = org?.plan ?? 'solo';
   const config = normalizeProactiveConfig(ctx.proactive_config);
   const planAllows = limitsForAgent(plan, { partner_demo_of: ctx.partner_demo_of }).proactiveFollowups;
+  const isDemoAgent = !!ctx.partner_demo_of;
+  const context: EvaluationContext = { ctx, config, plan, isDemoAgent, byoCovered: false };
 
+  const globalEnabled = await isProactiveFollowupsEnabled();
+  const switchesOff = input.simulate ? [...(globalEnabled ? [] : ['global_off']), ...(config.enabled ? [] : ['disabled'])] : [];
+  const done = (evaluation: FollowupEvaluation) => ({ evaluation, context, switchesOff });
   const hard = hardRuleReason(
     {
       ...ctx,
       planAllows,
-      enabled: config.enabled && isProactiveFollowupsEnabled(),
+      globalEnabled: input.simulate ? true : globalEnabled,
+      enabled: input.simulate ? true : config.enabled,
       channel: ctx.channel,
-      attempt: row.attempt,
+      attempt: input.attempt,
+      sentLast30d: await sentLast30Days(input.conversationId),
     },
     now
   );
-  if (hard === 'customer_last') {
-    // No está quieta: la atiende el flujo normal. No consume el intento.
-    await finalize(row.id, 'cancelled', { reason: 'customer_message' });
-    return 'cancelled';
-  }
-  if (hard) {
-    await finalize(row.id, 'skipped', { reason: hard });
-    return 'skipped';
-  }
+  if (hard) return done({ step: 'hard_rule', reason: hard });
 
   // replyGate: la misma puerta que el worker (suspendida, límite del plan o del demo)
+  const agentId = ctx.agent_id;
   const providerRow = await query<{ llm_provider: string; llm_model: string; partner_demo_of: string | null }>(SQL_REPLY_GATE_PROVIDER, [
-    row.agent_id,
-    row.organization_id,
+    agentId,
+    input.organizationId,
   ]);
   const gateRow = providerRow.rows[0];
   const gateProvider = gateRow ? resolveAgentLlmModel(gateRow.llm_provider, gateRow.llm_model).provider : undefined;
-  const isDemoAgent = !!ctx.partner_demo_of;
-  const gate = await replyGate(row.organization_id, org, gateProvider, undefined, { agentId: isDemoAgent ? row.agent_id : null });
+  const gate = await replyGate(input.organizationId, org, gateProvider, undefined, { agentId: isDemoAgent ? agentId : null });
   if (gate.kind !== 'ok') {
-    await finalize(row.id, 'skipped', { reason: gate.kind === 'suspended' ? 'org_suspended' : 'usage_limit' });
-    return 'skipped';
+    return done({ step: 'gate', reason: gate.kind === 'suspended' ? 'org_suspended' : 'usage_limit' });
   }
+  context.byoCovered = gate.byoCovered;
 
   // Ventana del canal
-  const lastCustomerAt = await lastCustomerAtOf(row.conversation_id);
-  const verdict = windowVerdict(ctx.channel, row.attempt, lastCustomerAt, now);
-  if (!verdict.ok) {
-    await finalize(row.id, 'skipped', { reason: verdict.reason });
-    if (verdict.nextAttempt) await scheduleAfter(row, config, now, null);
-    return 'skipped';
+  const lastCustomerAt = await lastCustomerAtOf(input.conversationId);
+  const verdict = windowVerdict(ctx.channel, input.attempt, lastCustomerAt, now);
+  if (!verdict.ok && verdict.reason === 'window_closed') {
+    return done({ step: 'window', reason: 'window_closed', nextAttempt: verdict.nextAttempt });
+  }
+  const kind: 'text' | 'template' = verdict.ok ? 'text' : 'template';
+
+  // Plantilla (intento 3 de WhatsApp fuera de la ventana): configurada, aprobada, con pago y bajo el límite
+  let ready: TemplateReady | null = null;
+  if (kind === 'template') {
+    const readiness = await templateReadiness(input.organizationId, input.conversationId, config, ctx.whatsapp_config, deps);
+    if (!readiness.ok) return done({ step: 'template_blocked', reason: readiness.reason });
+    ready = readiness.ready;
   }
 
   // Decisión de la IA (una sola llamada)
-  const tz = (await getOrgTimezone(row.organization_id)) ?? DEFAULT_PROACTIVE_TIMEZONE;
-  const hist = await query<{ role: string; content: string }>(
-    `SELECT role, content FROM (
-       SELECT role, content, created_at FROM messages
-       WHERE conversation_id = $1 AND role IN ('user', 'assistant')
-       ORDER BY created_at DESC LIMIT 20
+  const tz = (await getOrgTimezone(input.organizationId)) ?? DEFAULT_PROACTIVE_TIMEZONE;
+  // web-99c: el historial incluye a las personas del negocio (asesor y dueño desde el celular), sin lo interno
+  const hist = await query<DecisionHistoryRow>(
+    `SELECT role, content, metadata FROM (
+       SELECT role, content, metadata, created_at FROM messages
+       WHERE conversation_id = $1 AND role IN ('user', 'assistant', 'human')
+       ORDER BY created_at DESC LIMIT 60
      ) t ORDER BY created_at ASC`,
-    [row.conversation_id]
+    [input.conversationId]
   );
+  const history = decisionHistory(hist.rows, 20);
+  // web-99c: lo que el CRM sabe del cliente
+  const crm = await query<{ name: string | null; funnel_stage: string | null; ai_score: number | null; ai_summary: string | null; captured_variables: unknown }>(
+    `SELECT ct.name, ct.funnel_stage, ct.ai_score, ct.ai_summary, c.captured_variables
+     FROM conversations c LEFT JOIN contacts ct ON ct.id = c.contact_id WHERE c.id = $1`,
+    [input.conversationId]
+  );
+  const crmRow = crm.rows[0];
+  const profile: CustomerProfile = {
+    firstName: firstNameOf(crmRow?.name ?? ctx.contact_name),
+    captured: safeCapturedVariables(crmRow?.captured_variables),
+    funnelStage: crmRow?.funnel_stage ?? null,
+    score: crmRow?.ai_score ?? null,
+    summary: crmRow?.ai_summary ? crmRow.ai_summary.slice(0, 500) : null,
+  };
+  // web-99c: la base de conocimiento (sin IA para la consulta; nunca bloquea el intento)
+  const knowledgeQ = knowledgeQuery(history, profile.captured);
+  const knowledge = deps.knowledge ? await deps.knowledge(agentId, knowledgeQ) : await defaultKnowledge(agentId, knowledgeQ);
   const prompt = buildDecisionPrompt({
     agentPrompt: summarizeAgentPrompt(ctx.system_prompt ?? ''),
     objective: config.objective,
-    attempt: row.attempt,
+    attempt: input.attempt,
     channel: ctx.channel,
-    windowOpen: verdict.windowOpen,
+    windowOpen: verdict.ok ? verdict.windowOpen : false,
     localTime: localTimeLabel(now, tz),
-    history: hist.rows,
+    history,
+    profile,
+    knowledge,
+    template: ready ? { body: ready.row.body_text, aiVariables: ready.paramNames.filter((n) => !isAutoTemplateVariable(n)) } : null,
   });
 
   // BYO (Enterprise): la decisión usa Anthropic; si la clave propia cubre Anthropic, se usa esa
@@ -739,16 +1502,91 @@ export async function runFollowup(followupId: string, deps: RunDeps = defaultRun
   try {
     response = await deps.decide({ ...prompt, byoApiKey });
   } catch (err) {
-    console.error(`[proactive] Decision failed for ${row.conversation_id}:`, (err as Error).message);
-    await finalize(row.id, 'failed', { reason: 'llm_error' });
-    return 'failed';
+    console.error(`[proactive] Decision failed for ${input.conversationId}:`, (err as Error).message);
+    return done({ step: 'ai_error', reason: 'llm_error', costUsd: null });
   }
   const costUsd = response.usage.costUsd ?? null;
-  const decision = parseDecision(response.content);
-  if (!decision) {
-    await finalize(row.id, 'failed', { reason: 'invalid_ai_output', costUsd });
-    return 'failed';
+  const decision = parseDecision(response.content, { template: kind === 'template' });
+  if (!decision) return done({ step: 'ai_error', reason: 'invalid_ai_output', costUsd });
+
+  // web-99c: anti-repetición sin IA (solo texto: la plantilla es la misma por diseño)
+  if (kind === 'text' && decision.should_send && !decision.opted_out) {
+    const previous = hist.rows.filter((m) => m.role === 'assistant' && m.metadata?.['proactive']).map((m) => m.content);
+    // web-99d: desde el intento 2, tampoco la misma pregunta del 1 ni de la última respuesta del agente
+    const lastAgent = [...history].reverse().find((m) => m.role === 'assistant' && !m.metadata?.['proactive']);
+    const questionPool = input.attempt >= 2 ? [...previous, ...(lastAgent ? [lastAgent.content] : [])] : [];
+    if (isTooSimilar(decision.message, previous) || repeatsQuestion(decision.message, questionPool)) {
+      return done({ step: 'too_similar', decision, costUsd });
+    }
   }
+
+  let template: { templateId: string; name: string; values: Record<string, string>; preview: string } | null = null;
+  if (ready && decision.should_send && !decision.opted_out) {
+    const filled = fillProactiveTemplateValues(
+      ready.paramNames,
+      { contactName: ctx.contact_name, agentName: ctx.agent_name, orgName: ctx.org_name, language: ready.row.language },
+      decision.template_vars
+    );
+    if (!filled.ok) return done({ step: 'template_blocked', reason: 'template_vars_invalid' });
+    template = { templateId: ready.row.id, name: ready.row.name, values: filled.values, preview: fillTemplate(ready.row.body_text, filled.values) };
+  }
+
+  return done({ step: 'decided', decision, costUsd, smartAt: parseSmartTime(decision.customer_said_when, now), kind, template });
+}
+
+/** Ejecuta un intento vencido. Idempotente: si la fila ya no está `scheduled`, no hace nada. */
+export async function runFollowup(followupId: string, deps: RunDeps = defaultRunDeps): Promise<RunOutcome> {
+  const now = deps.now();
+  const row = await claim(followupId);
+  if (!row) return 'not_found';
+  if (new Date(row.scheduled_for).getTime() > now.getTime() + 60_000) {
+    // Llegó antes de tiempo (reloj o barrido): se libera
+    await query('UPDATE agent_followups SET decided_at = NULL WHERE id = $1', [row.id]);
+    return 'not_due';
+  }
+
+  const { evaluation: ev, context } = await evaluateFollowup(
+    { organizationId: row.organization_id, conversationId: row.conversation_id, attempt: row.attempt, cycle: row.cycle, kind: row.kind },
+    now,
+    deps
+  );
+
+  switch (ev.step) {
+    case 'missing':
+      await finalize(row.id, 'cancelled', { reason: 'conversation_missing' });
+      return 'cancelled';
+    case 'hard_rule':
+      if (ev.reason === 'customer_last') {
+        // No está quieta: la atiende el flujo normal. No consume el intento.
+        await finalize(row.id, 'cancelled', { reason: 'customer_message' });
+        return 'cancelled';
+      }
+      await finalize(row.id, 'skipped', { reason: ev.reason });
+      return 'skipped';
+    case 'gate':
+      await finalize(row.id, 'skipped', { reason: ev.reason });
+      return 'skipped';
+    case 'window':
+      await finalize(row.id, 'skipped', { reason: ev.reason });
+      if (ev.nextAttempt && context) await scheduleAfter(row, context.config, now, null);
+      return 'skipped';
+    case 'template_blocked':
+      await finalize(row.id, 'skipped', { reason: ev.reason });
+      if (context) await notifyTemplateIssue(row.organization_id, row.agent_id, context.ctx.agent_name, ev.reason);
+      return 'skipped';
+    case 'ai_error':
+      await finalize(row.id, 'failed', { reason: ev.reason, costUsd: ev.costUsd });
+      return 'failed';
+    case 'too_similar':
+      // No se envía un mensaje repetido; el ciclo sigue con el intento siguiente
+      await finalize(row.id, 'skipped', { reason: 'too_similar', stage: ev.decision.stage, costUsd: ev.costUsd });
+      if (context) await scheduleAfter(row, context.config, now, null);
+      return 'skipped';
+    case 'decided':
+      break;
+  }
+  const { ctx, config, isDemoAgent, byoCovered } = context!;
+  const { decision, costUsd, smartAt } = ev;
 
   if (decision.opted_out) {
     if (ctx.contact_id) {
@@ -759,18 +1597,38 @@ export async function runFollowup(followupId: string, deps: RunDeps = defaultRun
     return 'skipped';
   }
 
-  const smartAt = parseSmartTime(decision.customer_said_when, now);
-
   if (!decision.should_send) {
     await finalize(row.id, 'skipped', { reason: `ai: ${decision.reason}`, stage: decision.stage, costUsd });
     await scheduleAfter(row, config, now, smartAt);
     return 'skipped';
   }
 
+  // B4: intento 3 por plantilla (WhatsApp, fuera de la ventana)
+  if (ev.kind === 'template' && ev.template) {
+    let result: DeliverTemplateResult;
+    try {
+      result = await (deps.sendTemplate ?? deliverTemplate)({
+        organizationId: row.organization_id,
+        conversationId: row.conversation_id,
+        templateId: ev.template.templateId,
+        params: ev.template.values,
+        actor: { type: 'agent', followupId: row.id, attempt: row.attempt, cycle: row.cycle, countPlanMessage: !byoCovered },
+      });
+    } catch (err) {
+      const code = err instanceof AppError ? err.code : null;
+      const reason =
+        code === 'TEMPLATE_LIMIT' ? 'template_limit' : code === 'TEMPLATE_NOT_APPROVED' || code === 'TEMPLATE_UNSUPPORTED' ? 'template_not_approved' : 'template_error';
+      await finalize(row.id, 'skipped', { reason, stage: decision.stage, costUsd });
+      if (reason !== 'template_error') await notifyTemplateIssue(row.organization_id, row.agent_id, ctx.agent_name, reason);
+      return 'skipped';
+    }
+    return finishSent(row, result.message.id, result.outcome, decision, costUsd, ctx.channel);
+  }
+
   // B3: envío dentro de la ventana
   const text = decision.message.trim();
   const metadata: Record<string, unknown> = {
-    proactive: { attempt: row.attempt, followupId: row.id },
+    proactive: { attempt: row.attempt, followupId: row.id, ...(row.cycle > 1 ? { cycle: row.cycle } : {}) },
     model: PROACTIVE_DECISION_MODEL,
   };
   const saved = await query<{ id: string; created_at: string }>(
@@ -789,28 +1647,39 @@ export async function runFollowup(followupId: string, deps: RunDeps = defaultRun
 
   // Uso: la misma regla del paso 12 del worker (1 mensaje del plan; WhatsApp suma su contador de Meta)
   if (isDemoAgent) await incrementDemoMessages(row.agent_id);
-  else if (!gate.byoCovered) await incrementMessages(row.organization_id);
+  else if (!byoCovered) await incrementMessages(row.organization_id);
   if (ctx.channel === 'whatsapp') await incrementWhatsAppMessages(row.organization_id);
 
+  const result = await finishSent(row, msg.id, outcome, decision, costUsd, ctx.channel);
+  if (result === 'sent') await scheduleAfter(row, config, now, smartAt);
+  return result;
+}
+
+async function finishSent(
+  row: FollowupRow,
+  messageId: string,
+  outcome: SendOutcome | null,
+  decision: ProactiveDecision,
+  costUsd: number | null,
+  _channel: string
+): Promise<RunOutcome> {
   if (outcome && !outcome.ok) {
     const perUser = outcome.error.code === META_PER_USER_LIMIT_CODE;
     await finalize(row.id, 'failed', {
       reason: perUser ? 'meta_per_user_limit' : 'send_failed',
       stage: decision.stage,
-      messageId: msg.id,
+      messageId,
       costUsd,
     });
     return 'failed';
   }
-
-  await finalize(row.id, 'sent', { reason: decision.reason, stage: decision.stage, messageId: msg.id, costUsd });
+  await finalize(row.id, 'sent', { reason: decision.reason, stage: decision.stage, messageId, costUsd });
   await recordEventSafe({
     organizationId: row.organization_id,
     conversationId: row.conversation_id,
     type: 'proactive_followup_sent',
-    data: { attempt: row.attempt, followupId: row.id },
+    data: { attempt: row.attempt, followupId: row.id, ...(row.cycle > 1 ? { cycle: row.cycle } : {}) },
   });
-  await scheduleAfter(row, config, now, smartAt);
   return 'sent';
 }
 
@@ -832,20 +1701,196 @@ async function scheduleAfter(row: FollowupRow, config: ProactiveConfig, now: Dat
   }
 }
 
+/** Programa el intento siguiente a uno ya enviado (lo mismo que hace el worker tras enviar). Para pruebas. */
+export async function scheduleAfterFollowup(followupId: string, now = new Date()): Promise<void> {
+  const r = await query<FollowupRow & { proactive_config: unknown }>(
+    `SELECT f.id, f.organization_id, f.agent_id, f.conversation_id, f.attempt, f.cycle, f.status, f.scheduled_for, f.channel, f.kind, a.proactive_config
+     FROM agent_followups f JOIN agents a ON a.id = f.agent_id WHERE f.id = $1`,
+    [followupId]
+  );
+  const row = r.rows[0];
+  if (row) await scheduleAfter(row, normalizeProactiveConfig(row.proactive_config), now, null);
+}
+
+// ── Simulador (pestaña del agente) ───────────────────────────────────────────
+
+export interface SimulationResult {
+  attempt: number;
+  cycle: number;
+  /** El intento ya programado, si hay. */
+  scheduledFor: string | null;
+  step: FollowupEvaluation['step'];
+  /** Interruptores apagados (global, del agente): en la realidad nada se enviaría hasta encenderlos. */
+  switchesOff: string[];
+  /** Motivo de la regla dura, la ventana o la plantilla. */
+  rule: string | null;
+  kind: 'text' | 'template' | null;
+  decision: { should_send: boolean; message: string; reason: string; stage: string; opted_out: boolean; customer_said_when: string | null } | null;
+  template: { name: string; preview: string } | null;
+}
+
+/**
+ * "Simular seguimiento": lo que haría el motor con esta conversación si el siguiente intento venciera ahora.
+ * Usa `evaluateFollowup` (el mismo servicio que el worker) y no escribe ni envía nada.
+ */
+export async function simulateFollowup(organizationId: string, conversationId: string, deps: RunDeps = defaultRunDeps): Promise<SimulationResult> {
+  const scheduled = await scheduledFollowupOf(conversationId);
+  let attempt: number;
+  let cycle: number;
+  if (scheduled) {
+    attempt = scheduled.attempt;
+    cycle = scheduled.cycle;
+  } else {
+    const pos = await cyclePosition(conversationId, await lastCustomerAtOf(conversationId));
+    attempt = pos.attempt;
+    cycle = pos.cycle;
+  }
+  const { evaluation: ev, switchesOff } = await evaluateFollowup({ organizationId, conversationId, attempt, cycle, simulate: true }, deps.now(), deps);
+  const base = { attempt, cycle, scheduledFor: scheduled?.scheduledFor ?? null, step: ev.step, switchesOff };
+  switch (ev.step) {
+    case 'missing':
+      return { ...base, rule: 'conversation_missing', kind: null, decision: null, template: null };
+    case 'hard_rule':
+    case 'gate':
+    case 'window':
+    case 'template_blocked':
+      return { ...base, rule: ev.reason, kind: null, decision: null, template: null };
+    case 'ai_error':
+      return { ...base, rule: ev.reason, kind: null, decision: null, template: null };
+    case 'too_similar':
+      return {
+        ...base,
+        rule: 'too_similar',
+        kind: 'text' as const,
+        decision: {
+          should_send: false,
+          message: ev.decision.message,
+          reason: ev.decision.reason,
+          stage: ev.decision.stage,
+          opted_out: false,
+          customer_said_when: ev.decision.customer_said_when,
+        },
+        template: null,
+      };
+    case 'decided':
+      return {
+        ...base,
+        rule: null,
+        kind: ev.kind,
+        decision: {
+          should_send: ev.decision.should_send,
+          message: ev.decision.message,
+          reason: ev.decision.reason,
+          stage: ev.decision.stage,
+          opted_out: ev.decision.opted_out,
+          customer_said_when: ev.decision.customer_said_when,
+        },
+        template: ev.template ? { name: ev.template.name, preview: ev.template.preview } : null,
+      };
+  }
+}
+
+// ── Métricas (últimos 30 días) ───────────────────────────────────────────────
+
+export interface ProactiveMetrics {
+  sent: number;
+  /** Conversaciones en las que el cliente respondió dentro de las 48 h siguientes a un envío. */
+  replied: number;
+  skippedByAi: number;
+  optedOut: number;
+}
+
+export async function proactiveMetrics(organizationId: string, agentId: string): Promise<ProactiveMetrics> {
+  const r = await query<{ sent: string; replied: string; skipped_ai: string; opted_out: string }>(
+    `SELECT
+       COUNT(*) FILTER (WHERE f.status = 'sent') AS sent,
+       COUNT(DISTINCT f.conversation_id) FILTER (
+         WHERE f.status = 'sent' AND EXISTS (
+           SELECT 1 FROM messages m WHERE m.conversation_id = f.conversation_id AND m.role = 'user'
+             AND m.created_at > f.sent_at AND m.created_at <= f.sent_at + INTERVAL '48 hours'
+         )
+       ) AS replied,
+       COUNT(*) FILTER (WHERE f.status = 'skipped' AND f.reason LIKE 'ai:%') AS skipped_ai,
+       COUNT(DISTINCT f.conversation_id) FILTER (WHERE f.reason = 'opted_out' AND f.status = 'skipped') AS opted_out
+     FROM agent_followups f
+     WHERE f.organization_id = $1 AND f.agent_id = $2 AND f.created_at > NOW() - INTERVAL '30 days'`,
+    [organizationId, agentId]
+  );
+  const row = r.rows[0];
+  return {
+    sent: Number(row?.sent ?? 0),
+    replied: Number(row?.replied ?? 0),
+    skippedByAi: Number(row?.skipped_ai ?? 0),
+    optedOut: Number(row?.opted_out ?? 0),
+  };
+}
+
+// ── Opt-out por botón de plantilla (web-99) ──────────────────────────────────
+
+/**
+ * Cuando el cliente pulsa un botón de respuesta rápida de una plantilla del seguimiento cuyo texto es un "no"
+ * claro, se marca `contacts.proactive_opted_out_at` y se cancela lo pendiente. `contextWamid` es el wamid del
+ * mensaje al que responde el botón (tiene que ser un envío del seguimiento). Nunca lanza.
+ */
+export async function handleProactiveButtonReply(input: { phoneNumberId: string; fromPhone: string; text: string; contextWamid: string | null }): Promise<boolean> {
+  try {
+    if (!input.contextWamid || !isOptOutButtonText(input.text)) return false;
+    const r = await query<{ conversation_id: string; contact_id: string | null }>(
+      `SELECT m.conversation_id, c.contact_id FROM messages m
+       JOIN conversations c ON c.id = m.conversation_id
+       JOIN agents a ON a.id = c.agent_id
+       LEFT JOIN contacts ct ON ct.id = c.contact_id
+       WHERE m.external_id = $1 AND m.metadata ? 'proactive' AND c.channel = 'whatsapp'
+         AND a.whatsapp_config->>'phone_number_id' = $2
+         AND (c.channel_metadata->>'wa_from' = $3 OR ct.phone = $3)
+       LIMIT 1`,
+      [input.contextWamid, input.phoneNumberId, input.fromPhone]
+    );
+    const row = r.rows[0];
+    if (!row?.contact_id) return false;
+    await query('UPDATE contacts SET proactive_opted_out_at = COALESCE(proactive_opted_out_at, NOW()), updated_at = NOW() WHERE id = $1', [row.contact_id]);
+    await cancelConversationFollowups(row.conversation_id, 'opted_out');
+    console.log(`[proactive] Contact opted out by button in ${row.conversation_id}`);
+    return true;
+  } catch (err) {
+    console.error('[proactive] Button opt-out failed:', (err as Error).message);
+    return false;
+  }
+}
+
+/** web-99c: nota para el agente cuando el cliente acaba de pedir no recibir más (botón "no" de una plantilla). */
+export const PROACTIVE_OPT_OUT_NOTE =
+  'The customer just asked not to receive more messages (they tapped a "no" button on a follow-up). If you reply, send one short, kind goodbye that confirms it. Do not offer anything else, do not ask questions and do not try to change their mind.';
+
+/** La nota si el contacto de la conversación se dio de baja en los últimos 10 minutos; si no, null. Nunca lanza. */
+export async function proactiveOptOutNote(conversationId: string): Promise<string | null> {
+  try {
+    const r = await query<{ recent: boolean }>(
+      `SELECT ct.proactive_opted_out_at > NOW() - INTERVAL '10 minutes' AS recent
+       FROM conversations c JOIN contacts ct ON ct.id = c.contact_id WHERE c.id = $1`,
+      [conversationId]
+    );
+    return r.rows[0]?.recent ? PROACTIVE_OPT_OUT_NOTE : null;
+  } catch {
+    return null;
+  }
+}
+
 // ── Barrido (red de seguridad) ───────────────────────────────────────────────
 
 /**
  * Filas `scheduled` vencidas sin job (por ejemplo tras un reinicio de Redis). `hasJob` dice si BullMQ
- * todavía lo tiene; si no, se ejecuta aquí.
+ * todavía lo tiene; si no, se ejecuta aquí. Con el interruptor global apagado, las vencidas quedan
+ * `skipped` con `global_off` sin pasar por la IA.
  */
 export async function sweepDueFollowups(
   hasJob: (jobId: string) => Promise<boolean>,
   deps: RunDeps = defaultRunDeps,
   limit = 100
 ): Promise<number> {
-  if (!isProactiveFollowupsEnabled()) return 0;
-  const due = await query<{ id: string; conversation_id: string; attempt: number }>(
-    `SELECT id, conversation_id, attempt FROM agent_followups
+  const enabled = await isProactiveFollowupsEnabled();
+  const due = await query<{ id: string; conversation_id: string; attempt: number; cycle: number }>(
+    `SELECT id, conversation_id, attempt, cycle FROM agent_followups
      WHERE status = 'scheduled' AND scheduled_for <= NOW() - INTERVAL '2 minutes'
        AND (decided_at IS NULL OR decided_at < NOW() - INTERVAL '10 minutes')
      ORDER BY scheduled_for ASC LIMIT $1`,
@@ -853,9 +1898,16 @@ export async function sweepDueFollowups(
   );
   let ran = 0;
   for (const r of due.rows) {
-    if (await hasJob(followupJobId(r.conversation_id, r.attempt))) continue;
+    if (await hasJob(followupJobId(r.conversation_id, r.attempt, r.cycle))) continue;
     try {
-      await runFollowup(r.id, deps);
+      if (!enabled) {
+        await query(
+          `UPDATE agent_followups SET status = 'skipped', reason = 'global_off', decided_at = NOW() WHERE id = $1 AND status = 'scheduled'`,
+          [r.id]
+        );
+      } else {
+        await runFollowup(r.id, deps);
+      }
       ran += 1;
     } catch (err) {
       console.error('[proactive] Sweep run failed:', (err as Error).message);

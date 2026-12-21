@@ -24,6 +24,7 @@ import { Notice } from '..';
 import DemoResetButton from '../Partners/DemoResetButton';
 import { formatOrgDate } from '../Billing/billingFormat';
 import ChannelsTab from './channels/ChannelsTab';
+import ProactiveTab from './ProactiveTab';
 import ToolsTab from './tools/ToolsTab';
 import PromptTab from './PromptTab';
 import SettingsTab from './SettingsTab';
@@ -628,6 +629,7 @@ export default function AgentEditorScreen() {
               autoInstalled={!!agent?.tiendanubeWidget}
             />
           )}
+          {tab === 'proactive' && <ProactiveTab agentId={agentId} readOnly={readOnly} notify={notify} />}
           {tab === 'pricing' && <PricingConfigurator agentId={agentId} readOnly={readOnly} />}
           {tab === 'versions' && (
             <VersionsTab

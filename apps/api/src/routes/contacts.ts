@@ -6,6 +6,7 @@ import { orgContext } from '../middleware/orgContext';
 import { requireActiveSubscription } from '../middleware/suspension';
 import { validateUUID } from '../middleware/validateUUID';
 import { requireRole } from '../middleware/requireRole';
+import { AGENT_ADMIN_ROLES } from '../services/access-rules';
 import { validate } from '../middleware/validate';
 import { AppError } from '../middleware/errorHandler';
 import { query } from '../config/database';
@@ -217,6 +218,26 @@ router.post(
       );
 
       res.json({ message: 'Analysis started', conversationId });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// ── DELETE /api/contacts/:id/proactive-opt-out (web-99) ─────────────────────
+// Quitar "No quiere recibir seguimientos". Solo owner y admin (los que administran los agentes).
+router.delete(
+  '/:id/proactive-opt-out',
+  validateUUID('id'),
+  requireRole(...AGENT_ADMIN_ROLES),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const r = await query<{ id: string }>(
+        'UPDATE contacts SET proactive_opted_out_at = NULL, updated_at = NOW() WHERE id = $1 AND organization_id = $2 RETURNING id',
+        [String(req.params['id']), req.org!.id]
+      );
+      if (!r.rows[0]) throw new AppError(404, 'Contact not found', 'NOT_FOUND');
+      res.json({ proactiveOptedOutAt: null });
     } catch (err) {
       next(err);
     }

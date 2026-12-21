@@ -367,6 +367,10 @@ export default function InboxScreen() {
         const until = data.humanActiveUntil;
         th.patchConversation((c) => ({ ...c, humanActiveUntil: until }));
       }
+      // web-99: se canceló el seguimiento proactivo programado
+      if (data.proactiveFollowup === null && data.conversationId === openId) {
+        th.patchConversation((c) => ({ ...c, proactiveFollowup: null }));
+      }
       // web-46: el resumen con IA solo le importa al hilo abierto
       if (data.aiSummary && data.conversationId === openId) th.applyChange({ aiSummary: data.aiSummary, updatedAt: data.updatedAt });
       const changed = !!status || Object.keys(fields).length > 0 || data.takenOverBy !== undefined;
@@ -1174,6 +1178,11 @@ export default function InboxScreen() {
       onAskDeleteNote={setNoteToDelete}
       onRemoveLabel={(labelId) => void changeLabels((c?.labels ?? []).filter((l) => l.id !== labelId))}
       labelPicker={labelPicker}
+      canManageOptOut={isManager}
+      onOptOutCleared={() =>
+        thread.patchConversation((x) => (x.contact ? { ...x, contact: { ...x.contact, proactiveOptedOutAt: null } } : x))
+      }
+      onToast={showToast}
       onClose={detailsFixed && !mobile ? undefined : mobile ? () => setContactOpen(false) : () => setDetailsPref(false)}
     />
   );

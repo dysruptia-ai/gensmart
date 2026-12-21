@@ -138,7 +138,8 @@ test('worker y vista previa: lo que cambia por mensaje va al bloque del turno, l
     assert.match(code, /turnBlocks\.push\(buildHumanHandoffPromptBlock\(/, `${file}: derivación → turno`);
     // web-76d: el anuncio va al bloque por conversación, no al system estable
     assert.ok(!/stableBlocks\.push\((referralContext|previewReferralContext)\)/.test(code), `${file}: anuncio fuera del system estable`);
-    assert.match(src, /conversationBlocks: \[(referralContext|previewReferralContext)\]/, `${file}: anuncio → por conversación`);
+    // web-96 agregó la nota de la app WhatsApp Business detrás: el anuncio sigue siendo el primer bloque por conversación
+    assert.match(src, /conversationBlocks: \[(referralContext|previewReferralContext)(, [^\]\n]+)?\]/, `${file}: anuncio → por conversación`);
     assert.equal(code.match(/stableBlocks\.push\(`Today's date is/g)?.length, 2, `${file}: agenda (día, sin hora) → system`);
     if (file.includes('worker')) assert.match(code, /turnBlocks\.push\(offHoursBlock\)/, 'horario → turno');
     // el bloque del turno va en el mensaje nuevo; las llamadas usan el system estable con caché

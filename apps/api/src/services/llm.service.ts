@@ -124,6 +124,12 @@ export interface ChatParams {
    */
   conversationSystem?: string;
   byoApiKey?: string; // BYO key overrides system key (Enterprise)
+  /**
+   * web-99c: Anthropic sin razonamiento (`thinking: {type: "disabled"}`). Haiku 5.5 piensa por defecto y ese
+   * razonamiento consume `max_tokens`: para salidas cortas (un JSON) la respuesta se cortaba. Solo con el
+   * esfuerzo por defecto (la API lo acepta en `high` o menos). Los demás proveedores lo ignoran.
+   */
+  disableThinking?: boolean;
 }
 
 export interface ChatResponse {
@@ -568,6 +574,7 @@ async function chatAnthropic(params: ChatParams): Promise<ChatResponse> {
       messages,
       tools: tools && tools.length > 0 ? tools : undefined,
       max_tokens: params.maxTokens ?? 1024,
+      ...(params.disableThinking ? { thinking: { type: 'disabled' as const } } : {}),
     };
 
     // Only include `temperature` if the model accepts it.

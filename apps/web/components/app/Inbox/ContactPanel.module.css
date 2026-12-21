@@ -594,3 +594,25 @@
   font-weight: 600;
   color: var(--app-warn);
 }
+
+/* web-99: "No quiere recibir seguimientos" */
+.optOut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-md);
+  background: var(--app-card-2);
+}
+
+.optOutText {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--app-ink);
+}

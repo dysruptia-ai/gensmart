@@ -199,6 +199,8 @@ export interface MessageMetadata {
   edited?: boolean;
   edited_at?: string;
   revoked?: boolean;
+  /** web-99: enviado por el seguimiento proactivo. */
+  proactive?: { attempt: number; followupId: string; cycle?: number };
   [key: string]: unknown;
 }
 
@@ -223,6 +225,8 @@ export interface DetailContact extends RowContact {
   funnelStage: string | null;
   customVariables: Record<string, unknown>;
   aiService?: string | null;
+  /** web-99: pidió no recibir seguimientos proactivos (null = puede recibirlos). */
+  proactiveOptedOutAt?: string | null;
 }
 
 export interface ConversationDetail {
@@ -262,6 +266,8 @@ export interface ConversationDetail {
   labels?: LabelRef[];
   /** web-97: coexistencia. El dueño responde desde la app hasta esta hora; null = el agente atiende. */
   humanActiveUntil?: string | null;
+  /** web-99: el intento de seguimiento proactivo programado (null = ninguno). */
+  proactiveFollowup?: { id: string; attempt: number; cycle: number; scheduledFor: string; kind: string } | null;
 }
 
 export type ConversationEventType =

@@ -24,7 +24,11 @@ test('earliestReceipt: la recepción más antigua del lote, nunca en el futuro',
 test('el worker guarda el mensaje del cliente con su hora de recepción, no con NOW()', () => {
   const src = readFileSync(join(__dirname, '..', 'workers', 'message.worker.ts'), 'utf8');
   assert.match(src, /VALUES \(\$1, 'user', \$2, \$3, COALESCE\(\$4::timestamptz, NOW\(\)\)\)/);
-  assert.equal((src.match(/earliestReceipt\(bufferedItems\)/g) ?? []).length, 2);
+  // Los tres lugares que guardan el mensaje del cliente: la respuesta normal, el error de la IA y (web-96) el dueño
+  // respondiendo desde la app, que guarda sin respuesta del agente
+  assert.equal((src.match(/earliestReceipt\(bufferedItems\)/g) ?? []).length, 3);
+  assert.match(src, /saveUserMessageWithoutReply\(earliestReceipt\(bufferedItems\)\)/);
+  assert.match(src, /saveMessages\([\s\S]{0,200}earliestReceipt\(bufferedItems\), pending\?\.lastUser/);
 });
 
 test('conversionFromReach: quien pasó por Oportunidad y ya es Cliente cuenta en las dos', () => {

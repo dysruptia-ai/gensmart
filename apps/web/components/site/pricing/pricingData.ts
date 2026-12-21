@@ -228,6 +228,8 @@ export function compareGroups(t: SiteT, lang: SiteLanguage): CompareGroup[] {
         row('emailAlerts', (p) => count(L(p).emailNotificationTools, 'M')),
         row('subAccounts', (p) => count(L(p).subAccounts, 'F')),
         row('takeover', (p) => bool(L(p).humanTakeover)),
+        // web-99: seguimiento proactivo (Pro y Enterprise)
+        row('proactive', (p) => bool(L(p).proactiveFollowups)),
       ],
     },
   ];

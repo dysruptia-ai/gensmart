@@ -1,17 +1,27 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Wifi } from 'lucide-react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Check, Copy, PowerOff, Wifi } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
 import { useTranslation } from '@/hooks/useTranslation';
 import Spinner from '@/components/ui/Spinner';
 import PageHeader from '@/components/app/PageHeader/PageHeader';
+import InboxDialog from '@/components/app/Inbox/InboxDialog';
+import InboxSwitch from '@/components/app/Inbox/InboxSwitch';
 import AppButton from '@/components/app/AppButton/AppButton';
+import {
+  PROACTIVE_OBJECTIVES,
+  parseAdminPresets,
+  validateAdminPresets,
+  type ProactiveCadence,
+  type ProactiveObjective,
+} from '@gensmart/shared';
+import CadenceEditor from '@/components/app/AgentEditor/CadenceEditor';
 import { parseTrialDays } from './adminFormat';
 import styles from './Admin.module.css';
 
-type SettingCategory = 'whatsapp' | 'mastershop' | 'dropi' | 'zendrop' | 'synchroteam' | 'other';
+type SettingCategory = 'whatsapp' | 'mastershop' | 'dropi' | 'zendrop' | 'synchroteam' | 'features' | 'other';
 
 interface SettingMeta {
   key: string;
@@ -30,9 +40,13 @@ interface TokenTestResult {
   error?: string;
 }
 
-const CATEGORY_ORDER: SettingCategory[] = ['whatsapp', 'mastershop', 'dropi', 'zendrop', 'synchroteam', 'other'];
+const CATEGORY_ORDER: SettingCategory[] = ['features', 'whatsapp', 'mastershop', 'dropi', 'zendrop', 'synchroteam', 'other'];
 const READ_ONLY_KEYS = new Set<string>(['whatsapp_webhook_url']);
 const TRIAL_KEY = 'trial_duration_days';
+/** web-99: interruptor global del seguimiento proactivo ('true' / 'false'; sin valor = apagado). */
+const PROACTIVE_KEY = 'proactive_followups_enabled';
+/** web-99b: tiempos por objetivo (JSON validado con validateCadence; vacío = los del código). */
+const PRESETS_KEY = 'proactive_presets';
 
 const ACRONYMS: Record<string, string> = { mcp: 'MCP', api: 'API', id: 'ID', url: 'URL', whatsapp: 'WhatsApp', oauth: 'OAuth' };
 
@@ -57,6 +71,12 @@ export default function AdminSettings() {
   const [testing, setTesting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [trialError, setTrialError] = useState<string | null>(null);
+  const [confirmProactiveOff, setConfirmProactiveOff] = useState(false);
+  const proactiveTextId = useId();
+  const proactiveSwitchRef = useRef<HTMLButtonElement | null>(null);
+  const [presets, setPresets] = useState<Record<ProactiveObjective, ProactiveCadence> | null>(null);
+  // Cambia al cargar o restaurar, para que los campos de cada editor vuelvan a los valores guardados
+  const [presetsVersion, setPresetsVersion] = useState(0);
 
   const loadSettings = useCallback(async () => {
     try {
@@ -65,6 +85,8 @@ export default function AdminSettings() {
       const values: Record<string, string> = {};
       for (const s of data) values[s.key] = s.is_encrypted ? '' : (s.value ?? '');
       setEditValues(values);
+      setPresets(parseAdminPresets(data.find((s) => s.key === PRESETS_KEY)?.value ?? null));
+      setPresetsVersion((v) => v + 1);
       setState('ready');
     } catch {
       setState('error');
@@ -76,8 +98,8 @@ export default function AdminSettings() {
   }, [loadSettings]);
 
   const grouped = useMemo(() => {
-    const acc: Record<SettingCategory, SettingMeta[]> = { whatsapp: [], mastershop: [], dropi: [], zendrop: [], synchroteam: [], other: [] };
-    for (const s of settings) if (s.key !== TRIAL_KEY) acc[s.category].push(s);
+    const acc: Record<SettingCategory, SettingMeta[]> = { whatsapp: [], mastershop: [], dropi: [], zendrop: [], synchroteam: [], features: [], other: [] };
+    for (const s of settings) if (s.key !== TRIAL_KEY) (acc[s.category] ?? acc.other).push(s);
     return acc;
   }, [settings]);
   const trial = settings.find((s) => s.key === TRIAL_KEY);
@@ -107,6 +129,73 @@ export default function AdminSettings() {
     } finally {
       setSaving((prev) => ({ ...prev, [key]: false }));
     }
+  }
+
+  /** web-99: el interruptor se guarda al cambiarlo (apagar pide confirmación). */
+  async function saveProactive(next: boolean) {
+    setSaving((prev) => ({ ...prev, [PROACTIVE_KEY]: true }));
+    try {
+      await api.put(`/api/admin/settings/${PROACTIVE_KEY}`, { value: next ? 'true' : 'false' });
+      toast.success(next ? t('admin.settings.proactiveOnToast') : t('admin.settings.proactiveOffToast'));
+      setConfirmProactiveOff(false);
+      await loadSettings();
+    } catch {
+      toast.error(t('admin.settings.saveError'));
+    } finally {
+      setSaving((prev) => ({ ...prev, [PROACTIVE_KEY]: false }));
+    }
+  }
+
+  /** web-99b: guarda los tiempos por objetivo, o los restaura (valor vacío = los del código). */
+  async function savePresets(restore: boolean) {
+    if (!restore && presets && validateAdminPresets(presets).length) {
+      toast.error(t('admin.settings.presetsInvalid'));
+      return;
+    }
+    setSaving((prev) => ({ ...prev, [PRESETS_KEY]: true }));
+    try {
+      await api.put(`/api/admin/settings/${PRESETS_KEY}`, { value: restore ? '' : JSON.stringify(presets) });
+      toast.success(restore ? t('admin.settings.presetsRestored') : t('admin.settings.presetsSaved'));
+      await loadSettings();
+    } catch (err) {
+      toast.error(err instanceof ApiError && err.code === 'INVALID_CADENCE' ? t('admin.settings.presetsInvalid') : t('admin.settings.presetsError'));
+    } finally {
+      setSaving((prev) => ({ ...prev, [PRESETS_KEY]: false }));
+    }
+  }
+
+  function presetsRow(s: SettingMeta) {
+    if (!presets) return null;
+    const invalid = validateAdminPresets(presets).length > 0;
+    return (
+      <div className={`${styles.settingRow} ${styles.presetsRow}`} key={s.key}>
+        <div className={styles.settingName}>
+          <span>{t('admin.settings.presetsLabel')}</span>
+          <span className={styles.settingHelp}>{t('admin.settings.presetsHelp')}</span>
+        </div>
+        <div className={styles.presetsGrid}>
+          {PROACTIVE_OBJECTIVES.map((obj) => (
+            <fieldset key={`${obj}-${presetsVersion}`} className={styles.presetsGroup}>
+              <legend className={styles.presetsLegend}>{t(`agentEditor.proactive.objectives.${obj}`)}</legend>
+              <CadenceEditor
+                compact
+                idPrefix={`preset-${obj}`}
+                value={presets[obj]}
+                onChange={(c) => setPresets((prev) => (prev ? { ...prev, [obj]: c } : prev))}
+              />
+            </fieldset>
+          ))}
+          <div className={styles.presetsActions}>
+            <AppButton size="sm" fullWidth={false} loading={saving[PRESETS_KEY] ?? false} disabled={invalid} onClick={() => void savePresets(false)}>
+              {t('admin.settings.presetsSave')}
+            </AppButton>
+            <AppButton size="sm" variant="secondary" fullWidth={false} disabled={saving[PRESETS_KEY] ?? false} onClick={() => void savePresets(true)}>
+              {t('admin.settings.presetsRestore')}
+            </AppButton>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   async function handleTestToken() {
@@ -154,7 +243,46 @@ export default function AdminSettings() {
     );
   }
 
+  function proactiveRow(s: SettingMeta) {
+    const on = (s.value ?? '').trim() === 'true';
+    const helpId = 'setting-proactive-help';
+    return (
+      <div className={styles.settingRow} key={s.key}>
+        <div className={styles.settingName}>
+          <span id="setting-proactive-label">{t('admin.settings.proactiveLabel')}</span>
+          <span id={helpId} className={styles.settingHelp}>
+            {t('admin.settings.proactiveHelp')}
+          </span>
+        </div>
+        <div className={styles.settingControl}>
+          <span
+            ref={(el) => {
+              proactiveSwitchRef.current = el?.querySelector('button') ?? null;
+            }}
+          >
+            <InboxSwitch
+              id="setting-proactive"
+              checked={on}
+              label={t('admin.settings.proactiveLabel')}
+              describedBy={helpId}
+              disabled={saving[PROACTIVE_KEY] ?? false}
+              onChange={(next) => {
+                if (next) void saveProactive(true);
+                else setConfirmProactiveOff(true);
+              }}
+            />
+          </span>
+          <span className={`${styles.pill} ${on ? styles.tone_ok : styles.tone_neutral}`}>
+            {on ? t('admin.settings.proactiveOn') : t('admin.settings.proactiveOff')}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
   function row(s: SettingMeta) {
+    if (s.key === PROACTIVE_KEY) return proactiveRow(s);
+    if (s.key === PRESETS_KEY) return presetsRow(s);
     const readOnly = READ_ONLY_KEYS.has(s.key);
     const encrypted = s.is_encrypted;
     const inputId = `setting-${s.key}`;
@@ -282,6 +410,45 @@ export default function AdminSettings() {
           );
         })}
       </div>
+
+      {confirmProactiveOff && (
+        <InboxDialog
+          role="alertdialog"
+          describedBy={proactiveTextId}
+          title={t('admin.settings.proactiveOffTitle')}
+          onClose={() => {
+            if (!saving[PROACTIVE_KEY]) setConfirmProactiveOff(false);
+          }}
+          returnFocusRef={proactiveSwitchRef}
+          footer={
+            <div className={styles.footer}>
+              <AppButton
+                size="sm"
+                variant="secondary"
+                fullWidth={false}
+                onClick={() => setConfirmProactiveOff(false)}
+                disabled={saving[PROACTIVE_KEY] ?? false}
+                data-autofocus
+              >
+                {t('admin.common.cancel')}
+              </AppButton>
+              <button
+                type="button"
+                className={`${styles.dangerBtn} ${styles.dangerSolid}`}
+                disabled={saving[PROACTIVE_KEY] ?? false}
+                onClick={() => void saveProactive(false)}
+              >
+                <PowerOff size={14} aria-hidden="true" />
+                {t('admin.settings.proactiveOffConfirm')}
+              </button>
+            </div>
+          }
+        >
+          <p id={proactiveTextId} className={styles.dialogText}>
+            {t('admin.settings.proactiveOffText')}
+          </p>
+        </InboxDialog>
+      )}
     </>
   );
 }
