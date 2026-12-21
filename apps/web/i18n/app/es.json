@@ -4890,7 +4890,8 @@
         "sent": "Enviados",
         "replied": "Respondieron en 48 h",
         "skippedByAi": "Omitidos por la IA",
-        "optedOut": "Bajas"
+        "optedOut": "Bajas",
+        "retried": "Reescritos por repetir"
       },
       "metricsError": "No se pudieron cargar las métricas.",
       "mode": {
@@ -4941,7 +4942,10 @@
         "attempt3_min": "El tercer intento debe ser al menos 24 horas después del último mensaje del cliente: es una plantilla, fuera de la ventana.",
         "attempt3_max": "El tercer intento debe ser antes de 7 días: después ya no es retomar la conversación.",
         "attempt3_gap": "El tercer intento debe ser al menos 1 hora después del anterior."
-      }
+      },
+      "simBlocked": "Primer mensaje (no se envía por repetir)",
+      "simBlockedWhy": "Motivo",
+      "simSecondBlocked": "Segunda redacción (también repetía)"
     }
   },
   "agentWizard": {

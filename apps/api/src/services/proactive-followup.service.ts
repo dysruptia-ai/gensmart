@@ -210,8 +210,9 @@ export function windowVerdict(channel: string, attempt: number, lastCustomerAt: 
 
 export const proactiveDecisionSchema = z.object({
   should_send: z.boolean(),
-  stage: z.string().max(60),
-  reason: z.string().max(140),
+  // web-99e: se recortan en lugar de invalidar la decisión (en español "reason" suele pasar de 140)
+  stage: z.string().transform((v) => v.trim().slice(0, 60)),
+  reason: z.string().transform((v) => (v.trim().length > 140 ? `${v.trim().slice(0, 139)}…` : v.trim())),
   message: z.string().max(600),
   customer_said_when: z.string().nullable(),
   opted_out: z.boolean(),
@@ -306,6 +307,46 @@ export interface DecisionHistoryRow {
   role: string;
   content: string;
   metadata?: Record<string, unknown> | null;
+  /** web-99e: cuándo se escribió (va en cada línea, en la zona de la organización). */
+  createdAt?: string | Date | null;
+}
+
+/** web-99e: el idioma de la organización para "reason": español si el agente o la organización lo usan. */
+export function decisionLanguage(agentLanguage: unknown, orgLanguage: unknown): 'es' | 'en' {
+  return agentLanguage === 'es' || orgLanguage === 'es' ? 'es' : 'en';
+}
+
+/** web-99e: "[jue 9 dic, 3:31 p. m.]" (es) o "[Thu Dec 9, 3:31 PM]" (en), en la zona de la organización. */
+export function historyStamp(at: string | Date, tz: string, language: 'es' | 'en'): string {
+  const d = at instanceof Date ? at : new Date(at);
+  if (!Number.isFinite(d.getTime())) return '';
+  const locale = language === 'es' ? 'es-CO' : 'en-US';
+  const parts = new Intl.DateTimeFormat(locale, {
+    timeZone: tz,
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).formatToParts(d);
+  const get = (type: Intl.DateTimeFormatPartTypes) => (parts.find((p) => p.type === type)?.value ?? '').replace(/\.$/, '');
+  const time = new Intl.DateTimeFormat(locale, { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true })
+    .format(d)
+    .replace(/\u202f|\u00a0/g, ' ');
+  return language === 'es'
+    ? `[${get('weekday').toLowerCase()} ${get('day')} ${get('month').toLowerCase()}, ${time}]`
+    : `[${get('weekday')} ${get('month')} ${get('day')}, ${time}]`;
+}
+
+/** web-99e: "45 minutes", "5 hours", "12 days" desde el último mensaje del cliente. */
+export function timeSinceLabel(from: Date, now: Date): string {
+  const min = Math.max(0, Math.round((now.getTime() - from.getTime()) / 60_000));
+  if (min < 60) return `${min} minute${min === 1 ? '' : 's'}`;
+  const h = Math.round(min / 60);
+  if (h < 48) return `${h} hour${h === 1 ? '' : 's'}`;
+  const d = Math.round(min / 1440);
+  return `${d} day${d === 1 ? '' : 's'}`;
 }
 
 /**
@@ -456,9 +497,26 @@ function questionsOf(text: string): string[] {
  * web-99d: ¿el mensaje repite una pregunta de los anteriores? (Jaccard de palabras ≥ 0,6 entre preguntas).
  * Así el intento 2 no vuelve a hacer la misma pregunta de horarios del 1 o de la última respuesta del agente.
  */
+/** web-99e: días y horas que se ofrecen ("jueves", "10:00 a. m.", "4 pm"), normalizados. */
+function slotTokens(text: string): Set<string> {
+  const t = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const out = new Set<string>();
+  for (const m of t.matchAll(/\b(\d{1,2})(?::(\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?)/g)) out.add(`${Number(m[1])}:${m[2] ?? '00'}${m[3]!.startsWith('a') ? 'am' : 'pm'}`);
+  for (const m of t.matchAll(/\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/g)) out.add(m[1]!);
+  return out;
+}
+
 export function repeatsQuestion(message: string, previous: string[]): boolean {
   const mine = questionsOf(message);
   if (!mine.length) return false;
+  // Las mismas opciones (al menos 2 días u horas, todas ya ofrecidas antes) en una pregunta también cuentan
+  for (const q of mine) {
+    const offered = slotTokens(q);
+    if (offered.size >= 2 && previous.some((prev) => {
+      const before = slotTokens(prev);
+      return [...offered].every((x) => before.has(x));
+    })) return true;
+  }
   const theirs = previous.flatMap(questionsOf);
   return mine.some((q) => {
     const a = new Set(words(q));
@@ -470,6 +528,46 @@ export function repeatsQuestion(message: string, previous: string[]): boolean {
       return union > 0 && inter / union >= 0.6;
     });
   });
+}
+
+/** web-99e: los días y horas tal como se escribieron ("jueves 10:00 a. m."), para explicar un bloqueo. */
+function offeredSlotsText(text: string): string[] {
+  const out: string[] = [];
+  const re = /\b(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b(?:[^.?!¿]{0,15}?(\d{1,2}(?::\d{2})?\s*(?:a\.?\s?m\.?|p\.?\s?m\.?)))?/gi;
+  for (const m of text.matchAll(re)) out.push(m[2] ? `${m[1]} ${m[2].trim()}` : m[1]!);
+  return out;
+}
+
+/**
+ * web-99e: por qué el mensaje se bloquea (null si no se bloquea). Las mismas reglas de web-99c/99d: parecido
+ * a un seguimiento anterior; desde el intento 2, la misma pregunta o los mismos días u horas ya ofrecidos
+ * (en un seguimiento anterior o en la última respuesta del agente).
+ */
+export function repetitionReason(message: string, attempt: number, previousFollowups: string[], lastAgentReply: string | null): string | null {
+  if (isTooSimilar(message, previousFollowups)) return 'it is almost the same as an earlier follow-up';
+  if (attempt < 2) return null;
+  const pool = [...previousFollowups, ...(lastAgentReply ? [lastAgentReply] : [])];
+  if (!repeatsQuestion(message, pool)) return null;
+  const slots = questionsOf(message).flatMap(offeredSlotsText);
+  return slots.length >= 2
+    ? `it repeats the same time slots already offered: ${slots.join(' / ')}`
+    : 'it repeats a question that was already asked';
+}
+
+const RETRY_ANGLE: Record<number, string> = {
+  1: 'make it easier to answer in a different way (one word, a number, or only the part of the day)',
+  2: 'change the angle: ask what is keeping them from deciding, add a fact from the business information, or offer another day or part of the day only if it appears in the conversation or the business information',
+  3: 'make it a brief, friendly close that leaves the door open, with no question about times',
+};
+
+/** web-99e: lo que se agrega a la decisión para la segunda redacción (solo cuando el control bloquea). */
+export function retryPromptAddition(blockedMessage: string, blockedReason: string, attempt: number): string {
+  return [
+    'Your previous draft was NOT sent:',
+    `"${blockedMessage}"`,
+    `Why: ${blockedReason}.`,
+    `Write a different message: ${RETRY_ANGLE[Math.min(Math.max(attempt, 1), 3)]}. Do not reuse its wording, its question or its options. Same JSON format.`,
+  ].join('\n');
 }
 
 /** Tokens estimados sin el tokenizador: ~2,6 caracteres por token (medido con Haiku 5.5 en ES: 4.500 caracteres ≈ 1.720 tokens). */
@@ -494,6 +592,13 @@ export interface DecisionInput {
   profile?: CustomerProfile | null;
   /** web-99c: fragmentos de la base de conocimiento. */
   knowledge?: string[];
+  /** web-99e: zona de la organización (fecha de cada línea del historial). */
+  tz?: string;
+  /** web-99e: idioma de la organización (para "reason" y las fechas). */
+  language?: 'es' | 'en';
+  /** web-99e: ahora y el último mensaje del cliente ("Time since the customer's last message"). */
+  now?: Date;
+  lastCustomerAt?: Date | null;
 }
 
 const ATTEMPT_FOCUS: Record<number, string> = {
@@ -518,7 +623,10 @@ function decisionSystem(input: DecisionInput): string {
     '- opted_out = true only if the customer explicitly asked not to receive more messages (e.g. "no me escriban", "no gracias, no me interesa", "stop"). Then should_send = false.',
     '- customer_said_when: if the customer said when to contact them (e.g. "write me on Monday"), that moment as an ISO 8601 date-time with offset; otherwise null.',
     '- "stage": one or two words for where the customer is (e.g. "quoting", "checkout", "booking").',
-    '- "reason": max 140 characters, no names, phone numbers, emails or other personal data.',
+    `- "reason": max 140 characters, written in ${input.language === 'es' ? 'Spanish' : 'English'} (it is shown to the business), no names, phone numbers, emails or other personal data.`,
+    'Dates:',
+    '- Each message has its date and time in brackets. Never say "today", "tomorrow", "this afternoon" (or "hoy", "mañana", "esta tarde") about something said on another day: use the concrete date (e.g. "el jueves 9") or rephrase.',
+    '- If what was pending already passed (an appointment, call or delivery with a date before now), do not confirm it: offer to reschedule.',
     'Style of "message":',
     '- Write like a person from the business would on WhatsApp: short (1 to 3 sentences), natural, in the language and tone of the conversation (keep "tú" or "usted" as the assistant was using it).',
     '- Greet by first name only if it fits, and not if an earlier follow-up already did.',
@@ -537,7 +645,8 @@ function decisionSystem(input: DecisionInput): string {
 }
 
 function decisionUser(input: DecisionInput): string {
-  const historyText = input.history.map((m) => `${historyLabel(m)}: ${m.content.slice(0, 1000)}`).join('\n');
+  const stamp = (m: DecisionHistoryRow) => (m.createdAt && input.tz ? `${historyStamp(m.createdAt, input.tz, input.language ?? 'en')} ` : '');
+  const historyText = input.history.map((m) => `${stamp(m)}${historyLabel(m)}: ${m.content.slice(0, 1000)}`).join('\n');
   const profile = customerProfileBlock(input.profile);
   const knowledge = knowledgeBlock(input.knowledge ?? []);
   return [
@@ -545,7 +654,8 @@ function decisionUser(input: DecisionInput): string {
     `Objective: ${OBJECTIVE_TEXT[input.objective]}.`,
     `Follow-up attempt: ${input.attempt} of ${PROACTIVE_MAX_ATTEMPTS}.`,
     `Channel: ${input.channel}. Messaging window: ${input.windowOpen === null ? 'no window' : input.windowOpen ? 'open' : 'closed'}.`,
-    `Customer local time: ${input.localTime}.`,
+    `Current local date and time: ${input.localTime}.`,
+    ...(input.lastCustomerAt && input.now ? [`Time since the customer's last message: ${timeSinceLabel(input.lastCustomerAt, input.now)}.`] : []),
     ...(profile ? [profile] : []),
     ...(knowledge ? [knowledge] : []),
     `Last messages:\n${historyText || '(none)'}`,
@@ -1164,6 +1274,20 @@ function emitAssistantMessage(
   }
 }
 
+/** web-99e: el idioma de "reason": el del agente (`web_config.language`) o el de la organización. Nunca lanza. */
+async function orgDecisionLanguage(organizationId: string, agentId: string): Promise<'es' | 'en'> {
+  try {
+    const r = await query<{ agent_lang: string | null; org_lang: string | null }>(
+      `SELECT a.web_config->>'language' AS agent_lang, o.settings->>'language' AS org_lang
+       FROM agents a JOIN organizations o ON o.id = a.organization_id WHERE a.id = $1 AND o.id = $2`,
+      [agentId, organizationId]
+    );
+    return decisionLanguage(r.rows[0]?.agent_lang, r.rows[0]?.org_lang);
+  } catch {
+    return 'en';
+  }
+}
+
 function localTimeLabel(at: Date, tz: string): string {
   return new Intl.DateTimeFormat('en-US', {
     timeZone: tz,
@@ -1341,7 +1465,13 @@ export type FollowupEvaluation =
   | { step: 'template_blocked'; reason: TemplateBlockReason | 'template_vars_invalid' }
   | { step: 'ai_error'; reason: 'llm_error' | 'invalid_ai_output'; costUsd: number | null }
   /** web-99c: el mensaje de la IA se parece demasiado a un seguimiento anterior: no se envía. */
-  | { step: 'too_similar'; decision: ProactiveDecision; costUsd: number | null }
+  | {
+      step: 'too_similar';
+      decision: ProactiveDecision;
+      costUsd: number | null;
+      /** web-99e: la segunda redacción (también bloqueada, inválida o fallida). */
+      retry: { blockedMessage: string; blockedReason: string; secondMessage: string | null } | null;
+    }
   | {
       step: 'decided';
       decision: ProactiveDecision;
@@ -1349,6 +1479,8 @@ export type FollowupEvaluation =
       smartAt: Date | null;
       kind: 'text' | 'template';
       template: { templateId: string; name: string; values: Record<string, string>; preview: string } | null;
+      /** web-99e: el primer mensaje se bloqueó y este es la segunda redacción. */
+      retry?: { blockedMessage: string; blockedReason: string } | null;
     };
 
 export interface EvaluationContext {
@@ -1449,8 +1581,8 @@ export async function evaluateFollowup(
   const tz = (await getOrgTimezone(input.organizationId)) ?? DEFAULT_PROACTIVE_TIMEZONE;
   // web-99c: el historial incluye a las personas del negocio (asesor y dueño desde el celular), sin lo interno
   const hist = await query<DecisionHistoryRow>(
-    `SELECT role, content, metadata FROM (
-       SELECT role, content, metadata, created_at FROM messages
+    `SELECT role, content, metadata, "createdAt" FROM (
+       SELECT role, content, metadata, created_at, created_at AS "createdAt" FROM messages
        WHERE conversation_id = $1 AND role IN ('user', 'assistant', 'human')
        ORDER BY created_at DESC LIMIT 60
      ) t ORDER BY created_at ASC`,
@@ -1482,6 +1614,10 @@ export async function evaluateFollowup(
     windowOpen: verdict.ok ? verdict.windowOpen : false,
     localTime: localTimeLabel(now, tz),
     history,
+    tz,
+    language: await orgDecisionLanguage(input.organizationId, agentId),
+    now,
+    lastCustomerAt,
     profile,
     knowledge,
     template: ready ? { body: ready.row.body_text, aiVariables: ready.paramNames.filter((n) => !isAutoTemplateVariable(n)) } : null,
@@ -1505,18 +1641,37 @@ export async function evaluateFollowup(
     console.error(`[proactive] Decision failed for ${input.conversationId}:`, (err as Error).message);
     return done({ step: 'ai_error', reason: 'llm_error', costUsd: null });
   }
-  const costUsd = response.usage.costUsd ?? null;
-  const decision = parseDecision(response.content, { template: kind === 'template' });
+  let costUsd = response.usage.costUsd ?? null;
+  let decision = parseDecision(response.content, { template: kind === 'template' });
   if (!decision) return done({ step: 'ai_error', reason: 'invalid_ai_output', costUsd });
+  let retry: { blockedMessage: string; blockedReason: string } | null = null;
 
-  // web-99c: anti-repetición sin IA (solo texto: la plantilla es la misma por diseño)
+  // web-99c/99d: anti-repetición sin IA (solo texto: la plantilla es la misma por diseño).
+  // web-99e: si bloquea, UNA segunda redacción con el mensaje bloqueado y el motivo; nunca más de 2 llamadas.
   if (kind === 'text' && decision.should_send && !decision.opted_out) {
     const previous = hist.rows.filter((m) => m.role === 'assistant' && m.metadata?.['proactive']).map((m) => m.content);
-    // web-99d: desde el intento 2, tampoco la misma pregunta del 1 ni de la última respuesta del agente
     const lastAgent = [...history].reverse().find((m) => m.role === 'assistant' && !m.metadata?.['proactive']);
-    const questionPool = input.attempt >= 2 ? [...previous, ...(lastAgent ? [lastAgent.content] : [])] : [];
-    if (isTooSimilar(decision.message, previous) || repeatsQuestion(decision.message, questionPool)) {
-      return done({ step: 'too_similar', decision, costUsd });
+    const blockedReason = repetitionReason(decision.message, input.attempt, previous, lastAgent?.content ?? null);
+    if (blockedReason) {
+      const blocked = decision;
+      const tooSimilar = (secondMessage: string | null) =>
+        done({ step: 'too_similar', decision: blocked, costUsd, retry: { blockedMessage: blocked.message, blockedReason, secondMessage } });
+      let second: ChatResponse;
+      try {
+        second = await deps.decide({ system: prompt.system, user: `${prompt.user}\n\n${retryPromptAddition(blocked.message, blockedReason, input.attempt)}`, byoApiKey });
+      } catch (err) {
+        console.error(`[proactive] Retry decision failed for ${input.conversationId}:`, (err as Error).message);
+        return tooSimilar(null);
+      }
+      costUsd = (costUsd ?? 0) + (second.usage.costUsd ?? 0);
+      const redo = parseDecision(second.content);
+      if (!redo) return tooSimilar(null);
+      if (redo.should_send && !redo.opted_out && repetitionReason(redo.message, input.attempt, previous, lastAgent?.content ?? null)) {
+        return tooSimilar(redo.message);
+      }
+      retry = { blockedMessage: blocked.message, blockedReason };
+      // Se marca en el registro (métricas): "retry: …" (si la IA decide no enviar queda "ai: retry: …")
+      decision = { ...redo, reason: `retry: ${redo.reason}` };
     }
   }
 
@@ -1531,7 +1686,7 @@ export async function evaluateFollowup(
     template = { templateId: ready.row.id, name: ready.row.name, values: filled.values, preview: fillTemplate(ready.row.body_text, filled.values) };
   }
 
-  return done({ step: 'decided', decision, costUsd, smartAt: parseSmartTime(decision.customer_said_when, now), kind, template });
+  return done({ step: 'decided', decision, costUsd, smartAt: parseSmartTime(decision.customer_said_when, now), kind, template, retry });
 }
 
 /** Ejecuta un intento vencido. Idempotente: si la fila ya no está `scheduled`, no hace nada. */
@@ -1727,6 +1882,8 @@ export interface SimulationResult {
   kind: 'text' | 'template' | null;
   decision: { should_send: boolean; message: string; reason: string; stage: string; opted_out: boolean; customer_said_when: string | null } | null;
   template: { name: string; preview: string } | null;
+  /** web-99e: hubo segunda redacción: el primer mensaje bloqueado, el motivo y el segundo (si también se bloqueó). */
+  retry?: { blockedMessage: string; blockedReason: string; secondMessage?: string | null } | null;
 }
 
 /**
@@ -1761,6 +1918,7 @@ export async function simulateFollowup(organizationId: string, conversationId: s
       return {
         ...base,
         rule: 'too_similar',
+        retry: ev.retry,
         kind: 'text' as const,
         decision: {
           should_send: false,
@@ -1776,6 +1934,7 @@ export async function simulateFollowup(organizationId: string, conversationId: s
       return {
         ...base,
         rule: null,
+        retry: ev.retry ?? null,
         kind: ev.kind,
         decision: {
           should_send: ev.decision.should_send,
@@ -1797,11 +1956,13 @@ export interface ProactiveMetrics {
   /** Conversaciones en las que el cliente respondió dentro de las 48 h siguientes a un envío. */
   replied: number;
   skippedByAi: number;
+  /** web-99e: intentos con segunda redacción (enviados tras reintentar u omitidos por repetir dos veces). */
+  retried: number;
   optedOut: number;
 }
 
 export async function proactiveMetrics(organizationId: string, agentId: string): Promise<ProactiveMetrics> {
-  const r = await query<{ sent: string; replied: string; skipped_ai: string; opted_out: string }>(
+  const r = await query<{ sent: string; replied: string; skipped_ai: string; opted_out: string; retried: string }>(
     `SELECT
        COUNT(*) FILTER (WHERE f.status = 'sent') AS sent,
        COUNT(DISTINCT f.conversation_id) FILTER (
@@ -1811,6 +1972,7 @@ export async function proactiveMetrics(organizationId: string, agentId: string):
          )
        ) AS replied,
        COUNT(*) FILTER (WHERE f.status = 'skipped' AND f.reason LIKE 'ai:%') AS skipped_ai,
+       COUNT(*) FILTER (WHERE f.reason LIKE 'retry:%' OR f.reason LIKE 'ai: retry:%' OR f.reason = 'too_similar') AS retried,
        COUNT(DISTINCT f.conversation_id) FILTER (WHERE f.reason = 'opted_out' AND f.status = 'skipped') AS opted_out
      FROM agent_followups f
      WHERE f.organization_id = $1 AND f.agent_id = $2 AND f.created_at > NOW() - INTERVAL '30 days'`,
@@ -1821,6 +1983,7 @@ export async function proactiveMetrics(organizationId: string, agentId: string):
     sent: Number(row?.sent ?? 0),
     replied: Number(row?.replied ?? 0),
     skippedByAi: Number(row?.skipped_ai ?? 0),
+    retried: Number(row?.retried ?? 0),
     optedOut: Number(row?.opted_out ?? 0),
   };
 }

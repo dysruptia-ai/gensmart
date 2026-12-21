@@ -4890,7 +4890,8 @@
         "sent": "Sent",
         "replied": "Replied within 48 h",
         "skippedByAi": "Skipped by the AI",
-        "optedOut": "Opt-outs"
+        "optedOut": "Opt-outs",
+        "retried": "Rewritten for repeating"
       },
       "metricsError": "Metrics could not be loaded.",
       "mode": {
@@ -4941,7 +4942,10 @@
         "attempt3_min": "The third attempt must be at least 24 hours after the customer’s last message: it’s a template, outside the window.",
         "attempt3_max": "The third attempt must be within 7 days: after that it’s no longer picking the conversation back up.",
         "attempt3_gap": "The third attempt must be at least 1 hour after the previous one."
-      }
+      },
+      "simBlocked": "First message (not sent: it repeated)",
+      "simBlockedWhy": "Reason",
+      "simSecondBlocked": "Second draft (also repeated)"
     }
   },
   "agentWizard": {

@@ -172,7 +172,7 @@ test('decisión de la IA: JSON validado con zod', () => {
   assert.equal(parseDecision('no es json'), null);
   assert.equal(parseDecision(JSON.stringify({ ...good, should_send: 'yes' })), null);
   assert.equal(parseDecision(JSON.stringify({ ...good, message: 'x'.repeat(601) })), null);
-  assert.equal(parseDecision(JSON.stringify({ ...good, reason: 'x'.repeat(141) })), null);
+  assert.equal(parseDecision(JSON.stringify({ ...good, reason: 'x'.repeat(141) }))?.reason.length, 140, 'web-99e: se recorta, no se invalida');
   assert.equal(parseDecision(JSON.stringify({ ...good, message: '  ' })), null); // enviar sin texto
   assert.equal(parseDecision(JSON.stringify({ ...good, should_send: false, message: '' }))?.should_send, false);
 });
