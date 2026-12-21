@@ -82,6 +82,9 @@ export const env = {
   // web-91: etiqueta HUMAN_AGENT en Messenger/Instagram (respuesta de una persona hasta 7 días).
   // Apagada hasta que Meta apruebe Human Agent. La ruta la lee con isMetaHumanAgentEnabled().
   META_HUMAN_AGENT_ENABLED: process.env['META_HUMAN_AGENT_ENABLED'] === 'true',
+  // web-98: interruptor global del seguimiento proactivo. Apagado = no se programa ni se envía nada, aunque un
+  // agente lo tenga activado. Se lee en cada uso con isProactiveFollowupsEnabled() (services/proactive-followup).
+  PROACTIVE_FOLLOWUPS_ENABLED: process.env['PROACTIVE_FOLLOWUPS_ENABLED'] === 'true',
   // Facebook Embedded Signup
   FACEBOOK_APP_ID: process.env['FACEBOOK_APP_ID'] ?? '',
   FACEBOOK_APP_SECRET: process.env['FACEBOOK_APP_SECRET'] ?? '',

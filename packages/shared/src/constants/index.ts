@@ -52,6 +52,8 @@ export const PLAN_LIMITS = {
     maxTokensPerResponse: 512,
     byoApiKey: false,
     emailNotificationTools: 0,
+    // web-98: seguimiento proactivo (Pro y Enterprise; el agente demo de socios también)
+    proactiveFollowups: false,
   },
   starter: {
     agents: 3,
@@ -70,6 +72,8 @@ export const PLAN_LIMITS = {
     maxTokensPerResponse: 1024,
     byoApiKey: false,
     emailNotificationTools: 2,
+    // web-98: seguimiento proactivo (Pro y Enterprise; el agente demo de socios también)
+    proactiveFollowups: false,
   },
   pro: {
     agents: 10,
@@ -88,6 +92,8 @@ export const PLAN_LIMITS = {
     maxTokensPerResponse: 2048,
     byoApiKey: false,
     emailNotificationTools: 10,
+    // web-98: seguimiento proactivo (Pro y Enterprise; el agente demo de socios también)
+    proactiveFollowups: true,
   },
   enterprise: {
     agents: Infinity,
@@ -106,6 +112,8 @@ export const PLAN_LIMITS = {
     maxTokensPerResponse: 4096,
     byoApiKey: true,
     emailNotificationTools: Infinity,
+    // web-98: seguimiento proactivo (Pro y Enterprise; el agente demo de socios también)
+    proactiveFollowups: true,
   },
 } as const;
 
@@ -129,6 +137,8 @@ export interface PlanLimitValues {
   maxTokensPerResponse: number;
   byoApiKey: boolean;
   emailNotificationTools: number;
+  /** web-98: seguimiento proactivo de conversaciones quietas. */
+  proactiveFollowups: boolean;
 }
 
 /**
@@ -145,6 +155,8 @@ export const PARTNER_PLAN_LIMITS: PlanLimitValues = {
   contacts: 0,
   knowledgeFiles: 0,
   subAccounts: 0,
+  // web-98: el agente demo de socios tiene todo (decisión de Genner)
+  proactiveFollowups: true,
 };
 
 /** ¿Es uno de los planes que se venden (los de `PLAN_LIMITS`)? `partner` no lo es. */
@@ -196,6 +208,7 @@ export function limitsForAgent(orgPlan: string | null | undefined, agent: AgentL
       subAccounts: 0,
       messagesPerMonth: demo.messagesPerMonth,
       contacts: demo.contacts,
+      proactiveFollowups: true,
     };
   }
   return planLimitsOf(orgPlan);

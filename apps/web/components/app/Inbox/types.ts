@@ -274,7 +274,8 @@ export type ConversationEventType =
   | 'closed'
   | 'reopened'
   | 'note_deleted'
-  | 'assigned';
+  | 'assigned'
+  | 'proactive_followup_sent';
 
 /** Evento guardado en `conversation_events` (web-42). */
 export interface ApiConversationEvent {

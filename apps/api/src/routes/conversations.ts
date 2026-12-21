@@ -1,4 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import { cancelConversationFollowups } from '../services/proactive-followup.service';
 import { requireAuth } from '../middleware/auth';
 import { orgContext } from '../middleware/orgContext';
 import { validateUUID } from '../middleware/validateUUID';
@@ -1180,6 +1181,8 @@ router.post(
          WHERE id = $2`,
         [req.user!.userId, conversationId]
       );
+      // web-98: tomar el control cancela el seguimiento proactivo pendiente
+      await cancelConversationFollowups(conversationId, 'takeover');
 
       const takerResult = await query<{ name: string | null }>('SELECT name FROM users WHERE id = $1', [req.user!.userId]);
       const takenEvent = await recordEventSafe({
@@ -1423,6 +1426,8 @@ router.post(
         if (!exists.rows[0]) throw new AppError(404, 'Conversation not found', 'NOT_FOUND');
         throw new AppError(400, 'Conversation is closed', 'ALREADY_CLOSED');
       }
+      // web-98: posponer cancela el seguimiento proactivo pendiente
+      await cancelConversationFollowups(conversationId, 'snoozed');
       const snoozedUntil = r.rows[0].snoozed_until;
       const event = await recordEventSafe({
         organizationId: req.org!.id,

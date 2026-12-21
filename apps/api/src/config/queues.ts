@@ -104,4 +104,15 @@ export const humanIdleQueue = new Queue('coexistence-human-idle', {
   },
 });
 
+// web-98: seguimiento proactivo. Un job retrasado por intento (`agent-followup-{conversationId}-{attempt}`,
+// sin `:`). Sin reintentos de BullMQ: el worker reclama la fila y el barrido de 15 min es la red de seguridad.
+export const followupQueue = new Queue('agent-followups', {
+  connection: createBullConnection(),
+  defaultJobOptions: {
+    removeOnComplete: true,
+    removeOnFail: 100,
+    attempts: 1,
+  },
+});
+
 export { createBullConnection };
