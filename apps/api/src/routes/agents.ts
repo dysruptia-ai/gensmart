@@ -13,7 +13,7 @@ import {
 import { followupToolLabel, loadFollowupToolset } from '../services/proactive-tools.service';
 import { suggestObjective } from '../services/proactive-objective.service';
 import { getOrgTimezone } from '../services/conversation-events.service';
-import { normalizeProactiveConfig, proactiveConfigSchema, validateCadence } from '@gensmart/shared';
+import { PROACTIVE_SUGGESTION_IDS, normalizeProactiveConfig, proactiveConfigSchema, validateCadence } from '@gensmart/shared';
 import { clampWebConfigToPlan } from '../services/plan-web-config';
 import { Router, Request, Response, NextFunction } from 'express';
 import type { ChatMessage, ToolCall } from '../services/llm.service';
@@ -2514,6 +2514,8 @@ router.put(
         preset: parsed.data.preset ?? parsed.data.objective,
         // web-102: quien no manda el campo no borra el valor estimado
         estimated_value: parsed.data.estimated_value === undefined ? previous.estimated_value : parsed.data.estimated_value,
+        // web-103: se descartan con su propia ruta; guardar la configuración no las revive
+        dismissed_suggestions: previous.dismissed_suggestions,
       });
       await query('UPDATE agents SET proactive_config = $3::jsonb, updated_at = NOW() WHERE id = $1 AND organization_id = $2', [
         agentId,
@@ -2689,8 +2691,37 @@ router.get(
     try {
       const agentId = String(req.params['id']);
       await requireProactivePlan(req, agentId);
-      const { estimated_value } = normalizeProactiveConfig((await proactiveRow(req, agentId)).proactive_config);
-      res.json(await agentProactiveResults(req.org!.id, agentId, req.query['days'] === '90' ? 90 : 30, estimated_value ?? null));
+      const config = normalizeProactiveConfig((await proactiveRow(req, agentId)).proactive_config);
+      res.json(await agentProactiveResults(req.org!.id, agentId, req.query['days'] === '90' ? 90 : 30, config));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// web-103: descartar una sugerencia de tiempos (vuelve a evaluarse a los 30 días). Un solo UPDATE: no pisa la
+// configuración que se esté guardando a la vez.
+router.post(
+  '/:id/proactive/suggestions/:suggestion/dismiss',
+  validateUUID('id'),
+  requireRole(...AGENT_ADMIN_ROLES),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const agentId = String(req.params['id']);
+      await requireProactivePlan(req, agentId);
+      const id = PROACTIVE_SUGGESTION_IDS.find((s) => s === req.params['suggestion']);
+      if (!id) throw new AppError(404, 'Suggestion not found', 'SUGGESTION_NOT_FOUND');
+      await query(
+        `UPDATE agents SET proactive_config = jsonb_set(proactive_config, '{dismissed_suggestions}',
+           COALESCE((
+             SELECT jsonb_agg(d) FROM jsonb_array_elements(
+               CASE WHEN jsonb_typeof(proactive_config->'dismissed_suggestions') = 'array' THEN proactive_config->'dismissed_suggestions' ELSE '[]'::jsonb END
+             ) d WHERE d->>'id' <> $3::text
+           ), '[]'::jsonb) || jsonb_build_array(jsonb_build_object('id', $3::text, 'at', $4::text)))
+         WHERE id = $1 AND organization_id = $2`,
+        [agentId, req.org!.id, id, new Date().toISOString()]
+      );
+      res.status(204).end();
     } catch (err) {
       next(err);
     }

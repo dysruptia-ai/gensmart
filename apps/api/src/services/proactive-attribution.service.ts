@@ -14,11 +14,21 @@
  * Si esa primera respuesta es una baja, el ciclo entero queda sin resultados: ya lo cuenta la métrica "Bajas".
  * La vista previa no crea conversaciones ni seguimientos, y sus pedidos no tienen conversación: queda fuera.
  */
-import { PROACTIVE_ATTRIBUTION_DAYS, planLimitsOf, type ProactiveEstimatedValue } from '@gensmart/shared';
+import {
+  PROACTIVE_ATTRIBUTION_DAYS,
+  planLimitsOf,
+  suggestTiming,
+  type ProactiveBreakdown,
+  type ProactiveConfig,
+  type ProactiveEstimatedValue,
+  type ProactiveSuggestions,
+} from '@gensmart/shared';
 import { query } from '../config/database';
 import { FUNNEL_ORDER } from './funnel-conversion.service';
-import { isProactiveFollowupsEnabled } from './proactive-followup.service';
+import { getOrgTimezone } from './conversation-events.service';
+import { DEFAULT_PROACTIVE_TIMEZONE, getCadenceForAgent, isProactiveFollowupsEnabled } from './proactive-followup.service';
 import { liveAppointmentSql, liveOrderSql } from './proactive-goal.service';
+import { attempt1Delays, breakdownOf, slotReader } from './proactive-breakdown';
 
 export type ProactiveResult = 'replied' | 'advanced' | 'booked' | 'bought';
 
@@ -35,25 +45,52 @@ export interface AttributionRow {
   bought_at: Date | null;
 }
 
+/** web-103: además, cómo fue ese envío (para los cortes de "Qué funciona" y el panel de Admin). */
+export interface SentRow extends AttributionRow {
+  channel: string;
+  kind: 'text' | 'template';
+  /** Usó al menos una consulta con datos (web-101). */
+  with_data: boolean;
+  /** Salió tras una segunda redacción (web-99e). */
+  rewritten: boolean;
+  /** Minutos entre que se programó y se envió. En el intento 1, desde la última respuesta del agente. */
+  delay_min: number;
+}
+
+export interface PlatformRow extends SentRow {
+  organization_id: string;
+}
+
 const rank = (column: string): string => `array_position(ARRAY['${FUNNEL_ORDER.join("','")}'], ${column}::text)`;
 
 /** Entre que se marca la baja por el botón de una plantilla y se guarda ese mismo mensaje. */
 const BUTTON_OPT_OUT_GAP = "INTERVAL '2 minutes'";
 
-/** Una fila por seguimiento enviado. $1 = organización, $2 = desde, $3 = agente (null = todos). */
-export const ATTRIBUTION_SQL = `
+/**
+ * Una fila por seguimiento enviado. Una sola definición con dos alcances:
+ * - 'org': $1 = organización, $2 = desde, $3 = agente (null = todos). Todo filtra por $1.
+ * - 'platform' (solo Admin, web-103): $1 = desde. Cada tabla se une por la organización del envío, así que
+ *   un dato cruzado entre organizaciones tampoco suma aquí.
+ */
+const attributionSql = (scope: 'org' | 'platform'): string => {
+  const org = (alias: string): string => (scope === 'org' ? '$1' : `${alias}.organization_id`);
+  const from = scope === 'org' ? '$2' : '$1';
+  const only = (alias: string): string => (scope === 'org' ? `${alias}.organization_id = $1 AND ` : '');
+  return `
   WITH sent AS (
-    SELECT f.agent_id, f.conversation_id, f.cycle, f.attempt, f.sent_at, f.id,
+    SELECT f.organization_id, f.agent_id, f.conversation_id, f.cycle, f.attempt, f.sent_at, f.id, f.channel, f.kind,
+           cardinality(f.tools_used) > 0 AS with_data, COALESCE(f.reason LIKE 'retry:%', false) AS rewritten,
+           ROUND(EXTRACT(EPOCH FROM f.sent_at - f.created_at) / 60)::int AS delay_min,
            LEAST(f.sent_at + INTERVAL '${PROACTIVE_ATTRIBUTION_DAYS} days',
                  LEAD(f.sent_at) OVER (PARTITION BY f.conversation_id ORDER BY f.sent_at, f.id)) AS until_at
     FROM agent_followups f
-    WHERE f.organization_id = $1 AND f.status = 'sent' AND f.sent_at >= $2
+    WHERE ${only('f')}f.status = 'sent' AND f.sent_at >= ${from}
   ),
   first_reply AS (
     SELECT s.*, c.contact_id, ct.proactive_opted_out_at, r.replied_at
     FROM sent s
-    JOIN conversations c ON c.id = s.conversation_id AND c.organization_id = $1
-    LEFT JOIN contacts ct ON ct.id = c.contact_id AND ct.organization_id = $1
+    JOIN conversations c ON c.id = s.conversation_id AND c.organization_id = ${org('s')}
+    LEFT JOIN contacts ct ON ct.id = c.contact_id AND ct.organization_id = ${org('s')}
     LEFT JOIN LATERAL (
       SELECT m.created_at AS replied_at FROM messages m
       WHERE m.conversation_id = s.conversation_id AND m.role = 'user'
@@ -66,7 +103,7 @@ export const ATTRIBUTION_SQL = `
   -- el botón "no" de una plantilla marca el contacto justo antes de guardarse el mensaje.
   detected AS MATERIALIZED (
     SELECT x.conversation_id, x.decided_at FROM agent_followups x
-    WHERE x.organization_id = $1 AND x.status = 'skipped' AND x.reason = 'opted_out' AND x.decided_at >= $2
+    WHERE ${only('x')}x.status = 'skipped' AND x.reason = 'opted_out' AND x.decided_at >= ${from}
   ),
   opted_out AS (
     SELECT s.conversation_id, s.cycle
@@ -89,54 +126,73 @@ export const ATTRIBUTION_SQL = `
       AND s.replied_at BETWEEN s.proactive_opted_out_at AND s.proactive_opted_out_at + ${BUTTON_OPT_OUT_GAP}
   ),
   replied AS (
-    SELECT s.agent_id, s.conversation_id, s.attempt, s.sent_at, s.id, s.contact_id,
+    SELECT s.organization_id, s.agent_id, s.conversation_id, s.attempt, s.sent_at, s.id, s.contact_id,
+           s.channel, s.kind, s.with_data, s.rewritten, s.delay_min,
            CASE WHEN b.cycle IS NULL THEN s.replied_at END AS replied_at,
            -- Sin ventana no hay resultados: la baja anula también citas, pedidos y avances del ciclo
            CASE WHEN b.cycle IS NULL THEN s.until_at END AS until_at
     FROM first_reply s
     LEFT JOIN opted_out b ON b.conversation_id = s.conversation_id AND b.cycle = s.cycle
   ),
-  advanced AS (
-    SELECT DISTINCT ON (st.history_id) s.id, st.changed_at
+  -- Cada cambio de etapa dentro de la ventana, con la etapa que tenía el contacto al enviarse el seguimiento
+  moves AS (
+    SELECT s.id, s.sent_at, s.replied_at, sh.id AS history_id, sh.changed_at, sh.to_stage,
+           FIRST_VALUE(sh.from_stage) OVER (PARTITION BY s.id ORDER BY sh.changed_at, sh.id) AS stage_when_sent
     FROM replied s
-    CROSS JOIN LATERAL (
-      SELECT h.history_id, h.changed_at
-      FROM (
-        SELECT sh.id AS history_id, sh.changed_at, sh.to_stage,
-               FIRST_VALUE(sh.from_stage) OVER (ORDER BY sh.changed_at, sh.id) AS stage_when_sent
-        FROM contact_stage_history sh
-        WHERE sh.contact_id = s.contact_id AND sh.organization_id = $1
-          AND sh.changed_at > s.sent_at AND sh.changed_at <= s.until_at
-      ) h
-      WHERE h.changed_at >= s.replied_at AND ${rank('h.to_stage')} > ${rank('h.stage_when_sent')}
-      ORDER BY h.changed_at LIMIT 1
-    ) st
+    JOIN contact_stage_history sh ON sh.contact_id = s.contact_id AND sh.organization_id = ${org('s')}
+      AND sh.changed_at > s.sent_at AND sh.changed_at <= s.until_at
     WHERE s.replied_at IS NOT NULL
-    ORDER BY st.history_id, s.sent_at DESC
+  ),
+  advanced AS (
+    SELECT DISTINCT ON (st.history_id) st.id, st.changed_at
+    FROM (
+      SELECT DISTINCT ON (h.id) h.id, h.sent_at, h.history_id, h.changed_at
+      FROM moves h
+      WHERE h.changed_at >= h.replied_at AND ${rank('h.to_stage')} > ${rank('h.stage_when_sent')}
+      ORDER BY h.id, h.changed_at
+    ) st
+    ORDER BY st.history_id, st.sent_at DESC
+  ),
+  -- Citas y pedidos de una sola pasada (por fila, con 12.000 envíos, eran unos 50 ms)
+  booked AS (
+    SELECT s.id, COUNT(*)::int AS n, MIN(x.created_at) AS booked_at
+    FROM replied s
+    JOIN appointments x ON x.conversation_id = s.conversation_id AND x.organization_id = ${org('s')}
+      AND x.created_at > s.sent_at AND x.created_at <= s.until_at
+    WHERE ${liveAppointmentSql('x')}
+    GROUP BY s.id
+  ),
+  bought AS (
+    SELECT y.id, jsonb_agg(jsonb_build_object('currency', y.currency, 'total', y.total, 'count', y.n)) AS orders, MIN(y.first_at) AS bought_at
+    FROM (
+      SELECT s.id, d.currency, SUM(d.total) AS total, COUNT(*)::int AS n, MIN(d.created_at) AS first_at
+      FROM replied s
+      JOIN dropi_orders d ON d.conversation_id = s.conversation_id AND d.organization_id = ${org('s')}
+        AND d.created_at > s.sent_at AND d.created_at <= s.until_at
+      WHERE ${liveOrderSql('d')}
+      GROUP BY s.id, d.currency
+    ) y
+    GROUP BY y.id
   )
-  SELECT s.agent_id, s.conversation_id, s.attempt, s.sent_at, s.replied_at, a.changed_at AS advanced_at,
-         ap.n AS appointments, ap.booked_at, o.orders, o.bought_at
+  SELECT ${scope === 'platform' ? 's.organization_id, ' : ''}s.agent_id, s.conversation_id, s.attempt, s.sent_at, s.channel, s.kind, s.with_data, s.rewritten, s.delay_min,
+         s.replied_at, a.changed_at AS advanced_at, COALESCE(ap.n, 0) AS appointments, ap.booked_at, o.orders, o.bought_at
   FROM replied s
   LEFT JOIN advanced a ON a.id = s.id
-  CROSS JOIN LATERAL (
-    SELECT COUNT(*)::int AS n, MIN(x.created_at) AS booked_at FROM appointments x
-    WHERE x.conversation_id = s.conversation_id AND x.organization_id = $1
-      AND ${liveAppointmentSql('x')}
-      AND x.created_at > s.sent_at AND x.created_at <= s.until_at
-  ) ap
-  CROSS JOIN LATERAL (
-    SELECT jsonb_agg(jsonb_build_object('currency', y.currency, 'total', y.total, 'count', y.n)) AS orders, MIN(y.first_at) AS bought_at
-    FROM (
-      SELECT d.currency, SUM(d.total) AS total, COUNT(*)::int AS n, MIN(d.created_at) AS first_at FROM dropi_orders d
-      WHERE d.conversation_id = s.conversation_id AND d.organization_id = $1 AND ${liveOrderSql('d')}
-        AND d.created_at > s.sent_at AND d.created_at <= s.until_at
-      GROUP BY d.currency
-    ) y
-  ) o
-  WHERE $3::uuid IS NULL OR s.agent_id = $3::uuid`;
+  LEFT JOIN booked ap ON ap.id = s.id
+  LEFT JOIN bought o ON o.id = s.id
+  ${scope === 'org' ? 'WHERE $3::uuid IS NULL OR s.agent_id = $3::uuid' : ''}`;
+};
 
-export async function attributionRows(organizationId: string, from: Date, agentId: string | null = null): Promise<AttributionRow[]> {
-  return (await query<AttributionRow>(ATTRIBUTION_SQL, [organizationId, from.toISOString(), agentId])).rows;
+export const ATTRIBUTION_SQL = attributionSql('org');
+export const PLATFORM_ATTRIBUTION_SQL = attributionSql('platform');
+
+export async function attributionRows(organizationId: string, from: Date, agentId: string | null = null): Promise<SentRow[]> {
+  return (await query<SentRow>(ATTRIBUTION_SQL, [organizationId, from.toISOString(), agentId])).rows;
+}
+
+/** Todas las organizaciones. Solo para Admin (`admin-proactive.service.ts`): nunca en una ruta de cliente. */
+export async function platformAttributionRows(from: Date): Promise<PlatformRow[]> {
+  return (await query<PlatformRow>(PLATFORM_ATTRIBUTION_SQL, [from.toISOString()])).rows;
 }
 
 /** El resultado más alto de un seguimiento y cuándo ocurrió. */
@@ -246,6 +302,10 @@ export interface AgentProactiveResults extends ProactiveTotals {
   estimated: ProactiveEstimate | null;
   /** Tiene una tienda por MCP: GenSmart no guarda sus pedidos y la pestaña lo aclara. */
   storeSalesNotCounted: boolean;
+  /** web-103: qué funciona, en el mismo período. */
+  breakdown: ProactiveBreakdown;
+  /** web-103: siempre con los últimos 90 días, sin importar el período elegido. */
+  suggestions: ProactiveSuggestions;
   conversations: Array<{ conversationId: string; contactName: string | null; channel: string; attempt: number; result: ProactiveResult; at: string }>;
 }
 
@@ -256,17 +316,27 @@ export async function agentProactiveResults(
   organizationId: string,
   agentId: string,
   days: 30 | 90,
-  estimatedValue: ProactiveEstimatedValue | null
+  config: ProactiveConfig
 ): Promise<AgentProactiveResults> {
-  const [rows, store] = await Promise.all([
-    attributionRows(organizationId, new Date(Date.now() - days * 86_400_000), agentId),
+  const now = new Date();
+  // Una sola consulta de 90 días: las sugerencias la necesitan completa y el período de 30 es una parte.
+  // Recortarla da lo mismo que pedir 30: la ventana de cada envío solo depende de lo que pasó después.
+  const [rows90, store, orgTimezone, cadence] = await Promise.all([
+    attributionRows(organizationId, new Date(now.getTime() - 90 * 86_400_000), agentId),
     query(
       `SELECT 1 FROM agent_tools t JOIN agents a ON a.id = t.agent_id
        WHERE a.id = $1 AND a.organization_id = $2 AND t.type = 'mcp' AND t.is_enabled
          AND concat_ws(' ', t.name, t.config->>'name', t.config->>'server_url') ~* $3 LIMIT 1`,
       [agentId, organizationId, STORE_PATTERN]
     ),
+    getOrgTimezone(organizationId),
+    getCadenceForAgent(config),
   ]);
+  const timezone = orgTimezone ?? DEFAULT_PROACTIVE_TIMEZONE;
+  const since = now.getTime() - days * 86_400_000;
+  const rows = days === 90 ? rows90 : rows90.filter((r) => r.sent_at.getTime() >= since);
+  const slotAt = slotReader(timezone);
+  const breakdown90 = breakdownOf(rows90, slotAt);
   const last = recoveredConversations(rows).slice(0, 10);
   const info = last.length
     ? await query<{ id: string; channel: string; name: string | null }>(
@@ -280,8 +350,19 @@ export async function agentProactiveResults(
   return {
     days,
     ...totalsOf(rows),
-    estimated: estimateOf(rows, estimatedValue),
+    estimated: estimateOf(rows, config.estimated_value ?? null),
     storeSalesNotCounted: store.rows.length > 0,
+    breakdown: days === 90 ? breakdown90 : breakdownOf(rows, slotAt),
+    suggestions: suggestTiming({
+      sent: rows90.length,
+      attempts: breakdown90.attempts,
+      slots: breakdown90.slots,
+      delays: attempt1Delays(rows90),
+      cadence,
+      quietHours: config.quiet_hours,
+      dismissed: config.dismissed_suggestions,
+      now,
+    }),
     conversations: last.map((c) => ({
       conversationId: c.conversationId,
       contactName: byId.get(c.conversationId)?.name ?? null,

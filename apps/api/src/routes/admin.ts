@@ -53,6 +53,7 @@ import {
   type SuspendRow,
   type UnsuspendRow,
 } from '../services/admin-suspension.service';
+import { getAdminProactive } from '../services/admin-proactive.service';
 import { orgOwnedByApprovedPartner, toPartnerPlan } from '../services/partner-plan.service';
 
 const router = Router();
@@ -75,6 +76,15 @@ router.use('/partners', adminPartnersRouter);
 router.use('/finance', adminFinanceRouter);
 
 // ─── Platform Settings ───────────────────────────────────────
+
+// GET /api/admin/proactive — web-103: uso y costo del seguimiento proactivo (30 días, toda la plataforma)
+router.get('/proactive', async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    res.json(await getAdminProactive());
+  } catch (err) {
+    next(err);
+  }
+});
 
 // GET /api/admin/settings — List all platform settings (masked)
 router.get(

@@ -1169,7 +1169,8 @@
         "mcp": "MCP providers",
         "newsletter": "Newsletter",
         "partners": "Partners",
-        "finance": "Finance"
+        "finance": "Finance",
+        "proactive": "Proactive follow-up"
       }
     },
     "common": {
@@ -2249,6 +2250,46 @@
         "cohort": "Signup",
         "size": "Organizations",
         "month": "Month {k}"
+      }
+    },
+    "proactive": {
+      "title": "Proactive follow-up",
+      "subtitle": "The whole platform, last 30 days.",
+      "switch": "Global switch",
+      "openSettings": "Change in Settings",
+      "sent": "Sent",
+      "active": "Active agents: {agents} · Organizations: {orgs}",
+      "failed": "Failed to send: {count}",
+      "replied": "Replied",
+      "repliedSub": "{rate} of those sent, within 7 days",
+      "outcomes": "Appointments and orders",
+      "outcomesSub": "Appointments: {appointments} · Orders: {orders}",
+      "sales": "Orders placed: {value}",
+      "aiCost": "AI cost",
+      "aiCostSub": "{average} per attempt ({count} used AI)",
+      "noAi": "No attempt used AI",
+      "skipped": "Not sent: {count}",
+      "skippedHelp": "Attempts that were evaluated and not sent, by reason.",
+      "skip": {
+        "ai": "The AI decided not to write",
+        "repetition": "Repeated a message",
+        "goal": "Already booked or ordered",
+        "opted_out": "Opt-outs",
+        "window": "Window closed",
+        "template": "Template unavailable",
+        "other": "Other rules"
+      },
+      "templates": "WhatsApp templates sent: {count}. Meta charges the customer for them; it is not a GenSmart cost.",
+      "orgs": "Organizations with the most sent (20)",
+      "orgsEmpty": "No organization sent follow-ups in these 30 days.",
+      "col": {
+        "org": "Organization",
+        "plan": "Plan",
+        "agents": "Active agents",
+        "sent": "Sent",
+        "rate": "Reply rate",
+        "outcomes": "Results",
+        "cost": "AI cost"
       }
     }
   },
@@ -3554,7 +3595,10 @@
       "optOutCleared": "The contact can receive follow-ups again",
       "optOutClearFailed": "Could not remove it",
       "replied": "Replied to the follow-up (attempt {attempt})",
-      "goal": { "appointment": "Follow-up cancelled: already booked", "order": "Follow-up cancelled: already ordered" }
+      "goal": {
+        "appointment": "Follow-up cancelled: already booked",
+        "order": "Follow-up cancelled: already ordered"
+      }
     }
   },
   "reports": {
@@ -4863,7 +4907,10 @@
       "simAttempt": "Attempt {attempt} of {max}",
       "simScheduled": "scheduled for {at}",
       "simRule": "It would not be sent:",
-      "simGoal": { "appointment": "It wouldn’t send anything: already booked (appointment on {when}).", "order": "It wouldn’t send anything: already ordered (order placed on {when})." },
+      "simGoal": {
+        "appointment": "It wouldn’t send anything: already booked (appointment on {when}).",
+        "order": "It wouldn’t send anything: already ordered (order placed on {when})."
+      },
       "simTemplate": "Template",
       "simNothingSent": "Simulation: nothing was sent or saved.",
       "rules": {
@@ -5037,6 +5084,73 @@
         "appointment": "An appointment",
         "qualified_lead": "A lead that moves forward in the funnel",
         "currency": "Currency"
+      },
+      "insights": {
+        "title": "What works (last {days} days)",
+        "reading": "For each group of follow-ups sent: how many customers replied within 7 days, and how many appointments and orders they brought.",
+        "empty": "No follow-ups sent in this period yet.",
+        "cut": "Group",
+        "sent": "Sent",
+        "replied": "Replied within 7 days",
+        "outcomes": "Appointments + orders",
+        "few": "not enough data",
+        "groups": {
+          "attempts": "By attempt",
+          "slots": "By time sent (your organization’s time zone)",
+          "channels": "By channel",
+          "data": "Real data from your tools",
+          "rewrites": "Second draft"
+        },
+        "attempts": {
+          "attempt1": "Attempt 1",
+          "attempt2": "Attempt 2",
+          "attempt3_text": "Attempt 3, message",
+          "attempt3_template": "Attempt 3, template"
+        },
+        "slots": {
+          "early": "Before 8 AM",
+          "morning": "Morning, 8 AM to 12 PM",
+          "midday": "Midday, 12 to 3 PM",
+          "afternoon": "Afternoon, 3 to 6 PM",
+          "evening": "Evening, from 6 PM"
+        },
+        "data": {
+          "with": "With real data",
+          "without": "Without real data"
+        },
+        "rewrites": {
+          "rewritten": "Rewritten to avoid repetition",
+          "original": "First draft"
+        }
+      },
+      "suggestions": {
+        "title": "Timing suggestions",
+        "reading": "Based on this agent’s follow-ups over the last 90 days. Nothing changes until you save.",
+        "notEnough": "Not enough data yet to suggest changes ({sent} of {needed} sent).",
+        "none": "No changes to suggest for now.",
+        "apply": "Apply",
+        "applied": "Suggestion loaded. Review it and click Save.",
+        "dismissError": "Couldn’t dismiss the suggestion.",
+        "templateOff": "Your customers replied to {replied} of {sent} attempt 3 templates, and Meta charges for each one.",
+        "templateOffAdvice": "Turn off attempt 3.",
+        "attempt1Range": "Your customers replied to {better} of first attempts sent {betterTime} after the agent’s reply and {current} of those sent after {currentTime}.",
+        "attempt1Second": "Your customers replied to {current} of first attempts, sent {currentTime} after the agent’s reply, and {better} of second attempts.",
+        "attempt1Advice": "Try sending the first one after {time}.",
+        "timeSlot": "Your customers reply more {bestSlot} ({best} vs {worst} {worstSlot}).",
+        "bestSlot": {
+          "early": "before 8 AM",
+          "morning": "between 8 AM and 12 PM",
+          "midday": "between 12 and 3 PM",
+          "afternoon": "between 3 and 6 PM",
+          "evening": "after 6 PM"
+        },
+        "worstSlot": {
+          "early": "before 8 AM",
+          "morning": "in the morning",
+          "midday": "at midday",
+          "afternoon": "in the afternoon",
+          "evening": "in the evening"
+        }
       }
     }
   },

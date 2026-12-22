@@ -1,0 +1,80 @@
+/* web-103: "Qué funciona". Una sola tabla para que las columnas queden alineadas entre grupos. */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  color: var(--app-ink);
+}
+
+.table thead th {
+  padding: 0 8px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+  color: var(--app-mute);
+}
+
+.table tbody th {
+  padding: 7px 8px 7px 0;
+  font-weight: 400;
+  text-align: left;
+}
+
+.table td {
+  padding: 7px 8px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table tbody tr + tr {
+  border-top: 1px solid var(--app-line);
+}
+
+.table tbody .group th {
+  padding-top: 16px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.rate {
+  width: 34%;
+}
+
+.rate strong {
+  display: inline-block;
+  min-width: 44px;
+}
+
+.track {
+  display: inline-block;
+  width: calc(100% - 52px);
+  height: 8px;
+  margin-right: 8px;
+  overflow: hidden;
+  border-radius: var(--app-r-pill);
+  background: var(--app-card-2);
+  vertical-align: middle;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--app-chart-bar-hi);
+}
+
+.few {
+  font-size: 12.5px;
+  color: var(--app-mute);
+}
+
+/* En el teléfono basta el número */
+@media (max-width: 720px) {
+  .rate {
+    width: auto;
+  }
+
+  .track {
+    display: none;
+  }
+}

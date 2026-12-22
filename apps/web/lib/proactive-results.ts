@@ -1,7 +1,9 @@
 /**
- * web-102: resultados del seguimiento proactivo (pestaña del agente y tarjeta de Hoy). Tipos de la API y
+ * web-102 y web-103: resultados del seguimiento proactivo (pestaña del agente y tarjeta de Hoy). Tipos de la API y
  * formato del dinero. Puro.
  */
+import type { ProactiveBreakdown, ProactiveSuggestions } from '@gensmart/shared';
+
 export type ProactiveResultKind = 'replied' | 'advanced' | 'booked' | 'bought';
 
 export interface MoneyAmount {
@@ -30,6 +32,9 @@ export interface ProactiveResults extends ProactiveTotals {
     leadValue: number | null;
   } | null;
   storeSalesNotCounted: boolean;
+  /** web-103: una API anterior no los manda. */
+  breakdown?: ProactiveBreakdown;
+  suggestions?: ProactiveSuggestions;
   conversations: Array<{
     conversationId: string;
     contactName: string | null;
@@ -44,6 +49,12 @@ export type TodayProactive =
   | { state: 'hidden' }
   | { state: 'discover'; agentId: string }
   | ({ state: 'results'; agentId: string } & ProactiveTotals);
+
+/** "34 %" / "34%": cuántos enviados respondieron. */
+export function rateText({ sent, replied }: { sent: number; replied: number }, language: string): string {
+  const pct = sent ? Math.round((replied * 100) / sent) : 0;
+  return language === 'es' ? `${pct}\u00a0%` : `${pct}%`;
+}
 
 /** "$380.000" / "$380,000"; con `withCode`, "$380.000 COP" (cuando hay más de una moneda a la vista). */
 export function formatMoney({ currency, total }: MoneyAmount, language: string, withCode = false): string {
