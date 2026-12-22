@@ -3553,7 +3553,8 @@
       "optOutClear": "Remove",
       "optOutCleared": "The contact can receive follow-ups again",
       "optOutClearFailed": "Could not remove it",
-      "replied": "Replied to the follow-up (attempt {attempt})"
+      "replied": "Replied to the follow-up (attempt {attempt})",
+      "goal": { "appointment": "Follow-up cancelled: already booked", "order": "Follow-up cancelled: already ordered" }
     }
   },
   "reports": {
@@ -4862,6 +4863,7 @@
       "simAttempt": "Attempt {attempt} of {max}",
       "simScheduled": "scheduled for {at}",
       "simRule": "It would not be sent:",
+      "simGoal": { "appointment": "It wouldn’t send anything: already booked (appointment on {when}).", "order": "It wouldn’t send anything: already ordered (order placed on {when})." },
       "simTemplate": "Template",
       "simNothingSent": "Simulation: nothing was sent or saved.",
       "rules": {
@@ -4877,6 +4879,7 @@
         "agent_paused": "The agent is paused in the Inbox.",
         "handoff_active": "A handoff to a person is pending.",
         "opted_out": "The customer asked not to receive follow-ups.",
+        "goal_reached": "The customer already booked or ordered.",
         "customer_last": "The last message is from the customer: the conversation is not quiet.",
         "max_attempts": "The 3 attempts of this cycle were already used.",
         "monthly_cap": "This conversation already had 6 follow-ups in the last 30 days.",
@@ -4901,6 +4904,7 @@
         "replied": "Replied within 48 h",
         "skippedByAi": "Skipped by the AI",
         "optedOut": "Opt-outs",
+        "goalReached": "Skipped: already booked or ordered",
         "retried": "Rewritten to avoid repetition",
         "withData": "With real data"
       },

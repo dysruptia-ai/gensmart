@@ -33,6 +33,7 @@ import ThreadBubble from './ThreadBubble';
 import { firstImportedId, isFromBusinessApp, ownerActive } from './businessApp';
 import OwnerActiveNotice from './OwnerActiveNotice';
 import ProactiveFollowupNotice from './ProactiveFollowupNotice';
+import ProactiveGoalNotice from './ProactiveGoalNotice';
 import { followupReplies } from './proactive';
 import AgentSummary from './AgentSummary';
 import { useSuggestions, type SuggestionsState } from './useSuggestions';
@@ -891,6 +892,7 @@ export default function InboxThread(props: InboxThreadProps) {
           onFailed={() => props.onToast?.(t('inbox.proactive.cancelFailed'))}
         />
       )}
+      {!closed && !c.proactiveFollowup && c.proactiveGoal && <ProactiveGoalNotice kind={c.proactiveGoal} />}
       {!closed && c.humanActiveUntil && ownerActive(c.humanActiveUntil, now) && (
         <OwnerActiveNotice
           conversationId={c.id}

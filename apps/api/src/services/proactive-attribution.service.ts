@@ -16,9 +16,9 @@
  */
 import { PROACTIVE_ATTRIBUTION_DAYS, planLimitsOf, type ProactiveEstimatedValue } from '@gensmart/shared';
 import { query } from '../config/database';
-import { DROPI_VOID_STATUS_PATTERN } from './dropi-sales/core';
 import { FUNNEL_ORDER } from './funnel-conversion.service';
 import { isProactiveFollowupsEnabled } from './proactive-followup.service';
+import { liveAppointmentSql, liveOrderSql } from './proactive-goal.service';
 
 export type ProactiveResult = 'replied' | 'advanced' | 'booked' | 'bought';
 
@@ -121,15 +121,14 @@ export const ATTRIBUTION_SQL = `
   CROSS JOIN LATERAL (
     SELECT COUNT(*)::int AS n, MIN(x.created_at) AS booked_at FROM appointments x
     WHERE x.conversation_id = s.conversation_id AND x.organization_id = $1
-      AND x.status IS DISTINCT FROM 'cancelled'
+      AND ${liveAppointmentSql('x')}
       AND x.created_at > s.sent_at AND x.created_at <= s.until_at
   ) ap
   CROSS JOIN LATERAL (
     SELECT jsonb_agg(jsonb_build_object('currency', y.currency, 'total', y.total, 'count', y.n)) AS orders, MIN(y.first_at) AS bought_at
     FROM (
       SELECT d.currency, SUM(d.total) AS total, COUNT(*)::int AS n, MIN(d.created_at) AS first_at FROM dropi_orders d
-      WHERE d.conversation_id = s.conversation_id AND d.organization_id = $1 AND d.status_local = 'creada'
-        AND COALESCE(d.status_cached, '') !~* '${DROPI_VOID_STATUS_PATTERN}'
+      WHERE d.conversation_id = s.conversation_id AND d.organization_id = $1 AND ${liveOrderSql('d')}
         AND d.created_at > s.sent_at AND d.created_at <= s.until_at
       GROUP BY d.currency
     ) y

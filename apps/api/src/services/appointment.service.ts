@@ -64,7 +64,19 @@ async function assertOwned(
   if (!result.rows[0]) throw new AppError(404, `${label} not found`, 'NOT_FOUND');
 }
 
-export async function createAppointment(
+/** web-102b: con una cita por delante, el seguimiento proactivo ya no escribe (lo programado se cancela). Nunca lanza. */
+async function stopFollowups(orgId: string, appointment: AppointmentRow): Promise<void> {
+  const { cancelFollowupsForGoal } = await import('./proactive-followup.service');
+  await cancelFollowupsForGoal({ organizationId: orgId, conversationId: appointment.conversation_id, contactId: appointment.contact_id });
+}
+
+export async function createAppointment(orgId: string, data: AppointmentData): Promise<AppointmentRow> {
+  const appointment = await insertAppointment(orgId, data);
+  await stopFollowups(orgId, appointment);
+  return appointment;
+}
+
+async function insertAppointment(
   orgId: string,
   data: AppointmentData
 ): Promise<AppointmentRow> {
@@ -195,6 +207,17 @@ export async function getAppointment(
 }
 
 export async function updateAppointment(
+  orgId: string,
+  appointmentId: string,
+  data: Partial<AppointmentData>
+): Promise<AppointmentRow | null> {
+  const appointment = await applyAppointmentUpdate(orgId, appointmentId, data);
+  // Reprogramada, reactivada o con otro contacto o agente
+  if (appointment) await stopFollowups(orgId, appointment);
+  return appointment;
+}
+
+async function applyAppointmentUpdate(
   orgId: string,
   appointmentId: string,
   data: Partial<AppointmentData>

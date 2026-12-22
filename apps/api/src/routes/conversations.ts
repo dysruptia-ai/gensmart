@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { cancelConversationFollowups, scheduledFollowupOf } from '../services/proactive-followup.service';
+import { cancelConversationFollowups, followupStoppedByGoal, scheduledFollowupOf } from '../services/proactive-followup.service';
 import { requireAuth } from '../middleware/auth';
 import { orgContext } from '../middleware/orgContext';
 import { validateUUID } from '../middleware/validateUUID';
@@ -785,6 +785,8 @@ router.get(
           humanActiveUntil: conv.human_active_until,
           // web-99: el intento de seguimiento proactivo programado, si hay
           proactiveFollowup: await scheduledFollowupOf(conversationId),
+          // web-102b: el seguimiento se detuvo porque ya agendó o compró
+          proactiveGoal: await followupStoppedByGoal(conversationId),
           labels,
         },
         events,

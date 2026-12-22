@@ -11,6 +11,7 @@ Rules:
 - Messages marked [follow-up n] were already sent by this follow-up: do not repeat them, do not start the same way, do not reuse their wording.
 - Write "message" in the language of the conversation. Max 600 characters. Empty when should_send is false.
 - should_send = false if the conversation was resolved, the customer said goodbye, or there is nothing useful to add.
+- If the conversation already has a confirmed appointment or a created order, send nothing (should_send = false), even if a question was left pending. The only exception is an appointment that was cancelled or whose date already passed.
 - opted_out = true only if the customer explicitly asked not to receive more messages (e.g. "no me escriban", "no gracias, no me interesa", "stop"). Then should_send = false.
 - customer_said_when: if the customer said when to contact them (e.g. "write me on Monday"), that moment as an ISO 8601 date-time with offset; otherwise null.
 - "stage": one or two words for where the customer is (e.g. "quoting", "checkout", "booking").

@@ -27,6 +27,7 @@ import InboxSwitch from '@/components/app/Inbox/InboxSwitch';
 import { formatDateTime } from '@/lib/formatters';
 import {
   formatClock,
+  goalWhen,
   metricsList,
   noDoubleDot,
   shortDuration,
@@ -35,6 +36,7 @@ import {
   toolName,
   toolRunText,
   usableTemplates,
+  type ProactiveGoal,
   type ProactiveTemplate,
   type ProactiveTool,
   type ProactiveToolRun,
@@ -73,6 +75,8 @@ interface Simulation {
   step: string;
   switchesOff: string[];
   rule: string | null;
+  /** web-102b: con `rule` = 'goal_reached', la cita o el pedido. */
+  goal?: ProactiveGoal;
   kind: 'text' | 'template' | null;
   /** web-99e: el primer mensaje se bloqueó por repetir y hubo una segunda redacción. */
   retry?: { blockedMessage: string; blockedReason: string; secondMessage?: string | null } | null;
@@ -87,6 +91,8 @@ interface Metrics {
   replied: number;
   skippedByAi: number;
   optedOut: number;
+  /** web-102b: ya había agendado o comprado. */
+  goalReached?: number;
   /** web-99e: intentos con segunda redacción. */
   retried?: number;
   /** web-101: enviados que usaron una consulta con datos. */
@@ -678,16 +684,24 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
         )}
         {simulation && (
           <div className={styles.simResult} role="status">
-            <p className={styles.simLine}>
-              {t('agentEditor.proactive.simAttempt', { attempt: simulation.attempt, max: PROACTIVE_MAX_ATTEMPTS })}
-              {simulation.scheduledFor && ` · ${t('agentEditor.proactive.simScheduled', { at: formatDateTime(simulation.scheduledFor, language) })}`}
-            </p>
+            {simulation.goal ? (
+              <p className={styles.simLine}>
+                <strong>
+                  {t(`agentEditor.proactive.simGoal.${simulation.goal.kind}`, { when: goalWhen(simulation.goal, language, data.timezone) })}
+                </strong>
+              </p>
+            ) : (
+              <p className={styles.simLine}>
+                {t('agentEditor.proactive.simAttempt', { attempt: simulation.attempt, max: PROACTIVE_MAX_ATTEMPTS })}
+                {simulation.scheduledFor && ` · ${t('agentEditor.proactive.simScheduled', { at: formatDateTime(simulation.scheduledFor, language) })}`}
+              </p>
+            )}
             {simulation.switchesOff.map((s) => (
               <p key={s} className={styles.simNote}>
                 {ruleText(s)}
               </p>
             ))}
-            {simulation.rule && (
+            {simulation.rule && !simulation.goal && (
               <p className={styles.simLine}>
                 <strong>{t('agentEditor.proactive.simRule')}</strong> {ruleText(simulation.rule)}
               </p>

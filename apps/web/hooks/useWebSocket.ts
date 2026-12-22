@@ -206,6 +206,8 @@ export interface WebSocketEvents {
     humanActiveUntil?: string | null;
     /** web-99: se canceló el seguimiento proactivo programado. */
     proactiveFollowup?: null;
+    /** web-102b: se canceló porque ya agendó o compró. */
+    proactiveGoal?: 'appointment' | 'order';
   }) => void;
   /** web-97: el dueño editó, eliminó o reaccionó a un mensaje desde la app WhatsApp Business. */
   'message:update': (data: { conversationId: string; messageId: string; content?: string; metadata?: Record<string, unknown> }) => void;

@@ -47,6 +47,7 @@ import {
   type FollowupToolRun,
   type FollowupToolsetInput,
 } from './proactive-tools.service';
+import { goalReachedFor, type ReachedGoal } from './proactive-goal.service';
 import { HANDOFF_ACTIVE_SQL } from './inbox-query.service';
 import { getOrgTimezone, recordEventSafe } from './conversation-events.service';
 import { replyGate, SQL_REPLY_GATE_ORG, SQL_REPLY_GATE_PROVIDER, type ReplyGateOrg } from './reply-gate';
@@ -720,6 +721,7 @@ function decisionSystem(input: DecisionInput): string {
     '- Messages marked [follow-up n] were already sent by this follow-up: do not repeat them, do not start the same way, do not reuse their wording.',
     '- Write "message" in the language of the conversation. Max 600 characters. Empty when should_send is false.',
     '- should_send = false if the conversation was resolved, the customer said goodbye, or there is nothing useful to add.',
+    '- If the conversation already has a confirmed appointment or a created order, send nothing (should_send = false), even if a question was left pending. The only exception is an appointment that was cancelled or whose date already passed.',
     '- opted_out = true only if the customer explicitly asked not to receive more messages (e.g. "no me escriban", "no gracias, no me interesa", "stop"). Then should_send = false.',
     '- customer_said_when: if the customer said when to contact them (e.g. "write me on Monday"), that moment as an ISO 8601 date-time with offset; otherwise null.',
     '- "stage": one or two words for where the customer is (e.g. "quoting", "checkout", "booking").',
@@ -886,7 +888,9 @@ export type CancelReason =
   | 'rescheduled'
   | 'opted_out'
   | 'disabled'
-  | 'inbox_cancelled';
+  | 'inbox_cancelled'
+  /** web-102b: ya agendó o compró. */
+  | 'goal_reached';
 
 async function removeJobs(rows: Array<{ conversation_id: string; attempt: number; cycle: number }>): Promise<void> {
   if (!rows.length) return;
@@ -909,6 +913,43 @@ export async function cancelConversationFollowups(conversationId: string, reason
     console.error('[proactive] Cancel failed:', (err as Error).message);
     return 0;
   }
+}
+
+/**
+ * web-102b: se creó (o se movió) una cita, o Dropi confirmó un pedido. Cancela lo programado de esa
+ * conversación y de las demás del contacto que queden con el objetivo cumplido (`goalReachedFor` decide: otro
+ * agente no se afecta), y avisa a la Bandeja. Nunca lanza: agendar o vender no depende de esto.
+ */
+export async function cancelFollowupsForGoal(input: { organizationId: string; conversationId: string | null; contactId?: string | null }): Promise<void> {
+  if (!input.conversationId && !input.contactId) return;
+  try {
+    const r = await query<{ conversation_id: string }>(
+      `SELECT DISTINCT f.conversation_id FROM agent_followups f JOIN conversations c ON c.id = f.conversation_id
+       WHERE f.status = 'scheduled' AND c.organization_id = $1 AND (c.id = $2::uuid OR c.contact_id = $3::uuid)`,
+      [input.organizationId, input.conversationId, input.contactId ?? null]
+    );
+    for (const { conversation_id: id } of r.rows) {
+      const goal = await goalReachedFor(id);
+      if (!goal || (await cancelConversationFollowups(id, 'goal_reached')) === 0) continue;
+      try {
+        getIO().to(`org:${input.organizationId}`).emit('conversation:update', { conversationId: id, proactiveFollowup: null, proactiveGoal: goal.kind });
+      } catch {
+        // WebSocket sin iniciar (pruebas, scripts)
+      }
+    }
+  } catch (err) {
+    console.error('[proactive] Cancel (goal) failed:', (err as Error).message);
+  }
+}
+
+/** Para la Bandeja: qué cumplió el cliente si lo último del seguimiento fue detenerse por eso; si no, null. */
+export async function followupStoppedByGoal(conversationId: string): Promise<ReachedGoal['kind'] | null> {
+  const r = await query<{ reason: string | null; status: string }>(
+    'SELECT reason, status FROM agent_followups WHERE conversation_id = $1 ORDER BY created_at DESC, cycle DESC, attempt DESC LIMIT 1',
+    [conversationId]
+  );
+  if (r.rows[0]?.reason !== 'goal_reached') return null;
+  return (await goalReachedFor(conversationId))?.kind ?? null;
 }
 
 /** Pausar el agente en la Bandeja (o apagar la función): cancela lo pendiente de todas sus conversaciones. */
@@ -1047,6 +1088,8 @@ async function scheduleNext(ctx: ScheduleContext): Promise<{ id: string; attempt
   let previousAttemptAt = pos.previousAttemptAt;
   if (attempt > PROACTIVE_MAX_ATTEMPTS) return null;
   if ((await sentLast30Days(ctx.conversationId)) >= PROACTIVE_MONTHLY_CAP) return null;
+  // web-102b: ya agendó o compró → no se le vuelve a escribir
+  if (await goalReachedFor(ctx.conversationId, ctx.now)) return null;
 
   const tz = (await getOrgTimezone(ctx.organizationId)) ?? DEFAULT_PROACTIVE_TIMEZONE;
   if (ctx.channel !== 'web' && ctx.channel !== 'telegram' && !lastCustomerAt) return null;
@@ -1335,6 +1378,8 @@ export function hardRuleReason(
     globalEnabled?: boolean;
     /** web-99: envíos de la conversación en los últimos 30 días. */
     sentLast30d?: number;
+    /** web-102b: ya agendó o compró. */
+    goalReached?: boolean;
   },
   now: Date
 ): string | null {
@@ -1350,6 +1395,7 @@ export function hardRuleReason(
   if (c.inbox_paused_at) return 'agent_paused';
   if (c.handoff_active) return 'handoff_active';
   if (c.opted_out_at) return 'opted_out';
+  if (c.goalReached) return 'goal_reached';
   if (c.last_role === 'user') return 'customer_last';
   if (c.attempt > PROACTIVE_MAX_ATTEMPTS) return 'max_attempts';
   if ((c.sentLast30d ?? 0) >= PROACTIVE_MONTHLY_CAP) return 'monthly_cap';
@@ -1572,7 +1618,7 @@ export interface EvaluateInput {
 /** Lo que el motor haría con un intento. No escribe nada: el worker aplica el resultado, el simulador lo muestra. */
 export type FollowupEvaluation =
   | { step: 'missing' }
-  | { step: 'hard_rule'; reason: string }
+  | { step: 'hard_rule'; reason: string; goal?: ReachedGoal }
   | { step: 'gate'; reason: 'org_suspended' | 'usage_limit' }
   | { step: 'window'; reason: 'window_closed'; nextAttempt: boolean }
   | { step: 'template_blocked'; reason: TemplateBlockReason | 'template_vars_invalid' }
@@ -1650,6 +1696,7 @@ export async function evaluateFollowup(
   const globalEnabled = await isProactiveFollowupsEnabled();
   const switchesOff = input.simulate ? [...(globalEnabled ? [] : ['global_off']), ...(config.enabled ? [] : ['disabled'])] : [];
   const done = (evaluation: FollowupEvaluation) => ({ evaluation, context, switchesOff });
+  const goal = await goalReachedFor(input.conversationId, now);
   const hard = hardRuleReason(
     {
       ...ctx,
@@ -1659,10 +1706,11 @@ export async function evaluateFollowup(
       channel: ctx.channel,
       attempt: input.attempt,
       sentLast30d: await sentLast30Days(input.conversationId),
+      goalReached: goal !== null,
     },
     now
   );
-  if (hard) return done({ step: 'hard_rule', reason: hard });
+  if (hard) return done({ step: 'hard_rule', reason: hard, ...(hard === 'goal_reached' && goal ? { goal } : {}) });
 
   // replyGate: la misma puerta que el worker (suspendida, límite del plan o del demo)
   const agentId = ctx.agent_id;
@@ -2039,6 +2087,8 @@ export interface SimulationResult {
   switchesOff: string[];
   /** Motivo de la regla dura, la ventana o la plantilla. */
   rule: string | null;
+  /** web-102b: con `rule` = 'goal_reached', la cita o el pedido. */
+  goal?: ReachedGoal;
   kind: 'text' | 'template' | null;
   decision: { should_send: boolean; message: string; reason: string; stage: string; opted_out: boolean; customer_said_when: string | null } | null;
   template: { name: string; preview: string } | null;
@@ -2071,6 +2121,7 @@ export async function simulateFollowup(organizationId: string, conversationId: s
     case 'missing':
       return { ...base, rule: 'conversation_missing', kind: null, decision: null, template: null };
     case 'hard_rule':
+      return { ...base, rule: ev.reason, ...(ev.goal ? { goal: ev.goal } : {}), kind: null, decision: null, template: null };
     case 'gate':
     case 'window':
     case 'template_blocked':
@@ -2122,12 +2173,14 @@ export interface ProactiveMetrics {
   /** web-99e: intentos con segunda redacción (enviados tras reintentar u omitidos por repetir dos veces). */
   retried: number;
   optedOut: number;
+  /** web-102b: intentos omitidos o cancelados porque el cliente ya había agendado o comprado. */
+  goalReached: number;
   /** web-101: enviados que usaron al menos una consulta con datos. */
   withData: number;
 }
 
 export async function proactiveMetrics(organizationId: string, agentId: string): Promise<ProactiveMetrics> {
-  const r = await query<{ sent: string; replied: string; skipped_ai: string; opted_out: string; retried: string; with_data: string }>(
+  const r = await query<{ sent: string; replied: string; skipped_ai: string; opted_out: string; goal_reached: string; retried: string; with_data: string }>(
     `SELECT
        COUNT(*) FILTER (WHERE f.status = 'sent') AS sent,
        COUNT(DISTINCT f.conversation_id) FILTER (
@@ -2139,6 +2192,7 @@ export async function proactiveMetrics(organizationId: string, agentId: string):
        COUNT(*) FILTER (WHERE f.status = 'skipped' AND f.reason LIKE 'ai:%') AS skipped_ai,
        COUNT(*) FILTER (WHERE f.reason LIKE 'retry:%' OR f.reason LIKE 'ai: retry:%' OR f.reason = 'too_similar') AS retried,
        COUNT(*) FILTER (WHERE f.status = 'sent' AND cardinality(f.tools_used) > 0) AS with_data,
+       COUNT(*) FILTER (WHERE f.status IN ('skipped', 'cancelled') AND f.reason = 'goal_reached') AS goal_reached,
        COUNT(DISTINCT f.conversation_id) FILTER (WHERE f.reason = 'opted_out' AND f.status = 'skipped') AS opted_out
      FROM agent_followups f
      WHERE f.organization_id = $1 AND f.agent_id = $2 AND f.created_at > NOW() - INTERVAL '30 days'`,
@@ -2151,6 +2205,7 @@ export async function proactiveMetrics(organizationId: string, agentId: string):
     skippedByAi: Number(row?.skipped_ai ?? 0),
     retried: Number(row?.retried ?? 0),
     optedOut: Number(row?.opted_out ?? 0),
+    goalReached: Number(row?.goal_reached ?? 0),
     withData: Number(row?.with_data ?? 0),
   };
 }
