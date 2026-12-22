@@ -26,6 +26,8 @@ export interface InboxTemplate {
   params: TemplateParam[];
   supported: boolean;
   unsupportedReason: TemplateUnsupportedReason | null;
+  /** web-104: los textos de sus botones de respuesta rápida. */
+  quickReplies?: string[];
   /** web-48c: el nombre legible (null en las creadas en Meta). */
   title?: string | null;
   footer?: string | null;
@@ -45,6 +47,8 @@ export interface SuggestedTemplateItem {
   title: string;
   body: string;
   examples: Record<string, string>;
+  /** web-104: botones de respuesta rápida. */
+  buttons?: string[];
   exists: boolean;
 }
 
@@ -287,6 +291,8 @@ export interface EditorDraft {
   examples: Record<string, string>;
   /** web-72: abierto desde una sugerida; si el título no cambia, se crea con su `name`. */
   suggested?: { name: string; title: string };
+  /** web-104: botones de respuesta rápida (hasta 3). */
+  buttons?: string[];
 }
 
 /** web-72: el `name` que se envía al crear: el de la sugerida si el título sigue igual; si no, vacío (sale del título). */
@@ -303,6 +309,8 @@ export interface EditorErrors {
   fields: Partial<Record<EditorField, EditorMessage>>;
   /** Por variable: la clave del mensaje. */
   examples: Record<string, EditorMessage>;
+  /** web-104: por posición del botón. */
+  buttons: Record<number, EditorMessage>;
   any: boolean;
 }
 
@@ -315,7 +323,7 @@ export function editorName(draft: Pick<EditorDraft, 'title'>, fixedName?: string
 
 /** Los errores del editor, por campo, con la clave i18n (`inbox.waTemplates.errors.*`). Un mensaje por campo. */
 export function editorErrors(draft: EditorDraft, fixedName?: string | null): EditorErrors {
-  const out: EditorErrors = { fields: {}, examples: {}, any: false };
+  const out: EditorErrors = { fields: {}, examples: {}, buttons: {}, any: false };
   const k = (code: string, values?: Record<string, string>): EditorMessage => ({ key: `inbox.waTemplates.errors.${code}`, ...(values ? { values } : {}) });
   const title = draft.title.trim();
   if (!title) out.fields.title = k('title_required');
@@ -325,13 +333,15 @@ export function editorErrors(draft: EditorDraft, fixedName?: string | null): Edi
   const examples: Record<string, string> = {};
   for (const p of params) examples[p] = draft.examples[p] ?? '';
   const name = editorName(draft, fixedName);
-  const r = validateTemplateDraft({ name, language: draft.language, category: draft.category, body: draft.body, footer: draft.footer, examples });
+  const r = validateTemplateDraft({ name, language: draft.language, category: draft.category, body: draft.body, footer: draft.footer, examples, buttons: draft.buttons ?? null });
   if (!r.ok) {
     for (const e of r.errors) {
       if (e.code === 'name_format') {
         if (!out.fields.title) out.fields.title = k('name_format');
       } else if (e.field === 'examples' && e.param) {
         out.examples[e.param] ??= k('missing_example');
+      } else if (e.field === 'buttons') {
+        out.buttons[e.index ?? 0] ??= k(e.code);
       } else if (e.field === 'body') {
         if (out.fields.body) continue;
         if (e.code === 'dangling_param') {
@@ -346,7 +356,7 @@ export function editorErrors(draft: EditorDraft, fixedName?: string | null): Edi
       }
     }
   }
-  out.any = Object.keys(out.fields).length > 0 || Object.keys(out.examples).length > 0;
+  out.any = Object.keys(out.fields).length > 0 || Object.keys(out.examples).length > 0 || Object.keys(out.buttons).length > 0;
   return out;
 }
 

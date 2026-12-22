@@ -17,6 +17,7 @@ import {
   appointmentCreateBody,
   appointmentTime,
   appointmentUpdateBody,
+  cancelledKey,
   dayTitle,
   appointmentDay,
   durationMinutes,
@@ -25,7 +26,9 @@ import {
   type AgendaAppointment,
   type AppointmentContactChoice,
   type AppointmentPreset,
+  type RescheduleOffer,
 } from './agendaFormat';
+import AppointmentMarks from './AppointmentMarks';
 import ContactPicker from './ContactPicker';
 import f from '../AgentEditor/editorForm.module.css';
 import styles from './AppointmentDialog.module.css';
@@ -134,8 +137,8 @@ export default function AppointmentDialog({ appointment, defaultDate, calendars,
       if (appointment) {
         const body = appointmentUpdateBody(appointment, { title, description, status });
         if (body) {
-          await api.put(`/api/appointments/${appointment.id}`, body);
-          onSaved(ta('updated'));
+          const r = await api.put<{ rescheduleOffer?: RescheduleOffer }>(`/api/appointments/${appointment.id}`, body);
+          onSaved(ta(r?.rescheduleOffer && r.rescheduleOffer.status !== 'off' ? cancelledKey(r.rescheduleOffer) : 'updated'));
         } else {
           onClose();
         }
@@ -169,8 +172,8 @@ export default function AppointmentDialog({ appointment, defaultDate, calendars,
     setSaving('cancel');
     setError(null);
     try {
-      await api.delete(`/api/appointments/${appointment.id}`);
-      onSaved(ta('cancelled'));
+      const r = await api.delete<{ rescheduleOffer?: RescheduleOffer }>(`/api/appointments/${appointment.id}`);
+      onSaved(ta(cancelledKey(r?.rescheduleOffer)));
     } catch {
       setError(ta('cancelFailed'));
       setSaving(null);
@@ -238,7 +241,10 @@ export default function AppointmentDialog({ appointment, defaultDate, calendars,
           <dl className={styles.facts}>
             <div>
               <dt>{ta('when')}</dt>
-              <dd>{when}</dd>
+              <dd>
+                {when}
+                <AppointmentMarks appointment={appointment} />
+              </dd>
             </div>
             {appointment.calendar_name && (
               <div>

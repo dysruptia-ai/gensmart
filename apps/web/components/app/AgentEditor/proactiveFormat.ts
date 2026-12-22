@@ -1,7 +1,7 @@
 /**
  * web-99: lógica pura de la pestaña "Seguimiento proactivo" (probada en proactiveFormat.test.ts).
  */
-import type { ProactiveObjective, ProactiveSuggestion } from '@gensmart/shared';
+import { appointmentTemplateVariable, type ProactiveObjective, type ProactiveSuggestion } from '@gensmart/shared';
 import { rateText } from '@/lib/proactive-results';
 
 export interface ProactiveTemplate {
@@ -12,12 +12,29 @@ export interface ProactiveTemplate {
   category: string | null;
   status: string;
   supported: boolean;
+  params?: Array<{ name: string }>;
 }
 
 /** Las plantillas que sirven para el tercer intento: aprobadas por Meta y que GenSmart puede enviar. */
 export function usableTemplates(templates: ProactiveTemplate[]): ProactiveTemplate[] {
   return templates.filter((t) => t.status === 'APPROVED' && t.supported);
 }
+
+/** web-104: las que sirven para recordar una cita: de Utilidad y con variables que se llenan con los datos de la cita. */
+export function reminderTemplates(templates: ProactiveTemplate[]): ProactiveTemplate[] {
+  return usableTemplates(templates).filter((t) => t.category === 'UTILITY' && (t.params ?? []).every((p) => appointmentTemplateVariable(p.name) !== null));
+}
+
+/** web-104: contadores de recordatorios de los últimos 30 días (`appointments` de GET /proactive/metrics). */
+export interface AppointmentMetrics {
+  sent: number;
+  confirmed: number;
+  changeRequested: number;
+  rescheduled: number;
+  noReply: number;
+  skipped: { total: number; byReason: Record<string, number> };
+}
+export const APPOINTMENT_COUNTERS = ['sent', 'confirmed', 'changeRequested', 'rescheduled', 'noReply'] as const;
 
 /** "Crear la sugerida": recordatorio_cita para agendamiento, seguimiento_cotizacion para venta, retomar_conversacion para el resto. */
 export function suggestedTemplateKey(objective: ProactiveObjective): 'appointment' | 'quote' | 'follow_up' {

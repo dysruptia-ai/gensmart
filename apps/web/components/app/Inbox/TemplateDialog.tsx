@@ -234,6 +234,9 @@ export default function TemplateDialog({ agentId, agentName, prefill, conversati
                     {chips(tpl)}
                   </span>
                   <span className={styles.optText}>{body(tpl, vals)}</span>
+                  {!!tpl.quickReplies?.length && (
+                    <span className={styles.optReason}>{t('inbox.waTemplates.withButtons', { buttons: tpl.quickReplies.join(' · ') })}</span>
+                  )}
                 </span>
               </label>
               {checked && tpl.params.length > 0 && (

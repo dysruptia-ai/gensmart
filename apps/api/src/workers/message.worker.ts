@@ -48,6 +48,14 @@ import { getIO } from '../config/websocket';
 import { sendToChannel } from '../services/channel-send.service';
 import { onAgentReplied, proactiveOptOutNote } from '../services/proactive-followup.service';
 import {
+  RESCHEDULE_TOOL,
+  appointmentTurn,
+  executeReschedule,
+  registerReminderReply,
+  rescheduleAppointmentToolDef,
+} from '../services/appointment-replies.service';
+import { CONFIRMED_REPLY } from '../services/appointment-reminder-text';
+import {
   buildHumanHandoffPromptBlock,
   resolveKnownCustomerName,
 } from '../services/human-handoff.service';
@@ -184,6 +192,13 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     );
     return;
   }
+
+  // web-104: ¿es la respuesta a un recordatorio de cita? Se guarda ya (confirmada, o pidió cambiarla), aunque
+  // después nadie conteste: agente en pausa, una persona con la conversación, límite del plan…
+  const reminderReply =
+    conv.channel === 'web'
+      ? null
+      : await registerReminderReply(conversationId, userMessageText, bufferedItems.find((i) => i.replyTo)?.replyTo ?? null);
 
   // web-62: save the buffered user message without answering (no LLM, no usage, nothing sent to the
   // channel), with the same socket events so it shows up live in the Bandeja. Used by step 3 (human
@@ -394,6 +409,24 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     }
   }
 
+  // web-104: "Confirmo" y nada más → una línea fija, sin IA. Cuenta como cualquier respuesta enviada.
+  if (reminderReply?.kind === 'confirm' && reminderReply.pure && imageItems.length === 0) {
+    const text = CONFIRMED_REPLY[reminderReply.language];
+    const metadata = { appointmentConfirmed: { appointmentId: reminderReply.appointmentId } };
+    const saved = await saveMessages(
+      conversationId, userMessageText, text, metadata, hasVoiceTranscription ? { isVoiceMessage: true } : undefined, [],
+      earliestReceipt(bufferedItems), pending?.lastUser ?? null
+    );
+    await updateConversation(conversationId, (pending ? 0 : bufferedItems.length) + 1);
+    if (isDemoAgent) await incrementDemoMessages(agentId);
+    else if (!hasByoKey) await incrementMessages(organizationId);
+    if (conv.channel === 'whatsapp') await incrementWhatsAppMessages(organizationId);
+    notifyClients(organizationId, conversationId, userMessageText, text, saved, metadata, [], !pending);
+    const outcome = await sendToChannel(conv, conversationId, agentId, text);
+    if (outcome) await recordSendOutcome(saved.assistantMsgId, outcome);
+    return;
+  }
+
   // Step 6: Fetch enabled tools
   const toolsResult = await query<AgentToolRow>(
     'SELECT id, type, name, description, config, is_enabled FROM agent_tools WHERE agent_id = $1 AND is_enabled = true ORDER BY created_at, id',
@@ -510,6 +543,20 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   });
   emitRestrictedTools(toolset, { conversationId, agentId, organizationId });
 
+  // web-104: con la sección "Citas" activa, el agente conoce las citas de este cliente y puede mover una
+  const appointments =
+    toolset.scheduling && conv.channel !== 'web'
+      ? await appointmentTurn({
+          organizationId,
+          agentId,
+          conversationId,
+          calendarIds: allowedCalendarIdsOf(toolset.agentTools),
+          planAllows: planLimits.proactiveFollowups,
+          reply: reminderReply,
+        })
+      : null;
+  if (appointments?.canReschedule) toolset.tools.push(rescheduleAppointmentToolDef);
+
   if (toolset.handoffOffered) {
     let handoffContactName: string | null = null;
     if (conv.contact_id) {
@@ -554,7 +601,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   const { system: stableSystem, conversationSystem } = buildSystemParts({
     stableBlocks,
     contactPhone,
-    conversationBlocks: [referralContext, businessAppNote, optOutNote],
+    conversationBlocks: [referralContext, businessAppNote, optOutNote, appointments?.note ?? null],
   });
   fullSystemPrompt = stableSystem;
   const turnContext = buildTurnContext(turnBlocks);
@@ -936,6 +983,11 @@ async function executeTool(toolCall: ToolCall, toolset: AgentToolset, ctx: Agent
   const { name, arguments: args } = toolCall;
   const { conversationId, organizationId } = ctx;
 
+  // web-104: mover una cita del cliente. Solo si se ofreció en este turno; la cita se valida en el servidor
+  if (name === RESCHEDULE_TOOL && toolset.tools.some((t) => t.name === RESCHEDULE_TOOL)) {
+    return executeReschedule({ organizationId, conversationId, calendarIds: allowedCalendarIdsOf(toolset.agentTools), args });
+  }
+
   // Scheduling tool — book appointment
   if (name === 'book_appointment') {
     const date = String(args['date'] ?? '');
@@ -1058,6 +1110,7 @@ async function executeTool(toolCall: ToolCall, toolset: AgentToolset, ctx: Agent
         description: meetingSummary || null,
         startTime,
         endTime,
+        service: typeof args['service'] === 'string' ? args['service'] : null,
       });
 
       // Emails: the new-appointment notice goes in the owner's language; the confirmation in the

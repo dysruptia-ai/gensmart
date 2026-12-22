@@ -13,6 +13,8 @@ export interface BufferItem {
   data?: string;             // only for 'image': base64 data
   /** Server receipt time (ms epoch), set by pushToBuffer. Absent in entries queued before it existed. */
   receivedAt?: number;
+  /** web-104 (WhatsApp): wamid del mensaje al que responde (botón pulsado o cita de un mensaje). */
+  replyTo?: string;
 }
 
 /**

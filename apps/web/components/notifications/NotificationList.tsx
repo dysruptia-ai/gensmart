@@ -72,6 +72,9 @@ function getNavTarget(notif: Notification): string | null {
   }
   // web-99: el tercer intento no salió (plantilla, pago o límite) → la pestaña del agente
   if (notif.type === 'proactive_followup') {
+    // web-104: a este cliente no se le pudo escribir → su ficha, para contactarlo
+    const contactId = notif.data?.['contactId'];
+    if (typeof contactId === 'string') return `/dashboard/contacts/${contactId}`;
     const agentId = notif.data?.['agentId'];
     return typeof agentId === 'string' ? `/dashboard/agents/${agentId}?tab=proactive` : null;
   }

@@ -64,7 +64,7 @@ test('la herramienta de agendar (worker) guarda contacto, conversación y agente
 
 test('servicio: inserta agent_id y la Agenda y la exportación muestran el agente de la cita (o el del calendario)', () => {
   const svc = readFileSync(join(__dirname, 'appointment.service.ts'), 'utf8');
-  assert.match(svc, /start_time, end_time, status, agent_id\)/);
+  assert.match(svc, /start_time, end_time, status, agent_id, service\)/);
   assert.equal(svc.match(/LEFT JOIN agents ag ON ag\.id = COALESCE\(a\.agent_id, cal\.agent_id\)/g)?.length, 2);
   assert.match(svc, /c\.email AS contact_email/);
   const exp = readFileSync(join(__dirname, 'appointment-export.service.ts'), 'utf8');

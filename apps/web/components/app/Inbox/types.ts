@@ -201,6 +201,9 @@ export interface MessageMetadata {
   revoked?: boolean;
   /** web-99: enviado por el seguimiento proactivo. */
   proactive?: { attempt: number; followupId: string; cycle?: number };
+  /** web-104: recordatorio de una cita, u oferta para reagendar la que canceló el negocio. */
+  appointmentReminder?: { appointmentId: string; offsetH?: number };
+  rescheduleOffer?: { appointmentId: string; slots?: string[] };
   [key: string]: unknown;
 }
 

@@ -69,6 +69,7 @@ export default function WhatsAppTemplatesSettings({
   const params = useSearchParams();
   const agentParam = params.get('agent');
   const templateParam = params.get('template');
+  const suggestedParam = params.get('suggested');
   const canManage = isManager && canTakeover !== false;
 
   const [numbers, setNumbers] = useState<NumbersState>({ kind: 'loading' });
@@ -130,7 +131,8 @@ export default function WhatsAppTemplatesSettings({
   const data = list.kind === 'ready' ? list.data : null;
   const rows = useMemo(() => (data ? settingsTemplates(data.templates, orgLanguage) : []), [data, orgLanguage]);
   const suggested = data?.suggested ?? [];
-  const missing = suggested.filter((s) => !s.exists);
+  // web-104: el recordatorio con botones no va en «Enviar las sugeridas» (ya va el otro recordatorio de cita)
+  const missing = suggested.filter((s) => !s.exists && s.key !== 'appointment_confirm');
   const detail = templateParam ? rows.find((r) => r.id === templateParam) ?? null : null;
 
   function upsert(tpl: InboxTemplate) {
@@ -147,14 +149,36 @@ export default function WhatsAppTemplatesSettings({
     setEditor({ draft: emptyDraft(orgLanguage), editing: null });
   }
 
-  function openSuggested(s: SuggestedTemplateItem) {
+  function suggestedDraft(s: SuggestedTemplateItem): EditorDraft {
     const examples = { ...s.examples };
     // El agente y la empresa con los datos reales, si se saben
     for (const name of Object.keys(examples)) {
       const known = exampleFor(name, { myName, orgName });
       if (known && name !== 'nombre' && name !== 'first_name') examples[name] = known;
     }
-    setEditor({ draft: { title: s.title, language: s.language, category: s.category, body: s.body, footer: '', examples, suggested: { name: s.name, title: s.title } }, editing: null });
+    return {
+      title: s.title,
+      language: s.language,
+      category: s.category,
+      body: s.body,
+      footer: '',
+      examples,
+      suggested: { name: s.name, title: s.title },
+      ...(s.buttons?.length ? { buttons: s.buttons } : {}),
+    };
+  }
+
+  function openSuggested(s: SuggestedTemplateItem) {
+    setEditor({ draft: suggestedDraft(s), editing: null });
+  }
+
+  // web-104: «Crear plantilla de recordatorio» (editor del agente) llega con ?suggested=<clave>
+  const linked = canManage && suggestedParam ? suggested.find((s) => s.key === suggestedParam && !s.exists) : undefined;
+  const openEditor: EditorState = editor ?? (linked ? { draft: suggestedDraft(linked), editing: null } : null);
+  function closeEditor() {
+    setEditor(null);
+    // setUrl deja solo el número y la plantilla: quita ?suggested
+    if (suggestedParam) setUrl({});
   }
 
   function openFix(tpl: InboxTemplate) {
@@ -169,6 +193,7 @@ export default function WhatsAppTemplatesSettings({
         body: tpl.bodyText,
         footer: tpl.footer ?? '',
         examples,
+        buttons: tpl.quickReplies ?? [],
       },
       editing: tpl,
     });
@@ -380,17 +405,17 @@ export default function WhatsAppTemplatesSettings({
         />
       )}
 
-      {editor && number && (
+      {openEditor && number && (
         <TemplateEditor
           number={number}
-          initial={editor.draft}
-          editing={editor.editing}
+          initial={openEditor.draft}
+          editing={openEditor.editing}
           myName={myName}
           orgName={orgName}
-          onClose={() => setEditor(null)}
+          onClose={closeEditor}
           onSaved={(tpl) => {
             upsert(tpl);
-            setEditor(null);
+            closeEditor();
             onToast(t('inbox.waTemplates.editor.sent', { title: templateLabel(tpl) }));
           }}
         />

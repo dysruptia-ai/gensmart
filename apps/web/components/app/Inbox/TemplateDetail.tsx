@@ -7,6 +7,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from './InboxButton';
 import InboxDialog from './InboxDialog';
 import TemplateBody from './TemplateBody';
+import TemplateButtons from './TemplateButtons';
 import TemplateStatusChip from './TemplateStatusChip';
 import { languageName, rejectionKey, templateLabel, type InboxTemplate } from './whatsappTemplates';
 import styles from './WhatsAppTemplates.module.css';
@@ -112,6 +113,7 @@ export default function TemplateDetail({ template: tpl, canManage, timeZone, onC
           <p className={styles.bodyText}>
             <TemplateBody text={tpl.bodyText} />
           </p>
+          <TemplateButtons buttons={tpl.quickReplies} />
           <code className={styles.mono}>{tpl.name}</code>
         </div>
       </div>

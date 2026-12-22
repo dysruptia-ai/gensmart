@@ -36,6 +36,7 @@ import type { BufferItem } from '../services/message-buffer.service';
 import { limitsForAgent } from '@gensmart/shared';
 import { requireRole } from '../middleware/requireRole';
 import { AGENT_ADMIN_ROLES } from '../services/access-rules';
+import { registerReminderReply } from '../services/appointment-replies.service';
 
 const router = Router();
 
@@ -231,6 +232,8 @@ async function processEmail(agent: EmailAgentRow, event: ResendReceivedEvent): P
 
   // During human takeover — save message + notify dashboard, skip LLM
   if (convStatus === 'human_takeover') {
+    // web-104: una persona tiene la conversación, pero la confirmación de la cita se guarda igual
+    await registerReminderReply(convId, messageText);
     console.log(`[email] Conversation ${convId} in human takeover — saving message, skipping LLM`);
 
     const userMsgMeta: Record<string, unknown> = {};

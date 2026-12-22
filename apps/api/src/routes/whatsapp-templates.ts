@@ -4,6 +4,7 @@
  */
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
+import { SUGGESTED_TEMPLATE_KEYS } from '@gensmart/shared';
 import { requireAuth } from '../middleware/auth';
 import { orgContext } from '../middleware/orgContext';
 import { requireRole } from '../middleware/requireRole';
@@ -54,6 +55,7 @@ const createSchema = z.object({
   body: z.string().max(4096),
   footer: z.string().max(512).optional().nullable(),
   examples: z.record(z.string().max(1024)).default({}),
+  buttons: z.array(z.string().max(200)).max(10).optional(),
 });
 
 // POST /api/whatsapp/templates (owner o admin)
@@ -70,7 +72,7 @@ router.post('/', requireRole('owner', 'admin'), async (req: Request, res: Respon
 
 const suggestedSchema = z.object({
   agentId: z.string().regex(UUID_RE),
-  keys: z.array(z.enum(['follow_up', 'quote', 'appointment'])).max(3).optional(),
+  keys: z.array(z.enum(SUGGESTED_TEMPLATE_KEYS)).max(SUGGESTED_TEMPLATE_KEYS.length).optional(),
 });
 
 // POST /api/whatsapp/templates/suggested (owner o admin): las sugeridas que faltan (web-48c)
@@ -91,6 +93,7 @@ const editSchema = z.object({
   body: z.string().max(4096),
   footer: z.string().max(512).optional().nullable(),
   examples: z.record(z.string().max(1024)).default({}),
+  buttons: z.array(z.string().max(200)).max(10).optional(),
 });
 
 // PATCH /api/whatsapp/templates/:id (owner o admin): corregir una rechazada (web-48c)

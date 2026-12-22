@@ -10,6 +10,7 @@ import {
   proactiveMetrics,
   simulateFollowup,
 } from '../services/proactive-followup.service';
+import { appointmentReminderMetrics, syncAgentAppointmentReminders } from '../services/appointment-reminder.service';
 import { followupToolLabel, loadFollowupToolset } from '../services/proactive-tools.service';
 import { suggestObjective } from '../services/proactive-objective.service';
 import { getOrgTimezone } from '../services/conversation-events.service';
@@ -2464,8 +2465,9 @@ router.get(
     try {
       const agentId = String(req.params['id']);
       const row = await proactiveRow(req, agentId);
-      const extra = await query<{ timezone: string | null; whatsapp_connected: boolean }>(
+      const extra = await query<{ timezone: string | null; whatsapp_connected: boolean; has_scheduling: boolean }>(
         `SELECT o.settings->>'timezone' AS timezone,
+                EXISTS (SELECT 1 FROM agent_tools t WHERE t.agent_id = a.id AND t.type = 'scheduling' AND t.is_enabled) AS has_scheduling,
                 (COALESCE(a.whatsapp_config->>'waba_id', '') <> '' AND COALESCE(a.whatsapp_config->>'connected', 'true') <> 'false') AS whatsapp_connected
          FROM agents a JOIN organizations o ON o.id = a.organization_id WHERE a.id = $1`,
         [agentId]
@@ -2477,6 +2479,8 @@ router.get(
         // web-99: la zona de la organización (horario silencioso) y si el tercer intento aplica (WhatsApp)
         timezone: (await getOrgTimezone(req.org!.id)) ?? extra.rows[0]?.timezone ?? DEFAULT_PROACTIVE_TIMEZONE,
         whatsappConnected: extra.rows[0]?.whatsapp_connected ?? false,
+        // web-104: la sección "Citas" solo sale con una agenda activa
+        hasScheduling: extra.rows[0]?.has_scheduling ?? false,
         // web-99b: los tiempos recomendados por objetivo (Admin o código) y los que usa este agente
         presets: await getAdminPresets(),
         cadence: await getCadenceForAgent(normalizeProactiveConfig(row.proactive_config)),
@@ -2516,6 +2520,8 @@ router.put(
         estimated_value: parsed.data.estimated_value === undefined ? previous.estimated_value : parsed.data.estimated_value,
         // web-103: se descartan con su propia ruta; guardar la configuración no las revive
         dismissed_suggestions: previous.dismissed_suggestions,
+        // web-104: quien no manda la sección "Citas" no la borra
+        appointments: parsed.data.appointments ?? previous.appointments,
       });
       await query('UPDATE agents SET proactive_config = $3::jsonb, updated_at = NOW() WHERE id = $1 AND organization_id = $2', [
         agentId,
@@ -2529,6 +2535,13 @@ router.put(
       ) {
         // web-99b: los intentos ya programados toman los tiempos nuevos (nunca a menos de 15 min de ahora)
         await rescheduleFollowups([agentId]);
+      }
+      // web-104: las citas por delante toman los recordatorios (y el horario silencioso) nuevos
+      if (
+        JSON.stringify(previous.appointments) !== JSON.stringify(config.appointments) ||
+        (config.appointments?.remind && JSON.stringify(previous.quiet_hours) !== JSON.stringify(config.quiet_hours))
+      ) {
+        await syncAgentAppointmentReminders(agentId);
       }
       res.json({
         config,
@@ -2675,7 +2688,8 @@ router.get(
     try {
       const agentId = String(req.params['id']);
       await requireProactivePlan(req, agentId);
-      res.json(await proactiveMetrics(req.org!.id, agentId));
+      const [metrics, appointments] = await Promise.all([proactiveMetrics(req.org!.id, agentId), appointmentReminderMetrics(agentId)]);
+      res.json({ ...metrics, appointments });
     } catch (err) {
       next(err);
     }

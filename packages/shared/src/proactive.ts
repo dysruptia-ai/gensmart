@@ -50,6 +50,58 @@ export type ProactiveSuggestionId = (typeof PROACTIVE_SUGGESTION_IDS)[number];
 
 const dismissedSuggestionSchema = z.object({ id: z.enum(PROACTIVE_SUGGESTION_IDS), at: z.string().datetime({ offset: true }) });
 
+// ── web-104: citas (recordatorio al cliente y oferta para reagendar) ──
+
+/** Momentos del recordatorio, en horas antes de la cita. */
+export const APPOINTMENT_REMINDER_OFFSETS_H = [24, 2] as const;
+
+export const proactiveAppointmentsSchema = z
+  .object({
+    /** Recordar la cita al cliente. */
+    remind: z.boolean(),
+    remind_offsets_h: z.array(z.union([z.literal(24), z.literal(2)])).max(APPOINTMENT_REMINDER_OFFSETS_H.length),
+    /** Plantilla de Utilidad para WhatsApp fuera de las 24 h. */
+    template_id: z.string().uuid().nullable(),
+    /** Si el negocio cancela desde el panel, ofrecer dos horarios. */
+    offer_reschedule: z.boolean(),
+  })
+  .strict()
+  .refine((v) => !v.remind || v.remind_offsets_h.length > 0, { message: 'Pick at least one reminder time', path: ['remind_offsets_h'] });
+
+export type ProactiveAppointmentsConfig = z.infer<typeof proactiveAppointmentsSchema>;
+
+/** Lo que ve quien nunca tocó la sección: todo apagado, 24 h marcado. */
+export const DEFAULT_PROACTIVE_APPOINTMENTS: ProactiveAppointmentsConfig = {
+  remind: false,
+  remind_offsets_h: [24],
+  template_id: null,
+  offer_reschedule: false,
+};
+
+/** ¿La sección "Citas" hace algo en este agente? */
+export function appointmentsActive(config: { appointments?: ProactiveAppointmentsConfig }): boolean {
+  return !!config.appointments && (config.appointments.remind || config.appointments.offer_reschedule);
+}
+
+export type AppointmentTemplateVariable = 'contact' | 'agent' | 'company' | 'date' | 'time' | 'service';
+
+const APPOINTMENT_TEMPLATE_VARIABLES: Record<AppointmentTemplateVariable, readonly string[]> = {
+  contact: ['nombre', 'first_name', 'name'],
+  agent: ['agente', 'agent_name', 'agent'],
+  company: ['empresa', 'company', 'company_name'],
+  date: ['fecha', 'date', 'dia', 'day'],
+  time: ['hora', 'time'],
+  service: ['servicio', 'service', 'cita', 'appointment'],
+};
+
+/** Con qué dato de la cita se llena una variable de la plantilla del recordatorio; null = no se sabe llenar. */
+export function appointmentTemplateVariable(name: string): AppointmentTemplateVariable | null {
+  for (const [kind, names] of Object.entries(APPOINTMENT_TEMPLATE_VARIABLES)) {
+    if (names.includes(name)) return kind as AppointmentTemplateVariable;
+  }
+  return null;
+}
+
 export const DEFAULT_PROACTIVE_QUIET_HOURS = { start: '20:00', end: '08:00' } as const;
 
 /** Lo que acepta PUT /api/agents/:id/proactive. */
@@ -67,6 +119,8 @@ export const proactiveConfigSchema = z
     use_tools: z.boolean().optional(),
     // web-102: cuánto vale una cita o un lead para el negocio; null lo quita, sin el campo se conserva
     estimated_value: proactiveEstimatedValueSchema.nullable().optional(),
+    // web-104: recordatorios de citas; sin el campo se conserva lo guardado
+    appointments: proactiveAppointmentsSchema.optional(),
   })
   .strict();
 
@@ -87,6 +141,8 @@ export interface ProactiveConfig {
   estimated_value?: ProactiveEstimatedValue;
   /** web-103: sugerencias de tiempos descartadas (vuelven a los 30 días). Solo está si hay alguna. */
   dismissed_suggestions?: Array<{ id: ProactiveSuggestionId; at: string }>;
+  /** web-104: solo está si alguien guardó la sección "Citas". */
+  appointments?: ProactiveAppointmentsConfig;
 }
 
 /** La configuración guardada (JSONB, puede venir vacía o vieja) con los valores por defecto. */
@@ -105,6 +161,7 @@ export function normalizeProactiveConfig(raw: unknown): ProactiveConfig {
     return parsed.success ? [parsed.data] : [];
   });
   const qh = proactiveQuietHoursSchema.safeParse(o['quiet_hours']);
+  const appointments = proactiveAppointmentsSchema.safeParse(o['appointments']);
   return {
     enabled: o['enabled'] === true,
     objective,
@@ -116,6 +173,9 @@ export function normalizeProactiveConfig(raw: unknown): ProactiveConfig {
     use_tools: o['use_tools'] !== false,
     ...(hasEstimate ? { estimated_value: estimated.data } : {}),
     ...(dismissed.length ? { dismissed_suggestions: dismissed } : {}),
+    ...(appointments.success
+      ? { appointments: { ...appointments.data, remind_offsets_h: APPOINTMENT_REMINDER_OFFSETS_H.filter((h) => appointments.data.remind_offsets_h.includes(h)) } }
+      : {}),
   };
 }
 

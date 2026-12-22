@@ -21,6 +21,7 @@ import {
   updateAppointment,
   cancelAppointment,
 } from '../services/appointment.service';
+import { offerReschedule } from '../services/appointment-replies.service';
 import {
   appointmentsToCsv,
   appointmentsToIcs,
@@ -216,12 +217,16 @@ appointmentRouter.put('/:id', validate(appointmentUpdateSchema), async (req: Req
   const orgId = req.org!.id;
   const id = String(req.params['id'] ?? '');
   try {
+    const cancels = (req.body as z.infer<typeof appointmentUpdateSchema>).status === 'cancelled';
+    const before = cancels ? await getAppointment(orgId, id) : null;
     const appointment = await updateAppointment(orgId, id, req.body as z.infer<typeof appointmentUpdateSchema>);
     if (!appointment) {
       res.status(404).json({ error: 'Appointment not found' });
       return;
     }
-    res.json({ appointment });
+    // web-104: cancelada desde el panel → oferta para reagendar (si el agente la tiene activa)
+    const offer = before && before.status !== 'cancelled' ? await offerReschedule(orgId, id) : undefined;
+    res.json({ appointment, ...(offer ? { rescheduleOffer: offer } : {}) });
   } catch (err) {
     if (err instanceof AppError) {
       res.status(err.statusCode).json({ error: err.message });
@@ -235,12 +240,14 @@ appointmentRouter.put('/:id', validate(appointmentUpdateSchema), async (req: Req
 appointmentRouter.delete('/:id', async (req: Request, res: Response) => {
   const orgId = req.org!.id;
   const id = String(req.params['id'] ?? '');
+  const before = await getAppointment(orgId, id);
   const appointment = await cancelAppointment(orgId, id);
   if (!appointment) {
     res.status(404).json({ error: 'Appointment not found' });
     return;
   }
-  res.json({ appointment });
+  const offer = before && before.status !== 'cancelled' ? await offerReschedule(orgId, id) : undefined;
+  res.json({ appointment, ...(offer ? { rescheduleOffer: offer } : {}) });
 });
 
 export default calendarRouter;

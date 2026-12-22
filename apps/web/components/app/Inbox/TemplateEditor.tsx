@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useId, useMemo, useRef, useState } from 'react';
-import { Plus, Send } from 'lucide-react';
+import { Plus, Send, X } from 'lucide-react';
 import {
   TEMPLATE_INSERT_VARIABLES,
   WHATSAPP_TEMPLATE_LANGUAGES,
@@ -14,6 +14,7 @@ import { api, ApiError } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from './InboxButton';
 import InboxDialog from './InboxDialog';
+import TemplateButtons from './TemplateButtons';
 import {
   TEMPLATE_TITLE_MAX,
   baseLanguage,
@@ -70,6 +71,7 @@ export default function TemplateEditor({ number, initial, editing, myName, orgNa
   const [askingVar, setAskingVar] = useState(false);
   const [varName, setVarName] = useState('');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const buttons = draft.buttons ?? [];
   const titleRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const varRef = useRef<HTMLInputElement>(null);
@@ -134,6 +136,8 @@ export default function TemplateEditor({ number, initial, editing, myName, orgNa
     const examples: Record<string, string> = {};
     for (const p of params) examples[p] = draft.examples[p] ?? '';
     const footer = draft.footer.trim() ? draft.footer : null;
+    // Al corregir, solo si cambiaron: sin el campo, el servidor deja los botones que ya tenía
+    const sendButtons = JSON.stringify(buttons) !== JSON.stringify(editing ? (initial.buttons ?? []) : []);
     try {
       const r = editing
         ? await api.patch<{ template: InboxTemplate }>(`/api/whatsapp/templates/${editing.id}`, {
@@ -142,6 +146,7 @@ export default function TemplateEditor({ number, initial, editing, myName, orgNa
             body: draft.body,
             footer,
             examples,
+            ...(sendButtons ? { buttons } : {}),
           })
         : await api.post<{ template: InboxTemplate }>('/api/whatsapp/templates', {
             agentId: number.agentId,
@@ -152,6 +157,7 @@ export default function TemplateEditor({ number, initial, editing, myName, orgNa
             body: draft.body,
             footer,
             examples,
+            ...(sendButtons ? { buttons } : {}),
           });
       onSaved(r.template);
     } catch (err) {
@@ -430,6 +436,54 @@ export default function TemplateEditor({ number, initial, editing, myName, orgNa
                 </span>
               )}
             </div>
+            {/* Botones de respuesta rápida (web-104) */}
+            <fieldset className={styles.fieldset}>
+              <legend>
+                {t('inbox.waTemplates.editor.buttons')} <span className={styles.helpInline}>· {t('inbox.waTemplates.editor.buttonsHelp')}</span>
+              </legend>
+              {buttons.length > 0 && (
+                <div className={styles.examples}>
+                  {buttons.map((text, i) => {
+                    const id = `${uid}-btn-${i}`;
+                    const err = attempted || touched[`btn:${i}`] ? errors.buttons[i] : undefined;
+                    return (
+                      <div key={i} className={styles.buttonRow}>
+                        <span className={styles.exampleInput}>
+                          <input
+                            id={id}
+                            className={`${styles.input} ${err ? styles.invalid : ''}`}
+                            value={text}
+                            maxLength={WHATSAPP_TEMPLATE_LIMITS.quickReplyMaxChars}
+                            aria-label={t('inbox.waTemplates.editor.buttonN', { n: i + 1 })}
+                            onChange={(e) => set('buttons', buttons.map((b, j) => (j === i ? e.target.value : b)))}
+                            onBlur={() => setTouched((x) => ({ ...x, [`btn:${i}`]: true }))}
+                            aria-invalid={!!err}
+                            aria-describedby={err ? `${id}-err` : undefined}
+                          />
+                          {err && (
+                            <span id={`${id}-err`} className={styles.error}>
+                              {msg(err)}
+                            </span>
+                          )}
+                        </span>
+                        <InboxButton
+                          variant="ghost"
+                          icon={X}
+                          aria-label={t('inbox.waTemplates.editor.buttonRemove', { n: i + 1 })}
+                          onClick={() => set('buttons', buttons.filter((_, j) => j !== i))}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              {buttons.length < WHATSAPP_TEMPLATE_LIMITS.quickRepliesMax && (
+                <button type="button" className={styles.insertMore} onClick={() => set('buttons', [...buttons, ''])}>
+                  <Plus size={13} aria-hidden="true" />
+                  {t('inbox.waTemplates.editor.buttonAdd')}
+                </button>
+              )}
+            </fieldset>
             <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
           </form>
 
@@ -451,6 +505,7 @@ export default function TemplateEditor({ number, initial, editing, myName, orgNa
                 {draft.footer.trim() && <p className={styles.waFooter}>{draft.footer}</p>}
                 <span className={styles.waTime}>{previewTime}</span>
               </div>
+              <TemplateButtons buttons={draft.buttons} />
             </div>
             <ul className={styles.notes}>
               <li>{t('inbox.waTemplates.editor.note1')}</li>

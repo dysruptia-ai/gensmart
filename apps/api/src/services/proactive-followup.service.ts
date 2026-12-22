@@ -143,6 +143,19 @@ export function shiftOutOfQuietHours(at: Date, tz: string, qh: { start: string; 
   return candidate;
 }
 
+/** web-104: si `at` cae en el horario silencioso, el último minuto permitido ANTES (el recordatorio de una cita no puede llegar tarde). */
+export function shiftBeforeQuietHours(at: Date, tz: string, qh: { start: string; end: string }): Date {
+  if (!inQuietHours(at, tz, qh)) return at;
+  const back = ((localMinutes(at, tz) - hhmmToMinutes(qh.start) + 1440) % 1440) + 1;
+  let candidate = new Date(at.getTime() - back * 60_000);
+  candidate.setUTCSeconds(0, 0);
+  // Cambio de horario (DST): retrocede de a 15 min hasta salir (como mucho un día)
+  for (let i = 0; i < 96 && inQuietHours(candidate, tz, qh); i++) {
+    candidate = new Date(candidate.getTime() - 15 * 60_000);
+  }
+  return candidate;
+}
+
 // ── Cadencia y ventana ───────────────────────────────────────────────────────
 
 export interface AttemptTimeInput {
@@ -1022,7 +1035,7 @@ interface ScheduleContext {
   smartAt?: Date | null;
 }
 
-async function lastCustomerAtOf(conversationId: string): Promise<Date | null> {
+export async function lastCustomerAtOf(conversationId: string): Promise<Date | null> {
   const r = await query<{ at: string | null }>(
     `SELECT MAX(created_at) AS at FROM messages WHERE conversation_id = $1 AND role = 'user'`,
     [conversationId]
@@ -1320,7 +1333,7 @@ export const defaultRunDeps: RunDeps = {
   send: sendToChannel,
 };
 
-async function defaultPaymentMissing(wabaId: string, waConfig: Record<string, unknown>): Promise<boolean | null> {
+export async function defaultPaymentMissing(wabaId: string, waConfig: Record<string, unknown>): Promise<boolean | null> {
   if (isWhatsAppFakeSend() && !waConfig['access_token_encrypted']) return null;
   try {
     return await wabaPaymentMissing(wabaId, await resolveAccessToken(waConfig));
@@ -1413,7 +1426,7 @@ async function claim(followupId: string): Promise<FollowupRow | null> {
   return r.rows[0] ?? null;
 }
 
-function emitAssistantMessage(
+export function emitAssistantMessage(
   organizationId: string,
   conversationId: string,
   msg: { id: string; content: string; createdAt: string; metadata: Record<string, unknown> }
@@ -1434,7 +1447,7 @@ function emitAssistantMessage(
 }
 
 /** web-99e: el idioma de "reason": el del agente (`web_config.language`) o el de la organización. Nunca lanza. */
-async function orgDecisionLanguage(organizationId: string, agentId: string): Promise<'es' | 'en'> {
+export async function orgDecisionLanguage(organizationId: string, agentId: string): Promise<'es' | 'en'> {
   try {
     const r = await query<{ agent_lang: string | null; org_lang: string | null }>(
       `SELECT a.web_config->>'language' AS agent_lang, o.settings->>'language' AS org_lang
@@ -1513,17 +1526,17 @@ export function fillProactiveTemplateValues(
 
 export type TemplateBlockReason = 'no_template' | 'template_not_approved' | 'waba_payment_missing' | 'template_limit' | 'whatsapp_not_connected';
 
-interface TemplateReady {
+export interface TemplateReady {
   row: TemplateRow;
   paramNames: string[];
 }
 
-async function templateReadiness(
+export async function templateReadiness(
   organizationId: string,
   conversationId: string,
-  config: ProactiveConfig,
+  config: Pick<ProactiveConfig, 'template_id'>,
   waConfig: Record<string, unknown> | null,
-  deps: RunDeps
+  deps: Pick<RunDeps, 'paymentMissing'>
 ): Promise<{ ok: true; ready: TemplateReady } | { ok: false; reason: TemplateBlockReason }> {
   const cfg = waConfig ?? {};
   const wabaId = typeof cfg['waba_id'] === 'string' ? cfg['waba_id'] : '';

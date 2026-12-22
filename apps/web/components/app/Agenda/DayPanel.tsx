@@ -6,6 +6,7 @@ import { CalendarDays, Plus, UserRound } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { zoneName } from '@/lib/org-time';
 import InboxButton from '../Inbox/InboxButton';
+import AppointmentMarks from './AppointmentMarks';
 import { appointmentContactHref, appointmentContactLabel, appointmentTime, dayTitle, durationMinutes, zonesOf, type AgendaAppointment } from './agendaFormat';
 import styles from './AgendaScreen.module.css';
 
@@ -80,6 +81,7 @@ export default function DayPanel({ year, month, day, appointments, canBook, onNe
                   <span className={styles.apptInfo}>
                     <b className={styles.apptTitle}>{a.title}</b>
                     <span className={styles.apptMeta}>{[who ?? t('agenda.appointment.noContact'), a.agent_name, a.calendar_name].filter(Boolean).join(' · ')}</span>
+                    <AppointmentMarks appointment={a} />
                   </span>
                   <span className={`${styles.status} ${styles[`status_${a.status}`] ?? ''}`}>
                     {t(`agenda.status.${a.status}`)}

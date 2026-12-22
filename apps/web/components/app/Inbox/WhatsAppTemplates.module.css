@@ -848,3 +848,37 @@ p.forNumber {
   font-weight: 600;
   text-decoration: underline;
 }
+
+/* web-104: botones de respuesta rápida */
+.waButtons {
+  display: grid;
+  gap: 4px;
+  max-width: 92%;
+  margin: 4px 0 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.waButtons li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: var(--app-r-md);
+  background: var(--app-bub-out);
+  box-shadow: inset 0 0 0 1px var(--app-bub-out-line);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--app-info);
+}
+
+.buttonRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.buttonRow > :first-child {
+  flex: 1;
+}
