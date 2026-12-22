@@ -122,7 +122,8 @@ test('marca: rutas, enlace del pie y JSON-LD', () => {
   // El pie (SiteFooter carga next/font, que no corre en node): la columna Empresa lleva la clave
   // y los textos existen; el enlace real se verifica en Chromium (Claude outputs/verificacion-web-68)
   const footer = readFileSync(path.join(__dirname, '..', 'SiteFooter', 'SiteFooter.tsx'), 'utf-8');
-  assert.match(footer, /\{ to: 'contact', label: 'contact' \},\s*\{ to: 'brand', label: 'brand' \}/);
+  // web-90 puso el enlace de WhatsApp entre Contacto y Marca
+  assert.match(footer, /\{ to: 'contact', label: 'contact' \},[^{}]*(?:\{ to: 'whatsapp', label: 'whatsapp' \},\s*)?\{ to: 'brand', label: 'brand' \}/);
   assert.equal(es.site.footer.links.brand, 'Guías de marca y logotipo');
   assert.equal(en.site.footer.links.brand, 'Brand guidelines');
 

@@ -225,6 +225,11 @@ export function downgradeOverages(usage: UsageData | null, target: PlanName): Do
   return out;
 }
 
+/** web-101: con un número en coexistencia, al pasar a un plan que no la incluye ya no se podrá volver a conectar. */
+export function coexistenceWarning(hasCoexistence: boolean, target: PlanName): boolean {
+  return hasCoexistence && !planIncludes(target).coexistence;
+}
+
 /**
  * Día en que se reinician los mensajes (AAAA-MM-01 del mes siguiente). El contador es por mes
  * calendario (`usage:<org>:<AAAA-MM>:messages`), no por período del plan. Mismo cálculo que

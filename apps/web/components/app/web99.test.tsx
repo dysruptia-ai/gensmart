@@ -21,7 +21,7 @@ const wrap = (node: React.ReactNode, language: 'en' | 'es' = 'en') =>
   renderToStaticMarkup(<LanguageContext.Provider value={{ language, setLanguage: noop, isLanguageResolved: true }}>{node}</LanguageContext.Provider>);
 const p = en.agentEditor.proactive;
 
-const CONFIG = { enabled: true, objective: 'sales' as const, preset: 'sales' as const, quiet_hours: { start: '20:00', end: '08:00' }, template_id: null, cadence_mode: 'preset' as const, custom_cadence: null };
+const CONFIG = { enabled: true, objective: 'sales' as const, preset: 'sales' as const, quiet_hours: { start: '20:00', end: '08:00' }, template_id: null, cadence_mode: 'preset' as const, custom_cadence: null, use_tools: true };
 const tpl = (over: Partial<ProactiveTemplate> = {}): ProactiveTemplate => ({
   id: 't1', name: 'retomar_conversacion', title: 'Retomar la conversación', language: 'es', category: 'UTILITY', status: 'APPROVED', supported: true, ...over,
 });
@@ -100,7 +100,7 @@ test('simulador y métricas', async () => {
   const html = await tab({
     data: { config: CONFIG, planAllows: true, globalEnabled: true, whatsappConnected: false },
     conversations: [{ id: 'c1', channel: 'whatsapp', status: 'active', contactName: 'Laura', lastMessageAt: null }],
-    metrics: { sent: 7, replied: 3, skippedByAi: 2, optedOut: 1 },
+    metrics: { sent: 7, replied: 3, skippedByAi: 2, optedOut: 1, withData: 1 },
   });
   assert.ok(html.includes(esc(p.simTitle)));
   assert.ok(html.includes('Laura · whatsapp'));
@@ -272,7 +272,7 @@ test('99e: el simulador muestra el mensaje bloqueado, el motivo y la segunda red
   const f = await import('./AgentEditor/proactiveFormat');
   assert.equal(f.metricsList({ sent: 1, replied: 0, skippedByAi: 0, optedOut: 0 }).at(-1)?.key, 'retried');
   for (const k of ['simBlocked', 'simBlockedWhy', 'simSecondBlocked'] as const) assert.ok(en.agentEditor.proactive[k] && es.agentEditor.proactive[k], k);
-  assert.equal(es.agentEditor.proactive.metrics.retried, 'Reescritos por repetir');
+  assert.equal(es.agentEditor.proactive.metrics.retried, 'Reescritos para no repetir');
   // las métricas incluyen los reescritos
   const html = await tab({ data: base, metrics: { sent: 2, replied: 1, skippedByAi: 0, optedOut: 0, retried: 4 } });
   assert.ok(html.includes(esc(p.metrics.retried)) && html.includes('>4<'));

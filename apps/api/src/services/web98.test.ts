@@ -53,7 +53,7 @@ test('configuración: zod y valores por defecto', () => {
   assert.equal(proactiveConfigSchema.safeParse({ enabled: true, objective: 'sales', quiet_hours: { start: '25:00', end: '08:00' } }).success, false);
   assert.equal(proactiveConfigSchema.safeParse({ enabled: true, objective: 'sales', extra: 1 }).success, false);
   const d = normalizeProactiveConfig({});
-  assert.deepEqual(d, { enabled: false, objective: 'other', preset: 'other', quiet_hours: { start: '20:00', end: '08:00' }, template_id: null, cadence_mode: 'preset', custom_cadence: null });
+  assert.deepEqual(d, { enabled: false, objective: 'other', preset: 'other', quiet_hours: { start: '20:00', end: '08:00' }, template_id: null, cadence_mode: 'preset', custom_cadence: null, use_tools: true });
   assert.equal(normalizeProactiveConfig({ enabled: true, objective: 'leads' }).preset, 'leads');
 });
 

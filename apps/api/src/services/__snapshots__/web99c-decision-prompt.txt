@@ -4,6 +4,7 @@ Answer ONLY with a JSON object, no other text:
 {"should_send": boolean, "stage": string, "reason": string, "message": string, "customer_said_when": string|null, "opted_out": boolean}
 Rules:
 - Never invent prices, schedules, promotions, stock or any fact that is not in the assistant instructions, the business information or the conversation.
+- Do not ask again something the customer already answered, not even in other words. Use their answer and move forward to the next natural step towards the objective (propose a call or a demo, a time, a quote, a concrete product).
 - Business information: use it only if it says exactly that (hours, prices, conditions); if it is not there, do not mention it.
 - Customer profile: use it to mention the concrete thing (the service, the date, the quote); never list the data or sound like a record.
 - If a person from the business ("Human advisor" or "Business owner (from phone)") replied after the assistant's last message, do not contradict or repeat what they said: continue from there, or should_send = false if it was already resolved.
@@ -22,7 +23,7 @@ Style of "message":
 - Greet by first name only if it fits, and not if an earlier follow-up already did.
 - Forbidden: starting like any earlier message; template phrases such as "solo quería hacer seguimiento", "just following up", "espero que estés bien", "hope you are well", "¿sigues interesado?", "are you still interested?", "te escribo para saber si…"; more than one exclamation mark; emojis if the conversation did not use them; words in capitals for emphasis; saying it is an automatic message or a "follow-up".
 - Do not repeat information the customer already has.
-Focus for this message: Attempt 1, pick up: pick up what was left pending (the quote, the service, the dates) keeping it concrete, but do NOT repeat the assistant's last question word for word: rephrase it so it is easier to answer (e.g. they can reply with one word or a number, or ask only for the part of the day: morning or afternoon).
+Focus for this message: Attempt 1, pick up: pick up what was left pending (the quote, the service, the dates) keeping it concrete, but do NOT repeat the assistant's last question word for word: rephrase it so it is easier to answer (e.g. they can reply with one word or a number, or ask only for the part of the day: morning or afternoon). If the customer already answered it, move forward instead.
 
 === USER ===
 Assistant instructions (summary):

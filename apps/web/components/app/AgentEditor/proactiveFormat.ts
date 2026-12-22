@@ -36,8 +36,8 @@ export function cadenceParts(ms: number): { value: number; unit: 'minutes' | 'ho
   return { value: Math.round(ms / MIN), unit: 'minutes' };
 }
 
-export function metricsList(m: { sent: number; replied: number; skippedByAi: number; optedOut: number; retried?: number }): Array<{
-  key: 'sent' | 'replied' | 'skippedByAi' | 'optedOut' | 'retried';
+export function metricsList(m: { sent: number; replied: number; skippedByAi: number; optedOut: number; retried?: number; withData?: number }): Array<{
+  key: 'sent' | 'replied' | 'skippedByAi' | 'optedOut' | 'retried' | 'withData';
   value: number;
 }> {
   return [
@@ -46,6 +46,8 @@ export function metricsList(m: { sent: number; replied: number; skippedByAi: num
     { key: 'skippedByAi', value: m.skippedByAi },
     { key: 'optedOut', value: m.optedOut },
     { key: 'retried', value: m.retried ?? 0 },
+    // web-101: una API anterior no la manda
+    ...(m.withData === undefined ? [] : [{ key: 'withData' as const, value: m.withData }]),
   ];
 }
 
@@ -95,4 +97,61 @@ export function formatClock(hhmm: string, locale: string): string {
 /** web-99e: un solo punto al final aunque la hora termine en "a. m." / "p. m." ("8:00 a. m.." → "8:00 a. m."). */
 export function noDoubleDot(text: string): string {
   return text.replace(/\.\.$/, '.').replace(/\.\.(\s)/g, '.$1');
+}
+
+// ── Consultas con las herramientas del agente (web-101) ──
+
+export interface ProactiveTool {
+  kind: 'agenda' | 'dropi' | 'mcp';
+  /** Nombre original de la herramienta. */
+  tool: string;
+  server: string | null;
+}
+
+export type ProactiveToolSummary =
+  | { type: 'slots'; date: string; slots: string[] }
+  | { type: 'products'; items: Array<{ name: string; price: string | null; stock: string | null }> }
+  | { type: 'order'; status: string | null; total: string | null }
+  | { type: 'shipping'; shipping: string | null; total: string | null };
+
+export interface ProactiveToolRun extends ProactiveTool {
+  /** false: error, sin respuesta a tiempo o sin datos. */
+  ok: boolean;
+  summary: ProactiveToolSummary | null;
+}
+
+type Translate = (key: string, params?: Record<string, string | number>) => string;
+const TOOLS = 'agentEditor.proactive.tools';
+
+/** Nombre para el dueño: el traducido si lo conocemos; si no, el del servidor sin guiones ("list carriers"). */
+export function toolName(tool: ProactiveTool, t: Translate): string {
+  const key = `${TOOLS}.names.${tool.tool}`;
+  const known = t(key);
+  const name = known === key ? tool.tool.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim().toLowerCase() : known;
+  return tool.server ? `${tool.server}: ${name}` : name;
+}
+
+/** La lista de la pestaña, sin repetidos. */
+export function toolLabels(tools: ProactiveTool[], t: Translate): string[] {
+  return [...new Set(tools.map((x) => toolName(x, t)))];
+}
+
+/** Lo que devolvió una consulta, en una línea. */
+export function toolRunText(run: ProactiveToolRun, t: Translate): string {
+  if (!run.ok) return t(`${TOOLS}.runFailed`);
+  const s = run.summary;
+  if (!s) return t(`${TOOLS}.runOk`);
+  if (s.type === 'slots') {
+    return s.slots.length ? t(`${TOOLS}.runSlots`, { date: s.date, slots: s.slots.join(', ') }) : t(`${TOOLS}.runNoSlots`, { date: s.date });
+  }
+  if (s.type === 'products') {
+    return s.items
+      .map((p) => [p.name, p.price, p.stock === null ? null : t(`${TOOLS}.runStock`, { stock: p.stock })].filter((x) => x !== null).join(' · '))
+      .join('; ');
+  }
+  const parts =
+    s.type === 'order'
+      ? [s.status, s.total === null ? null : t(`${TOOLS}.runTotal`, { total: s.total })]
+      : [s.shipping === null ? null : t(`${TOOLS}.runShipping`, { shipping: s.shipping }), s.total === null ? null : t(`${TOOLS}.runTotal`, { total: s.total })];
+  return parts.filter((x) => x !== null).join(' · ');
 }

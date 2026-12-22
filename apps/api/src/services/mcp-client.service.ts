@@ -11,10 +11,28 @@ import { assertSafeUrl, safeLookup, safeUndiciFetch, UnsafeUrlError } from './sa
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
+/** Pistas del servidor sobre lo que hace una herramienta (MCP `ToolAnnotations`); son declaraciones, no garantías. */
+export interface MCPToolAnnotations {
+  readOnlyHint?: boolean;
+  destructiveHint?: boolean;
+}
+
 export interface MCPToolInfo {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
+  /** web-101: solo si el servidor las declara. */
+  annotations?: MCPToolAnnotations;
+}
+
+function readAnnotations(raw: unknown): MCPToolAnnotations | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const { readOnlyHint, destructiveHint } = raw as Record<string, unknown>;
+  const out: MCPToolAnnotations = {
+    ...(typeof readOnlyHint === 'boolean' ? { readOnlyHint } : {}),
+    ...(typeof destructiveHint === 'boolean' ? { destructiveHint } : {}),
+  };
+  return Object.keys(out).length > 0 ? out : null;
 }
 
 export interface MCPToolResult {
@@ -536,6 +554,7 @@ export async function connectAndListTools(
       name: string;
       description?: string;
       inputSchema?: Record<string, unknown>;
+      annotations?: unknown;
     }>;
   };
 
@@ -544,11 +563,15 @@ export async function connectAndListTools(
 
   console.log(`[MCP] Retrieved ${tools.length} tools from ${serverUrl}`);
 
-  return tools.map((t) => ({
-    name: t.name,
-    description: t.description ?? '',
-    inputSchema: t.inputSchema ?? { type: 'object', properties: {} },
-  }));
+  return tools.map((t) => {
+    const annotations = readAnnotations(t.annotations);
+    return {
+      name: t.name,
+      description: t.description ?? '',
+      inputSchema: t.inputSchema ?? { type: 'object', properties: {} },
+      ...(annotations ? { annotations } : {}),
+    };
+  });
 }
 
 /**

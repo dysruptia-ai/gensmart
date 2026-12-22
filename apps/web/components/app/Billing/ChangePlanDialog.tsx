@@ -25,6 +25,7 @@ import {
   type ChangePreview,
   type Interval,
   type PlanName,
+  coexistenceWarning,
   type UsageData,
 } from './billingFormat';
 import styles from './ChangePlanDialog.module.css';
@@ -43,6 +44,8 @@ interface Props {
   hasSubscription: boolean;
   /** Fin de la prueba de GenSmart (null sin prueba o con suscripción). */
   trialEndsAt: string | null;
+  /** web-101: hay un número de WhatsApp en modo coexistencia en la cuenta. */
+  hasCoexistence?: boolean;
   usage: UsageData | null;
   timeZone: string | undefined;
   loading: boolean;
@@ -66,6 +69,7 @@ export default function ChangePlanDialog({
   initialPlan,
   hasSubscription,
   trialEndsAt,
+  hasCoexistence = false,
   usage,
   timeZone,
   loading,
@@ -206,6 +210,7 @@ export default function ChangePlanDialog({
           const locked = isLockedOption(hasSubscription, current, plan, interval);
           const isSelected = selected === plan;
           const planOver = isSelected ? overages : [];
+          const coexistence = isSelected && coexistenceWarning(hasCoexistence, plan);
           return (
             <li key={plan} className={styles.planItem}>
               <button
@@ -241,7 +246,7 @@ export default function ChangePlanDialog({
                   ))}
                 </span>
               </button>
-              {planOver.length > 0 && (
+              {(planOver.length > 0 || coexistence) && (
                 <div className={styles.over} role="status">
                   <AlertTriangle size={14} aria-hidden="true" />
                   <div>
@@ -254,6 +259,7 @@ export default function ChangePlanDialog({
                         })}
                       </p>
                     ))}
+                    {coexistence && <p>{t('billing.upgrade.over.coexistence')}</p>}
                   </div>
                 </div>
               )}

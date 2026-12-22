@@ -1,8 +1,8 @@
 import { Worker, Job } from 'bullmq';
 import { createBullConnection } from '../config/queues';
 import { query } from '../config/database';
-import { injectConfigVariablesDeep, contactPhoneFromConversation, getMinimumPlanForChannel, getMinimumPlanForTool, limitsForAgent, resolveAgentLlmModel, LINK_BUTTON_TOOL_NAME, LINK_BUTTON_TOOL_TYPE } from '@gensmart/shared';
-import { chat, ChatMessage, ToolDefinition, ToolCall, type ContentPart, supportsVision } from '../services/llm.service';
+import { contactPhoneFromConversation, getMinimumPlanForChannel, limitsForAgent, resolveAgentLlmModel } from '@gensmart/shared';
+import { chat, ChatMessage, ToolCall, type ContentPart, supportsVision } from '../services/llm.service';
 import { checkAiCostAlert } from '../services/ai-cost.service';
 import {
   buildSystemParts,
@@ -11,7 +11,6 @@ import {
   sortToolDefinitions,
   fitMessagesToBudget,
   resizeImageForLlm,
-  pruneCatalogResult,
 } from '../services/prompt-assembly.service';
 import { emptyUsage, addUsage } from '../services/tool-loop.service';
 import { reportLlmProviderFailure } from '../services/llm-provider-alert.service';
@@ -21,8 +20,6 @@ import { incrementDemoMessages, incrementMessages, incrementWhatsAppMessages } f
 import { replyGate, SQL_REPLY_GATE_ORG, SQL_REPLY_GATE_PROVIDER } from '../services/reply-gate';
 import {
   buildVariableCaptureInstructions,
-  captureVariableToolDef,
-  handleCaptureVariable,
   AgentVariable,
   extractedCapturesToToolCalls,
 } from '../services/variable-capture.service';
@@ -35,65 +32,30 @@ import {
   type TraceIteration,
 } from '../services/tool-loop.service';
 import { queryKnowledgeBase, hasKnowledgeBase } from '../services/rag.service';
-import { executeCustomFunction } from '../services/custom-function.service';
-import { revealCustomFunctionConfig } from '../services/secret-fields';
-import { connectAndListTools, sanitizeName } from '../services/mcp-client.service';
-import * as mcpOAuth from '../services/mcp-oauth.service';
-import type { StoredOAuth } from '../services/mcp-oauth.core';
+import { dropiSummaryFallback, markDropiSummaryDelivered } from '../services/dropi-sales/tools';
 import {
-  buildDropiSalesContext,
-  dropiSummaryFallback,
-  dropiSalesToolDefinitions,
-  executeDropiSalesTool,
-  isDropiSalesToolName,
-  markDropiSummaryDelivered,
-  mcpToolExposure,
-  requiresSelectedTools,
-  type DropiSalesBinding,
-} from '../services/dropi-sales/tools';
-import type { DropiSalesContext } from '../services/dropi-sales/service';
+  allowedCalendarIdsOf,
+  buildAgentToolset,
+  dropiIdentityOf,
+  emitRestrictedTools,
+  executeAgentTool,
+  type AgentToolContext,
+  type AgentToolRow,
+  type AgentToolset,
+} from '../services/agent-tools.service';
 import { redis } from '../config/redis';
 import { getIO } from '../config/websocket';
 import { sendToChannel } from '../services/channel-send.service';
 import { onAgentReplied, proactiveOptOutNote } from '../services/proactive-followup.service';
-import { resolveAccessToken } from '../services/whatsapp.service';
-import { resolveAccessToken as resolveMessengerAccessToken } from '../services/messenger.service';
-import { resolveBotToken as resolveTelegramBotToken } from '../services/telegram.service';
-import { sendMediaToolDef, handleSendMedia, type SendMediaContext } from '../services/send-media.service';
-import { linkButtonToolDef, handleSendLinkButton } from '../services/link-button.service';
 import {
-  requestHumanHandoffToolDef,
-  handleHumanHandoff,
   buildHumanHandoffPromptBlock,
   resolveKnownCustomerName,
-  type HumanHandoffContext,
 } from '../services/human-handoff.service';
 import { resolveHandoffConfig } from '@gensmart/shared';
-import {
-  addToCartWidgetToolDef,
-  handleAddToCartWidget,
-  ADD_TO_CART_TOOL_NAME,
-} from '../services/add-to-cart-widget.service';
-import {
-  removeFromCartWidgetToolDef,
-  handleRemoveFromCartWidget,
-  REMOVE_FROM_CART_TOOL_NAME,
-} from '../services/remove-from-cart-widget.service';
-import {
-  getCartWidgetToolDef,
-  handleGetCartWidget,
-  GET_CART_TOOL_NAME,
-} from '../services/get-cart-widget.service';
-import {
-  buildEmailNotificationToolDef,
-  handleSendEmailNotification,
-  type EmailNotificationToolConfig,
-} from '../services/send-email-notification.service';
 import { conversationMatchesJob } from '../services/job-guards';
-import { getAvailableSlots, localTimeToUTC, pickAllowedCalendarId, resolveCalendarIds } from '../services/calendar.service';
+import { localTimeToUTC, pickAllowedCalendarId } from '../services/calendar.service';
 import {
   renderSystemPromptWithConfig,
-  loadAgentConfigForDeepInject,
   buildAdReferralContext,
   type CTWAReferral,
 } from '../services/agent-config.service';
@@ -112,9 +74,6 @@ import { getInboxSettings } from '../services/inbox-settings.service';
 import { buildOutOfHoursPromptBlock } from '../services/inbox-hours.service';
 import { recordSendOutcome, type SendOutcome } from '../services/whatsapp-delivery.service';
 import { mentionsShippingCost, correctShippingHallucination, isEmptyShippingZonesResult } from '../services/shipping-guard.service';
-
-// MCP cache TTL: 1 hour
-const MCP_TOOLS_CACHE_TTL = 3600;
 
 
 interface MessageJobData {
@@ -143,15 +102,6 @@ interface AgentRow {
   status: string;
   published_at: string | null;
   handoff_config: unknown;
-}
-
-interface ToolRow {
-  id: string;
-  type: string;
-  name: string;
-  description: string | null;
-  config: Record<string, unknown>;
-  is_enabled: boolean;
 }
 
 interface ConversationRow {
@@ -187,16 +137,6 @@ interface OrgRow {
 // varias capture_variable -> create_order) necesitaban mas de 5 rondas y se
 // cortaban dejando un texto interino como respuesta final. Mantener en sync
 // con `maxIter` en routes/agents.ts (ruta de preview).
-
-interface MCPToolMapping {
-  serverUrl: string;
-  originalToolName: string;
-  transport: 'sse' | 'streamable-http';
-  /** Decrypted user headers + auto-injected (X-Agent-ID, X-Session-ID, X-Webhook-Secret). */
-  extraHeaders: Record<string, string>;
-  /** Set for MCP OAuth tools: enables 401 refresh+retry and revocation handling. */
-  oauth: mcpOAuth.McpOAuthContext | null;
-}
 
 async function processMessage(job: Job<MessageJobData>): Promise<void> {
   const { conversationId, agentId, organizationId } = job.data;
@@ -455,44 +395,10 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   }
 
   // Step 6: Fetch enabled tools
-  const toolsResult = await query<ToolRow>(
+  const toolsResult = await query<AgentToolRow>(
     'SELECT id, type, name, description, config, is_enabled FROM agent_tools WHERE agent_id = $1 AND is_enabled = true ORDER BY created_at, id',
     [agentId]
   );
-  // Re-validate plan at runtime — a tool enabled under a higher plan keeps existing after a
-  // downgrade (B.3: we never auto-disable on plan change), so filter it out of this execution
-  // instead. Unlike the channel gate above, this must NOT abort the message: the agent still
-  // responds, just without that tool offered to the LLM.
-  const TOOL_TYPE_LIMIT_FIELD: Record<string, string> = {
-    custom_function: 'customFunctions',
-    mcp: 'mcpServers',
-    email_notification: 'emailNotificationTools',
-  };
-  const restrictedToolTypes = new Set<string>();
-  const agentTools = toolsResult.rows.filter((tool) => {
-    const limitField = TOOL_TYPE_LIMIT_FIELD[tool.type];
-    if (!limitField) return true;
-    const limit = (planLimits as unknown as Record<string, number>)[limitField] ?? 0;
-    if (limit === 0) {
-      restrictedToolTypes.add(tool.type);
-      return false;
-    }
-    return true;
-  });
-  for (const toolType of restrictedToolTypes) {
-    console.log(`[msg-worker] Tool type '${toolType}' not allowed on plan '${plan}' for org ${organizationId} — filtering out`);
-    try {
-      getIO().to(`org:${organizationId}`).emit('tool:restricted', {
-        conversationId,
-        agentId,
-        toolType,
-        requiredPlan: getMinimumPlanForTool(toolType as 'custom_function' | 'mcp' | 'email_notification'),
-      });
-    } catch {
-      // WebSocket might not be initialized in test
-    }
-  }
-
   // Step 7: Build context
   const contextWindowMessages = Math.min(
     agent.context_window_messages,
@@ -565,36 +471,46 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   // web-99c: el cliente acaba de pulsar "no" en una plantilla del seguimiento → despedida breve, nada más
   const optOutNote = conv.channel === 'whatsapp' ? await proactiveOptOutNote(conversationId) : null;
 
-  // Step 8: Build tools list for LLM
-  const llmTools: ToolDefinition[] = [];
+  // Step 8: herramientas (servicio compartido con la vista previa y el seguimiento proactivo, web-101).
+  // El plan se revisa otra vez aquí: una herramienta de un plan mayor no corta el mensaje, solo no se ofrece.
+  const toolset = await buildAgentToolset({
+    agentId,
+    organizationId,
+    conversationId,
+    channel: conv.channel,
+    planLimits,
+    plan,
+    rows: toolsResult.rows,
+    variables,
+    handoffConfig: resolveHandoffConfig(agent.handoff_config),
+    logPrefix: '[msg-worker]',
+    dropiInput: async () => {
+      // Confirmation rule turn counter: user messages already saved + the one being processed
+      // (it is saved after the tool loop, in saveMessages).
+      const turns = await query<{ n: string }>(
+        `SELECT COUNT(*)::text AS n FROM messages WHERE conversation_id = $1 AND role = 'user'`,
+        [conversationId]
+      );
+      // Server receipt time of the newest buffered message (set by pushToBuffer) and the buyer's last
+      // text: dropi_confirmar_pedido needs a message received after the summary turn that says yes.
+      const receipts = bufferedItems
+        .map((item) => item.receivedAt)
+        .filter((t): t is number => typeof t === 'number' && Number.isFinite(t));
+      const lastText = [...textItems].reverse().find((item) => item.content)?.content ?? '';
+      return {
+        ...dropiIdentityOf(conv),
+        scopeId: conversationId,
+        conversationId,
+        previewSessionId: null,
+        currentUserTurn: Number(turns.rows[0]?.n ?? 0) + 1,
+        currentMessageReceivedAt: receipts.length > 0 ? Math.max(...receipts) : null,
+        lastBuyerMessage: lastText,
+      };
+    },
+  });
+  emitRestrictedTools(toolset, { conversationId, agentId, organizationId });
 
-  // Internal: capture_variable (always included if there are variables)
-  if (variables.length > 0) {
-    llmTools.push(captureVariableToolDef);
-  }
-
-  // send_media native tool — available on WhatsApp, Messenger, Telegram and Web
-  if (conv.channel === 'whatsapp' || conv.channel === 'web' || conv.channel === 'facebook' || conv.channel === 'telegram') {
-    llmTools.push(sendMediaToolDef);
-  }
-
-  // web-78: "Botón con enlace" — el dueño la activa en Herramientas (WhatsApp y web)
-  if (
-    (conv.channel === 'whatsapp' || conv.channel === 'web') &&
-    agentTools.some((t) => t.type === LINK_BUTTON_TOOL_TYPE && t.is_enabled)
-  ) {
-    llmTools.push(linkButtonToolDef);
-  }
-
-  // request_human_handoff native tool — needs a configured contact and a paid plan
-  const handoffConfig = resolveHandoffConfig(agent.handoff_config);
-  if (
-    (conv.channel === 'whatsapp' || conv.channel === 'web' || conv.channel === 'facebook') &&
-    handoffConfig.enabled &&
-    handoffConfig.contacts.length > 0 &&
-    plan !== 'solo'
-  ) {
-    llmTools.push(requestHumanHandoffToolDef);
+  if (toolset.handoffOffered) {
     let handoffContactName: string | null = null;
     if (conv.contact_id) {
       try {
@@ -622,269 +538,11 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     console.warn('[msg-worker] Business hours check skipped:', (err as Error).message);
   }
 
-  // add_to_cart_widget / remove_from_cart_widget: SOLO los puede ejecutar el widget storefront de Tiendanube (nube.send("cart:add")
-  // corre en el Web Worker de NubeSDK). El canal 'web' es genérico (lo reusa cualquier widget de GenSmart:
-  // WooCommerce, Mastershop, etc.), así que además exigimos que ESTE agente tenga la tool MCP de Tiendanube activa.
-  if (
-    conv.channel === 'web' &&
-    agentTools.some((t) => t.type === 'mcp' && t.is_enabled && t.config?.['providerId'] === 'tiendanube')
-  ) {
-    llmTools.push(addToCartWidgetToolDef);
-    llmTools.push(removeFromCartWidgetToolDef);
-    llmTools.push(getCartWidgetToolDef);
-  }
-
-  // Custom functions
-  for (const tool of agentTools) {
-    if (tool.type === 'custom_function' && tool.is_enabled) {
-      const cfg = tool.config;
-
-      // Frontend stores params as array: [{name, type, required}, ...]
-      // LLM needs JSON Schema: {type:'object', properties:{...}, required:[...]}
-      let parameters: Record<string, unknown>;
-      const rawParams = cfg['parameters'] ?? cfg['params'];
-
-      if (Array.isArray(rawParams)) {
-        const properties: Record<string, { type: string; description: string }> = {};
-        const required: string[] = [];
-        for (const p of rawParams as Array<{ name: string; type: string; required?: boolean; description?: string }>) {
-          if (!p.name) continue;
-          properties[p.name] = {
-            type: p.type || 'string',
-            description: p.description || p.name,
-          };
-          if (p.required) required.push(p.name);
-        }
-        parameters = { type: 'object', properties, required };
-      } else if (rawParams && typeof rawParams === 'object' && (rawParams as Record<string, unknown>)['type'] === 'object') {
-        parameters = rawParams as Record<string, unknown>;
-      } else {
-        parameters = { type: 'object', properties: {}, required: [] };
-      }
-
-      llmTools.push({
-        name: tool.name.replace(/\s+/g, '_').toLowerCase(),
-        description: tool.description ?? tool.name,
-        parameters,
-      });
-    }
-
-    if (tool.type === 'scheduling' && tool.is_enabled) {
-      const calendarIds = resolveCalendarIds(tool.config as Record<string, unknown>);
-      const hasMultipleCalendars = calendarIds.length > 1;
-
-      llmTools.push(
-        {
-          name: 'check_availability',
-          description: 'Check available appointment slots for a given date',
-          parameters: {
-            type: 'object',
-            properties: {
-              date: { type: 'string', description: 'Date to check availability (YYYY-MM-DD)' },
-              service: { type: 'string', description: 'Service or appointment type' },
-              ...(hasMultipleCalendars ? {
-                calendar_id: { type: 'string', description: 'ID of the specific calendar to check availability on. Determine the correct calendar based on the conversation context and your instructions.' },
-              } : {}),
-            },
-            required: hasMultipleCalendars ? ['date', 'calendar_id'] : ['date'],
-          },
-        },
-        {
-          name: 'book_appointment',
-          description: 'Book an appointment for the user',
-          parameters: {
-            type: 'object',
-            properties: {
-              date: { type: 'string', description: 'Appointment date (YYYY-MM-DD)' },
-              time: { type: 'string', description: 'Appointment time (HH:MM)' },
-              service: { type: 'string', description: 'Service or appointment type' },
-              name: { type: 'string', description: 'Customer name' },
-              phone: { type: 'string', description: 'Customer phone number' },
-              customer_language: {
-                type: 'string',
-                enum: ['es', 'en'],
-                description: 'Language the customer is writing in: "es" (Spanish) or "en" (English). Used for the confirmation email sent to the customer.',
-              },
-              ...(hasMultipleCalendars ? {
-                calendar_id: { type: 'string', description: 'ID of the specific calendar to book on. Determine the correct calendar based on the conversation context and your instructions.' },
-              } : {}),
-            },
-            required: hasMultipleCalendars ? ['date', 'time', 'calendar_id'] : ['date', 'time'],
-          },
-        }
-      );
-    }
-    if (tool.type === 'email_notification' && tool.is_enabled) {
-      const cfg = tool.config as unknown as EmailNotificationToolConfig;
-      llmTools.push(buildEmailNotificationToolDef(tool.name, tool.description ?? tool.name, cfg));
-    }
-  }
-
-  // MCP tools — load definitions (with Redis cache) and add to llmTools
-  const mcpToolMap: Record<string, MCPToolMapping> = {};
-  // Dropi with a valid OAuth connection: sales tools instead of the raw Dropi tools (services/dropi-sales).
-  let dropiBinding: DropiSalesBinding | null = null;
-
-  for (const tool of agentTools) {
-    if (tool.type !== 'mcp' || !tool.is_enabled) continue;
-
-    const cfg = tool.config as {
-      server_url?: string;
-      serverUrl?: string;
-      name?: string;
-      serverName?: string;
-      transport?: string;
-      selected_tools?: string[];
-      headers?: Array<{ key: string; value_encrypted: string }>;
-      webhookSecret_encrypted?: string;
-      providerId?: string;
-      oauth?: Partial<StoredOAuth>;
-    };
-
-    const serverUrl = cfg.server_url ?? cfg.serverUrl ?? '';
-    const serverName = cfg.name ?? cfg.serverName ?? 'mcp';
-    const selectedTools = cfg.selected_tools ?? [];
-    const mcpTransport = (cfg.transport === 'streamable-http' ? 'streamable-http' : 'sse') as 'sse' | 'streamable-http';
-
-    if (!serverUrl || (selectedTools.length === 0 && requiresSelectedTools(cfg))) continue;
-
-    // Effective headers in 3 layers (left → right wins): profile auto-injected → user → system
-    // (X-Agent-ID, X-Session-ID, X-Webhook-Secret), plus the MCP OAuth Bearer as the FINAL layer.
-    // See docs/INTEGRATION.md §3 + MCP-INT-2 design. Shared with preview in mcp-oauth.service.ts.
-    let built: mcpOAuth.BuiltMcpHeaders;
-    try {
-      built = await mcpOAuth.buildMcpToolHeaders({
-        logPrefix: '[msg-worker]',
-        toolId: tool.id,
-        agentId,
-        sessionId: conversationId,
-        serverUrl,
-        cfg,
-      });
-    } catch (err) {
-      // Graceful degradation (e.g. transient OAuth refresh failure): skip this MCP, keep the rest.
-      console.error(`[msg-worker] Failed to build MCP headers for tool ${tool.id}:`, (err as Error).message);
-      continue;
-    }
-    if (built.needsReconnect) continue;
-    const allHeaders = built.headers;
-
-    // Dropi: never the raw tools; the sales tools when the OAuth connection is valid.
-    const exposure = mcpToolExposure(cfg, built);
-    if (exposure !== 'raw') {
-      if (exposure === 'dropi_sales' && built.oauth && !dropiBinding) {
-        dropiBinding = { toolId: tool.id, serverUrl, transport: mcpTransport, headers: allHeaders, oauth: built.oauth };
-        llmTools.push(...dropiSalesToolDefinitions);
-      }
-      continue;
-    }
-
-    const cacheKey = `mcp:tools:${tool.id}`;
-
-    try {
-      // Try Redis cache first (only the tool definition list — headers never cached)
-      let toolDefs: Array<{ name: string; description: string; inputSchema: Record<string, unknown> }> | null = null;
-
-      const cached = await redis.get(cacheKey).catch(() => null);
-      if (cached) {
-        try {
-          toolDefs = JSON.parse(cached) as typeof toolDefs;
-        } catch {
-          toolDefs = null;
-        }
-      }
-
-      if (!toolDefs) {
-        // Fetch from MCP server (with auth headers if configured)
-        const fetched = await connectAndListTools(serverUrl, mcpTransport, allHeaders);
-        toolDefs = fetched;
-        // Cache for 1 hour
-        await redis.setex(cacheKey, MCP_TOOLS_CACHE_TTL, JSON.stringify(toolDefs)).catch(() => {});
-      }
-
-      const sanitizedServerName = sanitizeName(serverName);
-
-      for (const toolDef of toolDefs) {
-        // Only include selected tools
-        if (!selectedTools.includes(toolDef.name)) continue;
-
-        const prefixedName = `mcp_${sanitizedServerName}_${sanitizeName(toolDef.name)}`;
-
-        llmTools.push({
-          name: prefixedName,
-          description: `[MCP:${serverName}] ${toolDef.description}`,
-          parameters: toolDef.inputSchema as ToolDefinition['parameters'],
-        });
-
-        mcpToolMap[prefixedName] = {
-          serverUrl,
-          originalToolName: toolDef.name,
-          transport: mcpTransport,
-          extraHeaders: allHeaders,
-          oauth: built.oauth,
-        };
-      }
-    } catch (err) {
-      // Graceful degradation: log but continue without MCP tools
-      console.error(`[msg-worker] Failed to load MCP tools for tool ${tool.id}:`, (err as Error).message);
-    }
-  }
-
-  let dropiSales: DropiSalesContext | null = null;
-  if (dropiBinding) {
-    // Confirmation rule turn counter: user messages already saved + the one being processed
-    // (it is saved after the tool loop, in saveMessages).
-    const turns = await query<{ n: string }>(
-      `SELECT COUNT(*)::text AS n FROM messages WHERE conversation_id = $1 AND role = 'user'`,
-      [conversationId]
-    );
-    // Server receipt time of the newest buffered message (set by pushToBuffer) and the buyer's last
-    // text: dropi_confirmar_pedido needs a message received after the summary turn that says yes.
-    const receipts = bufferedItems
-      .map((item) => item.receivedAt)
-      .filter((t): t is number => typeof t === 'number' && Number.isFinite(t));
-    const lastText = [...textItems].reverse().find((item) => item.content)?.content ?? '';
-    const waFrom = conv.channel === 'whatsapp' ? conv.channel_metadata?.['wa_from'] : undefined;
-    // Web widget network (HMAC written by routes/widget.ts at session creation): order cap per network.
-    const ipHash = conv.channel === 'web' ? conv.channel_metadata?.['ip_hash'] : undefined;
-    // Web widget Turnstile (POST /api/widget/:agentId/session/:sessionId/verify): required to confirm orders.
-    const humanVerifiedAt = conv.channel === 'web' ? conv.channel_metadata?.['human_verified_at'] : undefined;
-    dropiSales = buildDropiSalesContext({
-      binding: dropiBinding,
-      execute: mcpOAuth.executeMCPToolWithOAuth,
-      agentId,
-      organizationId,
-      scopeId: conversationId,
-      conversationId,
-      previewSessionId: null,
-      contactId: conv.contact_id,
-      channel: conv.channel,
-      waFrom: typeof waFrom === 'string' ? waFrom : null,
-      ipHash: typeof ipHash === 'string' ? ipHash : null,
-      humanVerified: typeof humanVerifiedAt === 'string',
-      currentUserTurn: Number(turns.rows[0]?.n ?? 0) + 1,
-      currentMessageReceivedAt: receipts.length > 0 ? Math.max(...receipts) : null,
-      lastBuyerMessage: lastText,
-    });
-  }
-
-  // Add scheduling instructions if a scheduling tool is enabled
-  if (agentTools.some((t) => t.type === 'scheduling')) {
-    const todayDate = new Date().toISOString().split('T')[0];
-    const todayDay = new Date().toLocaleDateString('en-US', { weekday: 'long' });
-    const currentYear = new Date().getFullYear();
-
-    const schedulingTool = agentTools.find((t) => t.type === 'scheduling');
-    const calendarIds = schedulingTool ? resolveCalendarIds(schedulingTool.config as Record<string, unknown>) : [];
-
-    if (calendarIds.length > 1) {
-      const calResult = await query<{ id: string; name: string }>(
-        'SELECT id, name FROM calendars WHERE id = ANY($1::uuid[]) AND organization_id = $2',
-        [calendarIds, organizationId]
-      );
-      const calList = calResult.rows.map((c) => `- "${c.name}" → calendar_id: ${c.id}`).join('\n');
-
-      // Fecha con el día, sin hora: estable durante el día → system.
+  // Instrucciones de agenda: fecha con el día, sin hora (estable durante el día → system).
+  if (toolset.scheduling) {
+    const { todayDate, todayDay, currentYear, calendars } = toolset.scheduling;
+    if (calendars) {
+      const calList = calendars.map((c) => `- "${c.name}" → calendar_id: ${c.id}`).join('\n');
       stableBlocks.push(`Today's date is ${todayDate} (${todayDay}). Always use the current year (${currentYear}) when interpreting user-mentioned dates and always output dates in YYYY-MM-DD format.\n\nYou have access to a scheduling system with multiple calendars:\n${calList}\n\nIMPORTANT: Use your system prompt instructions and the conversation context to determine which calendar to use. Do NOT ask the user which calendar or doctor — infer it from the conversation logic defined in your prompt. When calling check_availability or book_appointment, you MUST include the correct calendar_id based on your reasoning.\n\nScheduling flow:\n1. Determine the correct calendar based on conversation context and your prompt rules\n2. Call check_availability with the date AND the calendar_id\n3. Present the available slots to the user\n4. When the user confirms a slot, call book_appointment with date, time, name, and calendar_id`);
     } else {
       stableBlocks.push(`Today's date is ${todayDate} (${todayDay}). Always use the current year (${currentYear}) when interpreting user-mentioned dates and always output dates in YYYY-MM-DD format.\n\nYou have access to a scheduling system. When the user wants to book an appointment:\n1. First call check_availability with the requested date (YYYY-MM-DD, year ${currentYear}) to see available time slots\n2. Present the available slots to the user\n3. When the user confirms a slot, call book_appointment with the date, time, and the user's name`);
@@ -901,7 +559,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   fullSystemPrompt = stableSystem;
   const turnContext = buildTurnContext(turnBlocks);
   // web-76c: orden determinista de las herramientas (el caché de las herramientas no se pierde)
-  const sortedTools = sortToolDefinitions(llmTools);
+  const sortedTools = sortToolDefinitions(toolset.tools);
 
   // Resolve BYO API key for this agent's provider (Enterprise only)
   let resolvedByoKey: string | undefined;
@@ -979,6 +637,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   let toolTrace: TraceIteration[] = [];
   let finalAlreadyDelivered = false;
 
+  const toolContext: AgentToolContext = { conversationId, organizationId, agentId, logPrefix: '[msg-worker]' };
   const recoverLeakedCaptures = async (
     captures: Parameters<typeof extractedCapturesToToolCalls>[0]
   ): Promise<void> => {
@@ -987,7 +646,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
     );
     for (const tc of extractedCapturesToToolCalls(captures)) {
       // Side effects only; results are not fed back to the LLM.
-      await executeTool(tc, agentTools, variables, conversationId, organizationId, agentId, mcpToolMap, dropiSales);
+      await executeTool(tc, toolset, toolContext);
       toolsCalledLog.push(`${tc.name}(${JSON.stringify(tc.arguments)})[recovered]`);
     }
   };
@@ -1010,16 +669,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
           byoApiKey: resolvedByoKey,
         }),
       executeTool: async (toolCall) => {
-        const result = await executeTool(
-          toolCall,
-          agentTools,
-          variables,
-          conversationId,
-          organizationId,
-          agentId,
-          mcpToolMap,
-          dropiSales
-        );
+        const result = await executeTool(toolCall, toolset, toolContext);
         toolsCalledLog.push(`${toolCall.name}(${JSON.stringify(toolCall.arguments)})`);
         if (isEmptyShippingZonesResult(toolCall.name, result)) {
           sawEmptyShippingZones = true;
@@ -1141,7 +791,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
 
   // Dropi: the buyer must see the summary they will confirm. If this turn prepared an order and no
   // text of the turn shows its total, the server adds the fixed summary line to the reply.
-  const dropiSummaryLine = dropiSummaryFallback(dropiSales, [...deliveredIntermediates, finalResponse]);
+  const dropiSummaryLine = dropiSummaryFallback(toolset.dropiSales, [...deliveredIntermediates, finalResponse]);
   if (dropiSummaryLine) {
     if (finalAlreadyDelivered) {
       // The final text already went out as an intermediate: keep it as such and send the line alone.
@@ -1200,7 +850,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   );
 
   // The summary shown in this turn is now saved (and is sent below, in Step 14).
-  await markDropiSummaryDelivered(dropiSales);
+  await markDropiSummaryDelivered(toolset.dropiSales);
 
   // web-76c: costo IA del mes sobre el precio del plan → alerta a los superadmins (como mucho 1 al día)
   if (llmUsage.costUsd > 0) void checkAiCostAlert(organizationId);
@@ -1281,255 +931,10 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   });
 }
 
-async function executeTool(
-  toolCall: ToolCall,
-  agentTools: ToolRow[],
-  variables: AgentVariable[],
-  conversationId: string,
-  organizationId: string,
-  agentId: string,
-  mcpToolMap: Record<string, MCPToolMapping> = {},
-  dropiSales: DropiSalesContext | null = null
-): Promise<string> {
+/** Reservar una cita se hace aquí; todo lo demás, en el servicio compartido (web-101). */
+async function executeTool(toolCall: ToolCall, toolset: AgentToolset, ctx: AgentToolContext): Promise<string> {
   const { name, arguments: args } = toolCall;
-
-  // Dropi sales tools: prices, carrier, confirmation and order ownership are enforced server side.
-  if (dropiSales && isDropiSalesToolName(name)) {
-    return executeDropiSalesTool(name, args, dropiSales);
-  }
-
-  // MCP tools (prefixed with mcp_)
-  if (name.startsWith('mcp_') && mcpToolMap[name]) {
-    const { serverUrl, originalToolName, transport, extraHeaders, oauth } = mcpToolMap[name];
-    const result = await mcpOAuth.executeMCPToolWithOAuth(serverUrl, originalToolName, args, transport, extraHeaders, oauth);
-    // web-76c: catálogos (Tiendanube, WooCommerce, Venndelo…): sin metadatos ni HTML que el agente no usa
-    return pruneCatalogResult(result.content);
-  }
-
-  // Internal tool: capture_variable
-  if (name === 'capture_variable') {
-    const varName = String(args['variable_name'] ?? '');
-    const varValue = String(args['variable_value'] ?? '');
-    try {
-      const io = getIO();
-      const result = await handleCaptureVariable(conversationId, varName, varValue, variables, io);
-      return result.message;
-    } catch {
-      const result = await handleCaptureVariable(conversationId, varName, varValue, variables);
-      return result.message;
-    }
-  }
-
-  // Internal tool: get_cart_widget (lectura del carrito real; espera el estado desde el widget)
-  if (name === GET_CART_TOOL_NAME) {
-    const result = await handleGetCartWidget({ conversationId, agentId, organizationId });
-    return result.message;
-  }
-
-  // Internal tool: remove_from_cart_widget (mismo mecanismo que add_to_cart_widget)
-  if (name === REMOVE_FROM_CART_TOOL_NAME) {
-    const result = await handleRemoveFromCartWidget(args, { conversationId, agentId, organizationId });
-    return result.message;
-  }
-
-  // Internal tool: add_to_cart_widget (espera el resultado real desde el widget, hasta ~15s)
-  if (name === ADD_TO_CART_TOOL_NAME) {
-    const result = await handleAddToCartWidget(args, { conversationId, agentId, organizationId });
-    return result.message;
-  }
-
-  // Internal tool: send_media
-  if (name === 'send_media') {
-    // Single query to get all context needed
-    const ctxRes = await query<{
-      channel: string;
-      agent_id: string;
-      contact_phone: string | null;
-      waba_config: Record<string, unknown> | null;
-      contact_psid: string | null;
-      fb_config: Record<string, unknown> | null;
-      contact_telegram_chat_id: string | null;
-      tg_config: Record<string, unknown> | null;
-    }>(
-      `SELECT
-         c.channel,
-         c.agent_id,
-         co.phone AS contact_phone,
-         a.whatsapp_config AS waba_config,
-         co.facebook_psid AS contact_psid,
-         a.facebook_config AS fb_config,
-         co.telegram_chat_id AS contact_telegram_chat_id,
-         a.telegram_config AS tg_config
-       FROM conversations c
-       JOIN agents a ON a.id = c.agent_id
-       LEFT JOIN contacts co ON co.id = c.contact_id
-       WHERE c.id = $1 AND c.organization_id = $2`,
-      [conversationId, organizationId]
-    );
-
-    const ctx = ctxRes.rows[0];
-    if (!ctx) return 'Error: conversation not found';
-
-    const mediaContext: SendMediaContext = {
-      conversationId,
-      agentId: ctx.agent_id,
-      organizationId,
-      channel: ctx.channel as 'whatsapp' | 'web' | 'facebook' | 'telegram',
-    };
-
-    if (
-      ctx.channel === 'whatsapp' &&
-      ctx.waba_config?.connected &&
-      ctx.waba_config?.phone_number_id &&
-      ctx.contact_phone
-    ) {
-      mediaContext.accessToken = await resolveAccessToken(ctx.waba_config);
-      mediaContext.phoneNumberId = String(ctx.waba_config.phone_number_id);
-      mediaContext.contactPhone = ctx.contact_phone;
-    } else if (
-      ctx.channel === 'facebook' &&
-      ctx.fb_config?.connected &&
-      ctx.fb_config?.page_id &&
-      ctx.contact_psid
-    ) {
-      mediaContext.pageAccessToken = resolveMessengerAccessToken(ctx.fb_config);
-      mediaContext.recipientPsid = ctx.contact_psid;
-    } else if (
-      ctx.channel === 'telegram' &&
-      ctx.tg_config?.connected &&
-      ctx.tg_config?.bot_id &&
-      ctx.contact_telegram_chat_id
-    ) {
-      mediaContext.telegramBotToken = resolveTelegramBotToken(ctx.tg_config);
-      mediaContext.telegramChatId = ctx.contact_telegram_chat_id;
-    }
-
-    const result = await handleSendMedia(args, mediaContext);
-    return result.message;
-  }
-
-  // Internal tool: send_link_button (web-78). La lista permitida sale de la herramienta del agente.
-  if (name === LINK_BUTTON_TOOL_NAME) {
-    const tool = agentTools.find((t) => t.type === LINK_BUTTON_TOOL_TYPE && t.is_enabled);
-    if (!tool) return 'Error: buttons are not enabled for this agent. Answer normally, without a button.';
-    const ctxRes = await query<{
-      channel: string;
-      contact_phone: string | null;
-      waba_config: Record<string, unknown> | null;
-    }>(
-      `SELECT c.channel, co.phone AS contact_phone, a.whatsapp_config AS waba_config
-       FROM conversations c
-       JOIN agents a ON a.id = c.agent_id
-       LEFT JOIN contacts co ON co.id = c.contact_id
-       WHERE c.id = $1 AND c.organization_id = $2`,
-      [conversationId, organizationId]
-    );
-    const ctx = ctxRes.rows[0];
-    if (!ctx) return 'Error: conversation not found';
-    const linkContext: Parameters<typeof handleSendLinkButton>[1] = {
-      conversationId,
-      organizationId,
-      channel: ctx.channel,
-      config: tool.config,
-    };
-    if (ctx.channel === 'whatsapp' && ctx.waba_config?.connected && ctx.waba_config?.phone_number_id && ctx.contact_phone) {
-      linkContext.accessToken = await resolveAccessToken(ctx.waba_config);
-      linkContext.phoneNumberId = String(ctx.waba_config.phone_number_id);
-      linkContext.contactPhone = ctx.contact_phone;
-    }
-    const result = await handleSendLinkButton(args, linkContext);
-    return result.message;
-  }
-
-  // Internal tool: request_human_handoff
-  if (name === 'request_human_handoff') {
-    const ctxRes = await query<{
-      channel: string;
-      contact_phone: string | null;
-      waba_config: Record<string, unknown> | null;
-      contact_psid: string | null;
-      fb_config: Record<string, unknown> | null;
-      handoff_config: unknown;
-      contact_name: string | null;
-      captured_variables: Record<string, unknown> | null;
-    }>(
-      `SELECT
-         c.channel,
-         co.phone AS contact_phone,
-         a.whatsapp_config AS waba_config,
-         co.facebook_psid AS contact_psid,
-         a.facebook_config AS fb_config,
-         a.handoff_config,
-         co.name AS contact_name,
-         c.captured_variables
-       FROM conversations c
-       JOIN agents a ON a.id = c.agent_id
-       LEFT JOIN contacts co ON co.id = c.contact_id
-       WHERE c.id = $1 AND c.organization_id = $2`,
-      [conversationId, organizationId]
-    );
-    const ctx = ctxRes.rows[0];
-    if (!ctx) return 'Error: conversation not found';
-
-    const handoffContext: HumanHandoffContext = {
-      conversationId,
-      agentId,
-      organizationId,
-      channel: ctx.channel as 'whatsapp' | 'web' | 'facebook',
-      handoffConfig: resolveHandoffConfig(ctx.handoff_config),
-      knownCustomerName: resolveKnownCustomerName(ctx.contact_name, ctx.captured_variables),
-    };
-
-    if (
-      ctx.channel === 'whatsapp' &&
-      ctx.waba_config?.connected &&
-      ctx.waba_config?.phone_number_id &&
-      ctx.contact_phone
-    ) {
-      handoffContext.accessToken = await resolveAccessToken(ctx.waba_config);
-      handoffContext.phoneNumberId = String(ctx.waba_config.phone_number_id);
-      handoffContext.contactPhone = ctx.contact_phone;
-    } else if (
-      ctx.channel === 'facebook' &&
-      ctx.fb_config?.connected &&
-      ctx.fb_config?.page_id &&
-      ctx.contact_psid
-    ) {
-      handoffContext.pageAccessToken = resolveMessengerAccessToken(ctx.fb_config);
-      handoffContext.recipientPsid = ctx.contact_psid;
-    }
-
-    const result = await handleHumanHandoff(args, handoffContext);
-    return result.message;
-  }
-
-  // Scheduling tool — check available slots
-  if (name === 'check_availability') {
-    const date = String(args['date'] ?? '');
-    if (!date) return 'Please provide a date in YYYY-MM-DD format.';
-
-    // Multi-calendar: the model may only use the calendars configured on the scheduling tool
-    const schedulingTool = agentTools.find((t) => t.type === 'scheduling');
-    const allowedCalendarIds = schedulingTool ? resolveCalendarIds(schedulingTool.config as Record<string, unknown>) : [];
-    const choice = pickAllowedCalendarId(String(args['calendar_id'] ?? ''), allowedCalendarIds);
-    if (!choice.ok) {
-      return choice.reason === 'none'
-        ? 'No calendar configured for this agent.'
-        : `The calendar_id provided is not valid for this agent. Valid calendar_id values: ${allowedCalendarIds.join(', ')}.`;
-    }
-    const calendarId = choice.calendarId;
-
-    try {
-      const slots = await getAvailableSlots(organizationId, calendarId, date);
-      if (!slots.length) {
-        return `No available slots found for ${date}. Please try a different date.`;
-      }
-      const slotList = slots.map((s) => s.start).join(', ');
-      return `Available slots for ${date}: ${slotList}. Which time works best for you?`;
-    } catch {
-      return `Could not check availability for ${date}. Please try again.`;
-    }
-  }
+  const { conversationId, organizationId } = ctx;
 
   // Scheduling tool — book appointment
   if (name === 'book_appointment') {
@@ -1540,8 +945,7 @@ async function executeTool(
     if (!date || !time) return 'Please provide both date and time for the appointment.';
 
     // Multi-calendar: the model may only use the calendars configured on the scheduling tool
-    const schedulingTool = agentTools.find((t) => t.type === 'scheduling');
-    const allowedCalendarIds = schedulingTool ? resolveCalendarIds(schedulingTool.config as Record<string, unknown>) : [];
+    const allowedCalendarIds = allowedCalendarIdsOf(toolset.agentTools);
     const choice = pickAllowedCalendarId(String(args['calendar_id'] ?? ''), allowedCalendarIds);
     if (!choice.ok) {
       return choice.reason === 'none'
@@ -1756,50 +1160,7 @@ async function executeTool(
     }
   }
 
-  // Internal tool: email_notification (per-tool-instance config)
-  const emailNotifTool = agentTools.find(
-    (t) =>
-      t.type === 'email_notification' &&
-      t.name.replace(/\s+/g, '_').toLowerCase() === name
-  );
-
-  if (emailNotifTool) {
-    const result = await handleSendEmailNotification(args, {
-      conversationId,
-      agentId,
-      organizationId,
-      toolId: emailNotifTool.id,
-      toolName: emailNotifTool.name,
-      config: emailNotifTool.config as unknown as EmailNotificationToolConfig,
-    });
-    return result.message;
-  }
-
-  // Custom function tools
-  const toolDef = agentTools.find(
-    (t) => t.type === 'custom_function' && t.name.replace(/\s+/g, '_').toLowerCase() === name
-  );
-
-  if (toolDef) {
-    try {
-      const { schema, values } = await loadAgentConfigForDeepInject(agentId);
-      const resolvedConfig = injectConfigVariablesDeep(
-        revealCustomFunctionConfig(toolDef.config as Record<string, unknown>),
-        schema,
-        values
-      );
-      console.log(`[msg-worker] Custom function "${name}" — config resolved (placeholders substituted)`);
-      return await executeCustomFunction(
-        resolvedConfig as unknown as Parameters<typeof executeCustomFunction>[0],
-        args
-      );
-    } catch (err) {
-      console.error(`[msg-worker] Custom function "${name}" failed:`, (err as Error).message);
-      return `Error executing ${name}: ${(err as Error).message}`;
-    }
-  }
-
-  return `Tool ${name} is not available.`;
+  return executeAgentTool(toolCall, toolset, ctx);
 }
 
 interface SavedMessages {

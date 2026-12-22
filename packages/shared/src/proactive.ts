@@ -37,6 +37,8 @@ export const proactiveConfigSchema = z
     // web-99b: tiempos del preset de su objetivo o personalizados (validados con validateCadence)
     cadence_mode: z.enum(['preset', 'custom']).optional(),
     custom_cadence: z.unknown().optional(),
+    // web-101: datos reales con las herramientas de consulta del agente
+    use_tools: z.boolean().optional(),
   })
   .strict();
 
@@ -51,6 +53,8 @@ export interface ProactiveConfig {
   /** web-99b: 'preset' = los tiempos de su objetivo (Admin o código); 'custom' = `custom_cadence`. */
   cadence_mode: 'preset' | 'custom';
   custom_cadence: ProactiveCadence | null;
+  /** web-101: consultar con las herramientas del agente (nunca escribir). Encendido salvo que se apague. */
+  use_tools: boolean;
 }
 
 /** La configuración guardada (JSONB, puede venir vacía o vieja) con los valores por defecto. */
@@ -71,6 +75,7 @@ export function normalizeProactiveConfig(raw: unknown): ProactiveConfig {
     template_id: typeof o['template_id'] === 'string' ? o['template_id'] : null,
     cadence_mode: o['cadence_mode'] === 'custom' ? 'custom' : 'preset',
     custom_cadence: parseCadence(o['custom_cadence']),
+    use_tools: o['use_tools'] !== false,
   };
 }
 
