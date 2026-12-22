@@ -706,6 +706,8 @@
         "filesMany": "{n} knowledge files",
         "filesUnlimited": "Unlimited files",
         "byoKey": "Bring your own API key",
+        "coexistence": "WhatsApp Business app coexistence",
+        "proactive": "Proactive follow-up",
         "subAccounts": "Up to {n} sub-accounts that share your account's plan and messages",
         "subAccountsUnlimited": "Unlimited sub-accounts that share your account's plan and messages"
       },
@@ -749,6 +751,11 @@
         "count": "{n} features",
         "included": "Included",
         "notIncluded": "Not included",
+        "newBadge": "New",
+        "help": {
+          "coexistence": "Connect the number you already use in the WhatsApp Business app: your agent replies and you keep answering from your phone.",
+          "proactive": "The agent picks up conversations that were left unanswered on its own."
+        },
         "unlimitedM": "Unlimited",
         "unlimitedF": "Unlimited",
         "groups": {
@@ -764,6 +771,7 @@
           "support": "Support",
           "web": "Web widget",
           "whatsapp": "WhatsApp Business",
+          "coexistence": "WhatsApp Business app coexistence",
           "email": "Email",
           "telegram": "Telegram",
           "facebook": "Messenger",

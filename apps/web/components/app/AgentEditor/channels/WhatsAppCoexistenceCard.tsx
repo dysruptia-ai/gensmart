@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Info, Smartphone, Unplug } from 'lucide-react';
+import Link from 'next/link';
+import { Info, Lock, Smartphone, Unplug } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from '../../Inbox/InboxButton';
@@ -20,6 +21,8 @@ export interface CoexistenceStatus {
   verifiedName?: string | null;
   phoneNumberId: string | null;
   connectionMode?: 'cloud_api' | 'coexistence' | null;
+  /** web-100: el plan incluye coexistencia (Pro y Enterprise). `false` = candado, sin conectar ni reconectar. */
+  coexistenceAvailable?: boolean;
   /** web-94: solo en coexistencia. */
   coexistenceSync?: CoexistenceSyncStatus | null;
   /** web-96: solo en coexistencia. Minutos que el agente espera desde el último mensaje del dueño en la app. */
@@ -275,6 +278,14 @@ export function CoexistenceView({
   const humanIdle = status?.humanIdleMinutes ?? HUMAN_IDLE_DEFAULT;
   const connected = !!status?.connected;
   const mode = connected ? (status?.connectionMode ?? 'cloud_api') : null;
+  // web-100: solo `false` explícito bloquea (el servidor es quien decide al conectar)
+  const planBlocked = status?.coexistenceAvailable === false;
+  const everCoexistence = mode === 'coexistence' || (!connected && !!status?.coexistenceDisconnection);
+  const upgradeLink = (
+    <Link className={c.upgrade} href="/dashboard/billing">
+      {tc('upgrade')}
+    </Link>
+  );
 
   return (
     <ChannelCard
@@ -300,6 +311,15 @@ export function CoexistenceView({
             <Smartphone size={12} aria-hidden="true" />
             {tc('active')}
           </span>
+          {planBlocked && (
+            <>
+              <div className={c.notice} role="status">
+                <Lock size={14} className={c.noticeIcon} aria-hidden="true" />
+                <span>{tc('planLost.connected')}</span>
+              </div>
+              {upgradeLink}
+            </>
+          )}
           <p className={styles.small}>{tc('connectedNote')}</p>
           <div className={c.field}>
             <label className={c.title} htmlFor={idleId}>{tc('humanIdle.label')}</label>
@@ -324,7 +344,7 @@ export function CoexistenceView({
                 <li>{tc('sync.contacts')}: {tc(SYNC_LABEL[status.coexistenceSync.contacts.status])}</li>
                 <li>{tc('sync.history')}: {tc(SYNC_LABEL[status.coexistenceSync.history.status])}</li>
               </ul>
-              {status.coexistenceSync.canRetry && !readOnly && onRetrySync && (
+              {status.coexistenceSync.canRetry && !planBlocked && !readOnly && onRetrySync && (
                 <span className={styles.actions}>
                   <InboxButton loading={retryingSync} onClick={onRetrySync}>
                     {tc('sync.retry')}
@@ -336,7 +356,22 @@ export function CoexistenceView({
         </>
       )}
 
-      {status && mode === 'cloud_api' && <span>{tc('cloudApiNote')}</span>}
+      {/* web-100: Solo y Starter, sin coexistencia (tampoco con la API conectada): qué es y el candado */}
+      {status && planBlocked && !everCoexistence && (
+        <>
+          <div className={c.locked}>
+            <span className={c.lockIcon} aria-hidden="true">
+              <Lock size={18} />
+            </span>
+            <span>
+              {tc('description')} <strong className={c.lockedPlan}>{tc('lockedPlan')}</strong>
+            </span>
+          </div>
+          {upgradeLink}
+        </>
+      )}
+
+      {status && !planBlocked && mode === 'cloud_api' && <span>{tc('cloudApiNote')}</span>}
 
       {status && !connected && status.coexistenceDisconnection && (
         <>
@@ -351,10 +386,15 @@ export function CoexistenceView({
             )}
           </p>
           <div className={c.notice}>
-            <Info size={14} className={c.noticeIcon} aria-hidden="true" />
-            <span>{tc('disconnected.historyNote')}</span>
+            {planBlocked ? (
+              <Lock size={14} className={c.noticeIcon} aria-hidden="true" />
+            ) : (
+              <Info size={14} className={c.noticeIcon} aria-hidden="true" />
+            )}
+            <span>{tc(planBlocked ? 'planLost.disconnected' : 'disconnected.historyNote')}</span>
           </div>
-          {!readOnly && (
+          {planBlocked && upgradeLink}
+          {!planBlocked && !readOnly && (
             <span className={styles.actions}>
               <InboxButton variant="primary" loading={connecting} onClick={onConnect}>
                 {tc('disconnected.reconnect')}
@@ -365,7 +405,7 @@ export function CoexistenceView({
         </>
       )}
 
-      {status && !connected && !status.coexistenceDisconnection && (
+      {status && !planBlocked && !connected && !status.coexistenceDisconnection && (
         <>
           <span>{tc('description')}</span>
           <p className={c.title}>{tc('requirementsTitle')}</p>

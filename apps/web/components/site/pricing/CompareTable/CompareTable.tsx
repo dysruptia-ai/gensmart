@@ -43,12 +43,14 @@ export default function CompareTable() {
       return next;
     });
 
-  const renderCell = (cell: CompareCell) => {
+  const renderCell = (cell: CompareCell, highlighted: boolean) => {
     if (cell.kind === 'text') return cell.text;
     const yes = cell.kind === 'yes';
     return (
       <>
-        <span aria-hidden="true">{yes ? '✓' : '−'}</span>
+        <span aria-hidden="true" className={yes && highlighted ? styles.yesMark : undefined}>
+          {yes ? '✓' : '−'}
+        </span>
         <span className={styles.srOnly}>{t(yes ? `${C}.included` : `${C}.notIncluded`)}</span>
       </>
     );
@@ -88,6 +90,8 @@ export default function CompareTable() {
             {groups.map((group) => {
               const expanded = isOpen(group.id);
               const bodyId = `cmp-${group.id}`;
+              // Grupo cerrado con una fila resaltada: la etiqueta sube al encabezado para que no quede escondida
+              const groupBadge = enhanced && !expanded ? group.rows.find((r) => r.highlight)?.highlight?.badge : undefined;
               return (
                 <tbody key={group.id} id={bodyId} className={expanded ? styles.open : undefined}>
                   <tr className={styles.group}>
@@ -100,7 +104,8 @@ export default function CompareTable() {
                         onClick={() => toggle(group.id)}
                         disabled={!enhanced}
                       >
-                        <span>{group.label}</span>
+                        <span>{group.label}</span>{' '}
+                        {groupBadge ? <span className={styles.badge}>{groupBadge}</span> : null}
                         {enhanced ? (
                           <>
                             <span className={styles.count}>
@@ -113,8 +118,18 @@ export default function CompareTable() {
                     </th>
                   </tr>
                   {group.rows.map((row) => (
-                    <tr key={row.id} className={styles.row}>
-                      <th scope="row">{row.label}</th>
+                    <tr key={row.id} className={`${styles.row} ${row.highlight ? styles.highlight : ''}`}>
+                      {/* abbr: al recorrer las celdas, el lector dice el nombre corto y no la frase de ayuda */}
+                      <th scope="row" abbr={row.highlight ? row.label : undefined}>
+                        {row.label}
+                        {row.highlight ? (
+                          <>
+                            {' '}
+                            <span className={styles.badge}>{row.highlight.badge}</span>
+                            <span className={styles.help}>{row.highlight.help}</span>
+                          </>
+                        ) : null}
+                      </th>
                       {row.cells.map((cell, i) => {
                         const plan = PLAN_IDS[i];
                         const classes = [
@@ -125,7 +140,7 @@ export default function CompareTable() {
                           .join(' ');
                         return (
                           <td key={plan} className={classes || undefined}>
-                            {renderCell(cell)}
+                            {renderCell(cell, !!row.highlight)}
                           </td>
                         );
                       })}

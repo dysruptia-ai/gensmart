@@ -109,6 +109,53 @@
   background: color-mix(in srgb, var(--gs-brand-bright) 7%, transparent);
 }
 
+/* web-100: filas resaltadas (coexistencia y seguimiento proactivo) */
+.highlight {
+  --cmp-highlight: color-mix(in srgb, var(--gs-brand-bright) 6%, var(--gs-ground));
+  background: var(--cmp-highlight);
+}
+
+.table .highlight th[scope='row'] {
+  font-weight: 700;
+}
+
+.badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border: 1px solid var(--gs-brand-line);
+  border-radius: var(--gs-r-pill);
+  background: var(--gs-brand-tint);
+  color: var(--gs-brand-bright);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.help {
+  display: block;
+  max-width: 46ch;
+  margin-top: 4px;
+  color: var(--gs-ink-300);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.yesMark {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--gs-brand-bright);
+  color: var(--gs-brand-ink);
+  line-height: 1;
+}
+
 .group th {
   padding-block: 15px;
   background: var(--gs-ink-800);
@@ -197,6 +244,15 @@
     max-width: 170px;
     background: var(--gs-ground);
     box-shadow: 1px 0 0 var(--gs-panel-line);
+  }
+
+  /* La columna fija tapa las celdas al desplazar: el fondo del resaltado tiene que ser opaco */
+  .table .highlight th[scope='row'] {
+    background: var(--cmp-highlight);
+  }
+
+  .help {
+    font-size: 13px;
   }
 
   .groupBtn {

@@ -669,7 +669,9 @@
       "subAccounts_other": "{n} subcuentas",
       "subAccountsUnlimited": "Subcuentas ilimitadas",
       "subAccountsNone": "Sin subcuentas",
-      "channels": "{n} canales"
+      "channels": "{n} canales",
+      "coexistence": "Coexistencia con la app WhatsApp Business",
+      "proactive": "Seguimiento proactivo"
     },
     "usage": {
       "title": "Uso de este mes",
@@ -4616,6 +4618,12 @@
         "reqHistory": "Al conectar importamos tus contactos y hasta 6 meses de historial (los archivos solo de los últimos 14 días), una sola vez.",
         "handoffNotice": "Cuando respondes desde el celular, el agente espera a que termines y retoma si el cliente queda sin respuesta.",
         "connect": "Conectar mi WhatsApp Business",
+        "lockedPlan": "Disponible en Pro y Enterprise.",
+        "upgrade": "Ver Plan y facturación",
+        "planLost": {
+          "connected": "Tu plan ya no incluye coexistencia: el número sigue conectado; para volver a conectarlo necesitas Pro o Enterprise.",
+          "disconnected": "Tu plan ya no incluye coexistencia: para volver a conectar este número necesitas Pro o Enterprise."
+        },
         "active": "Coexistencia activa",
         "connectedNote": "Para usar o desconectar el canal, usa la tarjeta WhatsApp. También puedes desconectarlo desde la app WhatsApp Business del celular.",
         "cloudApiNote": "Este agente ya tiene WhatsApp conectado por la API. Para usar coexistencia, desconéctalo primero en la tarjeta WhatsApp.",

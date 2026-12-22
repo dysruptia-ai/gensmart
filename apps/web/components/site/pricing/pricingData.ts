@@ -108,6 +108,9 @@ export function planFeatures(id: PlanId, t: SiteT, lang: SiteLanguage): string[]
   );
   items.push(t(`${f}.messages`, { n: n(l.messagesPerMonth) }));
   items.push(l.contacts === Infinity ? t(`${f}.contactsUnlimited`) : t(`${f}.contacts`, { n: n(l.contacts) }));
+  // web-100: van después de las tres primeras (EcommercePlans usa agentes, mensajes y contactos por posición)
+  if (l.whatsappCoexistence) items.push(t(`${f}.coexistence`));
+  if (l.proactiveFollowups) items.push(t(`${f}.proactive`));
   items.push(
     hasAllChannels(id)
       ? t(`${f}.channelsAll`, { n: ALL_CHANNELS.length })
@@ -116,11 +119,14 @@ export function planFeatures(id: PlanId, t: SiteT, lang: SiteLanguage): string[]
   if (l.voiceMessages && l.imageVision) items.push(t(`${f}.voiceAndImages`));
   else if (l.voiceMessages) items.push(t(`${f}.voice`));
   else if (l.imageVision) items.push(t(`${f}.images`));
-  items.push(
-    l.knowledgeFiles === Infinity
-      ? t(`${f}.filesUnlimited`)
-      : t(l.knowledgeFiles === 1 ? `${f}.filesOne` : `${f}.filesMany`, { n: n(l.knowledgeFiles) })
-  );
+  // web-100: con las dos funciones nuevas, los archivos quedan solo en la comparativa (para no alargar la lista)
+  if (!l.whatsappCoexistence && !l.proactiveFollowups) {
+    items.push(
+      l.knowledgeFiles === Infinity
+        ? t(`${f}.filesUnlimited`)
+        : t(l.knowledgeFiles === 1 ? `${f}.filesOne` : `${f}.filesMany`, { n: n(l.knowledgeFiles) })
+    );
+  }
   items.push(t(`${P}.support.${id}`));
   if (l.byoApiKey) items.push(t(`${f}.byoKey`));
   // web-66: las subcuentas usan el plan y el cupo de la cuenta principal (billing-family.service.ts)
@@ -148,9 +154,15 @@ export const METER_TOTAL_DOTS = METER_DOTS;
 // ── Comparativa ────────────────────────────────────────────────────────────
 
 export type CompareCell = { kind: 'text'; text: string } | { kind: 'yes' } | { kind: 'no' };
+/** web-100: fila resaltada: etiqueta junto al nombre y una frase de ayuda debajo. */
+export interface CompareHighlight {
+  badge: string;
+  help: string;
+}
 export interface CompareRow {
   id: string;
   label: string;
+  highlight?: CompareHighlight;
   cells: CompareCell[];
 }
 export interface CompareGroup {
@@ -180,6 +192,11 @@ export function compareGroups(t: SiteT, lang: SiteLanguage): CompareGroup[] {
     label: t(`${c}.rows.${id}`),
     cells: PLAN_IDS.map(cell),
   });
+  /** web-100: las dos funciones nuevas de Pro y Enterprise. */
+  const highlighted = (id: 'coexistence' | 'proactive', cell: (plan: PlanId) => CompareCell): CompareRow => ({
+    ...row(id, cell),
+    highlight: { badge: t(`${c}.newBadge`), help: t(`${c}.help.${id}`) },
+  });
   const L = (plan: PlanId) => PLAN_LIMITS[plan];
   const channelRow = (channel: (typeof CHANNEL_ORDER)[number]) =>
     row(channel, (p) => bool((L(p).channels as readonly string[]).includes(channel)));
@@ -201,6 +218,7 @@ export function compareGroups(t: SiteT, lang: SiteLanguage): CompareGroup[] {
       rows: [
         channelRow('web'),
         channelRow('whatsapp'),
+        highlighted('coexistence', (p) => bool(L(p).whatsappCoexistence)),
         channelRow('email'),
         channelRow('telegram'),
         channelRow('facebook'),
@@ -222,14 +240,14 @@ export function compareGroups(t: SiteT, lang: SiteLanguage): CompareGroup[] {
       id: 'crm',
       label: t(`${c}.groups.crm`),
       rows: [
+        // web-99: seguimiento proactivo (Pro y Enterprise); web-100: primera del grupo y resaltada
+        highlighted('proactive', (p) => bool(L(p).proactiveFollowups)),
         row('files', (p) => count(L(p).knowledgeFiles, 'M')),
         row('functions', (p) => count(L(p).customFunctions, 'F')),
         row('mcp', (p) => count(L(p).mcpServers, 'F')),
         row('emailAlerts', (p) => count(L(p).emailNotificationTools, 'M')),
         row('subAccounts', (p) => count(L(p).subAccounts, 'F')),
         row('takeover', (p) => bool(L(p).humanTakeover)),
-        // web-99: seguimiento proactivo (Pro y Enterprise)
-        row('proactive', (p) => bool(L(p).proactiveFollowups)),
       ],
     },
   ];

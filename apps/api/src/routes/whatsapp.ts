@@ -1469,6 +1469,20 @@ router.post(
   }
 );
 
+/**
+ * web-100: la coexistencia es de Pro y Enterprise (y del agente demo de socios). Solo frena conectar y volver
+ * a pedir la importación: un agente ya conectado sigue recibiendo mensajes y ecos aunque baje de plan.
+ */
+async function assertCoexistencePlan(req: Request, agentId: string): Promise<void> {
+  const r = await query<{ partner_demo_of: string | null }>(
+    'SELECT partner_demo_of FROM agents WHERE id = $1 AND organization_id = $2',
+    [agentId, req.org!.id]
+  );
+  if (!limitsForAgent(req.org!.plan, r.rows[0] ?? null).whatsappCoexistence) {
+    throw new AppError(403, 'Connecting the WhatsApp Business app requires the Pro plan or higher', 'PLAN_LIMIT');
+  }
+}
+
 // ── POST /api/whatsapp/coexistence-signup-complete ──────────────────────────
 // web-94: conecta un número de la app WhatsApp Business (coexistencia) y pide las dos sincronizaciones
 const coexistenceSignupSchema = z.object({
@@ -1488,6 +1502,7 @@ router.post(
       const parsed = coexistenceSignupSchema.safeParse(req.body);
       if (!parsed.success) throw new AppError(400, 'Missing agentId or fbCode', 'VALIDATION_ERROR');
       const { agentId, fbCode, signupEvent } = parsed.data;
+      await assertCoexistencePlan(req, agentId);
       res.json(await completeCoexistenceSignup({ orgId: req.org!.id, agentId, fbCode, signupEvent }));
     } catch (err) {
       next(err);
@@ -1505,7 +1520,9 @@ router.post(
   validateUUID('agentId'),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const result = await retryFailedCoexistenceSync(String(req.params['agentId']), req.org!.id);
+      const agentId = String(req.params['agentId']);
+      await assertCoexistencePlan(req, agentId);
+      const result = await retryFailedCoexistenceSync(agentId, req.org!.id);
       res.json({
         retried: result.retried,
         coexistenceSync: {
@@ -1569,8 +1586,9 @@ router.get(
         id: string;
         whatsapp_config: Record<string, unknown>;
         channels: string[];
+        partner_demo_of: string | null;
       }>(
-        'SELECT id, whatsapp_config, channels FROM agents WHERE id = $1 AND organization_id = $2',
+        'SELECT id, whatsapp_config, channels, partner_demo_of FROM agents WHERE id = $1 AND organization_id = $2',
         [agentId, req.org!.id]
       );
 
@@ -1593,6 +1611,8 @@ router.get(
         webhookUrl: `${env.API_URL}/api/whatsapp/webhook`,
         channelEnabled: (agent.channels ?? []).includes('whatsapp'),
         connectionMode: whatsappConnectionMode(cfg),
+        // web-100: según el plan (candado de la tarjeta WhatsApp Business app)
+        coexistenceAvailable: limitsForAgent(req.org!.plan, agent).whatsappCoexistence,
         ...(cfg['connection_mode'] === 'coexistence'
           ? { coexistenceSync: publicCoexistenceSync(cfg), humanIdleMinutes: humanIdleMinutes(cfg) }
           : {}),
