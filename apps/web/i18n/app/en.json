@@ -3552,7 +3552,8 @@
       "optedOut": "Does not want follow-ups",
       "optOutClear": "Remove",
       "optOutCleared": "The contact can receive follow-ups again",
-      "optOutClearFailed": "Could not remove it"
+      "optOutClearFailed": "Could not remove it",
+      "replied": "Replied to the follow-up (attempt {attempt})"
     }
   },
   "reports": {
@@ -4994,7 +4995,44 @@
           "shipping_rates": "shipping quote",
           "get_shipping_rates": "shipping quote",
           "cotizar_envio": "shipping quote"
-        }
+        },
+        "runMoreSlots": "+{more} more"
+      },
+      "results": {
+        "title": "Results (last {days} days)",
+        "reading": "Results within 7 days after a follow-up.",
+        "period": "Period",
+        "days": "{days} days",
+        "recovered": "Conversations recovered",
+        "advanced": "Moved forward in the funnel",
+        "appointments": "Appointments",
+        "orders": "Orders placed",
+        "sales": "Value of orders placed",
+        "estimated": "Estimated value of appointments and leads:",
+        "estimatedNote": "(based on the value you set)",
+        "estimatedAppointments_one": "{count} appointment × {value}",
+        "estimatedAppointments_other": "{count} appointments × {value}",
+        "estimatedLeads_one": "{count} lead × {value}",
+        "estimatedLeads_other": "{count} leads × {value}",
+        "estimatedOnce": "Each conversation counts only once, and those that already bought are left out.",
+        "storeNote": "Orders from your online store aren’t counted here yet; use the estimated value.",
+        "empty": "No recovered conversations in this period yet.",
+        "listTitle": "Latest recovered conversations",
+        "attempt": "attempt {attempt}",
+        "kinds": {
+          "replied": "Replied",
+          "advanced": "Moved forward in the funnel",
+          "booked": "Booked",
+          "bought": "Bought"
+        },
+        "error": "Couldn’t load the results."
+      },
+      "value": {
+        "title": "How much is it worth to you…?",
+        "help": "Optional. Used to estimate what follow-ups bring in; shown separately from orders placed.",
+        "appointment": "An appointment",
+        "qualified_lead": "A lead that moves forward in the funnel",
+        "currency": "Currency"
       }
     }
   },
@@ -5454,6 +5492,22 @@
       "title": "Start with your first agent",
       "text": "Once your agents start talking to people, you'll see leads, your pipeline and what needs attention each day here.",
       "inbox": "Go to the Inbox"
+    },
+    "proactive": {
+      "title": "Proactive follow-up",
+      "recovered_one": "Recovered {count} conversation this month",
+      "recovered_other": "Recovered {count} conversations this month",
+      "none_one": "Sent {count} follow-up; no replies yet this month.",
+      "none_other": "Sent {count} follow-ups; no replies yet this month.",
+      "appointments_one": "{count} appointment",
+      "appointments_other": "{count} appointments",
+      "orders_one": "{count} order placed for {total}",
+      "orders_other": "{count} orders placed for {total}",
+      "detail": "See details",
+      "discoverTitle": "Pick up conversations left without a reply",
+      "discoverText": "Your plan includes proactive follow-up: the agent writes again when a customer stops replying.",
+      "activate": "Turn it on",
+      "close": "Close"
     }
   },
   "contactsList": {

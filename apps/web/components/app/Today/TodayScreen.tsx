@@ -16,6 +16,8 @@ import LeadsChart from './LeadsChart';
 import FunnelCard from './FunnelCard';
 import AgentsCard from './AgentsCard';
 import RecentLeadsCard from './RecentLeadsCard';
+import ProactiveCard from './ProactiveCard';
+import type { TodayProactive } from '@/lib/proactive-results';
 import { dayPart, isNewAccount } from './todayFormat';
 import type { FunnelOverview, InboxCounts, RecentLead, TodayStats, TopAgent } from './types';
 import styles from './TodayScreen.module.css';
@@ -36,6 +38,8 @@ export default function TodayScreen() {
   const funnel = useApiData<FunnelOverview>('/api/dashboard/funnel-overview');
   const agents = useApiData<{ agents: TopAgent[] }>('/api/dashboard/top-agents');
   const leads = useApiData<{ leads: RecentLead[] }>('/api/dashboard/recent-leads');
+
+  const proactive = useApiData<TodayProactive>('/api/dashboard/proactive');
 
   const timeZone = stats.data?.forToday.timeZone ?? org?.timeZone;
   const firstName = user?.name?.trim().split(/\s+/)[0] ?? '';
@@ -93,6 +97,7 @@ export default function TodayScreen() {
           error={stats.error || counts.error}
           onRetry={reloadForToday}
         />
+        {user && <ProactiveCard key={user.orgId} data={proactive.data} orgId={user.orgId} canManage={canCreate} />}
         <SummaryTiles
           stats={stats.data}
           loading={stats.loading}

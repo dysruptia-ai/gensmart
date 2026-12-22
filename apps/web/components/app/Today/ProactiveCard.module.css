@@ -1,0 +1,114 @@
+.card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-r-lg);
+  background: var(--app-card);
+  color: var(--app-ink);
+}
+
+.discover {
+  border-style: dashed;
+}
+
+.icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--app-ok-bg);
+  color: var(--app-ok);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--app-font-display);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.main {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.detail {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--app-soft);
+}
+
+.link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--app-link);
+}
+
+.close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--app-r-sm);
+  background: transparent;
+  color: var(--app-mute);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--app-active);
+}
+
+.link:focus-visible,
+.close:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767.98px) {
+  .card {
+    position: relative;
+    flex-wrap: wrap;
+  }
+
+  .text {
+    flex-basis: calc(100% - 52px);
+  }
+
+  .link {
+    margin-left: 52px;
+  }
+
+  .discover .text {
+    padding-right: 28px;
+  }
+
+  .close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+  }
+}

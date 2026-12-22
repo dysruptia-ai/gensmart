@@ -902,6 +902,13 @@ export function orderCapDecision(
   return null;
 }
 
+/**
+ * Orders that will not be paid: cancelled, returned or rejected. Dropi's status is free text that also
+ * carries the carrier's wording ("CANCELADO", "EN PROCESO DE DEVOLUCION"), so the roots are matched instead of
+ * exact values. Case-insensitive; safe in SQL (`~*`). An unknown status is NOT void.
+ */
+export const DROPI_VOID_STATUS_PATTERN = ['cancelad', 'anulad', 'devol', 'devuel', 'rechaz'].join('|');
+
 export interface ParsedOrder {
   orderId: string;
   status: string;

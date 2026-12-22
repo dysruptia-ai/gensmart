@@ -3552,7 +3552,8 @@
       "optedOut": "No quiere recibir seguimientos",
       "optOutClear": "Quitar",
       "optOutCleared": "El contacto puede volver a recibir seguimientos",
-      "optOutClearFailed": "No se pudo quitar"
+      "optOutClearFailed": "No se pudo quitar",
+      "replied": "Respondió al seguimiento (intento {attempt})"
     }
   },
   "reports": {
@@ -4994,7 +4995,44 @@
           "shipping_rates": "cotizar envío",
           "get_shipping_rates": "cotizar envío",
           "cotizar_envio": "cotizar envío"
-        }
+        },
+        "runMoreSlots": "+{more} más"
+      },
+      "results": {
+        "title": "Resultados (últimos {days} días)",
+        "reading": "Resultados ocurridos en los 7 días siguientes a un seguimiento.",
+        "period": "Período",
+        "days": "{days} días",
+        "recovered": "Conversaciones retomadas",
+        "advanced": "Avanzaron en el embudo",
+        "appointments": "Citas",
+        "orders": "Pedidos creados",
+        "sales": "Valor de los pedidos creados",
+        "estimated": "Valor estimado de citas y leads:",
+        "estimatedNote": "(según el valor que definiste)",
+        "estimatedAppointments_one": "{count} cita × {value}",
+        "estimatedAppointments_other": "{count} citas × {value}",
+        "estimatedLeads_one": "{count} lead × {value}",
+        "estimatedLeads_other": "{count} leads × {value}",
+        "estimatedOnce": "Cada conversación cuenta una sola vez y las que ya compraron no entran.",
+        "storeNote": "Los pedidos de tu tienda en línea aún no se cuentan aquí; usa el valor estimado.",
+        "empty": "Todavía no hay conversaciones retomadas en este período.",
+        "listTitle": "Últimas conversaciones retomadas",
+        "attempt": "intento {attempt}",
+        "kinds": {
+          "replied": "Respondió",
+          "advanced": "Avanzó en el embudo",
+          "booked": "Agendó",
+          "bought": "Compró"
+        },
+        "error": "No se pudieron cargar los resultados."
+      },
+      "value": {
+        "title": "¿Cuánto vale para ti…?",
+        "help": "Opcional. Sirve para estimar lo que trae el seguimiento; se muestra aparte de los pedidos creados.",
+        "appointment": "Una cita",
+        "qualified_lead": "Un lead que avanza en el embudo",
+        "currency": "Moneda"
       }
     }
   },
@@ -5454,6 +5492,22 @@
       "title": "Empieza por tu primer agente",
       "text": "Cuando tus agentes empiecen a conversar, aquí verás los leads, el embudo y lo que pide atención cada día.",
       "inbox": "Ir a la Bandeja"
+    },
+    "proactive": {
+      "title": "Seguimiento proactivo",
+      "recovered_one": "Este mes retomó {count} conversación",
+      "recovered_other": "Este mes retomó {count} conversaciones",
+      "none_one": "Envió {count} seguimiento; aún sin respuestas este mes.",
+      "none_other": "Envió {count} seguimientos; aún sin respuestas este mes.",
+      "appointments_one": "{count} cita",
+      "appointments_other": "{count} citas",
+      "orders_one": "{count} pedido creado por {total}",
+      "orders_other": "{count} pedidos creados por {total}",
+      "detail": "Ver detalle",
+      "discoverTitle": "Retoma las conversaciones que quedan sin respuesta",
+      "discoverText": "Tu plan incluye el seguimiento proactivo: el agente vuelve a escribir cuando un cliente deja de responder.",
+      "activate": "Activarlo",
+      "close": "Cerrar"
     }
   },
   "contactsList": {

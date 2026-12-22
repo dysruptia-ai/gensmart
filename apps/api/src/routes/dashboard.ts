@@ -6,6 +6,7 @@ import { query } from '../config/database';
 import { getFamilyMessageUsage } from '../services/usage.service';
 
 import { getOrgTimezone } from '../services/conversation-events.service';
+import { todayProactive } from '../services/proactive-attribution.service';
 
 
 const router = Router();
@@ -389,6 +390,21 @@ router.get(
           agentId: row.agent_id,
         })),
       });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// GET /api/dashboard/proactive (web-102): la tarjeta "Seguimiento proactivo" de Hoy
+router.get(
+  '/proactive',
+  requireAuth,
+  orgContext,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const orgId = req.org!.id;
+      res.json(await todayProactive(orgId, req.org!.plan, (await getOrgTimezone(orgId)) ?? 'UTC'));
     } catch (err) {
       next(err);
     }

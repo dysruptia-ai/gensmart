@@ -109,7 +109,7 @@ export interface ProactiveTool {
 }
 
 export type ProactiveToolSummary =
-  | { type: 'slots'; date: string; slots: string[] }
+  | { type: 'slots'; date: string; slots: string[]; more?: number }
   | { type: 'products'; items: Array<{ name: string; price: string | null; stock: string | null }> }
   | { type: 'order'; status: string | null; total: string | null }
   | { type: 'shipping'; shipping: string | null; total: string | null };
@@ -142,7 +142,8 @@ export function toolRunText(run: ProactiveToolRun, t: Translate): string {
   const s = run.summary;
   if (!s) return t(`${TOOLS}.runOk`);
   if (s.type === 'slots') {
-    return s.slots.length ? t(`${TOOLS}.runSlots`, { date: s.date, slots: s.slots.join(', ') }) : t(`${TOOLS}.runNoSlots`, { date: s.date });
+    const more = s.more ? ` ${t(`${TOOLS}.runMoreSlots`, { more: s.more })}` : '';
+    return s.slots.length ? t(`${TOOLS}.runSlots`, { date: s.date, slots: s.slots.join(', ') + more }) : t(`${TOOLS}.runNoSlots`, { date: s.date });
   }
   if (s.type === 'products') {
     return s.items

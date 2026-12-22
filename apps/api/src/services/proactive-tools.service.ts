@@ -115,7 +115,8 @@ export function followupToolLabel(name: string, toolset: AgentToolset): Followup
 }
 
 export type ToolRunSummary =
-  | { type: 'slots'; date: string; slots: string[] }
+  /** `more`: cuántos horarios quedaron fuera de `slots` (solo si hubo más de 8). */
+  | { type: 'slots'; date: string; slots: string[]; more?: number }
   | { type: 'products'; items: Array<{ name: string; price: string | null; stock: string | null }> }
   | { type: 'order'; status: string | null; total: string | null }
   | { type: 'shipping'; shipping: string | null; total: string | null };
@@ -149,6 +150,8 @@ function mainRecords(data: unknown): Array<Record<string, unknown>> {
   return [root];
 }
 
+const SUMMARY_MAX_SLOTS = 8;
+
 /**
  * Resumen corto de una consulta para el simulador, por lista blanca de campos: nunca datos del comprador
  * (nombre, dirección, teléfono, guía). Null: devolvió datos que no sabemos resumir sin ese riesgo.
@@ -156,7 +159,9 @@ function mainRecords(data: unknown): Array<Record<string, unknown>> {
 export function summarizeToolRun(tool: string, args: Record<string, unknown>, outcome: AgentToolOutcome): ToolRunSummary | null {
   if (outcome.isError) return null;
   if (tool === 'check_availability') {
-    return outcome.slots ? { type: 'slots', date: String(args['date'] ?? '').slice(0, 10), slots: outcome.slots.slice(0, 8) } : null;
+    if (!outcome.slots) return null;
+    const more = outcome.slots.length - SUMMARY_MAX_SLOTS;
+    return { type: 'slots', date: String(args['date'] ?? '').slice(0, 10), slots: outcome.slots.slice(0, SUMMARY_MAX_SLOTS), ...(more > 0 ? { more } : {}) };
   }
   let data: unknown;
   try {
