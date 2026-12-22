@@ -33,6 +33,7 @@ import ThreadBubble from './ThreadBubble';
 import { firstImportedId, isFromBusinessApp, ownerActive } from './businessApp';
 import OwnerActiveNotice from './OwnerActiveNotice';
 import ProactiveFollowupNotice from './ProactiveFollowupNotice';
+import { followupReplies } from './proactive';
 import AgentSummary from './AgentSummary';
 import { useSuggestions, type SuggestionsState } from './useSuggestions';
 import ThreadComposer from './ThreadComposer';
@@ -108,7 +109,8 @@ type Item =
   | { type: 'event'; key: string; event: ThreadEvent }
   | { type: 'note'; key: string; note: ApiNote }
   | { type: 'window'; key: string; at: string }
-  | { type: 'imported'; key: string };
+  | { type: 'imported'; key: string }
+  | { type: 'followupReply'; key: string; attempt: number };
 const HANDOFF_CAUSES = new Set<string>(HANDOFF_REASONS);
 
 interface MenuItem {
@@ -300,6 +302,8 @@ export default function InboxThread(props: InboxThreadProps) {
     let prevAuthor = '';
     // web-97: un solo separador antes del primer mensaje importado de la app (no en cada burbuja)
     const importedFirst = firstImportedId(entries.flatMap((e) => (e.msg ? [e.msg] : [])));
+    // web-102: "Respondió al seguimiento (intento 2)" antes del mensaje con el que el cliente volvió
+    const replies = followupReplies(entries.flatMap((e) => (e.msg ? [e.msg] : [])));
     for (const entry of entries) {
       const iso = entry.msg?.createdAt ?? entry.note?.createdAt ?? entry.windowAt ?? entry.event!.at;
       const key = dayKey(iso);
@@ -322,6 +326,11 @@ export default function InboxThread(props: InboxThreadProps) {
         if (m.id === importedFirst) {
           prevAuthor = '';
           out.push({ type: 'imported', key: `imported-${m.id}` });
+        }
+        const repliedAttempt = replies.get(m.id);
+        if (repliedAttempt !== undefined) {
+          prevAuthor = '';
+          out.push({ type: 'followupReply', key: `followup-reply-${m.id}`, attempt: repliedAttempt });
         }
         const author = isFromBusinessApp(m) ? 'human:business_app' : m.role === 'human' ? `human:${m.metadata.sentBy?.id ?? ''}` : m.role;
         out.push({ type: 'message', key: m.id, message: m, continued: author === prevAuthor });
@@ -801,6 +810,13 @@ export default function InboxThread(props: InboxThreadProps) {
               return (
                 <div key={item.key} className={styles.eventBlock}>
                   <p className={styles.event}>{t('inbox.businessApp.importedSeparator')}</p>
+                </div>
+              );
+            }
+            if (item.type === 'followupReply') {
+              return (
+                <div key={item.key} className={styles.eventBlock}>
+                  <p className={styles.event}>{t('inbox.proactive.replied', { attempt: item.attempt })}</p>
                 </div>
               );
             }

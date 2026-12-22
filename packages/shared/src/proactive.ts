@@ -24,6 +24,25 @@ export const proactiveQuietHoursSchema = z
   })
   .strict();
 
+// ── web-102: atribución de resultados ──
+
+/** Un resultado se le atribuye al último seguimiento enviado antes de él, hasta estos días después. */
+export const PROACTIVE_ATTRIBUTION_DAYS = 7;
+
+/** Monedas del valor estimado (lo que el dueño dice que vale una cita o un lead). */
+export const PROACTIVE_CURRENCIES = [
+  'COP', 'USD', 'MXN', 'ARS', 'BOB', 'BRL', 'CLP', 'CRC', 'DOP', 'EUR', 'GTQ', 'HNL', 'PEN', 'PYG', 'UYU',
+] as const;
+export type ProactiveCurrency = (typeof PROACTIVE_CURRENCIES)[number];
+/** Las organizaciones no guardan moneda: COP mientras no elijan otra. */
+export const DEFAULT_PROACTIVE_CURRENCY: ProactiveCurrency = 'COP';
+
+const estimatedAmount = z.number().positive().max(1_000_000_000).optional();
+export const proactiveEstimatedValueSchema = z
+  .object({ appointment: estimatedAmount, qualified_lead: estimatedAmount, currency: z.enum(PROACTIVE_CURRENCIES) })
+  .strict();
+export type ProactiveEstimatedValue = z.infer<typeof proactiveEstimatedValueSchema>;
+
 export const DEFAULT_PROACTIVE_QUIET_HOURS = { start: '20:00', end: '08:00' } as const;
 
 /** Lo que acepta PUT /api/agents/:id/proactive. */
@@ -39,6 +58,8 @@ export const proactiveConfigSchema = z
     custom_cadence: z.unknown().optional(),
     // web-101: datos reales con las herramientas de consulta del agente
     use_tools: z.boolean().optional(),
+    // web-102: cuánto vale una cita o un lead para el negocio; null lo quita, sin el campo se conserva
+    estimated_value: proactiveEstimatedValueSchema.nullable().optional(),
   })
   .strict();
 
@@ -55,6 +76,8 @@ export interface ProactiveConfig {
   custom_cadence: ProactiveCadence | null;
   /** web-101: consultar con las herramientas del agente (nunca escribir). Encendido salvo que se apague. */
   use_tools: boolean;
+  /** web-102: solo está si el dueño definió al menos un valor. */
+  estimated_value?: ProactiveEstimatedValue;
 }
 
 /** La configuración guardada (JSONB, puede venir vacía o vieja) con los valores por defecto. */
@@ -66,6 +89,8 @@ export function normalizeProactiveConfig(raw: unknown): ProactiveConfig {
   const preset = (PROACTIVE_OBJECTIVES as readonly string[]).includes(String(o['preset']))
     ? (o['preset'] as ProactivePreset)
     : objective;
+  const estimated = proactiveEstimatedValueSchema.safeParse(o['estimated_value']);
+  const hasEstimate = estimated.success && (estimated.data.appointment !== undefined || estimated.data.qualified_lead !== undefined);
   const qh = proactiveQuietHoursSchema.safeParse(o['quiet_hours']);
   return {
     enabled: o['enabled'] === true,
@@ -76,6 +101,7 @@ export function normalizeProactiveConfig(raw: unknown): ProactiveConfig {
     cadence_mode: o['cadence_mode'] === 'custom' ? 'custom' : 'preset',
     custom_cadence: parseCadence(o['custom_cadence']),
     use_tools: o['use_tools'] !== false,
+    ...(hasEstimate ? { estimated_value: estimated.data } : {}),
   };
 }
 

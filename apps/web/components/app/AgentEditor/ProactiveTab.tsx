@@ -5,14 +5,20 @@ import Link from 'next/link';
 import { Database, Lock, PlayCircle, RotateCcw, Sparkles, TriangleAlert } from 'lucide-react';
 import {
   DEFAULT_PROACTIVE_CADENCE,
+  DEFAULT_PROACTIVE_CURRENCY,
+  PROACTIVE_CURRENCIES,
   PROACTIVE_MAX_ATTEMPTS,
   PROACTIVE_OBJECTIVES,
   validateCadence,
   type ProactiveCadence,
   type ProactiveConfig,
+  type ProactiveCurrency,
+  type ProactiveEstimatedValue,
   type ProactiveObjective,
 } from '@gensmart/shared';
 import CadenceEditor from './CadenceEditor';
+import ProactiveResults from './ProactiveResults';
+import type { ProactiveResults as ProactiveResultsData } from '@/lib/proactive-results';
 import { api, ApiError } from '@/lib/api';
 import { useTranslation } from '@/hooks/useTranslation';
 import AppButton from '@/components/app/AppButton/AppButton';
@@ -35,6 +41,7 @@ import {
 } from './proactiveFormat';
 import form from './editorForm.module.css';
 import styles from './ProactiveTab.module.css';
+import resultStyles from './ProactiveResults.module.css';
 
 interface ProactiveResponse {
   config: ProactiveConfig;
@@ -95,6 +102,8 @@ export interface ProactiveTabPreload {
   simulation?: Simulation | null;
   /** web-101: las consultas que puede hacer el agente. */
   tools?: ProactiveTool[] | null;
+  /** web-102 */
+  results?: ProactiveResultsData | null;
 }
 
 export interface ProactiveTabProps {
@@ -109,11 +118,14 @@ export interface ProactiveTabProps {
 /** web-99: pestaña "Seguimiento proactivo" del editor del agente (B5). */
 export default function ProactiveTab({ agentId, readOnly, notify, preload }: ProactiveTabProps) {
   const { t, language } = useTranslation();
-  const ids = { objective: useId(), start: useId(), end: useId(), template: useId(), conv: useId(), toggleHelp: useId(), cadence: useId(), tools: useId() };
+  const ids = { objective: useId(), start: useId(), end: useId(), template: useId(), conv: useId(), toggleHelp: useId(), cadence: useId(), tools: useId(), value: useId() };
   const [data, setData] = useState<ProactiveResponse | null>(preload?.data ?? null);
   const [draft, setDraft] = useState<ProactiveConfig | null>(preload?.data.config ?? null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>(preload ? 'ready' : 'loading');
   const [saving, setSaving] = useState(false);
+  // web-102: cuántas veces se guardó (los resultados se vuelven a pedir) y la moneda elegida sin montos todavía
+  const [savedVersion, setSavedVersion] = useState(0);
+  const [currency, setCurrency] = useState<ProactiveCurrency>(preload?.data.config.estimated_value?.currency ?? DEFAULT_PROACTIVE_CURRENCY);
   const [suggestion, setSuggestion] = useState<{ objective: ProactiveObjective; why: string } | null>(null);
   const [suggesting, setSuggesting] = useState(false);
   const [templates, setTemplates] = useState<TemplatesResponse | null>(preload?.templates ?? null);
@@ -133,6 +145,7 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
       const res = await api.get<ProactiveResponse>(`/api/agents/${agentId}/proactive`);
       setData(res);
       setDraft(res.config);
+      setCurrency(res.config.estimated_value?.currency ?? DEFAULT_PROACTIVE_CURRENCY);
       setState('ready');
       if (!res.planAllows) return;
       api
@@ -248,6 +261,18 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
     patch(mode === 'custom' ? { cadence_mode: 'custom', custom_cadence: draft.custom_cadence ?? presetCadence } : { cadence_mode: 'preset' });
   const selected = (templates?.templates ?? []).find((tpl) => tpl.id === draft.template_id) ?? null;
 
+  // web-102: sin ningún monto no hay valor estimado
+  const estimated = draft.estimated_value;
+  const setEstimated = (change: Partial<ProactiveEstimatedValue>) => {
+    const { appointment, qualified_lead, currency: cur } = { currency, ...estimated, ...change };
+    const empty = appointment === undefined && qualified_lead === undefined;
+    patch({
+      estimated_value: empty
+        ? undefined
+        : { ...(appointment === undefined ? {} : { appointment }), ...(qualified_lead === undefined ? {} : { qualified_lead }), currency: cur },
+    });
+  };
+
   async function save(next: ProactiveConfig) {
     setSaving(true);
     try {
@@ -259,10 +284,12 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
         template_id: next.template_id,
         cadence_mode: next.cadence_mode,
         use_tools: next.use_tools,
+        estimated_value: next.estimated_value ?? null,
         ...(next.cadence_mode === 'custom' ? { custom_cadence: next.custom_cadence } : {}),
       });
       setData((prev) => (prev ? { ...prev, ...res, timezone: prev.timezone, whatsappConnected: prev.whatsappConnected } : prev));
       setDraft(res.config);
+      setSavedVersion((v) => v + 1);
       notify(t('agentEditor.proactive.saved'));
     } catch (err) {
       notify(
@@ -563,6 +590,52 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
           )}
         </div>
 
+        {/* Valor estimado (web-102) */}
+        <div className={form.field} role="group" aria-labelledby={ids.value}>
+          <span className={form.label} id={ids.value}>
+            {t('agentEditor.proactive.value.title')}
+          </span>
+          <span className={form.help}>{t('agentEditor.proactive.value.help')}</span>
+          <div className={resultStyles.values}>
+            {(['appointment', 'qualified_lead'] as const).map((key) => (
+              <label key={key}>
+                {t(`agentEditor.proactive.value.${key}`)}
+                <input
+                  type="number"
+                  min={0}
+                  max={1_000_000_000}
+                  step="any"
+                  inputMode="decimal"
+                  className={form.input}
+                  value={estimated?.[key] ?? ''}
+                  onChange={(e) => {
+                    const n = e.target.valueAsNumber;
+                    setEstimated({ [key]: n > 0 ? Math.min(n, 1_000_000_000) : undefined });
+                  }}
+                />
+              </label>
+            ))}
+            <label>
+              {t('agentEditor.proactive.value.currency')}
+              <select
+                className={form.select}
+                value={estimated?.currency ?? currency}
+                onChange={(e) => {
+                  const next = e.target.value as ProactiveCurrency;
+                  setCurrency(next);
+                  setEstimated({ currency: next });
+                }}
+              >
+                {PROACTIVE_CURRENCIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+
         <div className={styles.saveRow}>
           <AppButton size="sm" fullWidth={false} loading={saving} disabled={!dirty || cadenceErrors.length > 0} onClick={() => void save(draft)}>
             {t('agentEditor.proactive.save')}
@@ -678,6 +751,9 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
           </div>
         )}
       </section>
+
+      {/* Resultados (web-102) */}
+      <ProactiveResults agentId={agentId} version={savedVersion} preload={preload ? (preload.results ?? null) : undefined} />
 
       {/* Métricas */}
       <section className={form.section} aria-labelledby="proactive-metrics-title">

@@ -1,4 +1,5 @@
 
+import { agentProactiveResults } from '../services/proactive-attribution.service';
 import {
   DEFAULT_PROACTIVE_TIMEZONE,
   cancelAgentFollowups,
@@ -2508,7 +2509,12 @@ router.put(
         if (errors.length) throw new AppError(400, 'Invalid follow-up timing', 'INVALID_CADENCE', { errors });
       }
       const previous = normalizeProactiveConfig((await proactiveRow(req, agentId)).proactive_config);
-      const config = normalizeProactiveConfig({ ...parsed.data, preset: parsed.data.preset ?? parsed.data.objective });
+      const config = normalizeProactiveConfig({
+        ...parsed.data,
+        preset: parsed.data.preset ?? parsed.data.objective,
+        // web-102: quien no manda el campo no borra el valor estimado
+        estimated_value: parsed.data.estimated_value === undefined ? previous.estimated_value : parsed.data.estimated_value,
+      });
       await query('UPDATE agents SET proactive_config = $3::jsonb, updated_at = NOW() WHERE id = $1 AND organization_id = $2', [
         agentId,
         req.org!.id,
@@ -2668,6 +2674,23 @@ router.get(
       const agentId = String(req.params['id']);
       await requireProactivePlan(req, agentId);
       res.json(await proactiveMetrics(req.org!.id, agentId));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// web-102: lo que trajo el seguimiento (conversaciones, citas, pedidos y dinero) en 30 o 90 días
+router.get(
+  '/:id/proactive/results',
+  validateUUID('id'),
+  requireRole(...AGENT_ADMIN_ROLES),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const agentId = String(req.params['id']);
+      await requireProactivePlan(req, agentId);
+      const { estimated_value } = normalizeProactiveConfig((await proactiveRow(req, agentId)).proactive_config);
+      res.json(await agentProactiveResults(req.org!.id, agentId, req.query['days'] === '90' ? 90 : 30, estimated_value ?? null));
     } catch (err) {
       next(err);
     }
