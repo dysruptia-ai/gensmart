@@ -8,6 +8,12 @@ export function isProactiveMessage(metadata: MessageMetadata | null | undefined)
   return !!p && typeof p === 'object' && typeof (p as { attempt?: unknown }).attempt === 'number';
 }
 
+/** web-104: la marca de un mensaje de citas: el recordatorio o la oferta para reagendar una cita que canceló el negocio. */
+export function appointmentTag(metadata: MessageMetadata | null | undefined): 'reminder' | 'offer' | null {
+  if (metadata?.appointmentReminder) return 'reminder';
+  return metadata?.rescheduleOffer ? 'offer' : null;
+}
+
 /**
  * web-102: el primer mensaje del cliente después de cada seguimiento (id del mensaje → intento), con la misma
  * regla de los resultados: en los 7 días siguientes y antes del seguimiento que le sigue. `messages` en orden.

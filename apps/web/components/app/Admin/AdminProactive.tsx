@@ -6,6 +6,7 @@ import { CalendarCheck, Coins, MessageSquareReply, RotateCcw } from 'lucide-reac
 import { useTranslation } from '@/hooks/useTranslation';
 import { rateText, salesText, type MoneyAmount } from '@/lib/proactive-results';
 import PageHeader from '@/components/app/PageHeader/PageHeader';
+import { APPOINTMENT_COUNTERS, type AppointmentMetrics } from '../AgentEditor/proactiveFormat';
 import FinanceState from './Finance/FinanceState';
 import { useFinance, type LoadState } from './Finance/useFinance';
 import { formatNumber, planLabel } from './adminFormat';
@@ -28,6 +29,8 @@ export interface AdminProactiveData {
   failed: number;
   aiCost: { totalUsd: number; attempts: number; averageUsd: number | null };
   templatesSent: number;
+  /** web-104: una API anterior no lo manda. */
+  reminders?: AppointmentMetrics;
   organizations: Array<{
     id: string;
     name: string;
@@ -137,6 +140,29 @@ export function AdminProactiveView({ result, retry }: AdminProactiveViewProps) {
                 </div>
                 <p className={styles.muted}>{t(`${T}.templates`, { count: n(d.templatesSent) })}</p>
               </section>
+
+              {d.reminders && (
+                <section className={styles.card} aria-labelledby="adm-pro-reminders">
+                  <div>
+                    <h2 id="adm-pro-reminders" className={styles.cardTitle}>
+                      {t(`${T}.reminders.title`)}
+                    </h2>
+                    <p className={styles.cardHelp}>{t(`${T}.reminders.help`)}</p>
+                  </div>
+                  <div className={styles.tiles}>
+                    {APPOINTMENT_COUNTERS.map((k) => (
+                      <div key={k} className={styles.tile}>
+                        <span className={styles.tileLabel}>{t(`${T}.reminders.${k}`)}</span>
+                        <b className={styles.tileValue}>{n(d.reminders![k])}</b>
+                      </div>
+                    ))}
+                    <div className={styles.tile}>
+                      <span className={styles.tileLabel}>{t(`${T}.reminders.skipped`)}</span>
+                      <b className={styles.tileValue}>{n(d.reminders.skipped.total)}</b>
+                    </div>
+                  </div>
+                </section>
+              )}
 
               <section className={styles.card} aria-labelledby="adm-pro-orgs">
                 <h2 id="adm-pro-orgs" className={styles.cardTitle}>

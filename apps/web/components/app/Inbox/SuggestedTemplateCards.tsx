@@ -4,6 +4,7 @@ import React from 'react';
 import { useTranslation } from '@/hooks/useTranslation';
 import InboxButton from './InboxButton';
 import TemplateBody from './TemplateBody';
+import TemplateButtons from './TemplateButtons';
 import type { SuggestedTemplateItem } from './whatsappTemplates';
 import settingsStyles from './InboxSettings.module.css';
 import styles from './WhatsAppTemplates.module.css';
@@ -36,6 +37,7 @@ export default function SuggestedTemplateCards({
             <p className={styles.sugBody}>
               <TemplateBody text={s.body} />
             </p>
+            <TemplateButtons buttons={s.buttons} />
             {s.exists ? (
               <span className={styles.have}>{t('inbox.waTemplates.suggested.have')}</span>
             ) : (

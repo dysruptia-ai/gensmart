@@ -12,6 +12,8 @@ export interface AppointmentData {
   startTime: string; // ISO string
   endTime: string;   // ISO string
   status?: string;
+  /** web-104: el servicio, para el recordatorio al cliente. */
+  service?: string | null;
 }
 
 export interface AppointmentRow {
@@ -36,6 +38,11 @@ export interface AppointmentRow {
   calendar_timezone?: string | null;
   agent_id?: string | null;
   agent_name?: string | null;
+  /** web-104: el cliente confirmó su asistencia. */
+  confirmed_at?: string | null;
+  service?: string | null;
+  /** web-104: cuándo se le envió el recordatorio de la hora actual de la cita (null = no se ha enviado). */
+  client_reminder_sent_at?: string | null;
 }
 
 export interface AppointmentFilters {
@@ -70,9 +77,20 @@ async function stopFollowups(orgId: string, appointment: AppointmentRow): Promis
   await cancelFollowupsForGoal({ organizationId: orgId, conversationId: appointment.conversation_id, contactId: appointment.contact_id });
 }
 
+/** web-104: programa, mueve o cancela los recordatorios al cliente según cómo quedó la cita. Nunca lanza. */
+async function syncReminders(appointment: AppointmentRow): Promise<void> {
+  const { syncAppointmentReminders } = await import('./appointment-reminder.service');
+  await syncAppointmentReminders(appointment.id);
+}
+
+/** La hora del recordatorio enviado para la hora actual de la cita. */
+const SQL_CLIENT_REMINDER_SENT_AT = `(SELECT MAX(r.sent_at) FROM appointment_reminders r
+               WHERE r.appointment_id = a.id AND r.status = 'sent') AS client_reminder_sent_at`;
+
 export async function createAppointment(orgId: string, data: AppointmentData): Promise<AppointmentRow> {
   const appointment = await insertAppointment(orgId, data);
   await stopFollowups(orgId, appointment);
+  await syncReminders(appointment);
   return appointment;
 }
 
@@ -108,8 +126,8 @@ async function insertAppointment(
     const result = await client.query<AppointmentRow>(
       `INSERT INTO appointments
          (organization_id, calendar_id, contact_id, conversation_id, title, description,
-          start_time, end_time, status, agent_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7::timestamptz, $8::timestamptz, COALESCE($9, 'scheduled'), $10)
+          start_time, end_time, status, agent_id, service)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::timestamptz, $8::timestamptz, COALESCE($9, 'scheduled'), $10, $11)
        RETURNING *`,
       [
         orgId,
@@ -122,6 +140,7 @@ async function insertAppointment(
         data.endTime,
         data.status ?? null,
         data.agentId ?? null,
+        data.service?.trim().slice(0, 200) || null,
       ]
     );
     await client.query('COMMIT');
@@ -171,7 +190,8 @@ export async function getAppointments(
             cal.name AS calendar_name,
             COALESCE(cal.timezone, 'UTC') AS calendar_timezone,
             COALESCE(a.agent_id, cal.agent_id) AS agent_id,
-            ag.name AS agent_name
+            ag.name AS agent_name,
+            ${SQL_CLIENT_REMINDER_SENT_AT}
      FROM appointments a
      LEFT JOIN contacts c ON c.id = a.contact_id AND c.organization_id = a.organization_id
      LEFT JOIN calendars cal ON cal.id = a.calendar_id AND cal.organization_id = a.organization_id
@@ -195,7 +215,8 @@ export async function getAppointment(
             cal.name AS calendar_name,
             COALESCE(cal.timezone, 'UTC') AS calendar_timezone,
             COALESCE(a.agent_id, cal.agent_id) AS agent_id,
-            ag.name AS agent_name
+            ag.name AS agent_name,
+            ${SQL_CLIENT_REMINDER_SENT_AT}
      FROM appointments a
      LEFT JOIN contacts c ON c.id = a.contact_id AND c.organization_id = a.organization_id
      LEFT JOIN calendars cal ON cal.id = a.calendar_id AND cal.organization_id = a.organization_id
@@ -213,7 +234,10 @@ export async function updateAppointment(
 ): Promise<AppointmentRow | null> {
   const appointment = await applyAppointmentUpdate(orgId, appointmentId, data);
   // Reprogramada, reactivada o con otro contacto o agente
-  if (appointment) await stopFollowups(orgId, appointment);
+  if (appointment) {
+    await stopFollowups(orgId, appointment);
+    await syncReminders(appointment);
+  }
   return appointment;
 }
 
@@ -238,6 +262,8 @@ async function applyAppointmentUpdate(
     values.push(data.description);
   }
   if (data.startTime !== undefined) {
+    // web-104: con otra hora, la confirmación del cliente ya no vale
+    setClauses.push(`confirmed_at = CASE WHEN start_time = $${idx}::timestamptz THEN confirmed_at END`);
     setClauses.push(`start_time = $${idx++}::timestamptz`);
     values.push(data.startTime);
   }
@@ -246,6 +272,8 @@ async function applyAppointmentUpdate(
     values.push(data.endTime);
   }
   if (data.status !== undefined) {
+    // web-104: una cita que vuelve a estar activa se puede ofrecer reagendar otra vez si se cancela de nuevo
+    setClauses.push(`reschedule_offered_at = CASE WHEN $${idx}::text = 'cancelled' THEN reschedule_offered_at END`);
     setClauses.push(`status = $${idx++}`);
     values.push(data.status);
   }
@@ -356,5 +384,7 @@ export async function cancelAppointment(
      RETURNING *`,
     [appointmentId, orgId]
   );
-  return result.rows[0] ?? null;
+  const appointment = result.rows[0] ?? null;
+  if (appointment) await syncReminders(appointment);
+  return appointment;
 }

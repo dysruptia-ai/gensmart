@@ -323,7 +323,7 @@ test('botones: plantilla (button) e interactivo (button_reply) son texto del cli
   const hook = wa.indexOf('const buttonText = buttonReplyText(message)');
   assert.ok(hook > 0 && hook < wa.indexOf('Skipping unsupported message type'));
   const worker = readFileSync(join(__dirname, '..', 'workers/message.worker.ts'), 'utf8');
-  assert.match(worker, /conversationBlocks: \[referralContext, businessAppNote, optOutNote\]/);
+  assert.match(worker, /conversationBlocks: \[referralContext, businessAppNote, optOutNote, appointments\?\.note \?\? null\]/);
 });
 
 // ── Con la base ──────────────────────────────────────────────────────────────

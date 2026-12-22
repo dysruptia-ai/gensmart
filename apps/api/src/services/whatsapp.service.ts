@@ -137,6 +137,40 @@ export async function sendCtaUrlMessage(
   );
 }
 
+export interface ReplyButton {
+  /** Hasta 256 caracteres; vuelve en `interactive.button_reply.id`. */
+  id: string;
+  /** Hasta 20 caracteres. */
+  title: string;
+}
+
+/** web-104: el payload de un texto con botones de respuesta rápida (hasta 3; cuerpo de hasta 1024 caracteres). */
+export function buildReplyButtonsPayload(to: string, bodyText: string, buttons: ReplyButton[]): Record<string, unknown> {
+  return {
+    messaging_product: 'whatsapp',
+    to: to.startsWith('+') ? to : `+${to}`,
+    type: 'interactive',
+    interactive: {
+      type: 'button',
+      body: { text: bodyText.slice(0, 1024) },
+      action: {
+        buttons: buttons.slice(0, 3).map((b) => ({ type: 'reply', reply: { id: b.id.slice(0, 256), title: b.title.slice(0, 20) } })),
+      },
+    },
+  };
+}
+
+/** Texto con botones de respuesta rápida: solo dentro de la ventana de 24 h, como cualquier texto libre. */
+export async function sendReplyButtonsMessage(
+  phoneNumberId: string,
+  accessToken: string,
+  to: string,
+  bodyText: string,
+  buttons: ReplyButton[]
+): Promise<WhatsAppSendResult> {
+  return postWhatsAppMessage(phoneNumberId, accessToken, buildReplyButtonsPayload(to, bodyText, buttons), 'WhatsApp send buttons error');
+}
+
 export interface TemplateSendInput {
   name: string;
   language: string;

@@ -18,6 +18,7 @@ import {
   type ProactiveObjective,
   type SuggestionChange,
 } from '@gensmart/shared';
+import AppointmentSection, { appointmentsValid } from './AppointmentSection';
 import CadenceEditor from './CadenceEditor';
 import ProactiveResults from './ProactiveResults';
 import type { ProactiveResults as ProactiveResultsData } from '@/lib/proactive-results';
@@ -38,6 +39,7 @@ import {
   toolName,
   toolRunText,
   usableTemplates,
+  type AppointmentMetrics,
   type ProactiveGoal,
   type ProactiveTemplate,
   type ProactiveTool,
@@ -53,6 +55,8 @@ interface ProactiveResponse {
   globalEnabled: boolean;
   timezone?: string;
   whatsappConnected?: boolean;
+  /** web-104: tiene la agenda activa (sección "Citas"). */
+  hasScheduling?: boolean;
   /** web-99b: los tiempos recomendados por objetivo (Admin o código). */
   presets?: Record<ProactiveObjective, ProactiveCadence>;
 }
@@ -99,6 +103,8 @@ interface Metrics {
   retried?: number;
   /** web-101: enviados que usaron una consulta con datos. */
   withData?: number;
+  /** web-104 */
+  appointments?: AppointmentMetrics;
 }
 
 export interface ProactiveTabPreload {
@@ -268,6 +274,7 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
     start: formatClock(draft.quiet_hours.start, language),
     end: formatClock(draft.quiet_hours.end, language),
   }));
+  const canSave = dirty && cadenceErrors.length === 0 && appointmentsValid(draft.appointments);
   const noTools = toolsState === 'ready' && (tools ?? []).length === 0;
   const setMode = (mode: 'preset' | 'custom') =>
     patch(mode === 'custom' ? { cadence_mode: 'custom', custom_cadence: draft.custom_cadence ?? presetCadence } : { cadence_mode: 'preset' });
@@ -306,9 +313,10 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
         cadence_mode: next.cadence_mode,
         use_tools: next.use_tools,
         estimated_value: next.estimated_value ?? null,
+        ...(next.appointments ? { appointments: next.appointments } : {}),
         ...(next.cadence_mode === 'custom' ? { custom_cadence: next.custom_cadence } : {}),
       });
-      setData((prev) => (prev ? { ...prev, ...res, timezone: prev.timezone, whatsappConnected: prev.whatsappConnected } : prev));
+      setData((prev) => (prev ? { ...prev, ...res, timezone: prev.timezone, whatsappConnected: prev.whatsappConnected, hasScheduling: prev.hasScheduling } : prev));
       setDraft(res.config);
       setSavedVersion((v) => v + 1);
       notify(t('agentEditor.proactive.saved'));
@@ -658,11 +666,26 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
         </div>
 
         <div className={styles.saveRow}>
-          <AppButton size="sm" fullWidth={false} loading={saving} disabled={!dirty || cadenceErrors.length > 0} onClick={() => void save(draft)}>
+          <AppButton size="sm" fullWidth={false} loading={saving} disabled={!canSave} onClick={() => void save(draft)}>
             {t('agentEditor.proactive.save')}
           </AppButton>
         </div>
       </section>
+
+      {/* Citas (web-104) */}
+      {data.hasScheduling && (
+        <AppointmentSection
+          agentId={agentId}
+          value={draft.appointments}
+          onChange={(appointments) => patch({ appointments })}
+          whatsappConnected={data.whatsappConnected === true}
+          templates={templates?.templates ?? null}
+          metrics={metrics?.appointments ?? null}
+          saving={saving}
+          canSave={canSave}
+          onSave={() => void save(draft)}
+        />
+      )}
 
       {/* Simulador */}
       <section className={form.section} aria-labelledby="proactive-sim-title">

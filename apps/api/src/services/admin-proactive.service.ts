@@ -7,6 +7,7 @@ import { limitsForAgent } from '@gensmart/shared';
 import { query } from '../config/database';
 import { platformAttributionRows, totalsOf, type PlatformRow } from './proactive-attribution.service';
 import { isProactiveFollowupsEnabled } from './proactive-followup.service';
+import { appointmentReminderMetrics, type AppointmentReminderMetrics } from './appointment-reminder.service';
 
 export const ADMIN_PROACTIVE_DAYS = 30;
 const TOP_ORGS = 20;
@@ -42,6 +43,8 @@ export interface AdminProactive {
   failed: number;
   aiCost: { totalUsd: number; attempts: number; averageUsd: number | null };
   templatesSent: number;
+  /** web-104: recordatorios de citas. Aparte de `sent`: no son intentos del seguimiento. */
+  reminders: AppointmentReminderMetrics;
   organizations: Array<{
     id: string;
     name: string;
@@ -59,7 +62,7 @@ const repliedCount = (rows: PlatformRow[]): number => rows.reduce((n, r) => n + 
 
 export async function getAdminProactive(now = new Date()): Promise<AdminProactive> {
   const from = new Date(now.getTime() - ADMIN_PROACTIVE_DAYS * 86_400_000);
-  const [globalEnabled, rows, counters, agents] = await Promise.all([
+  const [globalEnabled, rows, counters, agents, reminders] = await Promise.all([
     isProactiveFollowupsEnabled(),
     platformAttributionRows(from),
     query<{ organization_id: string; skip: SkipGroup | null; failed: string; n: string; cost: string | null; with_cost: string }>(
@@ -75,6 +78,7 @@ export async function getAdminProactive(now = new Date()): Promise<AdminProactiv
       `SELECT a.organization_id, o.plan, a.partner_demo_of FROM agents a JOIN organizations o ON o.id = a.organization_id
        WHERE a.proactive_config->>'enabled' = 'true' AND a.status <> 'draft' AND NOT o.is_suspended`
     ),
+    appointmentReminderMetrics(null),
   ]);
 
   const activeAgents = new Map<string, number>();
@@ -123,6 +127,7 @@ export async function getAdminProactive(now = new Date()): Promise<AdminProactiv
     failed,
     aiCost: { totalUsd: costUsd, attempts: withCost, averageUsd: withCost ? costUsd / withCost : null },
     templatesSent: rows.reduce((n, r) => n + (r.kind === 'template' ? 1 : 0), 0),
+    reminders,
     organizations: top.map(([id, list]) => {
       const t = totalsOf(list);
       return {

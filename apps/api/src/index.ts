@@ -33,6 +33,7 @@ import { startMcpWebhookWorker } from './workers/mcp-webhook.worker';
 import { startCoexistenceSyncWorker } from './workers/coexistence-sync.worker';
 import { startHumanIdleWorker } from './workers/human-idle.worker';
 import { startFollowupWorker } from './workers/followup.worker';
+import { startAppointmentReminderWorker } from './workers/appointment-reminder.worker';
 import { mcpWebhookQueue } from './config/queues';
 import {
   verifyMcpSignature,
@@ -285,6 +286,7 @@ startNewsletterWorker();
 startCoexistenceSyncWorker();
 startHumanIdleWorker();
 startFollowupWorker();
+startAppointmentReminderWorker();
 
 // Trial expiration check — runs every hour. Suspends the org (is_suspended = true) instead of
 // downgrading its plan: there is no free tier to fall back to, and `plan`/`subscription_status` are

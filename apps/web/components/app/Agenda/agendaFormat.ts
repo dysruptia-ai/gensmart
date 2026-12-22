@@ -22,6 +22,27 @@ export interface AgendaAppointment {
   agent_id?: string | null;
   agent_name?: string | null;
   conversation_id?: string | null;
+  /** web-104: el cliente confirmó desde el recordatorio. */
+  confirmed_at?: string | null;
+  /** web-104: último recordatorio enviado al cliente para esta hora. */
+  client_reminder_sent_at?: string | null;
+}
+
+/** web-104: qué pasó con la oferta para reagendar al cancelar una cita. */
+export interface RescheduleOffer {
+  status: 'sent' | 'not_sent' | 'off';
+}
+
+/** El aviso al cancelar: si se le escribió al cliente, o si hay que contactarlo. */
+export function cancelledKey(offer: RescheduleOffer | undefined): 'cancelled' | 'cancelledOffered' | 'cancelledNotSent' {
+  if (offer?.status === 'sent') return 'cancelledOffered';
+  return offer?.status === 'not_sent' ? 'cancelledNotSent' : 'cancelled';
+}
+
+/** Las marcas de una cita agendada: confirmada por el cliente y recordatorio enviado. */
+export function appointmentMarks(a: Pick<AgendaAppointment, 'status' | 'confirmed_at' | 'client_reminder_sent_at'>): Array<'confirmed' | 'reminded'> {
+  if (a.status === 'cancelled') return [];
+  return [...(a.confirmed_at ? (['confirmed'] as const) : []), ...(a.client_reminder_sent_at ? (['reminded'] as const) : [])];
 }
 
 export interface AgendaFilters {

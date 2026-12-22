@@ -115,4 +115,15 @@ export const followupQueue = new Queue('agent-followups', {
   },
 });
 
+// web-104: recordatorios de citas al cliente. Un job retrasado por cita y momento
+// (`appt-reminder-{appointmentId}-{horas}`). Igual que el seguimiento: la fila manda y el barrido es la red.
+export const appointmentReminderQueue = new Queue('appointment-reminders', {
+  connection: createBullConnection(),
+  defaultJobOptions: {
+    removeOnComplete: true,
+    removeOnFail: 100,
+    attempts: 1,
+  },
+});
+
 export { createBullConnection };

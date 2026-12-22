@@ -15,6 +15,7 @@ import {
   fillTemplate,
   templateParamNames,
   templateParamValueError,
+  templateQuickReplies,
   templateSupport,
   validateTemplateDraft,
   type MetaTemplateComponent,
@@ -85,6 +86,8 @@ export interface PublicTemplate {
   bodyText: string;
   /** El pie (texto fijo), si tiene. */
   footer: string | null;
+  /** web-104: los botones de respuesta rápida. */
+  quickReplies: string[];
   params: TemplateParam[];
   rejectedReason: string | null;
   rejectionInfo: TemplateRejectionInfo | null;
@@ -108,6 +111,7 @@ export function toPublicTemplate(row: TemplateRow): PublicTemplate {
     parameterFormat: row.parameter_format === 'NAMED' ? 'NAMED' : 'POSITIONAL',
     bodyText: row.body_text,
     footer: (row.components ?? []).find((c) => c.type?.toUpperCase() === 'FOOTER')?.text ?? null,
+    quickReplies: templateQuickReplies(row.components),
     params: row.params ?? [],
     rejectedReason: row.rejected_reason,
     rejectionInfo: row.rejection_info ?? null,
@@ -366,8 +370,11 @@ export interface CreateTemplateInput extends TemplateDraft {
   title?: string | null;
 }
 
-/** Los componentes del cuerpo y el pie (variables con nombre): los mismos al crear y al editar. */
-function draftComponents(input: Pick<TemplateDraft, 'body' | 'footer' | 'examples'>): Record<string, unknown>[] {
+/**
+ * Los componentes del cuerpo, el pie y los botones (variables con nombre): los mismos al crear y al editar.
+ * Meta reemplaza todos los componentes al editar: los botones siempre van, o se borrarían.
+ */
+function draftComponents(input: Pick<TemplateDraft, 'body' | 'footer' | 'examples' | 'buttons'>): Record<string, unknown>[] {
   const names = templateParamNames(input.body);
   const body: Record<string, unknown> = { type: 'BODY', text: input.body };
   if (names.length) {
@@ -375,6 +382,9 @@ function draftComponents(input: Pick<TemplateDraft, 'body' | 'footer' | 'example
   }
   const components: Record<string, unknown>[] = [body];
   if (input.footer && input.footer.trim()) components.push({ type: 'FOOTER', text: input.footer });
+  if (input.buttons?.length) {
+    components.push({ type: 'BUTTONS', buttons: input.buttons.map((text) => ({ type: 'QUICK_REPLY', text: text.trim() })) });
+  }
   return components;
 }
 
@@ -393,7 +403,7 @@ export function buildCreatePayload(input: TemplateDraft): Record<string, unknown
  * El payload de edición de una rechazada: `POST /{meta_template_id}` con la categoría y los componentes.
  * Meta no deja cambiar el nombre ni el idioma, así que no van.
  */
-export function buildEditPayload(input: Pick<TemplateDraft, 'category' | 'body' | 'footer' | 'examples'>): Record<string, unknown> {
+export function buildEditPayload(input: Pick<TemplateDraft, 'category' | 'body' | 'footer' | 'examples' | 'buttons'>): Record<string, unknown> {
   return {
     category: input.category,
     parameter_format: 'named',
@@ -506,6 +516,8 @@ export interface EditTemplateInput {
   body: string;
   footer?: string | null;
   examples: Record<string, string>;
+  /** web-104: sin el campo se conservan los que tenía. */
+  buttons?: string[] | null;
 }
 
 /** El token de un agente de la organización conectado al WABA de la plantilla. */
@@ -526,11 +538,12 @@ export async function editTemplate(organizationId: string, templateId: string, i
   const row = r.rows[0];
   if (!row || row.status === 'DELETED') throw new AppError(404, 'Template not found', 'NOT_FOUND');
   if (row.status !== 'REJECTED') throw new AppError(409, 'Only rejected templates can be edited', 'TEMPLATE_NOT_EDITABLE');
-  const draft: TemplateDraft = { name: row.name, language: row.language, ...input };
+  const buttons = input.buttons ?? templateQuickReplies(row.components);
+  const draft: TemplateDraft = { name: row.name, language: row.language, ...input, buttons };
   const check = validateTemplateDraft(draft);
   if (!check.ok) throw new AppError(400, 'Invalid template', 'TEMPLATE_INVALID', { errors: check.errors });
 
-  const payload = buildEditPayload(input);
+  const payload = buildEditPayload(draft);
   const token = await tokenFor(await wabaConfig(organizationId, row.waba_id));
   if (token) {
     if (!row.meta_template_id) throw new AppError(409, 'The template has no Meta id', 'TEMPLATE_NOT_EDITABLE');
@@ -584,6 +597,7 @@ export interface SuggestedForOrg {
   title: string;
   body: string;
   examples: Record<string, string>;
+  buttons?: string[];
   exists: boolean;
 }
 
@@ -624,7 +638,8 @@ export async function createSuggestedTemplates(
     'SELECT name, language, status FROM whatsapp_templates WHERE organization_id = $1 AND waba_id = $2',
     [organizationId, wabaId]
   );
-  const wanted = suggestedFor(lang, rows.rows).filter((s) => !keys || keys.includes(s.key));
+  // web-104: «todas» son las tres de siempre; el recordatorio con botones solo se crea si se pide
+  const wanted = suggestedFor(lang, rows.rows).filter((s) => (keys ? keys.includes(s.key) : s.key !== 'appointment_confirm'));
   const result: SuggestedCreateResult = { created: [], skipped: [] };
   for (const s of wanted) {
     if (s.exists) {
@@ -642,6 +657,7 @@ export async function createSuggestedTemplates(
           body: s.body,
           footer: null,
           examples: s.examples,
+          ...(s.buttons ? { buttons: s.buttons } : {}),
         })
       );
     } catch (err) {
@@ -854,7 +870,9 @@ export interface SendTemplateResult {
  */
 export type TemplateActor =
   | { type: 'user'; userId: string }
-  | { type: 'agent'; followupId: string; attempt: number; cycle?: number; countPlanMessage?: boolean };
+  | { type: 'agent'; followupId: string; attempt: number; cycle?: number; countPlanMessage?: boolean }
+  /** web-104: el recordatorio de una cita (`metadata.appointmentReminder`). Cuenta el uso igual que `agent`. */
+  | { type: 'reminder'; reminder: Record<string, unknown>; countPlanMessage?: boolean };
 
 export interface DeliverTemplateInput {
   organizationId: string;
@@ -957,6 +975,9 @@ export async function deliverTemplate(input: DeliverTemplateInput): Promise<Deli
     const sender = await query<{ name: string | null }>('SELECT name FROM users WHERE id = $1', [actor.userId]);
     role = 'human';
     metadata = { sentBy: { id: actor.userId, name: sender.rows[0]?.name ?? null }, template };
+  } else if (actor.type === 'reminder') {
+    role = 'assistant';
+    metadata = { appointmentReminder: actor.reminder, template };
   } else {
     role = 'assistant';
     metadata = {
@@ -993,7 +1014,7 @@ export async function deliverTemplate(input: DeliverTemplateInput): Promise<Deli
   ]);
 
   // Uso del seguimiento proactivo: la misma regla del paso 12 del worker
-  if (actor.type === 'agent') {
+  if (actor.type !== 'user') {
     if (agent?.partner_demo_of) await incrementDemoMessages(conv.agent_id);
     else if (actor.countPlanMessage !== false) await incrementMessages(organizationId);
     await incrementWhatsAppMessages(organizationId);

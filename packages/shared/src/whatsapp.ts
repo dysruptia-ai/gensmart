@@ -101,6 +101,9 @@ export const WHATSAPP_TEMPLATE_LIMITS = {
   footerMaxChars: 60,
   paramMaxChars: 1024,
   nameMaxChars: 512,
+  /** web-104: botones de respuesta rápida. Más estricto que Meta (10 botones de hasta 40 caracteres). */
+  quickRepliesMax: 3,
+  quickReplyMaxChars: 25,
 } as const;
 
 /** Códigos de idioma que acepta Meta. Los primeros son los que la web ofrece arriba. */
@@ -259,6 +262,8 @@ export interface TemplateDraft {
   footer?: string | null;
   /** Ejemplo de cada variable con nombre del cuerpo. */
   examples: Record<string, string>;
+  /** web-104: textos de los botones de respuesta rápida, en orden. */
+  buttons?: string[] | null;
 }
 
 export type TemplateDraftErrorCode =
@@ -273,12 +278,19 @@ export type TemplateDraftErrorCode =
   | 'adjacent_params'
   | 'missing_example'
   | 'footer_length'
-  | 'footer_param';
+  | 'footer_param'
+  | 'button_count'
+  | 'button_empty'
+  | 'button_length'
+  | 'button_format'
+  | 'button_duplicate';
 
 export interface TemplateDraftError {
   code: TemplateDraftErrorCode;
-  field: 'name' | 'category' | 'language' | 'body' | 'footer' | 'examples';
+  field: 'name' | 'category' | 'language' | 'body' | 'footer' | 'examples' | 'buttons';
   param?: string;
+  /** Solo en `buttons`: qué botón (0 es el primero). */
+  index?: number;
 }
 
 const NAME_RE = /^[a-z0-9_]{1,512}$/;
@@ -322,7 +334,29 @@ export function validateTemplateDraft(draft: TemplateDraft): { ok: true } | { ok
   if ([...footer].length > WHATSAPP_TEMPLATE_LIMITS.footerMaxChars) errors.push({ code: 'footer_length', field: 'footer' });
   if (/\{\{|\}\}/.test(footer)) errors.push({ code: 'footer_param', field: 'footer' });
 
+  const buttons = draft.buttons ?? [];
+  if (buttons.length > WHATSAPP_TEMPLATE_LIMITS.quickRepliesMax) errors.push({ code: 'button_count', field: 'buttons' });
+  const labels = new Set<string>();
+  buttons.forEach((raw, index) => {
+    const label = raw.trim();
+    const key = label.toLowerCase();
+    if (!label) errors.push({ code: 'button_empty', field: 'buttons', index });
+    else if ([...label].length > WHATSAPP_TEMPLATE_LIMITS.quickReplyMaxChars) errors.push({ code: 'button_length', field: 'buttons', index });
+    else if (/\{\{|\}\}|[\n\r\t]/.test(label)) errors.push({ code: 'button_format', field: 'buttons', index });
+    else if (labels.has(key)) errors.push({ code: 'button_duplicate', field: 'buttons', index });
+    labels.add(key);
+  });
+
   return errors.length ? { ok: false, errors } : { ok: true };
+}
+
+/** web-104: los textos de los botones de respuesta rápida de una plantilla (los demás botones no cuentan). */
+export function templateQuickReplies(components: MetaTemplateComponent[] | null | undefined): string[] {
+  return (components ?? [])
+    .filter((c) => c.type?.toUpperCase() === 'BUTTONS')
+    .flatMap((c) => c.buttons ?? [])
+    .filter((b) => b.type?.toUpperCase() === 'QUICK_REPLY' && typeof b.text === 'string')
+    .map((b) => b.text as string);
 }
 
 // ── web-48c: nombre desde el título, sugeridas y razones de rechazo ─────────
@@ -352,7 +386,8 @@ export function uniqueTemplateName(base: string, taken: ReadonlySet<string>): st
   }
 }
 
-export type SuggestedTemplateKey = 'follow_up' | 'quote' | 'appointment';
+export const SUGGESTED_TEMPLATE_KEYS = ['follow_up', 'quote', 'appointment', 'appointment_confirm'] as const;
+export type SuggestedTemplateKey = (typeof SUGGESTED_TEMPLATE_KEYS)[number];
 export type SuggestedTemplateLanguage = 'es' | 'en';
 
 export interface SuggestedTemplateVariant {
@@ -360,6 +395,8 @@ export interface SuggestedTemplateVariant {
   title: string;
   body: string;
   examples: Record<string, string>;
+  /** web-104: botones de respuesta rápida. */
+  buttons?: string[];
 }
 
 export interface SuggestedTemplate {
@@ -369,7 +406,7 @@ export interface SuggestedTemplate {
   en: SuggestedTemplateVariant;
 }
 
-/** Las tres sugeridas (web-48c), de Utilidad, en ES y EN. */
+/** Las sugeridas (web-48c y web-104), de Utilidad, en ES y EN. */
 export const WHATSAPP_SUGGESTED_TEMPLATES: readonly SuggestedTemplate[] = [
   {
     key: 'follow_up',
@@ -417,6 +454,25 @@ export const WHATSAPP_SUGGESTED_TEMPLATES: readonly SuggestedTemplate[] = [
       title: 'Appointment reminder',
       body: 'Hi {{first_name}}, this is a reminder of your appointment on {{date}}. Reply 1 to confirm or 2 to reschedule.',
       examples: { first_name: 'Laura', date: 'Thursday, November 7 at 10:00' },
+    },
+  },
+  // web-104: la del recordatorio automático de citas. Otro nombre: Meta no deja reusar el de `appointment`.
+  {
+    key: 'appointment_confirm',
+    category: 'UTILITY',
+    es: {
+      name: 'recordatorio_cita_confirmacion',
+      title: 'Recordatorio de cita con confirmación',
+      body: 'Hola {{nombre}}, te recordamos tu cita de {{servicio}} el {{fecha}} a las {{hora}} en {{empresa}}. ¿Nos confirmas tu asistencia?',
+      examples: { nombre: 'Laura', servicio: 'limpieza dental', fecha: 'jueves 7 de noviembre', hora: '10:00 a. m.', empresa: 'Clínica Aurora' },
+      buttons: ['Confirmo', 'Necesito cambiarla'],
+    },
+    en: {
+      name: 'appointment_reminder_confirmation',
+      title: 'Appointment reminder with confirmation',
+      body: 'Hi {{first_name}}, this is a reminder of your {{service}} appointment on {{date}} at {{time}} at {{company}}. Can you confirm you will attend?',
+      examples: { first_name: 'Laura', service: 'dental cleaning', date: 'Thursday, November 7', time: '10:00 AM', company: 'Aurora Clinic' },
+      buttons: ['Confirm', 'I need to change it'],
     },
   },
 ];

@@ -50,6 +50,7 @@ import {
   retryFailedCoexistenceSync,
   storeCoexistenceChange,
 } from '../services/whatsapp-coexistence.service';
+import { registerReminderReply } from '../services/appointment-replies.service';
 
 const router = Router();
 
@@ -408,6 +409,8 @@ async function processInboundValue(value: WaInboundValue): Promise<void> {
 
   // During human takeover — save message + notify dashboard, skip LLM
   if (convStatus === 'human_takeover') {
+    // web-104: una persona tiene la conversación, pero la confirmación de la cita se guarda igual
+    await registerReminderReply(convId, messageText, message.context?.id ?? null);
     console.log(`[whatsapp] Conversation ${convId} in human takeover — saving message, skipping LLM`);
 
     const userMsgMeta: Record<string, unknown> = {};
@@ -462,6 +465,9 @@ async function processInboundValue(value: WaInboundValue): Promise<void> {
   const metaTs = Number(message.timestamp);
   const sentAtMs = Number.isFinite(metaTs) && metaTs > 0 ? metaTs * 1000 : undefined;
 
+  // web-104: a qué mensaje responde (el botón de un recordatorio de cita dice de qué cita es)
+  const replyTo = message.context?.id ? { replyTo: message.context.id } : {};
+
   // Push to message buffer — image, voice transcription, or text
   if (imageBufferItem?.data) {
     await pushToBuffer(convId, agent.id, agent.organization_id, imageBufferItem, agent.message_buffer_seconds, sentAtMs);
@@ -473,7 +479,7 @@ async function processInboundValue(value: WaInboundValue): Promise<void> {
     };
     await pushToBuffer(convId, agent.id, agent.organization_id, voiceItem, agent.message_buffer_seconds, sentAtMs);
   } else {
-    await pushToBuffer(convId, agent.id, agent.organization_id, messageText, agent.message_buffer_seconds, sentAtMs);
+    await pushToBuffer(convId, agent.id, agent.organization_id, { type: 'text', content: messageText, ...replyTo }, agent.message_buffer_seconds, sentAtMs);
   }
 }
 

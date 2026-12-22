@@ -3,7 +3,7 @@
  * workers/message.worker.ts (sin cambiar su comportamiento) para que el seguimiento proactivo lo reuse.
  */
 import { query } from '../config/database';
-import { sendTextMessage, resolveAccessToken } from './whatsapp.service';
+import { sendReplyButtonsMessage, sendTextMessage, resolveAccessToken, type ReplyButton } from './whatsapp.service';
 import {
   sendTextMessage as sendMessengerTextMessage,
   resolveAccessToken as resolveMessengerAccessToken,
@@ -34,7 +34,9 @@ export async function sendToChannel(
   conv: ChannelSendConversation,
   conversationId: string,
   agentId: string,
-  text: string
+  text: string,
+  /** web-104: botones de respuesta rápida. Solo WhatsApp los muestra; los demás canales reciben el texto. */
+  options: { replyButtons?: ReplyButton[] } = {}
 ): Promise<SendOutcome | null> {
   // web-48: solo WhatsApp devuelve el resultado (wamid o razón de la falla); null = sin estado que guardar
   let outcome: SendOutcome | null = null;
@@ -55,7 +57,9 @@ export async function sendToChannel(
 
         if (phone) {
           const accessToken = await resolveAccessToken(waConfig);
-          const sent = await sendTextMessage(String(waConfig.phone_number_id), accessToken, phone, text);
+          const sent = options.replyButtons?.length
+            ? await sendReplyButtonsMessage(String(waConfig.phone_number_id), accessToken, phone, text, options.replyButtons)
+            : await sendTextMessage(String(waConfig.phone_number_id), accessToken, phone, text);
           outcome = { ok: true, externalId: sent.messageId };
           observeSend(agentId, 'whatsapp', null);
           console.log(`[msg-worker] WhatsApp message sent to ${phone.slice(0, 4)}*** conv: ${conversationId}`);

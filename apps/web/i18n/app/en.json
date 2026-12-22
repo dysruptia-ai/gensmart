@@ -2290,6 +2290,16 @@
         "rate": "Reply rate",
         "outcomes": "Results",
         "cost": "AI cost"
+      },
+      "reminders": {
+        "title": "Appointment reminders",
+        "help": "Separate from the attempts above: they do not use AI.",
+        "sent": "Reminders sent",
+        "confirmed": "Confirmed",
+        "changeRequested": "Asked to change",
+        "rescheduled": "Rescheduled",
+        "noReply": "No reply",
+        "skipped": "Skipped"
       }
     }
   },
@@ -3510,7 +3520,12 @@
         "discardTitle": "Discard the template?",
         "discardText": "What you wrote won't be saved.",
         "discard": "Discard",
-        "keep": "Keep editing"
+        "keep": "Keep editing",
+        "buttons": "Reply buttons (optional)",
+        "buttonsHelp": "Up to 3, 25 characters each. The customer replies with one tap.",
+        "buttonN": "Text of button {n}",
+        "buttonRemove": "Remove button {n}",
+        "buttonAdd": "Add button"
       },
       "errors": {
         "title_required": "Write a title.",
@@ -3527,7 +3542,12 @@
         "footer_length": "The footer can be up to 60 characters.",
         "footer_param": "The footer can't have variables.",
         "category": "Choose a category.",
-        "language": "Choose a language."
+        "language": "Choose a language.",
+        "button_count": "A template can have up to 3 buttons.",
+        "button_empty": "Write the button text or remove it.",
+        "button_length": "A button can have up to 25 characters.",
+        "button_format": "A button cannot contain variables or line breaks.",
+        "button_duplicate": "There is already a button with that text."
       },
       "detail": {
         "language": "Language",
@@ -3561,7 +3581,9 @@
         "deleted": "We deleted “{name}”",
         "error": "We couldn't delete it: {message}",
         "errorGeneric": "We couldn't delete it. Try again."
-      }
+      },
+      "quickReplies": "Reply buttons",
+      "withButtons": "Buttons: {buttons}"
     },
     "refresh": "Refresh",
     "metaWindow": {
@@ -3599,6 +3621,10 @@
         "appointment": "Follow-up cancelled: already booked",
         "order": "Follow-up cancelled: already ordered"
       }
+    },
+    "appointments": {
+      "reminder": "Appointment reminder",
+      "offer": "Offer to reschedule"
     }
   },
   "reports": {
@@ -5151,6 +5177,58 @@
           "afternoon": "in the afternoon",
           "evening": "in the evening"
         }
+      },
+      "appointments": {
+        "title": "Appointments",
+        "intro": "The agent reminds the customer about the appointment and asks them to confirm. It works even when “Pick up unanswered conversations” is off.",
+        "remind": "Remind the customer about the appointment",
+        "when": "When to remind them",
+        "hoursBefore": "{count} h before",
+        "pickOne": "Choose at least one time.",
+        "whenHelp": "If the appointment is booked with less notice, that reminder is skipped. If it falls within quiet hours, it goes out before they start.",
+        "template": "WhatsApp template for the reminder",
+        "templateHelp": "If the customer has not written in the last 24 hours, WhatsApp only allows an approved Utility template. The name, service, date and time are filled in automatically.",
+        "templateNone": "No template",
+        "templateMissing": "Without a template, customers who have not written in the last 24 hours get no reminder.",
+        "noTemplates": "You do not have an approved Utility template that works for appointment reminders yet. Without one, customers who have not written in the last 24 hours get no reminder.",
+        "templateLost": "The chosen template can no longer be used. Choose another one.",
+        "createTemplate": "Create reminder template",
+        "offer": "If the business cancels an appointment, offer to reschedule",
+        "offerHelp": "When you cancel an appointment in the Calendar, the customer gets a message with two available times. If we cannot message them, we let you know so you can contact them.",
+        "metricsTitle": "Reminders, last 30 days",
+        "metrics": {
+          "sent": "Reminders sent",
+          "confirmed": "Confirmed",
+          "changeRequested": "Asked to change",
+          "rescheduled": "Rescheduled",
+          "noReply": "No reply",
+          "skipped": "Skipped"
+        },
+        "reasons": {
+          "web": "Web chat does not allow writing later.",
+          "late": "It was too late to send it.",
+          "quiet_hours": "It fell within quiet hours.",
+          "past": "The appointment had already started.",
+          "no_channel": "There is no conversation with the customer.",
+          "no_contact": "The appointment has no contact.",
+          "window_closed": "The channel's messaging window was closed.",
+          "no_template": "Outside WhatsApp's 24 hours with no template chosen.",
+          "template_not_approved": "The template is not approved as Utility.",
+          "template_vars_invalid": "The template has a variable the appointment cannot fill.",
+          "template_error": "Meta did not accept the template.",
+          "waba_payment_missing": "The WhatsApp Business account has no payment method.",
+          "template_limit": "The template limit was reached.",
+          "whatsapp_not_connected": "The agent has no WhatsApp connected.",
+          "opted_out": "The customer asked not to be messaged.",
+          "plan": "The plan does not include it.",
+          "global_off": "Proactive follow-up is paused at GenSmart.",
+          "disabled": "The reminder or the agent's scheduling is off.",
+          "agent_unpublished": "The agent is not published.",
+          "channel": "The plan does not include that channel.",
+          "org_suspended": "The account is suspended.",
+          "usage_limit": "The plan's message limit was reached.",
+          "other": "Other reason"
+        }
       }
     }
   },
@@ -5922,7 +6000,9 @@
       "viewContactOf": "Open {name}'s contact page",
       "needCalendar": "You need a calendar to book an appointment. Create one in the Calendar.",
       "calendarsFailed": "Couldn't load the calendars. Try again.",
-      "goToAgenda": "Go to the Calendar"
+      "goToAgenda": "Go to the Calendar",
+      "cancelledOffered": "Appointment cancelled. We messaged the customer to reschedule.",
+      "cancelledNotSent": "Appointment cancelled. We could not message the customer: contact them to let them know."
     },
     "calendars": {
       "title": "Calendars",
@@ -5950,6 +6030,10 @@
       "deleteAgents": "If an agent books in this calendar, it will stop finding available times: remove it from its Scheduling tool or check another one.",
       "deleteConfirm": "Delete calendar",
       "onlyManagersDelete": "Only the owner or an admin can delete calendars."
+    },
+    "marks": {
+      "confirmed": "Confirmed by the customer",
+      "reminded": "Reminder sent"
     }
   },
   "partners": {

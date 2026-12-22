@@ -2290,6 +2290,16 @@
         "rate": "Respuesta",
         "outcomes": "Resultados",
         "cost": "Costo de IA"
+      },
+      "reminders": {
+        "title": "Recordatorios de citas",
+        "help": "Aparte de los intentos de arriba: no usan IA.",
+        "sent": "Recordatorios enviados",
+        "confirmed": "Confirmadas",
+        "changeRequested": "Pidieron cambiar",
+        "rescheduled": "Reagendadas",
+        "noReply": "Sin respuesta",
+        "skipped": "Omitidos"
       }
     }
   },
@@ -3510,7 +3520,12 @@
         "discardTitle": "¿Descartar la plantilla?",
         "discardText": "Lo que escribiste no se guarda.",
         "discard": "Descartar",
-        "keep": "Seguir editando"
+        "keep": "Seguir editando",
+        "buttons": "Botones de respuesta (opcional)",
+        "buttonsHelp": "Hasta 3, de 25 caracteres. El cliente responde con un toque.",
+        "buttonN": "Texto del botón {n}",
+        "buttonRemove": "Quitar el botón {n}",
+        "buttonAdd": "Agregar botón"
       },
       "errors": {
         "title_required": "Escribe un título.",
@@ -3527,7 +3542,12 @@
         "footer_length": "El pie puede tener hasta 60 caracteres.",
         "footer_param": "El pie no puede llevar variables.",
         "category": "Elige una categoría.",
-        "language": "Elige un idioma."
+        "language": "Elige un idioma.",
+        "button_count": "Una plantilla puede tener hasta 3 botones.",
+        "button_empty": "Escribe el texto del botón o quítalo.",
+        "button_length": "El botón puede tener hasta 25 caracteres.",
+        "button_format": "El botón no puede llevar variables ni saltos de línea.",
+        "button_duplicate": "Ya hay un botón con ese texto."
       },
       "detail": {
         "language": "Idioma",
@@ -3561,7 +3581,9 @@
         "deleted": "Borramos «{name}»",
         "error": "No pudimos borrarla: {message}",
         "errorGeneric": "No pudimos borrarla. Intenta de nuevo."
-      }
+      },
+      "quickReplies": "Botones de respuesta",
+      "withButtons": "Botones: {buttons}"
     },
     "refresh": "Actualizar",
     "metaWindow": {
@@ -3599,6 +3621,10 @@
         "appointment": "Seguimiento cancelado: ya agendó",
         "order": "Seguimiento cancelado: ya compró"
       }
+    },
+    "appointments": {
+      "reminder": "Recordatorio de cita",
+      "offer": "Oferta para reagendar"
     }
   },
   "reports": {
@@ -5151,6 +5177,58 @@
           "afternoon": "en la tarde",
           "evening": "en la noche"
         }
+      },
+      "appointments": {
+        "title": "Citas",
+        "intro": "El agente le recuerda la cita al cliente y le pide confirmar. Funciona aunque «Retomar conversaciones sin respuesta» esté apagado.",
+        "remind": "Recordar la cita al cliente",
+        "when": "Cuándo recordarla",
+        "hoursBefore": "{count} h antes",
+        "pickOne": "Elige al menos un momento.",
+        "whenHelp": "Si la cita se agenda con menos anticipación, ese recordatorio se omite. Si cae en el horario silencioso, sale antes de que empiece.",
+        "template": "Plantilla de WhatsApp para el recordatorio",
+        "templateHelp": "Si el cliente no escribió en las últimas 24 horas, WhatsApp solo permite una plantilla aprobada de Utilidad. El nombre, el servicio, la fecha y la hora se llenan solos.",
+        "templateNone": "Sin plantilla",
+        "templateMissing": "Sin plantilla, no se recuerdan las citas de clientes que no escribieron en las últimas 24 horas.",
+        "noTemplates": "Todavía no tienes una plantilla de Utilidad aprobada que sirva para recordar citas. Sin ella, no se recuerdan las de clientes que no escribieron en las últimas 24 horas.",
+        "templateLost": "La plantilla elegida ya no se puede usar. Elige otra.",
+        "createTemplate": "Crear plantilla de recordatorio",
+        "offer": "Si el negocio cancela una cita, ofrecer reagendar",
+        "offerHelp": "Al cancelar una cita en la Agenda, el cliente recibe un mensaje con dos horarios libres. Si no se le puede escribir, te avisamos para que lo contactes.",
+        "metricsTitle": "Recordatorios, últimos 30 días",
+        "metrics": {
+          "sent": "Recordatorios enviados",
+          "confirmed": "Confirmadas",
+          "changeRequested": "Pidieron cambiar",
+          "rescheduled": "Reagendadas",
+          "noReply": "Sin respuesta",
+          "skipped": "Omitidos"
+        },
+        "reasons": {
+          "web": "El chat web no permite escribirle después.",
+          "late": "Se hizo tarde para recordarla.",
+          "quiet_hours": "Caía en el horario silencioso.",
+          "past": "La cita ya había empezado.",
+          "no_channel": "No hay una conversación con el cliente.",
+          "no_contact": "La cita no tiene contacto.",
+          "window_closed": "La ventana de mensajería del canal estaba cerrada.",
+          "no_template": "Fuera de las 24 horas de WhatsApp y sin plantilla elegida.",
+          "template_not_approved": "La plantilla no está aprobada como Utilidad.",
+          "template_vars_invalid": "La plantilla tiene una variable que no se puede llenar con la cita.",
+          "template_error": "Meta no aceptó la plantilla.",
+          "waba_payment_missing": "La cuenta de WhatsApp Business no tiene método de pago.",
+          "template_limit": "Se alcanzó el límite de plantillas.",
+          "whatsapp_not_connected": "El agente no tiene WhatsApp conectado.",
+          "opted_out": "El cliente pidió no recibir mensajes.",
+          "plan": "El plan no lo incluye.",
+          "global_off": "El seguimiento proactivo está en pausa en GenSmart.",
+          "disabled": "El recordatorio o la agenda del agente están apagados.",
+          "agent_unpublished": "El agente no está publicado.",
+          "channel": "El plan no incluye ese canal.",
+          "org_suspended": "La cuenta está suspendida.",
+          "usage_limit": "Se alcanzó el límite de mensajes del plan.",
+          "other": "Otro motivo"
+        }
       }
     }
   },
@@ -5922,7 +6000,9 @@
       "viewContactOf": "Ver la ficha de {name}",
       "needCalendar": "Para agendar una cita necesitas un calendario. Créalo en la Agenda.",
       "calendarsFailed": "No se pudieron cargar los calendarios. Inténtalo de nuevo.",
-      "goToAgenda": "Ir a la Agenda"
+      "goToAgenda": "Ir a la Agenda",
+      "cancelledOffered": "Cita cancelada. Le escribimos al cliente para reagendar.",
+      "cancelledNotSent": "Cita cancelada. No pudimos escribirle al cliente: contáctalo para avisarle."
     },
     "calendars": {
       "title": "Calendarios",
@@ -5950,6 +6030,10 @@
       "deleteAgents": "Si un agente agenda en este calendario, dejará de encontrar horarios libres: quítalo de su herramienta Agenda o marca otro.",
       "deleteConfirm": "Borrar calendario",
       "onlyManagersDelete": "Solo la dueña o un administrador pueden borrar calendarios."
+    },
+    "marks": {
+      "confirmed": "Confirmada por el cliente",
+      "reminded": "Recordatorio enviado"
     }
   },
   "partners": {

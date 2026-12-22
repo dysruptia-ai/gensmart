@@ -40,12 +40,12 @@ test('uniqueTemplateName agrega _2, _3… sin pasar de 64', () => {
   assert.ok(next.endsWith('_2'));
 });
 
-test('las seis sugeridas pasan validateTemplateDraft', () => {
-  assert.equal(WHATSAPP_SUGGESTED_TEMPLATES.length, 3);
+test('las sugeridas pasan validateTemplateDraft', () => {
+  assert.equal(WHATSAPP_SUGGESTED_TEMPLATES.length, 4);
   for (const s of WHATSAPP_SUGGESTED_TEMPLATES) {
     for (const lang of ['es', 'en'] as const) {
       const v = s[lang];
-      const r = validateTemplateDraft({ name: v.name, language: lang, category: s.category, body: v.body, footer: null, examples: v.examples });
+      const r = validateTemplateDraft({ name: v.name, language: lang, category: s.category, body: v.body, footer: null, examples: v.examples, buttons: v.buttons });
       assert.deepEqual(r, { ok: true }, `${s.key}/${lang}`);
       assert.ok(v.title.length <= 80);
     }
@@ -56,7 +56,7 @@ test('las seis sugeridas pasan validateTemplateDraft', () => {
   assert.equal(suggestedLanguage('pt'), 'es');
 });
 
-test('web-72: isSuggestedTemplateName reconoce el name, el del título y el sufijo _N (las tres, ES y EN)', () => {
+test('web-72: isSuggestedTemplateName reconoce el name, el del título y el sufijo _N (todas, ES y EN)', () => {
   const expected: Record<string, [string, string]> = {
     'follow_up/es': ['retomar_conversacion', 'retomar_la_conversacion'],
     'follow_up/en': ['follow_up_conversation', 'follow_up_on_the_conversation'],
@@ -64,6 +64,9 @@ test('web-72: isSuggestedTemplateName reconoce el name, el del título y el sufi
     'quote/en': ['quote_follow_up', 'quote_follow_up'],
     'appointment/es': ['recordatorio_cita', 'recordatorio_de_cita'],
     'appointment/en': ['appointment_reminder', 'appointment_reminder'],
+    // web-104
+    'appointment_confirm/es': ['recordatorio_cita_confirmacion', 'recordatorio_de_cita_con_confirmacion'],
+    'appointment_confirm/en': ['appointment_reminder_confirmation', 'appointment_reminder_with_confirmation'],
   };
   for (const s of WHATSAPP_SUGGESTED_TEMPLATES) {
     for (const lang of ['es', 'en'] as const) {
@@ -287,6 +290,7 @@ test('ajustes de plantillas con la base', { skip: !dbEnabled }, async () => {
       ['follow_up', 'retomar_conversacion', false, 'es'],
       ['quote', 'seguimiento_cotizacion', false, 'es'],
       ['appointment', 'recordatorio_cita', false, 'es'],
+      ['appointment_confirm', 'recordatorio_cita_confirmacion', false, 'es'],
     ]);
     assert.equal((await fx.call(ana.token, 'POST', '/whatsapp/templates/suggested', { agentId: ventas })).status, 403);
     metaCalls.length = 0;
@@ -305,7 +309,7 @@ test('ajustes de plantillas con la base', { skip: !dbEnabled }, async () => {
     const again = await fx.call(owner.token, 'POST', '/whatsapp/templates/suggested', { agentId: ventas, keys: ['follow_up'] });
     assert.deepEqual(again.json, { created: [], skipped: [{ key: 'follow_up', reason: 'exists' }] });
     const lst2 = await fx.call(owner.token, 'GET', `/whatsapp/templates?agentId=${ventas}`);
-    assert.deepEqual((lst2.json['suggested'] as Array<{ exists: boolean }>).map((s) => s.exists), [true, false, true]);
+    assert.deepEqual((lst2.json['suggested'] as Array<{ exists: boolean }>).map((s) => s.exists), [true, false, true, false]);
 
     // web-72: una creada antes con el nombre del título ("Usar esta" viejo) también es "Ya la tienes"
     const byTitle = await fx.call(owner.token, 'POST', '/whatsapp/templates', {
@@ -314,7 +318,7 @@ test('ajustes de plantillas con la base', { skip: !dbEnabled }, async () => {
     });
     assert.equal((byTitle.json['template'] as { name: string }).name, 'seguimiento_de_cotizacion');
     const lst3 = await fx.call(owner.token, 'GET', `/whatsapp/templates?agentId=${ventas}`);
-    assert.deepEqual((lst3.json['suggested'] as Array<{ exists: boolean }>).map((s) => s.exists), [true, true, true]);
+    assert.deepEqual((lst3.json['suggested'] as Array<{ exists: boolean }>).map((s) => s.exists), [true, true, true, false]);
     const again2 = await fx.call(owner.token, 'POST', '/whatsapp/templates/suggested', { agentId: ventas, keys: ['quote'] });
     assert.deepEqual(again2.json, { created: [], skipped: [{ key: 'quote', reason: 'exists' }] });
     // "Usar esta" nuevo: manda el name de la sugerida; si ya se usó (aunque esté borrada) sale con _2
