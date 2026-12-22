@@ -54,6 +54,8 @@ export const PLAN_LIMITS = {
     emailNotificationTools: 0,
     // web-98: seguimiento proactivo (Pro y Enterprise; el agente demo de socios también)
     proactiveFollowups: false,
+    // web-100: coexistencia con la app WhatsApp Business (Pro y Enterprise; el agente demo de socios también)
+    whatsappCoexistence: false,
   },
   starter: {
     agents: 3,
@@ -74,6 +76,8 @@ export const PLAN_LIMITS = {
     emailNotificationTools: 2,
     // web-98: seguimiento proactivo (Pro y Enterprise; el agente demo de socios también)
     proactiveFollowups: false,
+    // web-100: coexistencia con la app WhatsApp Business (Pro y Enterprise; el agente demo de socios también)
+    whatsappCoexistence: false,
   },
   pro: {
     agents: 10,
@@ -94,6 +98,8 @@ export const PLAN_LIMITS = {
     emailNotificationTools: 10,
     // web-98: seguimiento proactivo (Pro y Enterprise; el agente demo de socios también)
     proactiveFollowups: true,
+    // web-100: coexistencia con la app WhatsApp Business (Pro y Enterprise; el agente demo de socios también)
+    whatsappCoexistence: true,
   },
   enterprise: {
     agents: Infinity,
@@ -114,6 +120,8 @@ export const PLAN_LIMITS = {
     emailNotificationTools: Infinity,
     // web-98: seguimiento proactivo (Pro y Enterprise; el agente demo de socios también)
     proactiveFollowups: true,
+    // web-100: coexistencia con la app WhatsApp Business (Pro y Enterprise; el agente demo de socios también)
+    whatsappCoexistence: true,
   },
 } as const;
 
@@ -139,6 +147,8 @@ export interface PlanLimitValues {
   emailNotificationTools: number;
   /** web-98: seguimiento proactivo de conversaciones quietas. */
   proactiveFollowups: boolean;
+  /** web-100: conectar WhatsApp por coexistencia con la app WhatsApp Business (la conexión por API está en todos). */
+  whatsappCoexistence: boolean;
 }
 
 /**
@@ -157,6 +167,8 @@ export const PARTNER_PLAN_LIMITS: PlanLimitValues = {
   subAccounts: 0,
   // web-98: el agente demo de socios tiene todo (decisión de Genner)
   proactiveFollowups: true,
+  // web-100: también la coexistencia
+  whatsappCoexistence: true,
 };
 
 /** ¿Es uno de los planes que se venden (los de `PLAN_LIMITS`)? `partner` no lo es. */
@@ -209,6 +221,7 @@ export function limitsForAgent(orgPlan: string | null | undefined, agent: AgentL
       messagesPerMonth: demo.messagesPerMonth,
       contacts: demo.contacts,
       proactiveFollowups: true,
+      whatsappCoexistence: true,
     };
   }
   return planLimitsOf(orgPlan);

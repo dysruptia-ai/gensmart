@@ -65,3 +65,48 @@
 .select:disabled {
   opacity: 0.6;
 }
+
+/* web-100: candado de plan (mismo patrón que la pestaña "Seguimiento proactivo") */
+.locked {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  border: 1px dashed var(--app-line);
+  border-radius: var(--app-r-md);
+}
+
+.lockIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--app-r-md);
+  background: var(--app-card-2);
+  color: var(--app-mute);
+}
+
+.lockedPlan {
+  color: var(--app-ink);
+  font-weight: 600;
+}
+
+.upgrade {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--app-r-pill);
+  background: var(--app-go);
+  color: var(--app-go-ink, #0b1f12);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.upgrade:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}

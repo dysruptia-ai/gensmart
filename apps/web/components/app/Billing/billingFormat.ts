@@ -109,6 +109,9 @@ export interface PlanIncludes {
   knowledgeFiles: number | null;
   subAccounts: number | null;
   channels: number;
+  /** web-100: Pro y Enterprise. */
+  coexistence: boolean;
+  proactive: boolean;
 }
 
 const finite = (n: number): number | null => (Number.isFinite(n) ? n : null);
@@ -122,6 +125,8 @@ export function planIncludes(plan: PlanName): PlanIncludes {
     knowledgeFiles: finite(l.knowledgeFiles),
     subAccounts: finite(l.subAccounts),
     channels: l.channels.length,
+    coexistence: l.whatsappCoexistence,
+    proactive: l.proactiveFollowups,
   };
 }
 
@@ -334,6 +339,9 @@ export function includesList(plan: PlanName, t: T, language: string, opts: { sub
     inc.agents === null ? t('billing.includes.agentsUnlimited') : counted('billing.includes.agents', inc.agents),
     t('billing.includes.messages', { n: n(inc.messages) }),
     inc.contacts === null ? t('billing.includes.contactsUnlimited') : counted('billing.includes.contacts', inc.contacts),
+    // web-100: las dos funciones nuevas de Pro y Enterprise, antes de los topes menores
+    ...(inc.coexistence ? [t('billing.includes.coexistence')] : []),
+    ...(inc.proactive ? [t('billing.includes.proactive')] : []),
     inc.knowledgeFiles === null ? t('billing.includes.filesUnlimited') : counted('billing.includes.files', inc.knowledgeFiles),
     ...(opts.subAccounts === false
       ? []
