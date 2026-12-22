@@ -55,26 +55,30 @@ export const reminderJobId = (appointmentId: string, offsetH: number): string =>
 
 // ── Cola (inyectable en pruebas) ─────────────────────────────────────────────
 
+/** web-104b: `offer` = la oferta para reagendar una cita cancelada en horario silencioso (el id es el de la cita). */
+export type AppointmentJobKind = 'reminder' | 'offer';
+export const offerJobId = (appointmentId: string): string => `appt-offer-${appointmentId}`;
+
 export interface ReminderQueueDeps {
-  add: (jobId: string, reminderId: string, delayMs: number) => Promise<void>;
+  add: (jobId: string, id: string, delayMs: number, kind?: AppointmentJobKind) => Promise<void>;
   remove: (jobId: string) => Promise<void>;
 }
 
 async function defaultQueue(): Promise<ReminderQueueDeps> {
   const { appointmentReminderQueue: queue } = await import('../config/queues');
   return {
-    add: async (jobId, reminderId, delay) => {
+    add: async (jobId, reminderId, delay, kind = 'reminder') => {
       const previous = await queue.getJob(jobId);
       if (previous) {
         try {
           await previous.remove();
         } catch {
           // Corriendo ahora: id único para no perder el nuevo (la fila se reclama una sola vez, no duplica)
-          await queue.add('appointment-reminder', { reminderId }, { jobId: `${jobId}-${Date.now()}`, delay });
+          await queue.add('appointment-reminder', { reminderId, kind }, { jobId: `${jobId}-${Date.now()}`, delay });
           return;
         }
       }
-      await queue.add('appointment-reminder', { reminderId }, { jobId, delay });
+      await queue.add('appointment-reminder', { reminderId, kind }, { jobId, delay });
     },
     remove: async (jobId) => {
       const job = await queue.getJob(jobId);
@@ -89,7 +93,7 @@ let queueOverride: ReminderQueueDeps | null = null;
 export function setReminderQueueForTests(deps: ReminderQueueDeps | null): void {
   queueOverride = deps;
 }
-const queueDeps = async (): Promise<ReminderQueueDeps> => queueOverride ?? defaultQueue();
+export const reminderQueueDeps = async (): Promise<ReminderQueueDeps> => queueOverride ?? defaultQueue();
 
 // ── Datos de la cita ─────────────────────────────────────────────────────────
 
@@ -159,7 +163,7 @@ function wantedOffsets(c: AppointmentContext, config: ProactiveConfig): number[]
  * La zona del horario silencioso: la de la organización, como el seguimiento. Una organización nace en UTC; si
  * nadie la cambió, vale la del calendario de la cita, para no escribirle al cliente de madrugada.
  */
-async function quietTimezone(c: Pick<AppointmentContext, 'organization_id' | 'calendar_timezone'>): Promise<string> {
+export async function quietTimezone(c: Pick<AppointmentContext, 'organization_id' | 'calendar_timezone'>): Promise<string> {
   const org = await getOrgTimezone(c.organization_id);
   if (org && org !== 'UTC') return org;
   return c.calendar_timezone !== 'UTC' ? c.calendar_timezone : (org ?? DEFAULT_PROACTIVE_TIMEZONE);
@@ -199,7 +203,7 @@ export async function syncAppointmentReminders(appointmentId: string, now = new 
       [appointmentId, plan.map((p) => p.offsetH), !isLive(c.status) ? 'appointment_cancelled' : offsets.length ? 'rescheduled' : 'disabled']
     );
     if (!cancelled.rows.length && !plan.length) return;
-    const q = await queueDeps();
+    const q = await reminderQueueDeps();
     for (const row of cancelled.rows) await q.remove(reminderJobId(appointmentId, row.offset_h));
 
     for (const { offsetH, at } of plan) {

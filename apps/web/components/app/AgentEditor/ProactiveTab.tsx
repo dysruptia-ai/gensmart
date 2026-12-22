@@ -99,6 +99,8 @@ interface Metrics {
   optedOut: number;
   /** web-102b: ya había agendado o comprado. */
   goalReached?: number;
+  /** web-104b: pidió una hora fuera de la ventana. */
+  requestedOutside?: number;
   /** web-99e: intentos con segunda redacción. */
   retried?: number;
   /** web-101: enviados que usaron una consulta con datos. */

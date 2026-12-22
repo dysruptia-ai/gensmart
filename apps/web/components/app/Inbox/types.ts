@@ -273,6 +273,8 @@ export interface ConversationDetail {
   proactiveFollowup?: { id: string; attempt: number; cycle: number; scheduledFor: string; kind: string } | null;
   /** web-102b: el seguimiento se detuvo porque el cliente ya agendó o compró. */
   proactiveGoal?: ProactiveGoalKind | null;
+  /** web-104b: pidió que le escribieran a esta hora y el seguimiento no puede: le toca a una persona. */
+  proactiveRequestedAt?: string | null;
 }
 
 export type ProactiveGoalKind = 'appointment' | 'order';

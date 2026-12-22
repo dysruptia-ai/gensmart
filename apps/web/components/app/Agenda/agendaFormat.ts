@@ -30,12 +30,14 @@ export interface AgendaAppointment {
 
 /** web-104: qué pasó con la oferta para reagendar al cancelar una cita. */
 export interface RescheduleOffer {
-  status: 'sent' | 'not_sent' | 'off';
+  status: 'sent' | 'scheduled' | 'not_sent' | 'cancelled' | 'off';
 }
 
 /** El aviso al cancelar: si se le escribió al cliente, o si hay que contactarlo. */
-export function cancelledKey(offer: RescheduleOffer | undefined): 'cancelled' | 'cancelledOffered' | 'cancelledNotSent' {
+export function cancelledKey(offer: RescheduleOffer | undefined): 'cancelled' | 'cancelledOffered' | 'cancelledScheduled' | 'cancelledNotSent' {
   if (offer?.status === 'sent') return 'cancelledOffered';
+  // web-104b: se canceló en el horario silencioso
+  if (offer?.status === 'scheduled') return 'cancelledScheduled';
   return offer?.status === 'not_sent' ? 'cancelledNotSent' : 'cancelled';
 }
 

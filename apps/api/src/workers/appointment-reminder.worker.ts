@@ -6,10 +6,13 @@
  */
 import { Worker, Job } from 'bullmq';
 import { appointmentReminderQueue, createBullConnection } from '../config/queues';
-import { runAppointmentReminder, sweepDueReminders } from '../services/appointment-reminder.service';
+import { runPendingOffer, sweepDueOffers } from '../services/appointment-replies.service';
+import { runAppointmentReminder, sweepDueReminders, type AppointmentJobKind } from '../services/appointment-reminder.service';
 
 interface ReminderJob {
+  /** El recordatorio o, con `kind` = 'offer', la cita cancelada. */
   reminderId: string;
+  kind?: AppointmentJobKind;
 }
 
 const SWEEP_INTERVAL_MS = 5 * 60 * 1000;
@@ -18,6 +21,11 @@ export function startAppointmentReminderWorker(): Worker<ReminderJob> {
   const worker = new Worker<ReminderJob>(
     'appointment-reminders',
     async (job: Job<ReminderJob>) => {
+      if (job.data.kind === 'offer') {
+        const offer = await runPendingOffer(job.data.reminderId);
+        console.log(`[appt-reminder] Offer ${job.data.reminderId}: ${offer.status}`);
+        return;
+      }
       const outcome = await runAppointmentReminder(job.data.reminderId);
       console.log(`[appt-reminder] Reminder ${job.data.reminderId}: ${outcome}`);
     },
@@ -29,9 +37,11 @@ export function startAppointmentReminderWorker(): Worker<ReminderJob> {
   });
 
   const timer = setInterval(() => {
-    sweepDueReminders(async (jobId) => !!(await appointmentReminderQueue.getJob(jobId)))
-      .then((n) => {
-        if (n) console.log(`[appt-reminder] Sweep ran ${n} reminder(s)`);
+    const hasJob = async (jobId: string) => !!(await appointmentReminderQueue.getJob(jobId));
+    Promise.all([sweepDueReminders(hasJob), sweepDueOffers(hasJob)])
+      .then(([reminders, offers]) => {
+        const n = reminders + offers;
+        if (n) console.log(`[appt-reminder] Sweep ran ${n} job(s)`);
       })
       .catch((err: unknown) => console.error('[appt-reminder] Sweep failed:', (err as Error).message));
   }, SWEEP_INTERVAL_MS);

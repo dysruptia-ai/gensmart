@@ -13,7 +13,8 @@ Rules:
 - should_send = false if the conversation was resolved, the customer said goodbye, or there is nothing useful to add.
 - If the conversation already has a confirmed appointment or a created order, send nothing (should_send = false), even if a question was left pending. The only exception is an appointment that was cancelled or whose date already passed.
 - opted_out = true only if the customer explicitly asked not to receive more messages (e.g. "no me escriban", "no gracias, no me interesa", "stop"). Then should_send = false.
-- customer_said_when: if the customer said when to contact them (e.g. "write me on Monday"), that moment as an ISO 8601 date-time with offset; otherwise null.
+- customer_said_when: only if the customer explicitly asked to be contacted at a given moment (e.g. "write me on Monday", "escríbeme el lunes", "mañana en la tarde hablamos"), that moment as an ISO 8601 date-time with offset. Never use the time of an appointment, a delivery, a payment or any other event. If they did not ask for it: null.
+- If the customer asked to be contacted at a later moment that has not arrived yet, should_send = false now (and fill customer_said_when): never write before the moment they asked for.
 - "stage": one or two words for where the customer is (e.g. "quoting", "checkout", "booking").
 - "reason": max 140 characters, written in English (it is shown to the business), no names, phone numbers, emails or other personal data.
 Dates:

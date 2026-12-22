@@ -96,7 +96,7 @@ test('Admin: totales, motivos, costo en milésimas, monedas separadas y enlaces'
   const data: AdminProactiveData = {
     days: 30, globalEnabled: false, active: { organizations: 2, agents: 3 }, sent: 200, replied: 50, appointments: 7, orders: 3,
     sales: [{ currency: 'COP', total: 380000 }, { currency: 'USD', total: 50 }],
-    skipped: { total: 28, byReason: { ai: 1, repetition: 2, goal: 3, opted_out: 4, window: 5, template: 6, other: 7 } },
+    skipped: { total: 28, byReason: { ai: 1, repetition: 2, goal: 3, opted_out: 4, window: 5, requested: 0, template: 6, other: 7 } },
     failed: 1, aiCost: { totalUsd: 0.5, attempts: 228, averageUsd: 0.0022 }, templatesSent: 12,
     organizations: [{ id: 'org-1', name: 'Clínica Sol', plan: 'pro', activeAgents: 2, sent: 150, replied: 45, appointments: 7, orders: 0, aiCostUsd: 0.4 }],
   };

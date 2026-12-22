@@ -307,9 +307,12 @@ export function useConversationThread(conversationId: string | null, me: Me | nu
     const lastUser = [...incoming].reverse().find((m) => m.role === 'user');
     const prev = convRef.current;
     if (lastUser && prev) {
-      commit({ ...prev, lastCustomerMessageAt: lastUser.createdAt });
+      commit({ ...prev, lastCustomerMessageAt: lastUser.createdAt, proactiveRequestedAt: null });
       // El cliente escribió: la ventana se abre otra vez (el borrador sigue guardado en el cuadro)
       setWindowClosedByServer(false);
+    } else if (prev?.proactiveRequestedAt && incoming.some((m) => m.role === 'human')) {
+      // web-104b: una persona ya le escribió
+      commit({ ...prev, proactiveRequestedAt: null });
     }
   }, [commit]);
 

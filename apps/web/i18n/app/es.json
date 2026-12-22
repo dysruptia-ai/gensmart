@@ -2276,6 +2276,7 @@
         "goal": "Ya agendó o compró",
         "opted_out": "Bajas",
         "window": "Ventana cerrada",
+        "requested": "Pidió una hora fuera de la ventana",
         "template": "Plantilla no disponible",
         "other": "Otras reglas"
       },
@@ -3620,7 +3621,8 @@
       "goal": {
         "appointment": "Seguimiento cancelado: ya agendó",
         "order": "Seguimiento cancelado: ya compró"
-      }
+      },
+      "requested": "Pidió que le escribieran el {when}. El seguimiento no puede enviarlo: escríbele tú."
     },
     "appointments": {
       "reminder": "Recordatorio de cita",
@@ -4959,6 +4961,7 @@
         "org_suspended": "La cuenta está suspendida.",
         "usage_limit": "Se alcanzó el límite de mensajes del plan.",
         "window_closed": "La ventana de mensajería del canal está cerrada.",
+        "requested_time_outside_window": "El cliente pidió una hora fuera de la ventana de 24 h y no se puede enviar una plantilla.",
         "no_template": "No hay plantilla elegida para el tercer intento.",
         "template_not_approved": "La plantilla elegida no está aprobada por Meta.",
         "waba_payment_missing": "La cuenta de WhatsApp Business no tiene método de pago.",
@@ -4978,6 +4981,7 @@
         "skippedByAi": "Omitidos por la IA",
         "optedOut": "Bajas",
         "goalReached": "Omitidos: ya agendó o compró",
+        "requestedOutside": "Pidió una hora fuera de la ventana",
         "retried": "Reescritos para no repetir",
         "withData": "Con datos reales"
       },
@@ -5194,7 +5198,7 @@
         "templateLost": "La plantilla elegida ya no se puede usar. Elige otra.",
         "createTemplate": "Crear plantilla de recordatorio",
         "offer": "Si el negocio cancela una cita, ofrecer reagendar",
-        "offerHelp": "Al cancelar una cita en la Agenda, el cliente recibe un mensaje con dos horarios libres. Si no se le puede escribir, te avisamos para que lo contactes.",
+        "offerHelp": "Al cancelar una cita en la Agenda, el cliente recibe un mensaje con dos horarios libres. Si no se le puede escribir, te avisamos para que lo contactes. En el horario silencioso, el mensaje sale cuando termina.",
         "metricsTitle": "Recordatorios, últimos 30 días",
         "metrics": {
           "sent": "Recordatorios enviados",
@@ -6002,6 +6006,7 @@
       "calendarsFailed": "No se pudieron cargar los calendarios. Inténtalo de nuevo.",
       "goToAgenda": "Ir a la Agenda",
       "cancelledOffered": "Cita cancelada. Le escribimos al cliente para reagendar.",
+      "cancelledScheduled": "Cita cancelada. Le escribiremos al cliente al terminar el horario silencioso.",
       "cancelledNotSent": "Cita cancelada. No pudimos escribirle al cliente: contáctalo para avisarle."
     },
     "calendars": {

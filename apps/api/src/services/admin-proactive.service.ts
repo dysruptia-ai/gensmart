@@ -12,7 +12,7 @@ import { appointmentReminderMetrics, type AppointmentReminderMetrics } from './a
 export const ADMIN_PROACTIVE_DAYS = 30;
 const TOP_ORGS = 20;
 
-export const SKIP_GROUPS = ['ai', 'repetition', 'goal', 'opted_out', 'window', 'template', 'other'] as const;
+export const SKIP_GROUPS = ['ai', 'repetition', 'goal', 'opted_out', 'window', 'requested', 'template', 'other'] as const;
 export type SkipGroup = (typeof SKIP_GROUPS)[number];
 
 /** Intentos que no se enviaron: los omitidos, y los cancelados porque el cliente ya agendó o compró (web-102b). */
@@ -24,6 +24,7 @@ const SQL_SKIP_GROUP = `CASE
     WHEN f.reason = 'goal_reached' THEN 'goal'
     WHEN f.reason = 'opted_out' THEN 'opted_out'
     WHEN f.reason = 'window_closed' THEN 'window'
+    WHEN f.reason = 'requested_time_outside_window' THEN 'requested'
     WHEN f.reason IN ('no_template', 'template_not_approved', 'waba_payment_missing', 'template_limit',
                       'whatsapp_not_connected', 'template_vars_invalid', 'template_error') THEN 'template'
     ELSE 'other'
