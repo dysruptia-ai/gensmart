@@ -369,7 +369,7 @@ export default function InboxScreen() {
       }
       // web-99: se canceló el seguimiento proactivo programado
       if (data.proactiveFollowup === null && data.conversationId === openId) {
-        th.patchConversation((c) => ({ ...c, proactiveFollowup: null }));
+        th.patchConversation((c) => ({ ...c, proactiveFollowup: null, ...(data.proactiveGoal ? { proactiveGoal: data.proactiveGoal } : {}) }));
       }
       // web-46: el resumen con IA solo le importa al hilo abierto
       if (data.aiSummary && data.conversationId === openId) th.applyChange({ aiSummary: data.aiSummary, updatedAt: data.updatedAt });

@@ -36,8 +36,8 @@ export function cadenceParts(ms: number): { value: number; unit: 'minutes' | 'ho
   return { value: Math.round(ms / MIN), unit: 'minutes' };
 }
 
-export function metricsList(m: { sent: number; replied: number; skippedByAi: number; optedOut: number; retried?: number; withData?: number }): Array<{
-  key: 'sent' | 'replied' | 'skippedByAi' | 'optedOut' | 'retried' | 'withData';
+export function metricsList(m: { sent: number; replied: number; skippedByAi: number; optedOut: number; retried?: number; withData?: number; goalReached?: number }): Array<{
+  key: 'sent' | 'replied' | 'skippedByAi' | 'optedOut' | 'goalReached' | 'retried' | 'withData';
   value: number;
 }> {
   return [
@@ -45,6 +45,8 @@ export function metricsList(m: { sent: number; replied: number; skippedByAi: num
     { key: 'replied', value: m.replied },
     { key: 'skippedByAi', value: m.skippedByAi },
     { key: 'optedOut', value: m.optedOut },
+    // web-102b: una API anterior no la manda
+    ...(m.goalReached === undefined ? [] : [{ key: 'goalReached' as const, value: m.goalReached }]),
     { key: 'retried', value: m.retried ?? 0 },
     // web-101: una API anterior no la manda
     ...(m.withData === undefined ? [] : [{ key: 'withData' as const, value: m.withData }]),
@@ -92,6 +94,24 @@ export function formatClock(hhmm: string, locale: string): string {
   const [h, m] = hhmm.split(':').map(Number);
   const d = new Date(Date.UTC(2026, 0, 1, h ?? 0, m ?? 0));
   return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'UTC' }).format(d);
+}
+
+/** web-102b: lo que ya cumplió el cliente (cita o pedido). */
+export interface ProactiveGoal {
+  kind: 'appointment' | 'order';
+  at: string;
+  /** Zona del calendario de la cita; null = la de la organización. */
+  timezone: string | null;
+}
+
+/** "23 dic, 2:00 p. m." / "Dec 23, 2:00 PM" en la zona dada. */
+export function goalWhen(goal: ProactiveGoal, language: string, orgTimezone: string | undefined): string {
+  const es = language === 'es';
+  const at = new Date(goal.at);
+  const timeZone = goal.timezone ?? orgTimezone;
+  const day = new Intl.DateTimeFormat(es ? 'es-ES' : 'en-US', { day: 'numeric', month: 'short', timeZone }).format(at);
+  const time = new Intl.DateTimeFormat(es ? 'es-CO' : 'en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone }).format(at);
+  return `${day}, ${time}`;
 }
 
 /** web-99e: un solo punto al final aunque la hora termine en "a. m." / "p. m." ("8:00 a. m.." → "8:00 a. m."). */

@@ -1235,12 +1235,19 @@ export function createRealDeps(): DropiSalesDeps {
       },
       async markCreated({ id, agentId, externalOrderId, status, carrierId }) {
         const { query } = await import('../../config/database');
-        await query(
+        const r = await query<{ organization_id: string; conversation_id: string | null }>(
           `UPDATE dropi_orders
               SET external_order_id = $3, status_local = 'creada', status_cached = $4, carrier_id = $5, updated_at = NOW()
-            WHERE id = $1 AND agent_id = $2`,
+            WHERE id = $1 AND agent_id = $2
+            RETURNING organization_id, conversation_id`,
           [id, agentId, externalOrderId, status, carrierId]
         );
+        // web-102b: ya compró → se cancela el seguimiento proactivo programado (nunca lanza)
+        const row = r.rows[0];
+        if (row?.conversation_id) {
+          const { cancelFollowupsForGoal } = await import('../proactive-followup.service');
+          await cancelFollowupsForGoal({ organizationId: row.organization_id, conversationId: row.conversation_id });
+        }
       },
       async markUnknown({ id, agentId, carrierId }) {
         const { query } = await import('../../config/database');

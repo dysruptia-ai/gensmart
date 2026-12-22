@@ -100,7 +100,7 @@ test('simulador y métricas', async () => {
   const html = await tab({
     data: { config: CONFIG, planAllows: true, globalEnabled: true, whatsappConnected: false },
     conversations: [{ id: 'c1', channel: 'whatsapp', status: 'active', contactName: 'Laura', lastMessageAt: null }],
-    metrics: { sent: 7, replied: 3, skippedByAi: 2, optedOut: 1, withData: 1 },
+    metrics: { sent: 7, replied: 3, skippedByAi: 2, optedOut: 1, goalReached: 1, withData: 1 },
   });
   assert.ok(html.includes(esc(p.simTitle)));
   assert.ok(html.includes('Laura · whatsapp'));

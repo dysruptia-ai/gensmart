@@ -268,7 +268,11 @@ export interface ConversationDetail {
   humanActiveUntil?: string | null;
   /** web-99: el intento de seguimiento proactivo programado (null = ninguno). */
   proactiveFollowup?: { id: string; attempt: number; cycle: number; scheduledFor: string; kind: string } | null;
+  /** web-102b: el seguimiento se detuvo porque el cliente ya agendó o compró. */
+  proactiveGoal?: ProactiveGoalKind | null;
 }
+
+export type ProactiveGoalKind = 'appointment' | 'order';
 
 export type ConversationEventType =
   | 'handoff_requested'
