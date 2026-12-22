@@ -16,6 +16,8 @@ export interface SubscriptionData {
   trialEndsAt: string | null;
   /** Pagó durante la prueba: Stripe queda en `trialing` hasta este primer cobro. */
   firstChargeAt: string | null;
+  /** web-101: algún agente tiene WhatsApp en modo coexistencia (falta en una API anterior). */
+  hasCoexistence?: boolean;
   /** web-87: cambio a un plan inferior programado para la fecha de corte (falta en una API anterior). */
   scheduledChange?: { plan: string; interval: string; at: string } | null;
   /** web-87: subida esperando el pago (3-D Secure o tarjeta rechazada). */

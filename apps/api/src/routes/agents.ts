@@ -9,6 +9,7 @@ import {
   proactiveMetrics,
   simulateFollowup,
 } from '../services/proactive-followup.service';
+import { followupToolLabel, loadFollowupToolset } from '../services/proactive-tools.service';
 import { suggestObjective } from '../services/proactive-objective.service';
 import { getOrgTimezone } from '../services/conversation-events.service';
 import { normalizeProactiveConfig, proactiveConfigSchema, validateCadence } from '@gensmart/shared';
@@ -21,7 +22,6 @@ import {
   buildTurnContext,
   sortToolDefinitions,
   fitMessagesToBudget,
-  pruneCatalogResult,
 } from '../services/prompt-assembly.service';
 import { reportLlmProviderFailure } from '../services/llm-provider-alert.service';
 import {
@@ -53,26 +53,22 @@ import * as agentService from '../services/agent.service';
 import { serverUrlMatchesProfile } from '../services/mcp-provider-url';
 import * as mcpOAuth from '../services/mcp-oauth.service';
 import { rateLimiter } from '../middleware/rateLimiter';
-import type { StoredOAuth } from '../services/mcp-oauth.core';
+import { dropiSummaryFallback, markDropiSummaryDelivered } from '../services/dropi-sales/tools';
 import {
-  buildDropiSalesContext,
-  dropiSummaryFallback,
-  dropiSalesToolDefinitions,
-  executeDropiSalesTool,
-  isDropiSalesToolName,
-  markDropiSummaryDelivered,
-  mcpToolExposure,
-  requiresSelectedTools,
-  type DropiSalesBinding,
-} from '../services/dropi-sales/tools';
+  allowedCalendarIdsOf,
+  buildAgentToolset,
+  executeAgentToolDetailed,
+  type AgentToolRow,
+} from '../services/agent-tools.service';
+import type { AgentVariable } from '../services/variable-capture.service';
 import { env } from '../config/env';
-import { agentCreateSchema, agentUpdateSchema, injectConfigVariablesDeep, PREVIEW_CONTACT_PHONE, limitsForAgent, resolveAgentLlmModel, type PlanLimitValues } from '@gensmart/shared';
+import { agentCreateSchema, agentUpdateSchema, PREVIEW_CONTACT_PHONE, limitsForAgent, resolveAgentLlmModel, type PlanLimitValues } from '@gensmart/shared';
 import type { ChatParams, ChatResponse } from '../services/llm.service';
 import { ragQueue, scrapingQueue } from '../config/queues';
 import { query } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { getIO } from '../config/websocket';
-import { connectAndListTools, executeMCPTool, sanitizeName } from '../services/mcp-client.service';
+import { connectAndListTools, executeMCPTool } from '../services/mcp-client.service';
 import type { MCPToolInfo } from '../services/mcp-client.service';
 import {
   encryptHeaders,
@@ -84,10 +80,7 @@ import {
 import * as mcpProviders from '../services/mcp-providers.service';
 import { createConnectSession } from '../services/tiendanube-connect-session.service';
 import { encrypt } from '../config/encryption';
-import {
-  buildEmailNotificationToolDef,
-  type EmailNotificationToolConfig,
-} from '../services/send-email-notification.service';
+import type { EmailNotificationToolConfig } from '../services/send-email-notification.service';
 import { redis } from '../config/redis';
 import { widgetConfigCacheKey } from '../services/widget-config';
 import { stripAndExtractToolCallArtifacts } from '../utils/text';
@@ -1884,16 +1877,10 @@ router.post(
 
       const { redis } = await import('../config/redis');
       const chat = previewDeps.chat;
-      const {
-        buildVariableCaptureInstructions,
-        captureVariableToolDef,
-      } = await import('../services/variable-capture.service');
-      const { sendMediaToolDef } = await import('../services/send-media.service');
-      const { requestHumanHandoffToolDef, buildHumanHandoffPromptBlock } = await import('../services/human-handoff.service');
+      const { buildVariableCaptureInstructions } = await import('../services/variable-capture.service');
+      const { buildHumanHandoffPromptBlock } = await import('../services/human-handoff.service');
       const { validateMediaUrl } = await import('../services/media-validator.service');
       const { queryKnowledgeBase, hasKnowledgeBase } = await import('../services/rag.service');
-      const { executeCustomFunction } = await import('../services/custom-function.service');
-      const { revealCustomFunctionConfig } = await import('../services/secret-fields');
 
       // Fetch agent (con los valores del formulario encima, solo para esta respuesta)
       const agentResult = {
@@ -1939,7 +1926,6 @@ router.post(
       // agent-config.service.renderSystemPromptWithConfig.
       const {
         renderSystemPromptWithConfig: injectConfig,
-        loadAgentConfigForDeepInject,
         buildAdReferralContext,
       } = await import('../services/agent-config.service');
       const variables = Array.isArray(agentResult.variables) ? agentResult.variables : [];
@@ -1971,232 +1957,53 @@ router.post(
       const previewReferralContext = buildAdReferralContext(undefined, undefined);
 
       // Fetch tools
-      const toolsResult = await query<{
-        id: string;
-        type: string;
-        name: string;
-        description: string | null;
-        config: Record<string, unknown>;
-        is_enabled: boolean;
-      }>(
+      const toolsResult = await query<AgentToolRow>(
         'SELECT id, type, name, description, config, is_enabled FROM agent_tools WHERE agent_id = $1 AND is_enabled = true ORDER BY created_at, id',
         [agentId]
       );
 
-      const llmTools: Array<{ name: string; description: string; parameters: Record<string, unknown> }> = [];
-      if (variables.length > 0) llmTools.push(captureVariableToolDef);
-
-      // send_media is always available in preview (will be mocked — no real send)
-      llmTools.push(sendMediaToolDef);
-
-      // web-78: "Botón con enlace" simulado en la vista previa (se valida igual que en producción, no se envía)
+      // Las mismas herramientas que el worker (agent-tools.service, web-101). `channel: 'preview'`: sin filtro de
+      // plan ni de canal; enviar archivos, botones, correos y derivar se simulan más abajo.
+      // X-Session-ID es la sesión de la vista previa: comparte carrito con el MCP hasta /preview/reset.
+      const toolset = await buildAgentToolset({
+        agentId,
+        organizationId: req.org!.id,
+        conversationId: previewSessionId,
+        channel: 'preview',
+        planLimits: null,
+        plan: req.org!.plan,
+        rows: toolsResult.rows,
+        variables: variables as AgentVariable[],
+        handoffConfig: agentResult.handoffConfig,
+        logPrefix: '[preview]',
+        // Dropi sales tools in preview create REAL Dropi orders (same as Mastershop's create_order in
+        // preview): the user is testing end to end. There is no conversations row, so the scope is the
+        // preview session (reset clears it) and orders are recorded with conversation_id/contact_id NULL.
+        dropiInput: async () => ({
+          scopeId: previewSessionId,
+          conversationId: null,
+          previewSessionId,
+          contactId: null,
+          waFrom: null,
+          ipHash: null,
+          humanVerified: false, // channel 'preview': the web verification does not apply
+          // Confirmation rule: user turns already in the preview history + the one being processed,
+          // received (this request) after the summary turn finished, saying yes.
+          currentUserTurn: history.filter((h) => h.role === 'user').length + 1,
+          currentMessageReceivedAt: receivedAt,
+          lastBuyerMessage: message.trim(),
+        }),
+      });
+      const { dropiSales } = toolset;
       const { linkButtonToolDef, prepareLinkButton } = await import('../services/link-button.service');
       const previewLinkTool = toolsResult.rows.find((t) => t.type === 'link_button' && t.is_enabled);
-      if (previewLinkTool) llmTools.push(linkButtonToolDef);
-
-      // request_human_handoff is simulated in preview (no send, no Redis, no notifications)
-      const previewHandoff = agentResult.handoffConfig;
-      const previewHandoffActive =
-        previewHandoff.enabled && previewHandoff.contacts.length > 0 && req.org!.plan !== 'solo';
-      if (previewHandoffActive) {
-        llmTools.push(requestHumanHandoffToolDef);
-        // Preview has no real conversation or contact, so the customer's name is unknown.
-        turnBlocks.push(buildHumanHandoffPromptBlock(null));
-      }
-
-      for (const tool of toolsResult.rows) {
-        if (tool.type === 'custom_function' && tool.is_enabled) {
-          // Convert params array to JSON Schema (same fix as message.worker.ts)
-          let parameters: Record<string, unknown>;
-          const rawParams = tool.config['parameters'] ?? tool.config['params'];
-
-          if (Array.isArray(rawParams)) {
-            const properties: Record<string, { type: string; description: string }> = {};
-            const required: string[] = [];
-            for (const p of rawParams as Array<{ name: string; type: string; required?: boolean; description?: string }>) {
-              if (!p.name) continue;
-              properties[p.name] = {
-                type: p.type || 'string',
-                description: p.description || p.name,
-              };
-              if (p.required) required.push(p.name);
-            }
-            parameters = { type: 'object', properties, required };
-          } else if (rawParams && typeof rawParams === 'object' && (rawParams as Record<string, unknown>)['type'] === 'object') {
-            parameters = rawParams as Record<string, unknown>;
-          } else {
-            parameters = { type: 'object', properties: {}, required: [] };
-          }
-
-          llmTools.push({
-            name: tool.name.replace(/\s+/g, '_').toLowerCase(),
-            description: tool.description ?? tool.name,
-            parameters,
-          });
-        }
-        if (tool.type === 'email_notification' && tool.is_enabled) {
-          const cfg = tool.config as unknown as EmailNotificationToolConfig;
-          llmTools.push(
-            buildEmailNotificationToolDef(tool.name, tool.description ?? tool.name, cfg)
-          );
-        }
-        if (tool.type === 'scheduling') {
-          const { resolveCalendarIds } = await import('../services/calendar.service');
-          const calendarIds = resolveCalendarIds(tool.config as Record<string, unknown>);
-          const hasMultipleCalendars = calendarIds.length > 1;
-
-          llmTools.push(
-            {
-              name: 'check_availability',
-              description: 'Check available appointment slots for a given date. Use when the user wants to schedule or book an appointment.',
-              parameters: {
-                type: 'object',
-                properties: {
-                  date: { type: 'string', description: 'Date to check availability (YYYY-MM-DD)' },
-                  ...(hasMultipleCalendars ? {
-                    calendar_id: { type: 'string', description: 'ID of the specific calendar to check availability on. You MUST determine the correct calendar based on the conversation context and your instructions.' },
-                  } : {}),
-                },
-                required: hasMultipleCalendars ? ['date', 'calendar_id'] : ['date'],
-              },
-            },
-            {
-              name: 'book_appointment',
-              description: 'Book an appointment at a specific date and time. Use after the user confirms a slot.',
-              parameters: {
-                type: 'object',
-                properties: {
-                  date: { type: 'string', description: 'Appointment date (YYYY-MM-DD)' },
-                  time: { type: 'string', description: 'Appointment start time (HH:MM)' },
-                  name: { type: 'string', description: 'Name of the person booking' },
-                  ...(hasMultipleCalendars ? {
-                    calendar_id: { type: 'string', description: 'ID of the specific calendar to book on. You MUST determine the correct calendar based on the conversation context and your instructions.' },
-                  } : {}),
-                },
-                required: hasMultipleCalendars ? ['date', 'time', 'calendar_id'] : ['date', 'time'],
-              },
-            }
-          );
-        }
-      }
-
-      // MCP tools — same loading pattern as message.worker.ts (with cache),
-      // but using previewSessionId for X-Session-ID so the preview chat shares
-      // a cart/session with the MCP across turns until /preview/reset.
-      const mcpToolMap: Record<string, {
-        serverUrl: string;
-        originalToolName: string;
-        transport: 'sse' | 'streamable-http';
-        extraHeaders: Record<string, string>;
-        oauth: mcpOAuth.McpOAuthContext | null;
-      }> = {};
-      const MCP_TOOLS_CACHE_TTL = 3600;
-      // Dropi with a valid OAuth connection: sales tools instead of the raw ones (same rule as the worker).
-      let dropiBinding: DropiSalesBinding | null = null;
-
-      for (const tool of toolsResult.rows) {
-        if (tool.type !== 'mcp' || !tool.is_enabled) continue;
-
-        const cfg = tool.config as {
-          server_url?: string;
-          serverUrl?: string;
-          name?: string;
-          serverName?: string;
-          transport?: string;
-          selected_tools?: string[];
-          headers?: EncryptedHeader[];
-          webhookSecret_encrypted?: string;
-          providerId?: string;
-          oauth?: Partial<StoredOAuth>;
-        };
-
-        const serverUrl = cfg.server_url ?? cfg.serverUrl ?? '';
-        const serverName = cfg.name ?? cfg.serverName ?? 'mcp';
-        const selectedTools = cfg.selected_tools ?? [];
-        const mcpTransport = (cfg.transport === 'streamable-http' ? 'streamable-http' : 'sse') as 'sse' | 'streamable-http';
-
-        if (!serverUrl || (selectedTools.length === 0 && requiresSelectedTools(cfg))) continue;
-
-        // Same 3-layer merge as message.worker.ts (profile → user → system) + OAuth Bearer as final layer.
-        let built: mcpOAuth.BuiltMcpHeaders;
-        try {
-          built = await mcpOAuth.buildMcpToolHeaders({
-            logPrefix: '[preview]',
-            toolId: tool.id,
-            agentId,
-            sessionId: previewSessionId,
-            serverUrl,
-            cfg,
-          });
-        } catch (err) {
-          console.error(`[preview] Failed to build MCP headers for tool ${tool.id}:`, (err as Error).message);
-          continue;
-        }
-        if (built.needsReconnect) continue;
-        const allHeaders = built.headers;
-        const toolOAuth = built.oauth;
-
-        const exposure = mcpToolExposure(cfg, built);
-        if (exposure !== 'raw') {
-          if (exposure === 'dropi_sales' && toolOAuth && !dropiBinding) {
-            dropiBinding = { toolId: tool.id, serverUrl, transport: mcpTransport, headers: allHeaders, oauth: toolOAuth };
-            llmTools.push(...dropiSalesToolDefinitions);
-          }
-          continue;
-        }
-
-        try {
-          const cacheKey = `mcp:tools:${tool.id}`;
-          let toolDefs: Array<{ name: string; description: string; inputSchema: Record<string, unknown> }> | null = null;
-
-          const cached = await redis.get(cacheKey).catch(() => null);
-          if (cached) {
-            try { toolDefs = JSON.parse(cached) as typeof toolDefs; } catch { toolDefs = null; }
-          }
-          if (!toolDefs) {
-            toolDefs = await connectAndListTools(serverUrl, mcpTransport, allHeaders);
-            await redis.setex(cacheKey, MCP_TOOLS_CACHE_TTL, JSON.stringify(toolDefs)).catch(() => {});
-          }
-
-          const sanitizedServerName = sanitizeName(serverName);
-          for (const toolDef of toolDefs) {
-            if (!selectedTools.includes(toolDef.name)) continue;
-            const prefixedName = `mcp_${sanitizedServerName}_${sanitizeName(toolDef.name)}`;
-            llmTools.push({
-              name: prefixedName,
-              description: `[MCP:${serverName}] ${toolDef.description}`,
-              parameters: toolDef.inputSchema as Record<string, unknown>,
-            });
-            mcpToolMap[prefixedName] = {
-              serverUrl,
-              originalToolName: toolDef.name,
-              transport: mcpTransport,
-              extraHeaders: allHeaders,
-              oauth: toolOAuth,
-            };
-          }
-        } catch (err) {
-          console.error(`[preview] Failed to load MCP tools for tool ${tool.id}:`, (err as Error).message);
-        }
-      }
-
-      // Add scheduling instructions to system prompt if a scheduling tool is enabled
-      if (toolsResult.rows.some((t) => t.type === 'scheduling')) {
-        const { resolveCalendarIds } = await import('../services/calendar.service');
-        const todayDate = new Date().toISOString().split('T')[0];
-        const todayDay = new Date().toLocaleDateString('en-US', { weekday: 'long' });
-        const currentYear = new Date().getFullYear();
-
-        const schedulingTool = toolsResult.rows.find((t) => t.type === 'scheduling');
-        const calendarIds = schedulingTool ? resolveCalendarIds(schedulingTool.config as Record<string, unknown>) : [];
-
-        if (calendarIds.length > 1) {
-          const calResult = await query<{ id: string; name: string }>(
-            'SELECT id, name FROM calendars WHERE id = ANY($1::uuid[])',
-            [calendarIds]
-          );
-          const calList = calResult.rows.map((c) => `- "${c.name}" → calendar_id: ${c.id}`).join('\n');
-
+      // Preview has no real conversation or contact, so the customer's name is unknown.
+      if (toolset.handoffOffered) turnBlocks.push(buildHumanHandoffPromptBlock(null));
+      // Instrucciones de agenda: fecha con el día, sin hora (estable durante el día → system).
+      if (toolset.scheduling) {
+        const { todayDate, todayDay, currentYear, calendars } = toolset.scheduling;
+        if (calendars) {
+          const calList = calendars.map((c) => `- "${c.name}" → calendar_id: ${c.id}`).join('\n');
           stableBlocks.push(`Today's date is ${todayDate} (${todayDay}). Always use the current year (${currentYear}) when interpreting user-mentioned dates and always output dates in YYYY-MM-DD format.\n\nYou have access to a scheduling system with multiple calendars:\n${calList}\n\nIMPORTANT: Use your system prompt instructions and the conversation context to determine which calendar to use. Do NOT ask the user which calendar or doctor — infer it from the conversation logic defined in your prompt. When calling check_availability or book_appointment, you MUST include the correct calendar_id based on your reasoning.\n\nScheduling flow:\n1. Determine the correct calendar based on conversation context and your prompt rules\n2. Call check_availability with the date AND the calendar_id\n3. Present the available slots to the user\n4. When the user confirms a slot, call book_appointment with date, time, name, and calendar_id`);
         } else {
           stableBlocks.push(`Today's date is ${todayDate} (${todayDay}). Always use the current year (${currentYear}) when interpreting user-mentioned dates and always output dates in YYYY-MM-DD format.\n\nYou have access to a scheduling system. When the user wants to book an appointment:\n1. First call check_availability with the requested date (YYYY-MM-DD, year ${currentYear}) to see available time slots\n2. Present the available slots to the user\n3. When the user confirms a slot, call book_appointment with the date, time, and the user's name`);
@@ -2213,7 +2020,7 @@ router.post(
       });
       fullSystemPrompt = stableSystem;
       const turnContext = buildTurnContext(turnBlocks);
-      const sortedTools = sortToolDefinitions(llmTools);
+      const sortedTools = sortToolDefinitions(toolset.tools);
 
       // LLM call
       const startTime = Date.now();
@@ -2250,76 +2057,23 @@ router.post(
       const planLimits = limitsForAgent(req.org!.plan, agentResult);
       const effectiveMaxTokens = Math.min(agentResult.maxTokens, planLimits.maxTokensPerResponse);
 
-      // Dropi sales tools in preview create REAL Dropi orders (same as Mastershop's create_order in
-      // preview): the user is testing end to end. There is no conversations row, so the scope is the
-      // preview session (reset clears it) and orders are recorded with conversation_id/contact_id NULL.
-      const dropiSales = dropiBinding
-        ? buildDropiSalesContext({
-            binding: dropiBinding,
-            execute: mcpOAuth.executeMCPToolWithOAuth,
-            agentId,
-            organizationId: req.org!.id,
-            scopeId: previewSessionId,
-            conversationId: null,
-            previewSessionId,
-            contactId: null,
-            channel: 'preview',
-            waFrom: null,
-            ipHash: null,
-            humanVerified: false, // channel 'preview': the web verification does not apply
-            // Confirmation rule: user turns already in the preview history + the one being processed,
-            // received (this request) after the summary turn finished, saying yes.
-            currentUserTurn: history.filter((h) => h.role === 'user').length + 1,
-            currentMessageReceivedAt: receivedAt,
-            lastBuyerMessage: message.trim(),
-          })
-        : null;
-
       // Preview executor: same contract as the worker's executeTool (always a string).
       const executePreviewTool = async (tc: ToolCall): Promise<string> => {
         toolsCalledLog.push(tc.name);
-          if (dropiSales && isDropiSalesToolName(tc.name)) {
-            return executeDropiSalesTool(tc.name, tc.arguments, dropiSales);
-          }
           if (tc.name === 'capture_variable') {
             const name = String(tc.arguments['variable_name'] ?? '');
             const val = String(tc.arguments['variable_value'] ?? '');
             capturedVars[name] = val;
             return `Variable '${name}' captured: ${val}`;
-          } else if (tc.name === 'check_availability') {
-            const { getAvailableSlots, resolveCalendarIds, pickAllowedCalendarId } = await import('../services/calendar.service');
-            const date = String(tc.arguments['date'] ?? '');
-
-            // Same rule as the worker: only the calendars configured on the scheduling tool
-            const schedulingTool = toolsResult.rows.find((t) => t.type === 'scheduling');
-            const allowedCalendarIds = schedulingTool ? resolveCalendarIds(schedulingTool.config as Record<string, unknown>) : [];
-            const choice = pickAllowedCalendarId(String(tc.arguments['calendar_id'] ?? ''), allowedCalendarIds);
-            const calendarId = choice.ok ? choice.calendarId : '';
-
-            let slotResult = 'No calendar configured for this agent.';
-            if (!choice.ok && choice.reason === 'invalid') {
-              slotResult = `The calendar_id provided is not valid for this agent. Valid calendar_id values: ${allowedCalendarIds.join(', ')}.`;
-            } else if (calendarId && date) {
-              try {
-                const slots = await getAvailableSlots(req.org!.id, calendarId, date);
-                slotResult = slots.length
-                  ? `Available slots for ${date}: ${slots.map((s) => s.start).join(', ')}. Which time works best?`
-                  : `No available slots for ${date}. Please try another date.`;
-              } catch {
-                slotResult = `Could not check availability for ${date}.`;
-              }
-            }
-            return slotResult;
           } else if (tc.name === 'book_appointment') {
             const { createAppointment } = await import('../services/appointment.service');
-            const { localTimeToUTC, resolveCalendarIds, pickAllowedCalendarId } = await import('../services/calendar.service');
+            const { localTimeToUTC, pickAllowedCalendarId } = await import('../services/calendar.service');
             const date = String(tc.arguments['date'] ?? '');
             const time = String(tc.arguments['time'] ?? '');
             const personName = String(tc.arguments['name'] ?? 'Guest');
 
             // Same rule as the worker: only the calendars configured on the scheduling tool
-            const schedulingTool = toolsResult.rows.find((t) => t.type === 'scheduling');
-            const allowedCalendarIds = schedulingTool ? resolveCalendarIds(schedulingTool.config as Record<string, unknown>) : [];
+            const allowedCalendarIds = allowedCalendarIdsOf(toolset.agentTools);
             const choice = pickAllowedCalendarId(String(tc.arguments['calendar_id'] ?? ''), allowedCalendarIds);
             const calendarId = choice.ok ? choice.calendarId : '';
 
@@ -2401,20 +2155,6 @@ router.post(
             });
 
             return previewResult;
-          } else if (tc.name.startsWith('mcp_') && mcpToolMap[tc.name]) {
-            // MCP tool — executes against the real server (e.g. create_order
-            // creates a real Mastershop order). Acceptable in preview because
-            // the user is testing E2E. Reset clears the session/cart.
-            const { serverUrl, originalToolName, transport, extraHeaders, oauth: mcpOauthCtx } = mcpToolMap[tc.name];
-            try {
-              const result = await mcpOAuth.executeMCPToolWithOAuth(serverUrl, originalToolName, tc.arguments, transport, extraHeaders, mcpOauthCtx);
-              if (isEmptyShippingZonesResult(tc.name, result.content)) {
-                sawEmptyShippingZones = true;
-              }
-              return pruneCatalogResult(result.content);
-            } catch (err) {
-              return `MCP tool execution failed: ${(err as Error).message}`;
-            }
           } else {
             // Check if this is an email_notification tool
             const emailNotifTool = toolsResult.rows.find(
@@ -2443,27 +2183,17 @@ router.post(
               } else {
                 return `[Preview] Email notification would be sent to ${cfg.recipientEmail}. Subject: "${cfg.subject}". Parameters captured: ${JSON.stringify(tc.arguments)}`;
               }
-            } else {
-              const toolDef = toolsResult.rows.find(
-                (t) => t.name.replace(/\s+/g, '_').toLowerCase() === tc.name
-              );
-              if (toolDef) {
-                const { schema, values } = await loadAgentConfigForDeepInject(agentId);
-                const resolvedConfig = injectConfigVariablesDeep(
-                  revealCustomFunctionConfig(toolDef.config),
-                  schema,
-                  values
-                );
-                console.log(`[agents.preview] Custom function "${tc.name}" — config resolved`);
-                const result = await executeCustomFunction(
-                  resolvedConfig as unknown as Parameters<typeof executeCustomFunction>[0],
-                  tc.arguments
-                );
-                return result;
-              }
             }
           }
-        return `Unknown tool: ${tc.name}`;
+          // Agenda, Dropi, MCP (contra el servidor real: el usuario prueba de punta a punta) y funciones propias
+          const outcome = await executeAgentToolDetailed(tc, toolset, {
+            conversationId: previewSessionId,
+            organizationId: req.org!.id,
+            agentId,
+            logPrefix: '[agents.preview]',
+          });
+          if (outcome.raw !== undefined && isEmptyShippingZonesResult(tc.name, outcome.raw)) sawEmptyShippingZones = true;
+          return outcome.content;
       };
 
       try {
@@ -2842,6 +2572,30 @@ router.post(
       const suggestion = await suggestObjective(agent.system_prompt, lang.rows[0]?.language === 'en' ? 'en' : 'es');
       if (!suggestion) throw new AppError(502, 'Could not suggest an objective', 'SUGGESTION_FAILED');
       res.json(suggestion);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// web-101: las consultas que puede hacer el seguimiento con las herramientas del agente. Aparte de GET /proactive
+// porque puede conectar con los servidores MCP (la lista queda en caché 1 h).
+router.get(
+  '/:id/proactive/tools',
+  validateUUID('id'),
+  requireRole(...AGENT_ADMIN_ROLES),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const agentId = String(req.params['id']);
+      await requireProactivePlan(req, agentId);
+      const toolset = await loadFollowupToolset({
+        organizationId: req.org!.id,
+        agentId,
+        conversationId: null,
+        plan: req.org!.plan,
+        planLimits: await agentLimits(req, agentId),
+      });
+      res.json({ tools: toolset ? toolset.tools.map((t) => followupToolLabel(t.name, toolset)) : [] });
     } catch (err) {
       next(err);
     }

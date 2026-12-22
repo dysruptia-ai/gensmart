@@ -320,11 +320,19 @@ router.get(
         stripe_customer_id: string | null;
         trial_ends_at: string | null;
         billing_source: string;
+        has_coexistence: boolean;
       }>(
+        // web-101: también los números de las subcuentas, que usan el plan de esta organización
         `SELECT plan, stripe_subscription_id, subscription_status,
-                current_period_start, current_period_end, stripe_customer_id, trial_ends_at, billing_source
+                current_period_start, current_period_end, stripe_customer_id, trial_ends_at, billing_source,
+                EXISTS (
+                  SELECT 1 FROM agents a
+                  WHERE a.organization_id = ANY($2::uuid[]) AND a.partner_demo_of IS NULL
+                    AND a.whatsapp_config->>'connection_mode' = 'coexistence'
+                    AND a.whatsapp_config->>'connected' = 'true'
+                ) AS has_coexistence
          FROM organizations WHERE id = $1`,
-        [req.user!.orgId]
+        [req.user!.orgId, (await billingFamily(req.user!.orgId)).orgIds]
       );
       const org = orgResult.rows[0];
       if (!org) {
@@ -379,6 +387,7 @@ router.get(
         scheduledChange: changes.scheduledChange,
         /** web-87: subida esperando el pago (3-D Secure o tarjeta rechazada). */
         pendingChange: changes.pendingChange,
+        hasCoexistence: org.has_coexistence,
       });
     } catch (err) {
       next(err);

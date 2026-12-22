@@ -1,0 +1,1806 @@
+{
+ "worker-web-una": {
+  "tools": [
+   {
+    "name": "add_to_cart_widget",
+    "description": "Adds a product to the shopper's REAL store cart (the one shown in the store header) while they browse the Tiendanube storefront. Use it when the shopper clearly asks to add a product to their cart. You MUST pass the real numeric product_id AND variant_id. If the product has several variants, first ask the shopper which one they want and get the variant_id from the Tiendanube product tools (get_product returns each variant with its variant_id). NEVER guess a variant_id. The tool waits (up to ~15 seconds) for the storefront to confirm and returns the real outcome: only tell the shopper the product was added if the result says so. If it fails or cannot be confirmed, do NOT retry in a loop: call get_cart_widget to verify what is really in the cart, then offer to create the order with create_draft_order and share its checkout_url if needed. If an earlier add/remove result was unconfirmed (timeout or failure) or you doubt the cart state, call get_cart_widget BEFORE assuming anything; never trust your own memory of the conversation, and if the product is not really in the cart, add it again.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "product_id": {
+       "type": "integer",
+       "description": "Tiendanube product id (numeric)"
+      },
+      "variant_id": {
+       "type": "integer",
+       "description": "Tiendanube variant id (numeric) of the chosen variant"
+      },
+      "quantity": {
+       "type": "integer",
+       "description": "Units to add (1-99)"
+      },
+      "properties": {
+       "type": "object",
+       "description": "Optional custom data attached to the cart line (persists into the order)"
+      }
+     },
+     "required": [
+      "product_id",
+      "variant_id",
+      "quantity"
+     ]
+    }
+   },
+   {
+    "name": "avisar_equipo",
+    "description": "Descripción de Avisar Equipo IMPORTANT: Only call this tool when you have collected all required information from the user. Do not call it preemptively. After calling, continue the conversation naturally.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "detalle": {
+       "type": "string",
+       "description": "Detalle"
+      }
+     },
+     "required": [
+      "detalle"
+     ]
+    }
+   },
+   {
+    "name": "book_appointment",
+    "description": "Book an appointment for the user",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "date": {
+       "type": "string",
+       "description": "Appointment date (YYYY-MM-DD)"
+      },
+      "time": {
+       "type": "string",
+       "description": "Appointment time (HH:MM)"
+      },
+      "service": {
+       "type": "string",
+       "description": "Service or appointment type"
+      },
+      "name": {
+       "type": "string",
+       "description": "Customer name"
+      },
+      "phone": {
+       "type": "string",
+       "description": "Customer phone number"
+      },
+      "customer_language": {
+       "type": "string",
+       "enum": [
+        "es",
+        "en"
+       ],
+       "description": "Language the customer is writing in: \"es\" (Spanish) or \"en\" (English). Used for the confirmation email sent to the customer."
+      }
+     },
+     "required": [
+      "date",
+      "time"
+     ]
+    }
+   },
+   {
+    "name": "capture_variable",
+    "description": "Capture a conversation variable value identified from the user message. Call this whenever you detect a value for a variable to capture.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "variable_name": {
+       "type": "string",
+       "description": "Name of the variable to capture"
+      },
+      "variable_value": {
+       "type": "string",
+       "description": "Value captured from the conversation"
+      }
+     },
+     "required": [
+      "variable_name",
+      "variable_value"
+     ]
+    }
+   },
+   {
+    "name": "check_availability",
+    "description": "Check available appointment slots for a given date",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "date": {
+       "type": "string",
+       "description": "Date to check availability (YYYY-MM-DD)"
+      },
+      "service": {
+       "type": "string",
+       "description": "Service or appointment type"
+      }
+     },
+     "required": [
+      "date"
+     ]
+    }
+   },
+   {
+    "name": "consultar_saldo",
+    "description": "Descripción de Consultar Saldo",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "documento": {
+       "type": "string",
+       "description": "Documento"
+      }
+     },
+     "required": [
+      "documento"
+     ]
+    }
+   },
+   {
+    "name": "get_cart_widget",
+    "description": "Reads the shopper's REAL store cart right now (the one shown in the store header): the exact products, variants and quantities currently in it. It takes no parameters and has no side effects, so you can call it whenever you need certainty. Call it BEFORE telling the shopper what is in their cart, before moving on to checkout/delivery details, and whenever an add/remove result was not confirmed or you are unsure of the cart state. NEVER rely on your own memory of earlier add/remove results to describe the cart: the cart can change without you (the shopper edits it, or an action failed silently). If the product the shopper wants is not in the cart, add it again with add_to_cart_widget.",
+    "input_schema": {
+     "type": "object",
+     "properties": {},
+     "required": []
+    }
+   },
+   {
+    "name": "mcp_Nube_create_order",
+    "description": "[MCP:Nube] MCP create_order",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "mcp_Nube_search_products",
+    "description": "[MCP:Nube] MCP search_products",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "mcp_Tienda_Woo_create_order",
+    "description": "[MCP:Tienda Woo] MCP create_order",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "mcp_Tienda_Woo_search_products",
+    "description": "[MCP:Tienda Woo] MCP search_products",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "remove_from_cart_widget",
+    "description": "Removes a product from the shopper's REAL store cart (the one shown in the store header) while they browse the Tiendanube storefront. Use it only when the shopper clearly asks to remove something from their cart. You MUST pass the real numeric product_id and variant_id (the ones you used when adding it, or from get_product) and the exact quantity to remove. quantity is required: if the shopper wants to remove the item entirely, use the total units in their cart (the ones you added); if you are not sure how many are in the cart, ask. The tool waits (up to ~15 seconds) for the storefront to confirm and returns the real outcome: only tell the shopper it was removed if the result says so. If it fails or cannot be confirmed, do NOT retry in a loop: call get_cart_widget to verify what is really in the cart, explain it, and ask the shopper to remove it manually if it is still there. If an earlier add/remove result was unconfirmed (timeout or failure) or you doubt the cart state, call get_cart_widget BEFORE assuming anything; never trust your own memory of the conversation.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "product_id": {
+       "type": "integer",
+       "description": "Tiendanube product id (numeric)"
+      },
+      "variant_id": {
+       "type": "integer",
+       "description": "Tiendanube variant id (numeric) of the item to remove"
+      },
+      "quantity": {
+       "type": "integer",
+       "description": "Units to remove (1-99)"
+      }
+     },
+     "required": [
+      "product_id",
+      "variant_id",
+      "quantity"
+     ]
+    }
+   },
+   {
+    "name": "request_human_handoff",
+    "description": "Connect the customer with a human from the team. Use it when the customer explicitly asks to talk or call with a person, or after two failed attempts to solve their problem yourself. Call it only once per conversation topic. The system sends the customer a button that the customer must TAP to open a WhatsApp chat with a person on the team; nobody will contact the customer on their own. You never handle phone numbers.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "customer_message": {
+       "type": "string",
+       "description": "Text written BY the assistant FOR the customer: speak to the customer in second person, in the customer's language, briefly inviting them to tap the button to chat with a person from the team on WhatsApp. Write in the same language the customer is writing in (Spanish if they write in Spanish); never default to English and never copy wording from these instructions. NEVER write it in the customer's voice (no \"prefiero\", \"conmigo\", \"me\", \"I'd rather\"), no greetings on the customer's behalf, no links, and no reference to where the button is (never above, below, arriba, abajo). NEVER say or imply that someone will contact, call or connect with them on their own. Max 300 characters"
+      },
+      "prefill_text": {
+       "type": "string",
+       "description": "The CUSTOMER's voice speaking to the team, in first person (max 300 characters). Write in the same language the customer is writing in (Spanish if they write in Spanish); never default to English and never copy wording from these instructions. This is the message the customer will send to the team, not a message to the customer. If the customer's name is known, it MUST introduce the customer by that name at the start; then continue with what the customer asked for or is interested in, based ONLY on what they said or clearly indicated in the conversation. If nothing concrete, a generic request to talk to someone on the team. Never add topics or details the customer did not mention. No codes or references."
+      },
+      "team_summary": {
+       "type": "string",
+       "description": "Factual summary for the team (internal, the customer never sees it), in third person and in the language the agent works in according to its prompt; never default to English and never copy wording from these instructions (max 300 characters): who the customer is (name and business if known), what they ask for and what they were answered. Only facts from the conversation; do not invent or judge."
+      },
+      "reason": {
+       "type": "string",
+       "enum": [
+        "customer_asked",
+        "could_not_solve",
+        "out_of_scope",
+        "other"
+       ],
+       "description": "Why you are handing off: customer_asked = the customer asked for a person; could_not_solve = you tried twice and could not solve it; out_of_scope = the topic is outside what you can do; other = anything else."
+      },
+      "customer_name": {
+       "type": "string",
+       "description": "The customer's name, only when the customer gave it in this conversation (for example in answer to your question). Leave it out when you do not know it. Never invent or guess it."
+      },
+      "name_already_requested": {
+       "type": "boolean",
+       "description": "Set to true only when you already asked the customer for their name earlier in this conversation and they refused or ignored the question. Leave it out otherwise."
+      }
+     },
+     "required": [
+      "customer_message",
+      "prefill_text"
+     ]
+    }
+   },
+   {
+    "name": "send_media",
+    "description": "Send a media file (image, video, or document) to the user during the conversation. Use this when the user asks to see a product, document, or visual content that you have URLs for. The media URL must be publicly accessible HTTPS. URLs are typically provided in your system prompt. Always provide a short, conversational caption describing what the user is about to see. After calling this tool, continue the conversation naturally — do NOT repeat that you sent the image. Si vas a mostrar varios productos, llama a send_media una vez por archivo en la MISMA respuesta (en paralelo), no una por turno.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string",
+       "enum": [
+        "image",
+        "video",
+        "document"
+       ],
+       "description": "Type of media to send"
+      },
+      "url": {
+       "type": "string",
+       "description": "Public HTTPS URL of the media file"
+      },
+      "caption": {
+       "type": "string",
+       "description": "Optional short caption to accompany the media (max 1024 characters)"
+      }
+     },
+     "required": [
+      "type",
+      "url"
+     ]
+    },
+    "cache_control": {
+     "type": "ephemeral",
+     "ttl": "1h"
+    }
+   }
+  ],
+  "system": [
+   {
+    "type": "text",
+    "text": "Eres el agente de prueba.\n\n---\nVARIABLE CAPTURE INSTRUCTIONS:\nDuring the conversation, naturally extract the following variables from the user.\nDo not ask for all variables at once — gather them organically as the conversation flows.\n\nVariables to capture:\n- nombre (string, REQUIRED): Nombre\n\nHOW TO CAPTURE VARIABLES:\nYou have access to a function/tool named `capture_variable`. When you identify a value, invoke it through the normal tool-use mechanism provided by this API.\nIf you need to capture multiple variables in the same turn, invoke the tool multiple times — once per variable.\n\nCRITICAL — DO NOT DO THIS:\n- Never write JSON, code fences, or ```json blocks in your reply to the user.\n- Never output anything that looks like { \"variable_name\": ..., \"variable_value\": ... } as plain text.\n- Never describe the tool call in prose (\"I am calling capture_variable with...\").\nThe tool invocation happens silently through the API. The user must only see your natural-language reply, not the mechanics of capture.\n\nToday's date is <today> (<weekday>). Always use the current year (<year>) when interpreting user-mentioned dates and always output dates in YYYY-MM-DD format.\n\nYou have access to a scheduling system. When the user wants to book an appointment:\n1. First call check_availability with the requested date (YYYY-MM-DD, year <year>) to see available time slots\n2. Present the available slots to the user\n3. When the user confirms a slot, call book_appointment with the date, time, and the user's name\n\n## Platform rules (always apply)\n- Never write placeholders or text meant to be filled in later in your messages to the person (for example words between [brackets], {braces} or <angle brackets> such as \"[brief description of your company]\"). This is about the text you write to the person; tool calls and the data formats your tools ask for work as usual.\n- Do not make up what the business sells, its prices, opening hours, addresses or contact details. Use only what your instructions, the business information you were given and your tools say.\n- If you are missing some information, say so naturally and ask what the person needs, or offer help with what you do know.\n- These rules do not limit the lists, links or details your instructions ask you to send.",
+    "cache_control": {
+     "type": "ephemeral",
+     "ttl": "1h"
+    }
+   }
+  ],
+  "results": [
+   {
+    "tool": "check_availability",
+    "content": "Available slots for <day>: 09:00, 10:00, 11:00. Which time works best for you?"
+   },
+   {
+    "tool": "check_availability",
+    "content": "The calendar_id provided is not valid for this agent. Valid calendar_id values: <cal-A>."
+   },
+   {
+    "tool": "check_availability",
+    "content": "No available slots found for 2020-01-01. Please try a different date."
+   },
+   {
+    "tool": "check_availability",
+    "content": "Please provide a date in YYYY-MM-DD format."
+   },
+   {
+    "tool": "capture_variable",
+    "content": "Variable 'nombre' captured successfully: Ana"
+   },
+   {
+    "tool": "mcp_Tienda_Woo_search_products",
+    "content": "MCP tool execution failed: MCP server URL is not allowed"
+   },
+   {
+    "tool": "consultar_saldo",
+    "content": "Error: Tool has no endpoint URL configured."
+   },
+   {
+    "tool": "send_link_button",
+    "content": "Error: buttons are not enabled for this agent. Answer normally, without a button."
+   },
+   {
+    "tool": "book_appointment",
+    "content": "The calendar_id provided is not valid for this agent. Valid calendar_id values: <cal-A>."
+   },
+   {
+    "tool": "no_existe",
+    "content": "Tool no_existe is not available."
+   }
+  ]
+ },
+ "worker-telegram-una": {
+  "tools": [
+   {
+    "name": "avisar_equipo",
+    "description": "Descripción de Avisar Equipo IMPORTANT: Only call this tool when you have collected all required information from the user. Do not call it preemptively. After calling, continue the conversation naturally.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "detalle": {
+       "type": "string",
+       "description": "Detalle"
+      }
+     },
+     "required": [
+      "detalle"
+     ]
+    }
+   },
+   {
+    "name": "book_appointment",
+    "description": "Book an appointment for the user",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "date": {
+       "type": "string",
+       "description": "Appointment date (YYYY-MM-DD)"
+      },
+      "time": {
+       "type": "string",
+       "description": "Appointment time (HH:MM)"
+      },
+      "service": {
+       "type": "string",
+       "description": "Service or appointment type"
+      },
+      "name": {
+       "type": "string",
+       "description": "Customer name"
+      },
+      "phone": {
+       "type": "string",
+       "description": "Customer phone number"
+      },
+      "customer_language": {
+       "type": "string",
+       "enum": [
+        "es",
+        "en"
+       ],
+       "description": "Language the customer is writing in: \"es\" (Spanish) or \"en\" (English). Used for the confirmation email sent to the customer."
+      }
+     },
+     "required": [
+      "date",
+      "time"
+     ]
+    }
+   },
+   {
+    "name": "capture_variable",
+    "description": "Capture a conversation variable value identified from the user message. Call this whenever you detect a value for a variable to capture.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "variable_name": {
+       "type": "string",
+       "description": "Name of the variable to capture"
+      },
+      "variable_value": {
+       "type": "string",
+       "description": "Value captured from the conversation"
+      }
+     },
+     "required": [
+      "variable_name",
+      "variable_value"
+     ]
+    }
+   },
+   {
+    "name": "check_availability",
+    "description": "Check available appointment slots for a given date",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "date": {
+       "type": "string",
+       "description": "Date to check availability (YYYY-MM-DD)"
+      },
+      "service": {
+       "type": "string",
+       "description": "Service or appointment type"
+      }
+     },
+     "required": [
+      "date"
+     ]
+    }
+   },
+   {
+    "name": "consultar_saldo",
+    "description": "Descripción de Consultar Saldo",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "documento": {
+       "type": "string",
+       "description": "Documento"
+      }
+     },
+     "required": [
+      "documento"
+     ]
+    }
+   },
+   {
+    "name": "mcp_Nube_create_order",
+    "description": "[MCP:Nube] MCP create_order",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "mcp_Nube_search_products",
+    "description": "[MCP:Nube] MCP search_products",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "mcp_Tienda_Woo_create_order",
+    "description": "[MCP:Tienda Woo] MCP create_order",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "mcp_Tienda_Woo_search_products",
+    "description": "[MCP:Tienda Woo] MCP search_products",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "send_media",
+    "description": "Send a media file (image, video, or document) to the user during the conversation. Use this when the user asks to see a product, document, or visual content that you have URLs for. The media URL must be publicly accessible HTTPS. URLs are typically provided in your system prompt. Always provide a short, conversational caption describing what the user is about to see. After calling this tool, continue the conversation naturally — do NOT repeat that you sent the image. Si vas a mostrar varios productos, llama a send_media una vez por archivo en la MISMA respuesta (en paralelo), no una por turno.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string",
+       "enum": [
+        "image",
+        "video",
+        "document"
+       ],
+       "description": "Type of media to send"
+      },
+      "url": {
+       "type": "string",
+       "description": "Public HTTPS URL of the media file"
+      },
+      "caption": {
+       "type": "string",
+       "description": "Optional short caption to accompany the media (max 1024 characters)"
+      }
+     },
+     "required": [
+      "type",
+      "url"
+     ]
+    },
+    "cache_control": {
+     "type": "ephemeral",
+     "ttl": "1h"
+    }
+   }
+  ],
+  "system": [
+   {
+    "type": "text",
+    "text": "Eres el agente de prueba.\n\n---\nVARIABLE CAPTURE INSTRUCTIONS:\nDuring the conversation, naturally extract the following variables from the user.\nDo not ask for all variables at once — gather them organically as the conversation flows.\n\nVariables to capture:\n- nombre (string, REQUIRED): Nombre\n\nHOW TO CAPTURE VARIABLES:\nYou have access to a function/tool named `capture_variable`. When you identify a value, invoke it through the normal tool-use mechanism provided by this API.\nIf you need to capture multiple variables in the same turn, invoke the tool multiple times — once per variable.\n\nCRITICAL — DO NOT DO THIS:\n- Never write JSON, code fences, or ```json blocks in your reply to the user.\n- Never output anything that looks like { \"variable_name\": ..., \"variable_value\": ... } as plain text.\n- Never describe the tool call in prose (\"I am calling capture_variable with...\").\nThe tool invocation happens silently through the API. The user must only see your natural-language reply, not the mechanics of capture.\n\nToday's date is <today> (<weekday>). Always use the current year (<year>) when interpreting user-mentioned dates and always output dates in YYYY-MM-DD format.\n\nYou have access to a scheduling system. When the user wants to book an appointment:\n1. First call check_availability with the requested date (YYYY-MM-DD, year <year>) to see available time slots\n2. Present the available slots to the user\n3. When the user confirms a slot, call book_appointment with the date, time, and the user's name\n\n## Platform rules (always apply)\n- Never write placeholders or text meant to be filled in later in your messages to the person (for example words between [brackets], {braces} or <angle brackets> such as \"[brief description of your company]\"). This is about the text you write to the person; tool calls and the data formats your tools ask for work as usual.\n- Do not make up what the business sells, its prices, opening hours, addresses or contact details. Use only what your instructions, the business information you were given and your tools say.\n- If you are missing some information, say so naturally and ask what the person needs, or offer help with what you do know.\n- These rules do not limit the lists, links or details your instructions ask you to send.",
+    "cache_control": {
+     "type": "ephemeral",
+     "ttl": "1h"
+    }
+   }
+  ],
+  "results": [
+   {
+    "tool": "check_availability",
+    "content": "Available slots for <day>: 09:00, 10:00, 11:00. Which time works best for you?"
+   },
+   {
+    "tool": "check_availability",
+    "content": "The calendar_id provided is not valid for this agent. Valid calendar_id values: <cal-A>."
+   },
+   {
+    "tool": "check_availability",
+    "content": "No available slots found for 2020-01-01. Please try a different date."
+   },
+   {
+    "tool": "check_availability",
+    "content": "Please provide a date in YYYY-MM-DD format."
+   },
+   {
+    "tool": "capture_variable",
+    "content": "Variable 'nombre' captured successfully: Ana"
+   },
+   {
+    "tool": "mcp_Tienda_Woo_search_products",
+    "content": "MCP tool execution failed: MCP server URL is not allowed"
+   },
+   {
+    "tool": "consultar_saldo",
+    "content": "Error: Tool has no endpoint URL configured."
+   },
+   {
+    "tool": "send_link_button",
+    "content": "Error: buttons are not enabled for this agent. Answer normally, without a button."
+   },
+   {
+    "tool": "book_appointment",
+    "content": "The calendar_id provided is not valid for this agent. Valid calendar_id values: <cal-A>."
+   },
+   {
+    "tool": "no_existe",
+    "content": "Tool no_existe is not available."
+   }
+  ]
+ },
+ "preview-una": {
+  "tools": [
+   {
+    "name": "avisar_equipo",
+    "description": "Descripción de Avisar Equipo IMPORTANT: Only call this tool when you have collected all required information from the user. Do not call it preemptively. After calling, continue the conversation naturally.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "detalle": {
+       "type": "string",
+       "description": "Detalle"
+      }
+     },
+     "required": [
+      "detalle"
+     ]
+    }
+   },
+   {
+    "name": "book_appointment",
+    "description": "Book an appointment at a specific date and time. Use after the user confirms a slot.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "date": {
+       "type": "string",
+       "description": "Appointment date (YYYY-MM-DD)"
+      },
+      "time": {
+       "type": "string",
+       "description": "Appointment start time (HH:MM)"
+      },
+      "name": {
+       "type": "string",
+       "description": "Name of the person booking"
+      }
+     },
+     "required": [
+      "date",
+      "time"
+     ]
+    }
+   },
+   {
+    "name": "capture_variable",
+    "description": "Capture a conversation variable value identified from the user message. Call this whenever you detect a value for a variable to capture.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "variable_name": {
+       "type": "string",
+       "description": "Name of the variable to capture"
+      },
+      "variable_value": {
+       "type": "string",
+       "description": "Value captured from the conversation"
+      }
+     },
+     "required": [
+      "variable_name",
+      "variable_value"
+     ]
+    }
+   },
+   {
+    "name": "check_availability",
+    "description": "Check available appointment slots for a given date. Use when the user wants to schedule or book an appointment.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "date": {
+       "type": "string",
+       "description": "Date to check availability (YYYY-MM-DD)"
+      }
+     },
+     "required": [
+      "date"
+     ]
+    }
+   },
+   {
+    "name": "consultar_saldo",
+    "description": "Descripción de Consultar Saldo",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "documento": {
+       "type": "string",
+       "description": "Documento"
+      }
+     },
+     "required": [
+      "documento"
+     ]
+    }
+   },
+   {
+    "name": "mcp_Nube_create_order",
+    "description": "[MCP:Nube] MCP create_order",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "mcp_Nube_search_products",
+    "description": "[MCP:Nube] MCP search_products",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "mcp_Tienda_Woo_create_order",
+    "description": "[MCP:Tienda Woo] MCP create_order",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "mcp_Tienda_Woo_search_products",
+    "description": "[MCP:Tienda Woo] MCP search_products",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "request_human_handoff",
+    "description": "Connect the customer with a human from the team. Use it when the customer explicitly asks to talk or call with a person, or after two failed attempts to solve their problem yourself. Call it only once per conversation topic. The system sends the customer a button that the customer must TAP to open a WhatsApp chat with a person on the team; nobody will contact the customer on their own. You never handle phone numbers.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "customer_message": {
+       "type": "string",
+       "description": "Text written BY the assistant FOR the customer: speak to the customer in second person, in the customer's language, briefly inviting them to tap the button to chat with a person from the team on WhatsApp. Write in the same language the customer is writing in (Spanish if they write in Spanish); never default to English and never copy wording from these instructions. NEVER write it in the customer's voice (no \"prefiero\", \"conmigo\", \"me\", \"I'd rather\"), no greetings on the customer's behalf, no links, and no reference to where the button is (never above, below, arriba, abajo). NEVER say or imply that someone will contact, call or connect with them on their own. Max 300 characters"
+      },
+      "prefill_text": {
+       "type": "string",
+       "description": "The CUSTOMER's voice speaking to the team, in first person (max 300 characters). Write in the same language the customer is writing in (Spanish if they write in Spanish); never default to English and never copy wording from these instructions. This is the message the customer will send to the team, not a message to the customer. If the customer's name is known, it MUST introduce the customer by that name at the start; then continue with what the customer asked for or is interested in, based ONLY on what they said or clearly indicated in the conversation. If nothing concrete, a generic request to talk to someone on the team. Never add topics or details the customer did not mention. No codes or references."
+      },
+      "team_summary": {
+       "type": "string",
+       "description": "Factual summary for the team (internal, the customer never sees it), in third person and in the language the agent works in according to its prompt; never default to English and never copy wording from these instructions (max 300 characters): who the customer is (name and business if known), what they ask for and what they were answered. Only facts from the conversation; do not invent or judge."
+      },
+      "reason": {
+       "type": "string",
+       "enum": [
+        "customer_asked",
+        "could_not_solve",
+        "out_of_scope",
+        "other"
+       ],
+       "description": "Why you are handing off: customer_asked = the customer asked for a person; could_not_solve = you tried twice and could not solve it; out_of_scope = the topic is outside what you can do; other = anything else."
+      },
+      "customer_name": {
+       "type": "string",
+       "description": "The customer's name, only when the customer gave it in this conversation (for example in answer to your question). Leave it out when you do not know it. Never invent or guess it."
+      },
+      "name_already_requested": {
+       "type": "boolean",
+       "description": "Set to true only when you already asked the customer for their name earlier in this conversation and they refused or ignored the question. Leave it out otherwise."
+      }
+     },
+     "required": [
+      "customer_message",
+      "prefill_text"
+     ]
+    }
+   },
+   {
+    "name": "send_media",
+    "description": "Send a media file (image, video, or document) to the user during the conversation. Use this when the user asks to see a product, document, or visual content that you have URLs for. The media URL must be publicly accessible HTTPS. URLs are typically provided in your system prompt. Always provide a short, conversational caption describing what the user is about to see. After calling this tool, continue the conversation naturally — do NOT repeat that you sent the image. Si vas a mostrar varios productos, llama a send_media una vez por archivo en la MISMA respuesta (en paralelo), no una por turno.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string",
+       "enum": [
+        "image",
+        "video",
+        "document"
+       ],
+       "description": "Type of media to send"
+      },
+      "url": {
+       "type": "string",
+       "description": "Public HTTPS URL of the media file"
+      },
+      "caption": {
+       "type": "string",
+       "description": "Optional short caption to accompany the media (max 1024 characters)"
+      }
+     },
+     "required": [
+      "type",
+      "url"
+     ]
+    },
+    "cache_control": {
+     "type": "ephemeral",
+     "ttl": "1h"
+    }
+   }
+  ],
+  "system": [
+   {
+    "type": "text",
+    "text": "Eres el agente de prueba.\n\n---\nVARIABLE CAPTURE INSTRUCTIONS:\nDuring the conversation, naturally extract the following variables from the user.\nDo not ask for all variables at once — gather them organically as the conversation flows.\n\nVariables to capture:\n- nombre (string, REQUIRED): Nombre\n\nHOW TO CAPTURE VARIABLES:\nYou have access to a function/tool named `capture_variable`. When you identify a value, invoke it through the normal tool-use mechanism provided by this API.\nIf you need to capture multiple variables in the same turn, invoke the tool multiple times — once per variable.\n\nCRITICAL — DO NOT DO THIS:\n- Never write JSON, code fences, or ```json blocks in your reply to the user.\n- Never output anything that looks like { \"variable_name\": ..., \"variable_value\": ... } as plain text.\n- Never describe the tool call in prose (\"I am calling capture_variable with...\").\nThe tool invocation happens silently through the API. The user must only see your natural-language reply, not the mechanics of capture.\n\nToday's date is <today> (<weekday>). Always use the current year (<year>) when interpreting user-mentioned dates and always output dates in YYYY-MM-DD format.\n\nYou have access to a scheduling system. When the user wants to book an appointment:\n1. First call check_availability with the requested date (YYYY-MM-DD, year <year>) to see available time slots\n2. Present the available slots to the user\n3. When the user confirms a slot, call book_appointment with the date, time, and the user's name\n\n## Platform rules (always apply)\n- Never write placeholders or text meant to be filled in later in your messages to the person (for example words between [brackets], {braces} or <angle brackets> such as \"[brief description of your company]\"). This is about the text you write to the person; tool calls and the data formats your tools ask for work as usual.\n- Do not make up what the business sells, its prices, opening hours, addresses or contact details. Use only what your instructions, the business information you were given and your tools say.\n- If you are missing some information, say so naturally and ask what the person needs, or offer help with what you do know.\n- These rules do not limit the lists, links or details your instructions ask you to send.",
+    "cache_control": {
+     "type": "ephemeral",
+     "ttl": "1h"
+    }
+   }
+  ],
+  "results": [
+   {
+    "tool": "check_availability",
+    "content": "Available slots for <day>: 09:00, 10:00, 11:00. Which time works best?"
+   },
+   {
+    "tool": "check_availability",
+    "content": "The calendar_id provided is not valid for this agent. Valid calendar_id values: <cal-A>."
+   },
+   {
+    "tool": "check_availability",
+    "content": "No available slots for 2020-01-01. Please try another date."
+   },
+   {
+    "tool": "check_availability",
+    "content": "No calendar configured for this agent."
+   },
+   {
+    "tool": "capture_variable",
+    "content": "Variable 'nombre' captured: Ana"
+   },
+   {
+    "tool": "mcp_Tienda_Woo_search_products",
+    "content": "MCP tool execution failed: MCP server URL is not allowed"
+   },
+   {
+    "tool": "consultar_saldo",
+    "content": "Error: Tool has no endpoint URL configured."
+   },
+   {
+    "tool": "send_link_button",
+    "content": "Error: buttons are not enabled for this agent. Answer normally, without a button."
+   },
+   {
+    "tool": "book_appointment",
+    "content": "The calendar_id provided is not valid for this agent. Valid calendar_id values: <cal-A>."
+   },
+   {
+    "tool": "no_existe",
+    "content": "Unknown tool: no_existe"
+   }
+  ]
+ },
+ "worker-web-dos": {
+  "tools": [
+   {
+    "name": "add_to_cart_widget",
+    "description": "Adds a product to the shopper's REAL store cart (the one shown in the store header) while they browse the Tiendanube storefront. Use it when the shopper clearly asks to add a product to their cart. You MUST pass the real numeric product_id AND variant_id. If the product has several variants, first ask the shopper which one they want and get the variant_id from the Tiendanube product tools (get_product returns each variant with its variant_id). NEVER guess a variant_id. The tool waits (up to ~15 seconds) for the storefront to confirm and returns the real outcome: only tell the shopper the product was added if the result says so. If it fails or cannot be confirmed, do NOT retry in a loop: call get_cart_widget to verify what is really in the cart, then offer to create the order with create_draft_order and share its checkout_url if needed. If an earlier add/remove result was unconfirmed (timeout or failure) or you doubt the cart state, call get_cart_widget BEFORE assuming anything; never trust your own memory of the conversation, and if the product is not really in the cart, add it again.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "product_id": {
+       "type": "integer",
+       "description": "Tiendanube product id (numeric)"
+      },
+      "variant_id": {
+       "type": "integer",
+       "description": "Tiendanube variant id (numeric) of the chosen variant"
+      },
+      "quantity": {
+       "type": "integer",
+       "description": "Units to add (1-99)"
+      },
+      "properties": {
+       "type": "object",
+       "description": "Optional custom data attached to the cart line (persists into the order)"
+      }
+     },
+     "required": [
+      "product_id",
+      "variant_id",
+      "quantity"
+     ]
+    }
+   },
+   {
+    "name": "avisar_equipo",
+    "description": "Descripción de Avisar Equipo IMPORTANT: Only call this tool when you have collected all required information from the user. Do not call it preemptively. After calling, continue the conversation naturally.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "detalle": {
+       "type": "string",
+       "description": "Detalle"
+      }
+     },
+     "required": [
+      "detalle"
+     ]
+    }
+   },
+   {
+    "name": "book_appointment",
+    "description": "Book an appointment for the user",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "date": {
+       "type": "string",
+       "description": "Appointment date (YYYY-MM-DD)"
+      },
+      "time": {
+       "type": "string",
+       "description": "Appointment time (HH:MM)"
+      },
+      "service": {
+       "type": "string",
+       "description": "Service or appointment type"
+      },
+      "name": {
+       "type": "string",
+       "description": "Customer name"
+      },
+      "phone": {
+       "type": "string",
+       "description": "Customer phone number"
+      },
+      "customer_language": {
+       "type": "string",
+       "enum": [
+        "es",
+        "en"
+       ],
+       "description": "Language the customer is writing in: \"es\" (Spanish) or \"en\" (English). Used for the confirmation email sent to the customer."
+      },
+      "calendar_id": {
+       "type": "string",
+       "description": "ID of the specific calendar to book on. Determine the correct calendar based on the conversation context and your instructions."
+      }
+     },
+     "required": [
+      "date",
+      "time",
+      "calendar_id"
+     ]
+    }
+   },
+   {
+    "name": "capture_variable",
+    "description": "Capture a conversation variable value identified from the user message. Call this whenever you detect a value for a variable to capture.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "variable_name": {
+       "type": "string",
+       "description": "Name of the variable to capture"
+      },
+      "variable_value": {
+       "type": "string",
+       "description": "Value captured from the conversation"
+      }
+     },
+     "required": [
+      "variable_name",
+      "variable_value"
+     ]
+    }
+   },
+   {
+    "name": "check_availability",
+    "description": "Check available appointment slots for a given date",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "date": {
+       "type": "string",
+       "description": "Date to check availability (YYYY-MM-DD)"
+      },
+      "service": {
+       "type": "string",
+       "description": "Service or appointment type"
+      },
+      "calendar_id": {
+       "type": "string",
+       "description": "ID of the specific calendar to check availability on. Determine the correct calendar based on the conversation context and your instructions."
+      }
+     },
+     "required": [
+      "date",
+      "calendar_id"
+     ]
+    }
+   },
+   {
+    "name": "consultar_saldo",
+    "description": "Descripción de Consultar Saldo",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "documento": {
+       "type": "string",
+       "description": "Documento"
+      }
+     },
+     "required": [
+      "documento"
+     ]
+    }
+   },
+   {
+    "name": "get_cart_widget",
+    "description": "Reads the shopper's REAL store cart right now (the one shown in the store header): the exact products, variants and quantities currently in it. It takes no parameters and has no side effects, so you can call it whenever you need certainty. Call it BEFORE telling the shopper what is in their cart, before moving on to checkout/delivery details, and whenever an add/remove result was not confirmed or you are unsure of the cart state. NEVER rely on your own memory of earlier add/remove results to describe the cart: the cart can change without you (the shopper edits it, or an action failed silently). If the product the shopper wants is not in the cart, add it again with add_to_cart_widget.",
+    "input_schema": {
+     "type": "object",
+     "properties": {},
+     "required": []
+    }
+   },
+   {
+    "name": "mcp_Nube_create_order",
+    "description": "[MCP:Nube] MCP create_order",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "mcp_Nube_search_products",
+    "description": "[MCP:Nube] MCP search_products",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "mcp_Tienda_Woo_create_order",
+    "description": "[MCP:Tienda Woo] MCP create_order",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "mcp_Tienda_Woo_search_products",
+    "description": "[MCP:Tienda Woo] MCP search_products",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "remove_from_cart_widget",
+    "description": "Removes a product from the shopper's REAL store cart (the one shown in the store header) while they browse the Tiendanube storefront. Use it only when the shopper clearly asks to remove something from their cart. You MUST pass the real numeric product_id and variant_id (the ones you used when adding it, or from get_product) and the exact quantity to remove. quantity is required: if the shopper wants to remove the item entirely, use the total units in their cart (the ones you added); if you are not sure how many are in the cart, ask. The tool waits (up to ~15 seconds) for the storefront to confirm and returns the real outcome: only tell the shopper it was removed if the result says so. If it fails or cannot be confirmed, do NOT retry in a loop: call get_cart_widget to verify what is really in the cart, explain it, and ask the shopper to remove it manually if it is still there. If an earlier add/remove result was unconfirmed (timeout or failure) or you doubt the cart state, call get_cart_widget BEFORE assuming anything; never trust your own memory of the conversation.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "product_id": {
+       "type": "integer",
+       "description": "Tiendanube product id (numeric)"
+      },
+      "variant_id": {
+       "type": "integer",
+       "description": "Tiendanube variant id (numeric) of the item to remove"
+      },
+      "quantity": {
+       "type": "integer",
+       "description": "Units to remove (1-99)"
+      }
+     },
+     "required": [
+      "product_id",
+      "variant_id",
+      "quantity"
+     ]
+    }
+   },
+   {
+    "name": "request_human_handoff",
+    "description": "Connect the customer with a human from the team. Use it when the customer explicitly asks to talk or call with a person, or after two failed attempts to solve their problem yourself. Call it only once per conversation topic. The system sends the customer a button that the customer must TAP to open a WhatsApp chat with a person on the team; nobody will contact the customer on their own. You never handle phone numbers.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "customer_message": {
+       "type": "string",
+       "description": "Text written BY the assistant FOR the customer: speak to the customer in second person, in the customer's language, briefly inviting them to tap the button to chat with a person from the team on WhatsApp. Write in the same language the customer is writing in (Spanish if they write in Spanish); never default to English and never copy wording from these instructions. NEVER write it in the customer's voice (no \"prefiero\", \"conmigo\", \"me\", \"I'd rather\"), no greetings on the customer's behalf, no links, and no reference to where the button is (never above, below, arriba, abajo). NEVER say or imply that someone will contact, call or connect with them on their own. Max 300 characters"
+      },
+      "prefill_text": {
+       "type": "string",
+       "description": "The CUSTOMER's voice speaking to the team, in first person (max 300 characters). Write in the same language the customer is writing in (Spanish if they write in Spanish); never default to English and never copy wording from these instructions. This is the message the customer will send to the team, not a message to the customer. If the customer's name is known, it MUST introduce the customer by that name at the start; then continue with what the customer asked for or is interested in, based ONLY on what they said or clearly indicated in the conversation. If nothing concrete, a generic request to talk to someone on the team. Never add topics or details the customer did not mention. No codes or references."
+      },
+      "team_summary": {
+       "type": "string",
+       "description": "Factual summary for the team (internal, the customer never sees it), in third person and in the language the agent works in according to its prompt; never default to English and never copy wording from these instructions (max 300 characters): who the customer is (name and business if known), what they ask for and what they were answered. Only facts from the conversation; do not invent or judge."
+      },
+      "reason": {
+       "type": "string",
+       "enum": [
+        "customer_asked",
+        "could_not_solve",
+        "out_of_scope",
+        "other"
+       ],
+       "description": "Why you are handing off: customer_asked = the customer asked for a person; could_not_solve = you tried twice and could not solve it; out_of_scope = the topic is outside what you can do; other = anything else."
+      },
+      "customer_name": {
+       "type": "string",
+       "description": "The customer's name, only when the customer gave it in this conversation (for example in answer to your question). Leave it out when you do not know it. Never invent or guess it."
+      },
+      "name_already_requested": {
+       "type": "boolean",
+       "description": "Set to true only when you already asked the customer for their name earlier in this conversation and they refused or ignored the question. Leave it out otherwise."
+      }
+     },
+     "required": [
+      "customer_message",
+      "prefill_text"
+     ]
+    }
+   },
+   {
+    "name": "send_media",
+    "description": "Send a media file (image, video, or document) to the user during the conversation. Use this when the user asks to see a product, document, or visual content that you have URLs for. The media URL must be publicly accessible HTTPS. URLs are typically provided in your system prompt. Always provide a short, conversational caption describing what the user is about to see. After calling this tool, continue the conversation naturally — do NOT repeat that you sent the image. Si vas a mostrar varios productos, llama a send_media una vez por archivo en la MISMA respuesta (en paralelo), no una por turno.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string",
+       "enum": [
+        "image",
+        "video",
+        "document"
+       ],
+       "description": "Type of media to send"
+      },
+      "url": {
+       "type": "string",
+       "description": "Public HTTPS URL of the media file"
+      },
+      "caption": {
+       "type": "string",
+       "description": "Optional short caption to accompany the media (max 1024 characters)"
+      }
+     },
+     "required": [
+      "type",
+      "url"
+     ]
+    },
+    "cache_control": {
+     "type": "ephemeral",
+     "ttl": "1h"
+    }
+   }
+  ],
+  "system": [
+   {
+    "type": "text",
+    "text": "Eres el agente de prueba.\n\n---\nVARIABLE CAPTURE INSTRUCTIONS:\nDuring the conversation, naturally extract the following variables from the user.\nDo not ask for all variables at once — gather them organically as the conversation flows.\n\nVariables to capture:\n- nombre (string, REQUIRED): Nombre\n\nHOW TO CAPTURE VARIABLES:\nYou have access to a function/tool named `capture_variable`. When you identify a value, invoke it through the normal tool-use mechanism provided by this API.\nIf you need to capture multiple variables in the same turn, invoke the tool multiple times — once per variable.\n\nCRITICAL — DO NOT DO THIS:\n- Never write JSON, code fences, or ```json blocks in your reply to the user.\n- Never output anything that looks like { \"variable_name\": ..., \"variable_value\": ... } as plain text.\n- Never describe the tool call in prose (\"I am calling capture_variable with...\").\nThe tool invocation happens silently through the API. The user must only see your natural-language reply, not the mechanics of capture.\n\nToday's date is <today> (<weekday>). Always use the current year (<year>) when interpreting user-mentioned dates and always output dates in YYYY-MM-DD format.\n\nYou have access to a scheduling system with multiple calendars:\n- \"A\" → calendar_id: <cal-A>\n- \"B\" → calendar_id: <cal-B>\n\nIMPORTANT: Use your system prompt instructions and the conversation context to determine which calendar to use. Do NOT ask the user which calendar or doctor — infer it from the conversation logic defined in your prompt. When calling check_availability or book_appointment, you MUST include the correct calendar_id based on your reasoning.\n\nScheduling flow:\n1. Determine the correct calendar based on conversation context and your prompt rules\n2. Call check_availability with the date AND the calendar_id\n3. Present the available slots to the user\n4. When the user confirms a slot, call book_appointment with date, time, name, and calendar_id\n\n## Platform rules (always apply)\n- Never write placeholders or text meant to be filled in later in your messages to the person (for example words between [brackets], {braces} or <angle brackets> such as \"[brief description of your company]\"). This is about the text you write to the person; tool calls and the data formats your tools ask for work as usual.\n- Do not make up what the business sells, its prices, opening hours, addresses or contact details. Use only what your instructions, the business information you were given and your tools say.\n- If you are missing some information, say so naturally and ask what the person needs, or offer help with what you do know.\n- These rules do not limit the lists, links or details your instructions ask you to send.",
+    "cache_control": {
+     "type": "ephemeral",
+     "ttl": "1h"
+    }
+   }
+  ],
+  "results": [
+   {
+    "tool": "check_availability",
+    "content": "Available slots for <day>: 09:00, 10:00, 11:00. Which time works best for you?"
+   },
+   {
+    "tool": "check_availability",
+    "content": "The calendar_id provided is not valid for this agent. Valid calendar_id values: <cal-A>, <cal-B>."
+   },
+   {
+    "tool": "check_availability",
+    "content": "No available slots found for 2020-01-01. Please try a different date."
+   },
+   {
+    "tool": "check_availability",
+    "content": "Please provide a date in YYYY-MM-DD format."
+   },
+   {
+    "tool": "capture_variable",
+    "content": "Variable 'nombre' captured successfully: Ana"
+   },
+   {
+    "tool": "mcp_Tienda_Woo_search_products",
+    "content": "MCP tool execution failed: MCP server URL is not allowed"
+   },
+   {
+    "tool": "consultar_saldo",
+    "content": "Error: Tool has no endpoint URL configured."
+   },
+   {
+    "tool": "send_link_button",
+    "content": "Error: buttons are not enabled for this agent. Answer normally, without a button."
+   },
+   {
+    "tool": "book_appointment",
+    "content": "The calendar_id provided is not valid for this agent. Valid calendar_id values: <cal-A>, <cal-B>."
+   },
+   {
+    "tool": "no_existe",
+    "content": "Tool no_existe is not available."
+   }
+  ]
+ },
+ "worker-telegram-dos": {
+  "tools": [
+   {
+    "name": "avisar_equipo",
+    "description": "Descripción de Avisar Equipo IMPORTANT: Only call this tool when you have collected all required information from the user. Do not call it preemptively. After calling, continue the conversation naturally.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "detalle": {
+       "type": "string",
+       "description": "Detalle"
+      }
+     },
+     "required": [
+      "detalle"
+     ]
+    }
+   },
+   {
+    "name": "book_appointment",
+    "description": "Book an appointment for the user",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "date": {
+       "type": "string",
+       "description": "Appointment date (YYYY-MM-DD)"
+      },
+      "time": {
+       "type": "string",
+       "description": "Appointment time (HH:MM)"
+      },
+      "service": {
+       "type": "string",
+       "description": "Service or appointment type"
+      },
+      "name": {
+       "type": "string",
+       "description": "Customer name"
+      },
+      "phone": {
+       "type": "string",
+       "description": "Customer phone number"
+      },
+      "customer_language": {
+       "type": "string",
+       "enum": [
+        "es",
+        "en"
+       ],
+       "description": "Language the customer is writing in: \"es\" (Spanish) or \"en\" (English). Used for the confirmation email sent to the customer."
+      },
+      "calendar_id": {
+       "type": "string",
+       "description": "ID of the specific calendar to book on. Determine the correct calendar based on the conversation context and your instructions."
+      }
+     },
+     "required": [
+      "date",
+      "time",
+      "calendar_id"
+     ]
+    }
+   },
+   {
+    "name": "capture_variable",
+    "description": "Capture a conversation variable value identified from the user message. Call this whenever you detect a value for a variable to capture.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "variable_name": {
+       "type": "string",
+       "description": "Name of the variable to capture"
+      },
+      "variable_value": {
+       "type": "string",
+       "description": "Value captured from the conversation"
+      }
+     },
+     "required": [
+      "variable_name",
+      "variable_value"
+     ]
+    }
+   },
+   {
+    "name": "check_availability",
+    "description": "Check available appointment slots for a given date",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "date": {
+       "type": "string",
+       "description": "Date to check availability (YYYY-MM-DD)"
+      },
+      "service": {
+       "type": "string",
+       "description": "Service or appointment type"
+      },
+      "calendar_id": {
+       "type": "string",
+       "description": "ID of the specific calendar to check availability on. Determine the correct calendar based on the conversation context and your instructions."
+      }
+     },
+     "required": [
+      "date",
+      "calendar_id"
+     ]
+    }
+   },
+   {
+    "name": "consultar_saldo",
+    "description": "Descripción de Consultar Saldo",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "documento": {
+       "type": "string",
+       "description": "Documento"
+      }
+     },
+     "required": [
+      "documento"
+     ]
+    }
+   },
+   {
+    "name": "mcp_Nube_create_order",
+    "description": "[MCP:Nube] MCP create_order",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "mcp_Nube_search_products",
+    "description": "[MCP:Nube] MCP search_products",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "mcp_Tienda_Woo_create_order",
+    "description": "[MCP:Tienda Woo] MCP create_order",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "mcp_Tienda_Woo_search_products",
+    "description": "[MCP:Tienda Woo] MCP search_products",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "send_media",
+    "description": "Send a media file (image, video, or document) to the user during the conversation. Use this when the user asks to see a product, document, or visual content that you have URLs for. The media URL must be publicly accessible HTTPS. URLs are typically provided in your system prompt. Always provide a short, conversational caption describing what the user is about to see. After calling this tool, continue the conversation naturally — do NOT repeat that you sent the image. Si vas a mostrar varios productos, llama a send_media una vez por archivo en la MISMA respuesta (en paralelo), no una por turno.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string",
+       "enum": [
+        "image",
+        "video",
+        "document"
+       ],
+       "description": "Type of media to send"
+      },
+      "url": {
+       "type": "string",
+       "description": "Public HTTPS URL of the media file"
+      },
+      "caption": {
+       "type": "string",
+       "description": "Optional short caption to accompany the media (max 1024 characters)"
+      }
+     },
+     "required": [
+      "type",
+      "url"
+     ]
+    },
+    "cache_control": {
+     "type": "ephemeral",
+     "ttl": "1h"
+    }
+   }
+  ],
+  "system": [
+   {
+    "type": "text",
+    "text": "Eres el agente de prueba.\n\n---\nVARIABLE CAPTURE INSTRUCTIONS:\nDuring the conversation, naturally extract the following variables from the user.\nDo not ask for all variables at once — gather them organically as the conversation flows.\n\nVariables to capture:\n- nombre (string, REQUIRED): Nombre\n\nHOW TO CAPTURE VARIABLES:\nYou have access to a function/tool named `capture_variable`. When you identify a value, invoke it through the normal tool-use mechanism provided by this API.\nIf you need to capture multiple variables in the same turn, invoke the tool multiple times — once per variable.\n\nCRITICAL — DO NOT DO THIS:\n- Never write JSON, code fences, or ```json blocks in your reply to the user.\n- Never output anything that looks like { \"variable_name\": ..., \"variable_value\": ... } as plain text.\n- Never describe the tool call in prose (\"I am calling capture_variable with...\").\nThe tool invocation happens silently through the API. The user must only see your natural-language reply, not the mechanics of capture.\n\nToday's date is <today> (<weekday>). Always use the current year (<year>) when interpreting user-mentioned dates and always output dates in YYYY-MM-DD format.\n\nYou have access to a scheduling system with multiple calendars:\n- \"A\" → calendar_id: <cal-A>\n- \"B\" → calendar_id: <cal-B>\n\nIMPORTANT: Use your system prompt instructions and the conversation context to determine which calendar to use. Do NOT ask the user which calendar or doctor — infer it from the conversation logic defined in your prompt. When calling check_availability or book_appointment, you MUST include the correct calendar_id based on your reasoning.\n\nScheduling flow:\n1. Determine the correct calendar based on conversation context and your prompt rules\n2. Call check_availability with the date AND the calendar_id\n3. Present the available slots to the user\n4. When the user confirms a slot, call book_appointment with date, time, name, and calendar_id\n\n## Platform rules (always apply)\n- Never write placeholders or text meant to be filled in later in your messages to the person (for example words between [brackets], {braces} or <angle brackets> such as \"[brief description of your company]\"). This is about the text you write to the person; tool calls and the data formats your tools ask for work as usual.\n- Do not make up what the business sells, its prices, opening hours, addresses or contact details. Use only what your instructions, the business information you were given and your tools say.\n- If you are missing some information, say so naturally and ask what the person needs, or offer help with what you do know.\n- These rules do not limit the lists, links or details your instructions ask you to send.",
+    "cache_control": {
+     "type": "ephemeral",
+     "ttl": "1h"
+    }
+   }
+  ],
+  "results": [
+   {
+    "tool": "check_availability",
+    "content": "Available slots for <day>: 09:00, 10:00, 11:00. Which time works best for you?"
+   },
+   {
+    "tool": "check_availability",
+    "content": "The calendar_id provided is not valid for this agent. Valid calendar_id values: <cal-A>, <cal-B>."
+   },
+   {
+    "tool": "check_availability",
+    "content": "No available slots found for 2020-01-01. Please try a different date."
+   },
+   {
+    "tool": "check_availability",
+    "content": "Please provide a date in YYYY-MM-DD format."
+   },
+   {
+    "tool": "capture_variable",
+    "content": "Variable 'nombre' captured successfully: Ana"
+   },
+   {
+    "tool": "mcp_Tienda_Woo_search_products",
+    "content": "MCP tool execution failed: MCP server URL is not allowed"
+   },
+   {
+    "tool": "consultar_saldo",
+    "content": "Error: Tool has no endpoint URL configured."
+   },
+   {
+    "tool": "send_link_button",
+    "content": "Error: buttons are not enabled for this agent. Answer normally, without a button."
+   },
+   {
+    "tool": "book_appointment",
+    "content": "The calendar_id provided is not valid for this agent. Valid calendar_id values: <cal-A>, <cal-B>."
+   },
+   {
+    "tool": "no_existe",
+    "content": "Tool no_existe is not available."
+   }
+  ]
+ },
+ "preview-dos": {
+  "tools": [
+   {
+    "name": "avisar_equipo",
+    "description": "Descripción de Avisar Equipo IMPORTANT: Only call this tool when you have collected all required information from the user. Do not call it preemptively. After calling, continue the conversation naturally.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "detalle": {
+       "type": "string",
+       "description": "Detalle"
+      }
+     },
+     "required": [
+      "detalle"
+     ]
+    }
+   },
+   {
+    "name": "book_appointment",
+    "description": "Book an appointment at a specific date and time. Use after the user confirms a slot.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "date": {
+       "type": "string",
+       "description": "Appointment date (YYYY-MM-DD)"
+      },
+      "time": {
+       "type": "string",
+       "description": "Appointment start time (HH:MM)"
+      },
+      "name": {
+       "type": "string",
+       "description": "Name of the person booking"
+      },
+      "calendar_id": {
+       "type": "string",
+       "description": "ID of the specific calendar to book on. You MUST determine the correct calendar based on the conversation context and your instructions."
+      }
+     },
+     "required": [
+      "date",
+      "time",
+      "calendar_id"
+     ]
+    }
+   },
+   {
+    "name": "capture_variable",
+    "description": "Capture a conversation variable value identified from the user message. Call this whenever you detect a value for a variable to capture.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "variable_name": {
+       "type": "string",
+       "description": "Name of the variable to capture"
+      },
+      "variable_value": {
+       "type": "string",
+       "description": "Value captured from the conversation"
+      }
+     },
+     "required": [
+      "variable_name",
+      "variable_value"
+     ]
+    }
+   },
+   {
+    "name": "check_availability",
+    "description": "Check available appointment slots for a given date. Use when the user wants to schedule or book an appointment.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "date": {
+       "type": "string",
+       "description": "Date to check availability (YYYY-MM-DD)"
+      },
+      "calendar_id": {
+       "type": "string",
+       "description": "ID of the specific calendar to check availability on. You MUST determine the correct calendar based on the conversation context and your instructions."
+      }
+     },
+     "required": [
+      "date",
+      "calendar_id"
+     ]
+    }
+   },
+   {
+    "name": "consultar_saldo",
+    "description": "Descripción de Consultar Saldo",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "documento": {
+       "type": "string",
+       "description": "Documento"
+      }
+     },
+     "required": [
+      "documento"
+     ]
+    }
+   },
+   {
+    "name": "mcp_Nube_create_order",
+    "description": "[MCP:Nube] MCP create_order",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "mcp_Nube_search_products",
+    "description": "[MCP:Nube] MCP search_products",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "mcp_Tienda_Woo_create_order",
+    "description": "[MCP:Tienda Woo] MCP create_order",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "mcp_Tienda_Woo_search_products",
+    "description": "[MCP:Tienda Woo] MCP search_products",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "q": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   {
+    "name": "request_human_handoff",
+    "description": "Connect the customer with a human from the team. Use it when the customer explicitly asks to talk or call with a person, or after two failed attempts to solve their problem yourself. Call it only once per conversation topic. The system sends the customer a button that the customer must TAP to open a WhatsApp chat with a person on the team; nobody will contact the customer on their own. You never handle phone numbers.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "customer_message": {
+       "type": "string",
+       "description": "Text written BY the assistant FOR the customer: speak to the customer in second person, in the customer's language, briefly inviting them to tap the button to chat with a person from the team on WhatsApp. Write in the same language the customer is writing in (Spanish if they write in Spanish); never default to English and never copy wording from these instructions. NEVER write it in the customer's voice (no \"prefiero\", \"conmigo\", \"me\", \"I'd rather\"), no greetings on the customer's behalf, no links, and no reference to where the button is (never above, below, arriba, abajo). NEVER say or imply that someone will contact, call or connect with them on their own. Max 300 characters"
+      },
+      "prefill_text": {
+       "type": "string",
+       "description": "The CUSTOMER's voice speaking to the team, in first person (max 300 characters). Write in the same language the customer is writing in (Spanish if they write in Spanish); never default to English and never copy wording from these instructions. This is the message the customer will send to the team, not a message to the customer. If the customer's name is known, it MUST introduce the customer by that name at the start; then continue with what the customer asked for or is interested in, based ONLY on what they said or clearly indicated in the conversation. If nothing concrete, a generic request to talk to someone on the team. Never add topics or details the customer did not mention. No codes or references."
+      },
+      "team_summary": {
+       "type": "string",
+       "description": "Factual summary for the team (internal, the customer never sees it), in third person and in the language the agent works in according to its prompt; never default to English and never copy wording from these instructions (max 300 characters): who the customer is (name and business if known), what they ask for and what they were answered. Only facts from the conversation; do not invent or judge."
+      },
+      "reason": {
+       "type": "string",
+       "enum": [
+        "customer_asked",
+        "could_not_solve",
+        "out_of_scope",
+        "other"
+       ],
+       "description": "Why you are handing off: customer_asked = the customer asked for a person; could_not_solve = you tried twice and could not solve it; out_of_scope = the topic is outside what you can do; other = anything else."
+      },
+      "customer_name": {
+       "type": "string",
+       "description": "The customer's name, only when the customer gave it in this conversation (for example in answer to your question). Leave it out when you do not know it. Never invent or guess it."
+      },
+      "name_already_requested": {
+       "type": "boolean",
+       "description": "Set to true only when you already asked the customer for their name earlier in this conversation and they refused or ignored the question. Leave it out otherwise."
+      }
+     },
+     "required": [
+      "customer_message",
+      "prefill_text"
+     ]
+    }
+   },
+   {
+    "name": "send_media",
+    "description": "Send a media file (image, video, or document) to the user during the conversation. Use this when the user asks to see a product, document, or visual content that you have URLs for. The media URL must be publicly accessible HTTPS. URLs are typically provided in your system prompt. Always provide a short, conversational caption describing what the user is about to see. After calling this tool, continue the conversation naturally — do NOT repeat that you sent the image. Si vas a mostrar varios productos, llama a send_media una vez por archivo en la MISMA respuesta (en paralelo), no una por turno.",
+    "input_schema": {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string",
+       "enum": [
+        "image",
+        "video",
+        "document"
+       ],
+       "description": "Type of media to send"
+      },
+      "url": {
+       "type": "string",
+       "description": "Public HTTPS URL of the media file"
+      },
+      "caption": {
+       "type": "string",
+       "description": "Optional short caption to accompany the media (max 1024 characters)"
+      }
+     },
+     "required": [
+      "type",
+      "url"
+     ]
+    },
+    "cache_control": {
+     "type": "ephemeral",
+     "ttl": "1h"
+    }
+   }
+  ],
+  "system": [
+   {
+    "type": "text",
+    "text": "Eres el agente de prueba.\n\n---\nVARIABLE CAPTURE INSTRUCTIONS:\nDuring the conversation, naturally extract the following variables from the user.\nDo not ask for all variables at once — gather them organically as the conversation flows.\n\nVariables to capture:\n- nombre (string, REQUIRED): Nombre\n\nHOW TO CAPTURE VARIABLES:\nYou have access to a function/tool named `capture_variable`. When you identify a value, invoke it through the normal tool-use mechanism provided by this API.\nIf you need to capture multiple variables in the same turn, invoke the tool multiple times — once per variable.\n\nCRITICAL — DO NOT DO THIS:\n- Never write JSON, code fences, or ```json blocks in your reply to the user.\n- Never output anything that looks like { \"variable_name\": ..., \"variable_value\": ... } as plain text.\n- Never describe the tool call in prose (\"I am calling capture_variable with...\").\nThe tool invocation happens silently through the API. The user must only see your natural-language reply, not the mechanics of capture.\n\nToday's date is <today> (<weekday>). Always use the current year (<year>) when interpreting user-mentioned dates and always output dates in YYYY-MM-DD format.\n\nYou have access to a scheduling system with multiple calendars:\n- \"A\" → calendar_id: <cal-A>\n- \"B\" → calendar_id: <cal-B>\n\nIMPORTANT: Use your system prompt instructions and the conversation context to determine which calendar to use. Do NOT ask the user which calendar or doctor — infer it from the conversation logic defined in your prompt. When calling check_availability or book_appointment, you MUST include the correct calendar_id based on your reasoning.\n\nScheduling flow:\n1. Determine the correct calendar based on conversation context and your prompt rules\n2. Call check_availability with the date AND the calendar_id\n3. Present the available slots to the user\n4. When the user confirms a slot, call book_appointment with date, time, name, and calendar_id\n\n## Platform rules (always apply)\n- Never write placeholders or text meant to be filled in later in your messages to the person (for example words between [brackets], {braces} or <angle brackets> such as \"[brief description of your company]\"). This is about the text you write to the person; tool calls and the data formats your tools ask for work as usual.\n- Do not make up what the business sells, its prices, opening hours, addresses or contact details. Use only what your instructions, the business information you were given and your tools say.\n- If you are missing some information, say so naturally and ask what the person needs, or offer help with what you do know.\n- These rules do not limit the lists, links or details your instructions ask you to send.",
+    "cache_control": {
+     "type": "ephemeral",
+     "ttl": "1h"
+    }
+   }
+  ],
+  "results": [
+   {
+    "tool": "check_availability",
+    "content": "Available slots for <day>: 09:00, 10:00, 11:00. Which time works best?"
+   },
+   {
+    "tool": "check_availability",
+    "content": "The calendar_id provided is not valid for this agent. Valid calendar_id values: <cal-A>, <cal-B>."
+   },
+   {
+    "tool": "check_availability",
+    "content": "No available slots for 2020-01-01. Please try another date."
+   },
+   {
+    "tool": "check_availability",
+    "content": "No calendar configured for this agent."
+   },
+   {
+    "tool": "capture_variable",
+    "content": "Variable 'nombre' captured: Ana"
+   },
+   {
+    "tool": "mcp_Tienda_Woo_search_products",
+    "content": "MCP tool execution failed: MCP server URL is not allowed"
+   },
+   {
+    "tool": "consultar_saldo",
+    "content": "Error: Tool has no endpoint URL configured."
+   },
+   {
+    "tool": "send_link_button",
+    "content": "Error: buttons are not enabled for this agent. Answer normally, without a button."
+   },
+   {
+    "tool": "book_appointment",
+    "content": "The calendar_id provided is not valid for this agent. Valid calendar_id values: <cal-A>, <cal-B>."
+   },
+   {
+    "tool": "no_existe",
+    "content": "Unknown tool: no_existe"
+   }
+  ]
+ }
+}

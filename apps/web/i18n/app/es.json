@@ -738,7 +738,8 @@
       "over": {
         "agents": "Tienes {used} agentes y {plan} permite {limit}: los {used} siguen funcionando, pero no podrás crear más.",
         "knowledgeFiles": "Tienes {used} archivos de conocimiento y {plan} permite {limit}: los {used} siguen funcionando, pero no podrás subir más.",
-        "contacts": "Tienes {used} contactos y {plan} permite {limit}: se siguen guardando los nuevos, pero te avisaremos que pasaste el límite."
+        "contacts": "Tienes {used} contactos y {plan} permite {limit}: se siguen guardando los nuevos, pero te avisaremos que pasaste el límite.",
+        "coexistence": "Tu número en modo coexistencia sigue funcionando, pero si lo desconectas no podrás volver a conectarlo con este plan."
       },
       "previewLoading": "Calculando con Stripe lo que se cobra hoy…",
       "previewFailed": "No pudimos calcular el cambio con Stripe. Cierra y vuelve a intentarlo en un momento.",
@@ -4899,7 +4900,8 @@
         "replied": "Respondieron en 48 h",
         "skippedByAi": "Omitidos por la IA",
         "optedOut": "Bajas",
-        "retried": "Reescritos por repetir"
+        "retried": "Reescritos para no repetir",
+        "withData": "Con datos reales"
       },
       "metricsError": "No se pudieron cargar las métricas.",
       "mode": {
@@ -4953,7 +4955,47 @@
       },
       "simBlocked": "Primer mensaje (no se envía por repetir)",
       "simBlockedWhy": "Motivo",
-      "simSecondBlocked": "Segunda redacción (también repetía)"
+      "simSecondBlocked": "Segunda redacción (también repetía)",
+      "tools": {
+        "toggle": "Usar datos reales de tus herramientas (solo consulta)",
+        "list": "Herramientas que puede consultar",
+        "note": "Nunca agenda, crea pedidos ni envía nada por su cuenta.",
+        "none": "Este agente no tiene herramientas de consulta.",
+        "loading": "Revisando las herramientas del agente…",
+        "error": "No pudimos revisar las herramientas ahora. Tu configuración se mantiene.",
+        "simTitle": "Datos consultados",
+        "runOk": "Devolvió datos.",
+        "runFailed": "Sin datos: el mensaje se escribió sin esta consulta.",
+        "runSlots": "{date}: {slots}",
+        "runNoSlots": "{date}: sin horarios libres",
+        "runStock": "{stock} en stock",
+        "runShipping": "envío {shipping}",
+        "runTotal": "total {total}",
+        "names": {
+          "check_availability": "Horarios libres de tu agenda",
+          "dropi_buscar_productos": "Dropi: buscar productos",
+          "dropi_listar_categorias": "Dropi: categorías",
+          "dropi_ver_opciones": "Dropi: opciones de un producto",
+          "dropi_cotizar_envio": "Dropi: costo de envío",
+          "dropi_estado_pedido": "Dropi: estado de un pedido",
+          "search_products": "buscar productos",
+          "get_product": "ver un producto",
+          "get_product_details": "ver un producto",
+          "search_my_products": "buscar productos",
+          "get_my_product_details": "ver un producto",
+          "list_products": "ver productos",
+          "list_categories": "ver categorías",
+          "check_shipping_zones": "zonas de envío",
+          "search_cities": "buscar ciudades",
+          "find_city": "buscar ciudades",
+          "list_carriers": "ver transportadoras",
+          "quote_shipping": "cotizar envío",
+          "calculate_shipping": "cotizar envío",
+          "shipping_rates": "cotizar envío",
+          "get_shipping_rates": "cotizar envío",
+          "cotizar_envio": "cotizar envío"
+        }
+      }
     }
   },
   "agentWizard": {

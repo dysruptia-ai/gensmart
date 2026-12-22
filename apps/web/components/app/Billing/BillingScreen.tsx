@@ -367,6 +367,7 @@ export default function BillingScreen() {
           initialPlan={modal.initialPlan}
           hasSubscription={hasSubscription}
           trialEndsAt={hasSubscription ? null : (subscription?.trialEndsAt ?? null)}
+          hasCoexistence={subscription?.hasCoexistence ?? false}
           usage={usage}
           timeZone={timeZone}
           loading={upgradeLoading}

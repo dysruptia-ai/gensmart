@@ -738,7 +738,8 @@
       "over": {
         "agents": "You have {used} agents and {plan} allows {limit}: all {used} keep working, but you won't be able to create more.",
         "knowledgeFiles": "You have {used} knowledge files and {plan} allows {limit}: all {used} keep working, but you won't be able to upload more.",
-        "contacts": "You have {used} contacts and {plan} allows {limit}: new ones are still saved, but we'll let you know you're over the limit."
+        "contacts": "You have {used} contacts and {plan} allows {limit}: new ones are still saved, but we'll let you know you're over the limit.",
+        "coexistence": "Your number in coexistence mode keeps working, but if you disconnect it you will not be able to connect it again on this plan."
       },
       "previewLoading": "Checking with Stripe what you pay today…",
       "previewFailed": "We couldn't calculate the change with Stripe. Close this and try again in a moment.",
@@ -4899,7 +4900,8 @@
         "replied": "Replied within 48 h",
         "skippedByAi": "Skipped by the AI",
         "optedOut": "Opt-outs",
-        "retried": "Rewritten for repeating"
+        "retried": "Rewritten to avoid repetition",
+        "withData": "With real data"
       },
       "metricsError": "Metrics could not be loaded.",
       "mode": {
@@ -4953,7 +4955,47 @@
       },
       "simBlocked": "First message (not sent: it repeated)",
       "simBlockedWhy": "Reason",
-      "simSecondBlocked": "Second draft (also repeated)"
+      "simSecondBlocked": "Second draft (also repeated)",
+      "tools": {
+        "toggle": "Use real data from your tools (read only)",
+        "list": "Tools it can look up",
+        "note": "It never books, creates orders or sends anything on its own.",
+        "none": "This agent has no lookup tools.",
+        "loading": "Checking the agent’s tools…",
+        "error": "We could not check the tools right now. Your settings are kept.",
+        "simTitle": "Data looked up",
+        "runOk": "Returned data.",
+        "runFailed": "No data: the message was written without this lookup.",
+        "runSlots": "{date}: {slots}",
+        "runNoSlots": "{date}: no free times",
+        "runStock": "{stock} in stock",
+        "runShipping": "shipping {shipping}",
+        "runTotal": "total {total}",
+        "names": {
+          "check_availability": "Free times in your calendar",
+          "dropi_buscar_productos": "Dropi: search products",
+          "dropi_listar_categorias": "Dropi: categories",
+          "dropi_ver_opciones": "Dropi: product options",
+          "dropi_cotizar_envio": "Dropi: shipping cost",
+          "dropi_estado_pedido": "Dropi: order status",
+          "search_products": "search products",
+          "get_product": "view a product",
+          "get_product_details": "view a product",
+          "search_my_products": "search products",
+          "get_my_product_details": "view a product",
+          "list_products": "view products",
+          "list_categories": "view categories",
+          "check_shipping_zones": "shipping zones",
+          "search_cities": "search cities",
+          "find_city": "search cities",
+          "list_carriers": "view carriers",
+          "quote_shipping": "shipping quote",
+          "calculate_shipping": "shipping quote",
+          "shipping_rates": "shipping quote",
+          "get_shipping_rates": "shipping quote",
+          "cotizar_envio": "shipping quote"
+        }
+      }
     }
   },
   "agentWizard": {

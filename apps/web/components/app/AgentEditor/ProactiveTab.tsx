@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useId, useState } from 'react';
 import Link from 'next/link';
-import { Lock, PlayCircle, RotateCcw, Sparkles, TriangleAlert } from 'lucide-react';
+import { Database, Lock, PlayCircle, RotateCcw, Sparkles, TriangleAlert } from 'lucide-react';
 import {
   DEFAULT_PROACTIVE_CADENCE,
   PROACTIVE_MAX_ATTEMPTS,
@@ -25,8 +25,13 @@ import {
   noDoubleDot,
   shortDuration,
   suggestedTemplateKey,
+  toolLabels,
+  toolName,
+  toolRunText,
   usableTemplates,
   type ProactiveTemplate,
+  type ProactiveTool,
+  type ProactiveToolRun,
 } from './proactiveFormat';
 import form from './editorForm.module.css';
 import styles from './ProactiveTab.module.css';
@@ -66,6 +71,8 @@ interface Simulation {
   retry?: { blockedMessage: string; blockedReason: string; secondMessage?: string | null } | null;
   decision: { should_send: boolean; message: string; reason: string; stage: string; opted_out: boolean; customer_said_when: string | null } | null;
   template: { name: string; preview: string } | null;
+  /** web-101: las consultas que hizo, con un resumen sin datos personales. */
+  tools?: ProactiveToolRun[];
 }
 
 interface Metrics {
@@ -75,6 +82,8 @@ interface Metrics {
   optedOut: number;
   /** web-99e: intentos con segunda redacción. */
   retried?: number;
+  /** web-101: enviados que usaron una consulta con datos. */
+  withData?: number;
 }
 
 export interface ProactiveTabPreload {
@@ -84,6 +93,8 @@ export interface ProactiveTabPreload {
   metrics?: Metrics | null;
   /** Solo pruebas: un resultado del simulador ya cargado. */
   simulation?: Simulation | null;
+  /** web-101: las consultas que puede hacer el agente. */
+  tools?: ProactiveTool[] | null;
 }
 
 export interface ProactiveTabProps {
@@ -98,7 +109,7 @@ export interface ProactiveTabProps {
 /** web-99: pestaña "Seguimiento proactivo" del editor del agente (B5). */
 export default function ProactiveTab({ agentId, readOnly, notify, preload }: ProactiveTabProps) {
   const { t, language } = useTranslation();
-  const ids = { objective: useId(), start: useId(), end: useId(), template: useId(), conv: useId(), toggleHelp: useId(), cadence: useId() };
+  const ids = { objective: useId(), start: useId(), end: useId(), template: useId(), conv: useId(), toggleHelp: useId(), cadence: useId(), tools: useId() };
   const [data, setData] = useState<ProactiveResponse | null>(preload?.data ?? null);
   const [draft, setDraft] = useState<ProactiveConfig | null>(preload?.data.config ?? null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>(preload ? 'ready' : 'loading');
@@ -113,6 +124,10 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
   const [simulation, setSimulation] = useState<Simulation | null>(preload?.simulation ?? null);
   const [metrics, setMetrics] = useState<Metrics | null>(preload?.metrics ?? null);
 
+  // web-101: null = sin cargar todavía o no se pudo (puede tardar: consulta a los servidores de las herramientas)
+  const [tools, setTools] = useState<ProactiveTool[] | null>(preload?.tools ?? null);
+  const [toolsState, setToolsState] = useState<'loading' | 'ready' | 'error'>(preload ? 'ready' : 'loading');
+
   const load = useCallback(async () => {
     try {
       const res = await api.get<ProactiveResponse>(`/api/agents/${agentId}/proactive`);
@@ -120,6 +135,13 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
       setDraft(res.config);
       setState('ready');
       if (!res.planAllows) return;
+      api
+        .get<{ tools: ProactiveTool[] }>(`/api/agents/${agentId}/proactive/tools`)
+        .then((r) => {
+          setTools(r.tools);
+          setToolsState('ready');
+        })
+        .catch(() => setToolsState('error'));
       const [convs, m] = await Promise.all([
         api.get<{ conversations: SimConversation[] }>(`/api/agents/${agentId}/proactive/conversations`).catch(() => ({ conversations: [] })),
         api.get<Metrics>(`/api/agents/${agentId}/proactive/metrics`).catch(() => null),
@@ -221,6 +243,7 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
     start: formatClock(draft.quiet_hours.start, language),
     end: formatClock(draft.quiet_hours.end, language),
   }));
+  const noTools = toolsState === 'ready' && (tools ?? []).length === 0;
   const setMode = (mode: 'preset' | 'custom') =>
     patch(mode === 'custom' ? { cadence_mode: 'custom', custom_cadence: draft.custom_cadence ?? presetCadence } : { cadence_mode: 'preset' });
   const selected = (templates?.templates ?? []).find((tpl) => tpl.id === draft.template_id) ?? null;
@@ -235,6 +258,7 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
         quiet_hours: next.quiet_hours,
         template_id: next.template_id,
         cadence_mode: next.cadence_mode,
+        use_tools: next.use_tools,
         ...(next.cadence_mode === 'custom' ? { custom_cadence: next.custom_cadence } : {}),
       });
       setData((prev) => (prev ? { ...prev, ...res, timezone: prev.timezone, whatsappConnected: prev.whatsappConnected } : prev));
@@ -459,6 +483,36 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
           <span className={form.help}>{t('agentEditor.proactive.timezone', { tz: data.timezone ?? 'America/Bogota' })}</span>
         </div>
 
+        {/* Datos reales con las herramientas de consulta (web-101) */}
+        <div className={form.field}>
+          <div className={form.switchRow}>
+            <span id={ids.tools}>{t('agentEditor.proactive.tools.toggle')}</span>
+            <InboxSwitch
+              checked={draft.use_tools && !noTools}
+              disabled={noTools}
+              label={t('agentEditor.proactive.tools.toggle')}
+              describedBy={ids.tools}
+              onChange={(use_tools) => patch({ use_tools })}
+            />
+          </div>
+          {toolsState === 'loading' ? (
+            <span className={form.help}>{t('agentEditor.proactive.tools.loading')}</span>
+          ) : toolsState === 'error' ? (
+            <span className={form.help}>{t('agentEditor.proactive.tools.error')}</span>
+          ) : noTools ? (
+            <span className={form.help}>{t('agentEditor.proactive.tools.none')}</span>
+          ) : (
+            <ul className={styles.toolList} aria-label={t('agentEditor.proactive.tools.list')}>
+              {toolLabels(tools ?? [], t).map((label) => (
+                <li key={label} className={form.chip}>
+                  {label}
+                </li>
+              ))}
+            </ul>
+          )}
+          {!noTools && <span className={form.help}>{t('agentEditor.proactive.tools.note')}</span>}
+        </div>
+
         {/* Plantilla del tercer intento */}
         <div className={form.field}>
           <label className={form.label} htmlFor={ids.template}>
@@ -564,6 +618,22 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
               <p className={styles.simLine}>
                 <strong>{t('agentEditor.proactive.simRule')}</strong> {ruleText(simulation.rule)}
               </p>
+            )}
+            {!!simulation.tools?.length && (
+              <div className={styles.simTools}>
+                <p className={styles.simLine}>
+                  <Database size={14} aria-hidden="true" />
+                  <strong>{t('agentEditor.proactive.tools.simTitle')}</strong>
+                </p>
+                <ul>
+                  {simulation.tools.map((run, i) => (
+                    <li key={i}>
+                      <span>{toolName(run, t)}</span>
+                      <span className={form.help}>{toolRunText(run, t)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
             {simulation.retry && (
               <dl className={styles.simDl}>
