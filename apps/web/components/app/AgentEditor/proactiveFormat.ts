@@ -1,7 +1,8 @@
 /**
  * web-99: lógica pura de la pestaña "Seguimiento proactivo" (probada en proactiveFormat.test.ts).
  */
-import type { ProactiveObjective } from '@gensmart/shared';
+import type { ProactiveObjective, ProactiveSuggestion } from '@gensmart/shared';
+import { rateText } from '@/lib/proactive-results';
 
 export interface ProactiveTemplate {
   id: string;
@@ -175,4 +176,36 @@ export function toolRunText(run: ProactiveToolRun, t: Translate): string {
       ? [s.status, s.total === null ? null : t(`${TOOLS}.runTotal`, { total: s.total })]
       : [s.shipping === null ? null : t(`${TOOLS}.runShipping`, { shipping: s.shipping }), s.total === null ? null : t(`${TOOLS}.runTotal`, { total: s.total })];
   return parts.filter((x) => x !== null).join(' · ');
+}
+
+// ── Sugerencias de tiempos (web-103) ──
+
+const SUGGEST = 'agentEditor.proactive.suggestions';
+
+/** El dato que justifica la sugerencia y lo que propone (null: solo informa). */
+export function suggestionText(s: ProactiveSuggestion, t: Translate, language: string): { evidence: string; advice: string | null } {
+  const rate = (r: { sent: number; replied: number }) => rateText(r, language);
+  const time = (min: number) => {
+    const d = shortDuration(min);
+    return t(`agentEditor.proactive.units.${d.unit}`, { count: d.value });
+  };
+  if (s.id === 'template_off') {
+    return { evidence: t(`${SUGGEST}.templateOff`, { replied: s.current.replied, sent: s.current.sent }), advice: t(`${SUGGEST}.templateOffAdvice`) };
+  }
+  if (s.id === 'attempt1_timing') {
+    const params = { better: rate(s.better), current: rate(s.current), betterTime: time(s.better.min), currentTime: time(s.current.min) };
+    return {
+      evidence: t(`${SUGGEST}.${s.basis === 'range' ? 'attempt1Range' : 'attempt1Second'}`, params),
+      advice: t(`${SUGGEST}.attempt1Advice`, { time: time(s.change.attempt1 ?? s.better.min) }),
+    };
+  }
+  return {
+    evidence: t(`${SUGGEST}.timeSlot`, {
+      best: rate(s.best),
+      bestSlot: t(`${SUGGEST}.bestSlot.${s.best.slot}`),
+      worst: rate(s.worst),
+      worstSlot: t(`${SUGGEST}.worstSlot.${s.worst.slot}`),
+    }),
+    advice: null,
+  };
 }

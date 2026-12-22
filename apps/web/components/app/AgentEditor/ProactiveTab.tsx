@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useId, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Database, Lock, PlayCircle, RotateCcw, Sparkles, TriangleAlert } from 'lucide-react';
 import {
@@ -9,12 +9,14 @@ import {
   PROACTIVE_CURRENCIES,
   PROACTIVE_MAX_ATTEMPTS,
   PROACTIVE_OBJECTIVES,
+  applySuggestionChange,
   validateCadence,
   type ProactiveCadence,
   type ProactiveConfig,
   type ProactiveCurrency,
   type ProactiveEstimatedValue,
   type ProactiveObjective,
+  type SuggestionChange,
 } from '@gensmart/shared';
 import CadenceEditor from './CadenceEditor';
 import ProactiveResults from './ProactiveResults';
@@ -145,6 +147,10 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
   // web-101: null = sin cargar todavía o no se pudo (puede tardar: consulta a los servidores de las herramientas)
   const [tools, setTools] = useState<ProactiveTool[] | null>(preload?.tools ?? null);
   const [toolsState, setToolsState] = useState<'loading' | 'ready' | 'error'>(preload ? 'ready' : 'loading');
+
+  // web-103: "Aplicar" cambia la cadencia desde fuera del editor, que guarda lo escrito: se vuelve a montar
+  const [appliedVersion, setAppliedVersion] = useState(0);
+  const timingRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     try {
@@ -278,6 +284,15 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
         : { ...(appointment === undefined ? {} : { appointment }), ...(qualified_lead === undefined ? {} : { qualified_lead }), currency: cur },
     });
   };
+
+  /** Carga la sugerencia en el formulario. No guarda: eso lo decide el dueño. */
+  function applySuggestion(change: SuggestionChange) {
+    patch({ cadence_mode: 'custom', custom_cadence: applySuggestionChange(activeCadence, change) });
+    setAppliedVersion((v) => v + 1);
+    timingRef.current?.focus({ preventScroll: true });
+    timingRef.current?.scrollIntoView({ block: 'center' });
+    notify(t('agentEditor.proactive.suggestions.applied'));
+  }
 
   async function save(next: ProactiveConfig) {
     setSaving(true);
@@ -437,7 +452,7 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
         </div>
 
         {/* Cadencia: recomendados (Admin o código) o personalizados (web-99b) */}
-        <div className={form.field}>
+        <div className={form.field} ref={timingRef} tabIndex={-1} role="group" aria-labelledby={ids.cadence}>
           <span className={form.label} id={ids.cadence}>
             {t('agentEditor.proactive.cadence')}
           </span>
@@ -452,7 +467,7 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
             </label>
           </div>
           {custom && draft.custom_cadence ? (
-            <CadenceEditor value={draft.custom_cadence} onChange={(c) => patch({ custom_cadence: c })} />
+            <CadenceEditor key={appliedVersion} value={draft.custom_cadence} onChange={(c) => patch({ custom_cadence: c })} />
           ) : (
             <table className={styles.table}>
               <thead>
@@ -767,7 +782,13 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
       </section>
 
       {/* Resultados (web-102) */}
-      <ProactiveResults agentId={agentId} version={savedVersion} preload={preload ? (preload.results ?? null) : undefined} />
+      <ProactiveResults
+        agentId={agentId}
+        version={savedVersion}
+        preload={preload ? (preload.results ?? null) : undefined}
+        onApply={applySuggestion}
+        notify={notify}
+      />
 
       {/* Métricas */}
       <section className={form.section} aria-labelledby="proactive-metrics-title">

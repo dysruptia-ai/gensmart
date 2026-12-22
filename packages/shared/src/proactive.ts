@@ -43,6 +43,13 @@ export const proactiveEstimatedValueSchema = z
   .strict();
 export type ProactiveEstimatedValue = z.infer<typeof proactiveEstimatedValueSchema>;
 
+// ── web-103: sugerencias de tiempos (proactive-insights.ts) ──
+
+export const PROACTIVE_SUGGESTION_IDS = ['template_off', 'attempt1_timing', 'time_slot'] as const;
+export type ProactiveSuggestionId = (typeof PROACTIVE_SUGGESTION_IDS)[number];
+
+const dismissedSuggestionSchema = z.object({ id: z.enum(PROACTIVE_SUGGESTION_IDS), at: z.string().datetime({ offset: true }) });
+
 export const DEFAULT_PROACTIVE_QUIET_HOURS = { start: '20:00', end: '08:00' } as const;
 
 /** Lo que acepta PUT /api/agents/:id/proactive. */
@@ -78,6 +85,8 @@ export interface ProactiveConfig {
   use_tools: boolean;
   /** web-102: solo está si el dueño definió al menos un valor. */
   estimated_value?: ProactiveEstimatedValue;
+  /** web-103: sugerencias de tiempos descartadas (vuelven a los 30 días). Solo está si hay alguna. */
+  dismissed_suggestions?: Array<{ id: ProactiveSuggestionId; at: string }>;
 }
 
 /** La configuración guardada (JSONB, puede venir vacía o vieja) con los valores por defecto. */
@@ -91,6 +100,10 @@ export function normalizeProactiveConfig(raw: unknown): ProactiveConfig {
     : objective;
   const estimated = proactiveEstimatedValueSchema.safeParse(o['estimated_value']);
   const hasEstimate = estimated.success && (estimated.data.appointment !== undefined || estimated.data.qualified_lead !== undefined);
+  const dismissed = (Array.isArray(o['dismissed_suggestions']) ? o['dismissed_suggestions'] : []).flatMap((d: unknown) => {
+    const parsed = dismissedSuggestionSchema.safeParse(d);
+    return parsed.success ? [parsed.data] : [];
+  });
   const qh = proactiveQuietHoursSchema.safeParse(o['quiet_hours']);
   return {
     enabled: o['enabled'] === true,
@@ -102,6 +115,7 @@ export function normalizeProactiveConfig(raw: unknown): ProactiveConfig {
     custom_cadence: parseCadence(o['custom_cadence']),
     use_tools: o['use_tools'] !== false,
     ...(hasEstimate ? { estimated_value: estimated.data } : {}),
+    ...(dismissed.length ? { dismissed_suggestions: dismissed } : {}),
   };
 }
 

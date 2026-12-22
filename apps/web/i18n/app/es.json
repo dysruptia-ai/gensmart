@@ -1169,7 +1169,8 @@
         "mcp": "Proveedores MCP",
         "newsletter": "Newsletter",
         "partners": "Socios",
-        "finance": "Finanzas"
+        "finance": "Finanzas",
+        "proactive": "Seguimiento proactivo"
       }
     },
     "common": {
@@ -2249,6 +2250,46 @@
         "cohort": "Registro",
         "size": "Organizaciones",
         "month": "Mes {k}"
+      }
+    },
+    "proactive": {
+      "title": "Seguimiento proactivo",
+      "subtitle": "Toda la plataforma, últimos 30 días.",
+      "switch": "Interruptor global",
+      "openSettings": "Cambiar en Ajustes",
+      "sent": "Enviados",
+      "active": "Agentes activos: {agents} · Organizaciones: {orgs}",
+      "failed": "Fallaron al enviarse: {count}",
+      "replied": "Respondieron",
+      "repliedSub": "{rate} de los enviados, en 7 días",
+      "outcomes": "Citas y pedidos",
+      "outcomesSub": "Citas: {appointments} · Pedidos: {orders}",
+      "sales": "Pedidos creados: {value}",
+      "aiCost": "Costo de IA",
+      "aiCostSub": "{average} por intento ({count} con IA)",
+      "noAi": "Ningún intento usó IA",
+      "skipped": "No enviados: {count}",
+      "skippedHelp": "Intentos que se evaluaron y no salieron, por motivo.",
+      "skip": {
+        "ai": "La IA decidió no escribir",
+        "repetition": "Repetía un mensaje",
+        "goal": "Ya agendó o compró",
+        "opted_out": "Bajas",
+        "window": "Ventana cerrada",
+        "template": "Plantilla no disponible",
+        "other": "Otras reglas"
+      },
+      "templates": "Plantillas de WhatsApp enviadas: {count}. Meta se las cobra al cliente; no es un costo de GenSmart.",
+      "orgs": "Organizaciones con más envíos (20)",
+      "orgsEmpty": "Ninguna organización envió seguimientos en estos 30 días.",
+      "col": {
+        "org": "Organización",
+        "plan": "Plan",
+        "agents": "Agentes activos",
+        "sent": "Enviados",
+        "rate": "Respuesta",
+        "outcomes": "Resultados",
+        "cost": "Costo de IA"
       }
     }
   },
@@ -3554,7 +3595,10 @@
       "optOutCleared": "El contacto puede volver a recibir seguimientos",
       "optOutClearFailed": "No se pudo quitar",
       "replied": "Respondió al seguimiento (intento {attempt})",
-      "goal": { "appointment": "Seguimiento cancelado: ya agendó", "order": "Seguimiento cancelado: ya compró" }
+      "goal": {
+        "appointment": "Seguimiento cancelado: ya agendó",
+        "order": "Seguimiento cancelado: ya compró"
+      }
     }
   },
   "reports": {
@@ -4863,7 +4907,10 @@
       "simAttempt": "Intento {attempt} de {max}",
       "simScheduled": "programado para {at}",
       "simRule": "No se enviaría:",
-      "simGoal": { "appointment": "No enviaría nada: ya agendó (cita del {when}).", "order": "No enviaría nada: ya compró (pedido creado el {when})." },
+      "simGoal": {
+        "appointment": "No enviaría nada: ya agendó (cita del {when}).",
+        "order": "No enviaría nada: ya compró (pedido creado el {when})."
+      },
       "simTemplate": "Plantilla",
       "simNothingSent": "Simulación: no se envió ni se guardó nada.",
       "rules": {
@@ -5037,6 +5084,73 @@
         "appointment": "Una cita",
         "qualified_lead": "Un lead que avanza en el embudo",
         "currency": "Moneda"
+      },
+      "insights": {
+        "title": "Qué funciona (últimos {days} días)",
+        "reading": "De cada grupo de seguimientos enviados: cuántos respondió el cliente en los 7 días siguientes y cuántas citas y pedidos trajeron.",
+        "empty": "Todavía no hay seguimientos enviados en este período.",
+        "cut": "Grupo",
+        "sent": "Enviados",
+        "replied": "Respondió en 7 días",
+        "outcomes": "Citas + pedidos",
+        "few": "pocos datos",
+        "groups": {
+          "attempts": "Por intento",
+          "slots": "Por hora de envío (zona de tu organización)",
+          "channels": "Por canal",
+          "data": "Datos reales de tus herramientas",
+          "rewrites": "Segunda redacción"
+        },
+        "attempts": {
+          "attempt1": "Intento 1",
+          "attempt2": "Intento 2",
+          "attempt3_text": "Intento 3, mensaje",
+          "attempt3_template": "Intento 3, plantilla"
+        },
+        "slots": {
+          "early": "Antes de las 8 a. m.",
+          "morning": "Mañana, 8 a. m. a 12 m.",
+          "midday": "Mediodía, 12 m. a 3 p. m.",
+          "afternoon": "Tarde, 3 a 6 p. m.",
+          "evening": "Noche, desde las 6 p. m."
+        },
+        "data": {
+          "with": "Con datos reales",
+          "without": "Sin datos reales"
+        },
+        "rewrites": {
+          "rewritten": "Reescrito para no repetir",
+          "original": "Primera redacción"
+        }
+      },
+      "suggestions": {
+        "title": "Sugerencias de tiempos",
+        "reading": "Según los seguimientos de este agente en los últimos 90 días. Nada cambia hasta que guardes.",
+        "notEnough": "Aún no hay datos suficientes para sugerir cambios ({sent} de {needed} envíos).",
+        "none": "Por ahora no hay cambios que sugerir.",
+        "apply": "Aplicar",
+        "applied": "Sugerencia cargada. Revísala y pulsa Guardar.",
+        "dismissError": "No se pudo descartar la sugerencia.",
+        "templateOff": "Tus clientes respondieron {replied} de {sent} plantillas del intento 3, y Meta cobra cada una.",
+        "templateOffAdvice": "Desactiva el intento 3.",
+        "attempt1Range": "Tus clientes respondieron {better} al primer intento enviado {betterTime} después de la respuesta del agente y {current} al enviado después de {currentTime}.",
+        "attempt1Second": "Tus clientes respondieron {current} al primer intento, {currentTime} después de la respuesta del agente, y {better} al segundo.",
+        "attempt1Advice": "Prueba enviar el primero después de {time}.",
+        "timeSlot": "Tus clientes responden más {bestSlot} ({best} vs {worst} {worstSlot}).",
+        "bestSlot": {
+          "early": "antes de las 8 h",
+          "morning": "entre 8 y 12 h",
+          "midday": "entre 12 y 15 h",
+          "afternoon": "entre 15 y 18 h",
+          "evening": "después de las 18 h"
+        },
+        "worstSlot": {
+          "early": "antes de las 8 h",
+          "morning": "en la mañana",
+          "midday": "al mediodía",
+          "afternoon": "en la tarde",
+          "evening": "en la noche"
+        }
       }
     }
   },
