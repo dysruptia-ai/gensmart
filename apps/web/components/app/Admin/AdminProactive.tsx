@@ -13,7 +13,7 @@ import { formatNumber, planLabel } from './adminFormat';
 import styles from './Admin.module.css';
 
 const T = 'admin.proactive';
-const SKIP_GROUPS = ['ai', 'repetition', 'goal', 'opted_out', 'window', 'template', 'other'] as const;
+const SKIP_GROUPS = ['ai', 'repetition', 'goal', 'opted_out', 'window', 'requested', 'template', 'other'] as const;
 
 /** GET /api/admin/proactive (admin-proactive.service.ts). */
 export interface AdminProactiveData {
@@ -134,7 +134,7 @@ export function AdminProactiveView({ result, retry }: AdminProactiveViewProps) {
                   {SKIP_GROUPS.map((g) => (
                     <div key={g} className={styles.tile}>
                       <span className={styles.tileLabel}>{t(`${T}.skip.${g}`)}</span>
-                      <b className={styles.tileValue}>{n(d.skipped.byReason[g])}</b>
+                      <b className={styles.tileValue}>{n(d.skipped.byReason[g] ?? 0)}</b>
                     </div>
                   ))}
                 </div>

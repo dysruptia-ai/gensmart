@@ -2276,6 +2276,7 @@
         "goal": "Already booked or ordered",
         "opted_out": "Opt-outs",
         "window": "Window closed",
+        "requested": "Asked for a time outside the window",
         "template": "Template unavailable",
         "other": "Other rules"
       },
@@ -3620,7 +3621,8 @@
       "goal": {
         "appointment": "Follow-up cancelled: already booked",
         "order": "Follow-up cancelled: already ordered"
-      }
+      },
+      "requested": "Asked to be messaged on {when}. The follow-up cannot send it: message them yourself."
     },
     "appointments": {
       "reminder": "Appointment reminder",
@@ -4959,6 +4961,7 @@
         "org_suspended": "The account is suspended.",
         "usage_limit": "The plan's message limit was reached.",
         "window_closed": "The channel's messaging window is closed.",
+        "requested_time_outside_window": "The customer asked for a time outside the 24-hour window and a template cannot be sent.",
         "no_template": "No template is selected for the third attempt.",
         "template_not_approved": "The selected template is not approved by Meta.",
         "waba_payment_missing": "The WhatsApp Business account has no payment method.",
@@ -4978,6 +4981,7 @@
         "skippedByAi": "Skipped by the AI",
         "optedOut": "Opt-outs",
         "goalReached": "Skipped: already booked or ordered",
+        "requestedOutside": "Asked for a time outside the window",
         "retried": "Rewritten to avoid repetition",
         "withData": "With real data"
       },
@@ -5194,7 +5198,7 @@
         "templateLost": "The chosen template can no longer be used. Choose another one.",
         "createTemplate": "Create reminder template",
         "offer": "If the business cancels an appointment, offer to reschedule",
-        "offerHelp": "When you cancel an appointment in the Calendar, the customer gets a message with two available times. If we cannot message them, we let you know so you can contact them.",
+        "offerHelp": "When you cancel an appointment in the Calendar, the customer gets a message with two available times. If we cannot message them, we let you know so you can contact them. During quiet hours, the message goes out when they end.",
         "metricsTitle": "Reminders, last 30 days",
         "metrics": {
           "sent": "Reminders sent",
@@ -6002,6 +6006,7 @@
       "calendarsFailed": "Couldn't load the calendars. Try again.",
       "goToAgenda": "Go to the Calendar",
       "cancelledOffered": "Appointment cancelled. We messaged the customer to reschedule.",
+      "cancelledScheduled": "Appointment cancelled. We will message the customer when quiet hours end.",
       "cancelledNotSent": "Appointment cancelled. We could not message the customer: contact them to let them know."
     },
     "calendars": {

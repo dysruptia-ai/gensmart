@@ -371,6 +371,11 @@ export default function InboxScreen() {
       if (data.proactiveFollowup === null && data.conversationId === openId) {
         th.patchConversation((c) => ({ ...c, proactiveFollowup: null, ...(data.proactiveGoal ? { proactiveGoal: data.proactiveGoal } : {}) }));
       }
+      // web-104b: pidió una hora fuera de la ventana de Meta
+      if (data.proactiveRequestedAt && data.conversationId === openId) {
+        const at = data.proactiveRequestedAt;
+        th.patchConversation((c) => ({ ...c, proactiveFollowup: null, proactiveRequestedAt: at }));
+      }
       // web-46: el resumen con IA solo le importa al hilo abierto
       if (data.aiSummary && data.conversationId === openId) th.applyChange({ aiSummary: data.aiSummary, updatedAt: data.updatedAt });
       const changed = !!status || Object.keys(fields).length > 0 || data.takenOverBy !== undefined;

@@ -75,6 +75,9 @@ function getNavTarget(notif: Notification): string | null {
     // web-104: a este cliente no se le pudo escribir → su ficha, para contactarlo
     const contactId = notif.data?.['contactId'];
     if (typeof contactId === 'string') return `/dashboard/contacts/${contactId}`;
+    // web-104b: pidió una hora fuera de la ventana → su conversación
+    const conversationId = notif.data?.['conversationId'];
+    if (typeof conversationId === 'string') return `/dashboard/conversations/${conversationId}`;
     const agentId = notif.data?.['agentId'];
     return typeof agentId === 'string' ? `/dashboard/agents/${agentId}?tab=proactive` : null;
   }

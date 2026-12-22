@@ -12,7 +12,7 @@ import { AppError } from '../middleware/errorHandler';
 import type { ToolDefinition } from './llm.service';
 import { getAvailableSlots, localTimeToUTC } from './calendar.service';
 import { updateAppointment } from './appointment.service';
-import { firstNameOf, isProactiveFollowupsEnabled, orgDecisionLanguage } from './proactive-followup.service';
+import { firstNameOf, isProactiveFollowupsEnabled, orgDecisionLanguage, shiftOutOfQuietHours } from './proactive-followup.service';
 import {
   appointmentGate,
   appointmentTarget,
@@ -20,7 +20,10 @@ import {
   defaultReminderDeps,
   loadAppointmentContext,
   notifyAdmins,
+  offerJobId,
   planAllowsAppointments,
+  quietTimezone,
+  reminderQueueDeps,
   samePersonSql,
   sendAppointmentText,
   type AppointmentContext,
@@ -202,6 +205,8 @@ export async function appointmentTurn(input: {
     } else if (input.reply?.kind === 'change') {
       parts.push(`The customer just answered the reminder saying they need to change the appointment ${input.reply.appointmentId}. Start now: check availability and offer 2 times.`);
     }
+    const untold = await untoldCancellations(input.conversationId, input.calendarIds);
+    if (untold) parts.push(untold);
     const offer = await openOffer(input.conversationId);
     if (offer) parts.push(offer);
     return parts.length ? { note: parts.join('\n\n'), canReschedule: own.length > 0 } : null;
@@ -279,61 +284,157 @@ export async function offerSlots(organizationId: string, calendarId: string, tz:
 
 export type OfferOutcome =
   | { status: 'sent' }
+  /** web-104b: horario silencioso; sale a esta hora. */
+  | { status: 'scheduled'; at: string }
   /** No se le pudo escribir: el dueño recibe el aviso para contactarlo. */
   | { status: 'not_sent'; reason: string }
+  /** El cliente ya escribió o tiene otra cita: no hace falta. */
+  | { status: 'cancelled' }
   /** La función está apagada, la cita ya pasó o ya se le había ofrecido. */
   | { status: 'off' };
 
+type OfferContext = AppointmentContext & { agent_id: string; calendar_id: string };
+
+/** La oferta aplica: cita cancelada, con la función activa en el agente, el plan y la plataforma. */
+async function offerApplies(c: AppointmentContext | null): Promise<OfferContext | null> {
+  if (!c || c.status !== 'cancelled' || !c.agent_id || !c.calendar_id || !c.has_scheduling) return null;
+  if (!normalizeProactiveConfig(c.proactive_config).appointments?.offer_reschedule) return null;
+  if (!planAllowsAppointments(c) || !(await isProactiveFollowupsEnabled())) return null;
+  return { ...c, agent_id: c.agent_id, calendar_id: c.calendar_id };
+}
+
 /**
  * El negocio canceló una cita desde el panel: le escribe al cliente con dos horarios reales. Solo texto libre
- * (dentro de la ventana del canal): no hay plantilla para esto. Nunca lanza.
+ * (dentro de la ventana del canal): no hay plantilla para esto. En el horario silencioso espera a que termine
+ * (web-104b). Nunca lanza.
  */
 export async function offerReschedule(organizationId: string, appointmentId: string, deps: ReminderDeps = defaultReminderDeps): Promise<OfferOutcome> {
   try {
-    const now = deps.now();
-    const c = await loadAppointmentContext(appointmentId);
-    if (!c || c.organization_id !== organizationId || c.status !== 'cancelled' || !c.agent_id || !c.calendar_id || !c.has_scheduling) return { status: 'off' };
-    const start = new Date(c.start_time);
-    if (start.getTime() <= now.getTime()) return { status: 'off' };
-    if (!normalizeProactiveConfig(c.proactive_config).appointments?.offer_reschedule) return { status: 'off' };
-    if (!planAllowsAppointments(c) || !(await isProactiveFollowupsEnabled())) return { status: 'off' };
+    const c = await offerApplies(await loadAppointmentContext(appointmentId));
+    if (!c || c.organization_id !== organizationId || new Date(c.start_time).getTime() <= deps.now().getTime()) return { status: 'off' };
     // Una sola oferta por cancelación, aunque la petición se repita
     const claimed = await query<{ id: string }>(
       `UPDATE appointments SET reschedule_offered_at = NOW() WHERE id = $1 AND status = 'cancelled' AND reschedule_offered_at IS NULL RETURNING id`,
       [c.id]
     );
     if (!claimed.rows[0]) return { status: 'off' };
-
-    const notSent = async (reason: string): Promise<OfferOutcome> => {
-      await notifyCancelledCustomer(c, reason);
-      return { status: 'not_sent', reason };
-    };
-    if (!c.contact_id) return notSent('no_contact');
-    if (c.opted_out_at) return notSent('opted_out');
-    if (c.agent_status === 'draft') return notSent('agent_unpublished');
-    const target = await appointmentTarget(c);
-    if (!target.ok) return notSent(target.reason);
-    const conv = target.conv;
-    if (!limitsForAgent(c.plan, c).channels.includes(conv.channel)) return notSent('channel');
-    if (!canSendFreeText(conv.channel, conv.lastCustomerAt, now)) return notSent('window_closed');
-    if (conv.channel === 'whatsapp' && !c.whatsapp_config?.['connected']) return notSent('whatsapp_not_connected');
-    const gate = await appointmentGate(c);
-    if (!gate.ok) return notSent(gate.reason);
-
-    const tz = c.calendar_timezone;
-    const slots = await offerSlots(organizationId, c.calendar_id, tz, { start, end: new Date(c.end_time) }, now);
-    const language = await orgDecisionLanguage(organizationId, c.agent_id);
-    const text = rescheduleOfferText({ firstName: firstNameOf(c.contact_name), start, tz, language }, slots);
-    const metadata = {
-      rescheduleOffer: { appointmentId: c.id, calendarId: c.calendar_id, slots: slots.map((s) => toolStamp(s, tz)) },
-    };
-    const sent = await sendAppointmentText(c, conv, text, metadata, gate.byoCovered, deps);
-    if (sent.outcome && !sent.outcome.ok) return notSent('send_failed');
-    return { status: 'sent' };
+    return await deliverOffer(c, deps);
   } catch (err) {
     console.error('[appt-reminder] Reschedule offer failed:', (err as Error).message);
     return { status: 'not_sent', reason: 'error' };
   }
+}
+
+/** web-104b: terminó el horario silencioso. Reclama la oferta (una sola ejecución) y revisa todo otra vez. */
+export async function runPendingOffer(appointmentId: string, deps: ReminderDeps = defaultReminderDeps): Promise<OfferOutcome> {
+  const claimed = await query<{ offered_at: string | Date | null }>(
+    `UPDATE appointments SET reschedule_offer_due_at = NULL
+     WHERE id = $1 AND reschedule_offer_due_at <= $2::timestamptz + INTERVAL '1 minute' RETURNING reschedule_offered_at AS offered_at`,
+    [appointmentId, deps.now().toISOString()]
+  );
+  const offeredAt = claimed.rows[0]?.offered_at;
+  if (!offeredAt) return { status: 'off' };
+  const loaded = await loadAppointmentContext(appointmentId);
+  try {
+    const c = await offerApplies(loaded);
+    if (!c) return { status: 'off' };
+    // Lo que hizo el cliente desde la cancelación, por cualquiera de sus conversaciones con el agente
+    const since = await query<{ wrote: boolean; answered: boolean; booked: boolean }>(
+      `WITH msgs AS (
+         SELECT m.role, m.created_at FROM messages m JOIN conversations c ON c.id = m.conversation_id
+         WHERE c.organization_id = $1 AND c.contact_id = $2 AND c.agent_id = $3 AND m.created_at > $4
+       )
+       SELECT EXISTS (SELECT 1 FROM msgs WHERE role = 'user') AS wrote,
+              EXISTS (SELECT 1 FROM msgs WHERE role IN ('assistant', 'human') AND created_at > (SELECT MIN(created_at) FROM msgs WHERE role = 'user')) AS answered,
+              EXISTS (SELECT 1 FROM appointments ap WHERE ap.organization_id = $1 AND ap.contact_id = $2 AND ap.id <> $5
+                        AND ap.status = 'scheduled' AND ap.start_time > NOW() AND ap.created_at > $4) AS booked`,
+      [c.organization_id, c.contact_id, c.agent_id, new Date(offeredAt).toISOString(), c.id]
+    );
+    const s = since.rows[0]!;
+    if (s.booked || s.wrote) {
+      // Escribió y nadie le respondió: puede que todavía no sepa que se canceló
+      if (!s.booked && !s.answered) await notifyCancelledCustomer(c, 'customer_waiting');
+      return { status: 'cancelled' };
+    }
+    return await deliverOffer(c, deps);
+  } catch (err) {
+    console.error('[appt-reminder] Pending offer failed:', (err as Error).message);
+    if (loaded) await notifyCancelledCustomer(loaded, 'error');
+    return { status: 'not_sent', reason: 'error' };
+  }
+}
+
+/** Ofertas vencidas sin job (por ejemplo tras un reinicio de Redis). */
+export async function sweepDueOffers(hasJob: (jobId: string) => Promise<boolean>, deps: ReminderDeps = defaultReminderDeps, limit = 100): Promise<number> {
+  const due = await query<{ id: string }>(
+    `SELECT id FROM appointments WHERE reschedule_offer_due_at <= NOW() - INTERVAL '2 minutes' ORDER BY reschedule_offer_due_at LIMIT $1`,
+    [limit]
+  );
+  let ran = 0;
+  for (const { id } of due.rows) {
+    if (await hasJob(offerJobId(id))) continue;
+    await runPendingOffer(id, deps).catch((err: unknown) => console.error('[appt-reminder] Offer sweep failed:', (err as Error).message));
+    ran += 1;
+  }
+  return ran;
+}
+
+/** Envía la oferta, la deja para el final del horario silencioso o le avisa al dueño. */
+async function deliverOffer(c: OfferContext, deps: ReminderDeps): Promise<OfferOutcome> {
+  const now = deps.now();
+  const start = new Date(c.start_time);
+  const notSent = async (reason: string): Promise<OfferOutcome> => {
+    await notifyCancelledCustomer(c, reason);
+    return { status: 'not_sent', reason };
+  };
+  if (start.getTime() <= now.getTime()) return notSent('past');
+  if (!c.contact_id) return notSent('no_contact');
+  if (c.opted_out_at) return notSent('opted_out');
+  if (c.agent_status === 'draft') return notSent('agent_unpublished');
+  const target = await appointmentTarget(c);
+  if (!target.ok) return notSent(target.reason);
+  const conv = target.conv;
+  if (!limitsForAgent(c.plan, c).channels.includes(conv.channel)) return notSent('channel');
+  if (!canSendFreeText(conv.channel, conv.lastCustomerAt, now)) return notSent('window_closed');
+  if (conv.channel === 'whatsapp' && !c.whatsapp_config?.['connected']) return notSent('whatsapp_not_connected');
+
+  const due = shiftOutOfQuietHours(now, await quietTimezone(c), normalizeProactiveConfig(c.proactive_config).quiet_hours);
+  if (due.getTime() > now.getTime()) {
+    // La cita era antes de que termine el silencio: el cliente iría sin saberlo. Se avisa al dueño ya
+    if (due.getTime() >= start.getTime()) return notSent('quiet_hours');
+    await query(`UPDATE appointments SET reschedule_offer_due_at = $2 WHERE id = $1 AND status = 'cancelled'`, [c.id, due.toISOString()]);
+    await (await reminderQueueDeps()).add(offerJobId(c.id), c.id, due.getTime() - now.getTime(), 'offer');
+    return { status: 'scheduled', at: due.toISOString() };
+  }
+  const gate = await appointmentGate(c);
+  if (!gate.ok) return notSent(gate.reason);
+
+  const tz = c.calendar_timezone;
+  const slots = await offerSlots(c.organization_id, c.calendar_id, tz, { start, end: new Date(c.end_time) }, now);
+  const language = await orgDecisionLanguage(c.organization_id, c.agent_id);
+  const text = rescheduleOfferText({ firstName: firstNameOf(c.contact_name), start, tz, language }, slots);
+  const metadata = {
+    rescheduleOffer: { appointmentId: c.id, calendarId: c.calendar_id, slots: slots.map((s) => toolStamp(s, tz)) },
+  };
+  const sent = await sendAppointmentText(c, conv, text, metadata, gate.byoCovered, deps);
+  if (sent.outcome && !sent.outcome.ok) return notSent('send_failed');
+  return { status: 'sent' };
+}
+
+/** web-104b: citas que el negocio canceló en horario silencioso y el cliente todavía no sabe. */
+async function untoldCancellations(conversationId: string, calendarIds: string[]): Promise<string | null> {
+  const r = await query<{ start_time: string | Date; timezone: string; calendar_id: string; calendar_name: string | null }>(
+    `SELECT ap.start_time, COALESCE(cal.timezone, 'UTC') AS timezone, ap.calendar_id, cal.name AS calendar_name
+     FROM conversations c JOIN appointments ap ON ap.organization_id = c.organization_id AND ap.contact_id = c.contact_id
+     JOIN calendars cal ON cal.id = ap.calendar_id
+     WHERE c.id = $1 AND ap.status = 'cancelled' AND ap.reschedule_offer_due_at IS NOT NULL AND ap.calendar_id = ANY($2::uuid[])
+       AND (ap.conversation_id IS NULL OR EXISTS (SELECT 1 FROM conversations rc WHERE rc.id = ap.conversation_id AND ${samePersonSql('rc', 'c')}))
+     ORDER BY ap.start_time LIMIT 3`,
+    [conversationId, calendarIds]
+  );
+  if (!r.rows.length) return null;
+  const list = r.rows.map((a) => `${toolStamp(new Date(a.start_time), a.timezone)}, calendar "${a.calendar_name ?? ''}" (calendar_id: ${a.calendar_id})`).join('; ');
+  return `The business just cancelled this customer's appointment on ${list}. The customer has not been told yet: unless you already said it in this conversation, tell them now, apologize briefly, call check_availability and offer exactly 2 real available times. If they accept one, book it with book_appointment.`;
 }
 
 async function notifyCancelledCustomer(c: AppointmentContext, reason: string): Promise<void> {

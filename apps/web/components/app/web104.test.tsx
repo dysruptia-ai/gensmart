@@ -130,7 +130,7 @@ test('Admin: recordatorios aparte de los intentos', async () => {
   const { AdminProactiveView } = await import('./Admin/AdminProactive');
   const data: AdminProactiveData = {
     days: 30, globalEnabled: true, active: { organizations: 1, agents: 1 }, sent: 0, replied: 0, appointments: 0, orders: 0, sales: [],
-    skipped: { total: 0, byReason: { ai: 0, repetition: 0, goal: 0, opted_out: 0, window: 0, template: 0, other: 0 } },
+    skipped: { total: 0, byReason: { ai: 0, repetition: 0, goal: 0, opted_out: 0, window: 0, requested: 0, template: 0, other: 0 } },
     failed: 0, aiCost: { totalUsd: 0, attempts: 0, averageUsd: null }, templatesSent: 0, organizations: [], reminders: METRICS,
   };
   const view = (d: AdminProactiveData) => plain(wrap(<AdminProactiveView result={{ state: 'ready', data: d } as unknown as React.ComponentProps<typeof AdminProactiveView>['result']} retry={noop} />));

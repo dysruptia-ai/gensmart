@@ -54,8 +54,8 @@ export function cadenceParts(ms: number): { value: number; unit: 'minutes' | 'ho
   return { value: Math.round(ms / MIN), unit: 'minutes' };
 }
 
-export function metricsList(m: { sent: number; replied: number; skippedByAi: number; optedOut: number; retried?: number; withData?: number; goalReached?: number }): Array<{
-  key: 'sent' | 'replied' | 'skippedByAi' | 'optedOut' | 'goalReached' | 'retried' | 'withData';
+export function metricsList(m: { sent: number; replied: number; skippedByAi: number; optedOut: number; retried?: number; withData?: number; goalReached?: number; requestedOutside?: number }): Array<{
+  key: 'sent' | 'replied' | 'skippedByAi' | 'optedOut' | 'goalReached' | 'requestedOutside' | 'retried' | 'withData';
   value: number;
 }> {
   return [
@@ -65,6 +65,8 @@ export function metricsList(m: { sent: number; replied: number; skippedByAi: num
     { key: 'optedOut', value: m.optedOut },
     // web-102b: una API anterior no la manda
     ...(m.goalReached === undefined ? [] : [{ key: 'goalReached' as const, value: m.goalReached }]),
+    // web-104b: una API anterior no la manda
+    ...(m.requestedOutside === undefined ? [] : [{ key: 'requestedOutside' as const, value: m.requestedOutside }]),
     { key: 'retried', value: m.retried ?? 0 },
     // web-101: una API anterior no la manda
     ...(m.withData === undefined ? [] : [{ key: 'withData' as const, value: m.withData }]),

@@ -274,6 +274,7 @@ async function applyAppointmentUpdate(
   if (data.status !== undefined) {
     // web-104: una cita que vuelve a estar activa se puede ofrecer reagendar otra vez si se cancela de nuevo
     setClauses.push(`reschedule_offered_at = CASE WHEN $${idx}::text = 'cancelled' THEN reschedule_offered_at END`);
+    setClauses.push(`reschedule_offer_due_at = CASE WHEN $${idx}::text = 'cancelled' THEN reschedule_offer_due_at END`);
     setClauses.push(`status = $${idx++}`);
     values.push(data.status);
   }

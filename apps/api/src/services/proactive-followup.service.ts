@@ -47,6 +47,7 @@ import {
   type FollowupToolRun,
   type FollowupToolsetInput,
 } from './proactive-tools.service';
+import { appointmentDayLabel, appointmentTimeLabel } from './appointment-reminder-text';
 import { goalReachedFor, type ReachedGoal } from './proactive-goal.service';
 import { HANDOFF_ACTIVE_SQL } from './inbox-query.service';
 import { getOrgTimezone, recordEventSafe } from './conversation-events.service';
@@ -194,15 +195,23 @@ export function computeAttemptTime(input: AttemptTimeInput): Date {
   return shiftOutOfQuietHours(new Date(at), input.tz, input.quietHours);
 }
 
-/** El "horario inteligente" de la IA: ISO válido, en el futuro y a menos de 14 días; si no, null. */
-export function parseSmartTime(value: string | null | undefined, now: Date): Date | null {
+/** web-104b: con ventana de Meta, un momento lejano no se programa pero se le avisa al dueño: se acepta hasta un año. */
+export const PROACTIVE_REQUESTED_MAX_MS = 365 * 24 * 60 * 60 * 1000;
+/** web-104b: una plantilla en el momento que pidió el cliente se programa como mucho a 7 días. */
+export const PROACTIVE_REQUESTED_TEMPLATE_MAX_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** El "horario inteligente" de la IA: ISO válido, en el futuro y a menos de 14 días (o `maxMs`); si no, null. */
+export function parseSmartTime(value: string | null | undefined, now: Date, maxMs: number = PROACTIVE_SMART_MAX_MS): Date | null {
   if (!value) return null;
   const at = new Date(value);
   const t = at.getTime();
   if (!Number.isFinite(t)) return null;
-  if (t <= now.getTime() || t - now.getTime() > PROACTIVE_SMART_MAX_MS) return null;
+  if (t <= now.getTime() || t - now.getTime() > maxMs) return null;
   return at;
 }
+
+/** Canales con la ventana de 24 h de Meta. */
+export const hasMessagingWindow = (channel: string): boolean => channel === 'whatsapp' || channel === 'instagram' || channel === 'facebook';
 
 export type WindowVerdict =
   | { ok: true; windowOpen: boolean | null }
@@ -736,7 +745,8 @@ function decisionSystem(input: DecisionInput): string {
     '- should_send = false if the conversation was resolved, the customer said goodbye, or there is nothing useful to add.',
     '- If the conversation already has a confirmed appointment or a created order, send nothing (should_send = false), even if a question was left pending. The only exception is an appointment that was cancelled or whose date already passed.',
     '- opted_out = true only if the customer explicitly asked not to receive more messages (e.g. "no me escriban", "no gracias, no me interesa", "stop"). Then should_send = false.',
-    '- customer_said_when: if the customer said when to contact them (e.g. "write me on Monday"), that moment as an ISO 8601 date-time with offset; otherwise null.',
+    '- customer_said_when: only if the customer explicitly asked to be contacted at a given moment (e.g. "write me on Monday", "escríbeme el lunes", "mañana en la tarde hablamos"), that moment as an ISO 8601 date-time with offset. Never use the time of an appointment, a delivery, a payment or any other event. If they did not ask for it: null.',
+    '- If the customer asked to be contacted at a later moment that has not arrived yet, should_send = false now (and fill customer_said_when): never write before the moment they asked for.',
     '- "stage": one or two words for where the customer is (e.g. "quoting", "checkout", "booking").',
     `- "reason": max 140 characters, written in ${input.language === 'es' ? 'Spanish' : 'English'} (it is shown to the business), no names, phone numbers, emails or other personal data.`,
     ...(input.tools ? TOOL_RULES : []),
@@ -828,6 +838,8 @@ export interface FollowupRow {
   scheduled_for: string;
   channel: string;
   kind: 'text' | 'template';
+  /** web-104b: el momento que pidió el cliente; null = la cadencia. */
+  requested_for: string | null;
 }
 
 async function finalize(
@@ -1022,6 +1034,111 @@ export async function getCadenceForAgent(config: Pick<ProactiveConfig, 'cadence_
   return normalizeCadence(preset, DEFAULT_PROACTIVE_CADENCE[config.preset]);
 }
 
+// ── El cliente pidió un momento que no se puede cumplir (web-104b) ───────────
+
+export const REQUESTED_TIME_REASON = 'requested_time_outside_window';
+/** Por qué no se le puede escribir a la hora que pidió. */
+export type RequestedTimeCause = 'no_template' | 'channel' | 'too_far' | 'template_failed' | 'failed' | 'exhausted';
+
+const REQUESTED_TEXT: Record<RequestedTimeCause, { es: string; en: string }> = {
+  no_template: {
+    es: 'Queda fuera de la ventana de 24 h de Meta y no hay plantilla para el seguimiento: escríbele tú o configura una plantilla.',
+    en: "That is outside Meta's 24-hour window and there is no follow-up template: message them yourself or set up a template.",
+  },
+  channel: {
+    es: 'Queda fuera de la ventana de 24 h de Meta y este canal no tiene plantillas: escríbele tú.',
+    en: "That is outside Meta's 24-hour window and this channel has no templates: message them yourself.",
+  },
+  too_far: {
+    es: 'Queda fuera de la ventana de 24 h de Meta y a más de 7 días: escríbele tú ese día.',
+    en: "That is outside Meta's 24-hour window and more than 7 days away: message them yourself on that day.",
+  },
+  template_failed: {
+    es: 'La plantilla del seguimiento no se pudo enviar: escríbele tú y revisa la plantilla elegida.',
+    en: 'The follow-up template could not be sent: message them yourself and check the selected template.',
+  },
+  exhausted: { es: 'El seguimiento ya no puede escribirle: escríbele tú.', en: 'The follow-up can no longer message them: message them yourself.' },
+  failed: { es: 'El seguimiento no se pudo enviar: escríbele tú.', en: 'The follow-up could not be sent: message them yourself.' },
+};
+
+/** "Laura pidió que le escribieran el lunes 28 de diciembre a las 10:00 a. m. Queda fuera…" */
+export function requestedTimeText(name: string | null, at: Date, tz: string, cause: RequestedTimeCause, language: 'es' | 'en'): string {
+  const day = appointmentDayLabel(at, tz, language);
+  const time = appointmentTimeLabel(at, tz, language);
+  const dot = time.endsWith('.') ? '' : '.';
+  const who = name?.trim();
+  return language === 'es'
+    ? `${who || 'Un cliente'} pidió que le escribieran el ${day} a las ${time}${dot} ${REQUESTED_TEXT[cause].es}`
+    : `${who || 'A customer'} asked to be messaged on ${day} at ${time}${dot} ${REQUESTED_TEXT[cause].en}`;
+}
+
+/** Avisa a owners y admins, y marca la conversación en la Bandeja. Quien llama garantiza que sea una vez por ciclo. Nunca lanza. */
+async function notifyRequestedTime(row: { organizationId: string; agentId: string; conversationId: string }, at: Date, cause: RequestedTimeCause): Promise<void> {
+  try {
+    const r = await query<{ name: string | null }>('SELECT ct.name FROM conversations c LEFT JOIN contacts ct ON ct.id = c.contact_id WHERE c.id = $1', [row.conversationId]);
+    const name = r.rows[0]?.name ?? null;
+    const tz = (await getOrgTimezone(row.organizationId)) ?? DEFAULT_PROACTIVE_TIMEZONE;
+    const { notifyAdmins } = await import('./appointment-reminder.service');
+    await notifyAdmins(
+      row.organizationId,
+      {
+        es: { title: 'Un cliente pidió que le escribieran', message: requestedTimeText(name, at, tz, cause, 'es') },
+        en: { title: 'A customer asked to be messaged', message: requestedTimeText(name, at, tz, cause, 'en') },
+      },
+      { agentId: row.agentId, conversationId: row.conversationId, reason: REQUESTED_TIME_REASON, cause }
+    );
+    getIO().to(`org:${row.organizationId}`).emit('conversation:update', { conversationId: row.conversationId, proactiveRequestedAt: at.toISOString() });
+  } catch (err) {
+    // WebSocket sin iniciar (pruebas, scripts) o aviso fallido
+    console.error('[proactive] Requested time notice failed:', (err as Error).message);
+  }
+}
+
+/** El intento era para la hora que pidió el cliente y no salió: que alguien le escriba. */
+async function requestedFailed(row: FollowupRow, cause: RequestedTimeCause): Promise<void> {
+  if (!row.requested_for) return;
+  await notifyRequestedTime({ organizationId: row.organization_id, agentId: row.agent_id, conversationId: row.conversation_id }, new Date(row.requested_for), cause);
+}
+
+/** La fila corrió antes de la hora que guarda: la pidió ahí mismo y no se pudo programar (un job puede adelantarse 1 min). */
+const SQL_ASKED_LATER = `f.status IN ('sent', 'skipped', 'failed') AND f.requested_for > f.decided_at + INTERVAL '2 minutes'`;
+
+/**
+ * La IA detectó que pidió una hora y no quedó nada programado (intento 3, topes, intentos apagados o envío
+ * fallido): se guarda la hora en el intento que la detectó y se avisa una vez por ciclo.
+ */
+async function requestedExhausted(row: FollowupRow, smartAt: Date): Promise<void> {
+  // Ya agendó o compró: no hace falta escribirle
+  if (await goalReachedFor(row.conversation_id)) return;
+  const marked = await query(
+    `UPDATE agent_followups SET requested_for = $2
+     WHERE id = $1 AND NOT EXISTS (
+       SELECT 1 FROM agent_followups f WHERE f.conversation_id = $3 AND f.cycle = $4
+         AND (f.status = 'scheduled' OR f.reason = $5 OR (${SQL_ASKED_LATER})))
+     RETURNING id`,
+    [row.id, smartAt.toISOString(), row.conversation_id, row.cycle, REQUESTED_TIME_REASON]
+  );
+  if (!marked.rows.length) return;
+  await notifyRequestedTime({ organizationId: row.organization_id, agentId: row.agent_id, conversationId: row.conversation_id }, smartAt, 'exhausted');
+}
+
+/** Para la Bandeja: la hora que pidió el cliente y no se pudo cumplir, hasta que él o una persona del negocio escriba. */
+export async function unmetRequestedTime(conversationId: string): Promise<string | null> {
+  const r = await query<{ at: string | Date }>(
+    `SELECT f.requested_for AS at
+     FROM (SELECT * FROM agent_followups WHERE conversation_id = $1 ORDER BY created_at DESC, cycle DESC, attempt DESC LIMIT 1) f
+     WHERE f.requested_for IS NOT NULL
+       AND (f.status = 'failed' OR (f.status = 'skipped' AND f.reason = ANY($2::text[])) OR (${SQL_ASKED_LATER}))
+       AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = $1 AND m.role IN ('user', 'human') AND m.created_at > f.decided_at)`,
+    [conversationId, [REQUESTED_TIME_REASON, ...TEMPLATE_SKIP_REASONS]]
+  );
+  return r.rows[0] ? new Date(r.rows[0].at).toISOString() : null;
+}
+
+const TEMPLATE_SKIP_REASONS = [
+  'no_template', 'template_not_approved', 'waba_payment_missing', 'template_limit', 'whatsapp_not_connected', 'template_vars_invalid', 'template_error',
+];
+
 // ── Programar ────────────────────────────────────────────────────────────────
 
 interface ScheduleContext {
@@ -1108,7 +1225,23 @@ async function scheduleNext(ctx: ScheduleContext): Promise<{ id: string; attempt
   if (ctx.channel !== 'web' && ctx.channel !== 'telegram' && !lastCustomerAt) return null;
   const offsets = cadenceOffsetsMs(await getCadenceForAgent(ctx.config));
 
+  // web-104b: ya quedó avisado que pidió otra hora → en este ciclo no se le escribe antes
+  const asked = await query('SELECT 1 FROM agent_followups WHERE conversation_id = $1 AND cycle = $2 AND reason = $3 LIMIT 1', [
+    ctx.conversationId,
+    cycle,
+    REQUESTED_TIME_REASON,
+  ]);
+  if (asked.rows.length) return null;
+
   let smartAt = ctx.smartAt ?? null;
+  if (smartAt && hasMessagingWindow(ctx.channel)) {
+    const at = computeAttemptTime({
+      offsets, attempt, preset: ctx.config.preset, now: ctx.now, lastAgentAt: ctx.lastAgentAt, lastCustomerAt, previousAttemptAt, smartAt, tz,
+      quietHours: ctx.config.quiet_hours,
+    });
+    // Texto libre a esa hora: imposible (el intento 1 dice si la ventana de texto sigue abierta)
+    if (!windowVerdict(ctx.channel, 1, lastCustomerAt, at).ok) return scheduleRequested(ctx, { attempt, cycle, at, smartAt, offsets });
+  }
   while (attempt <= PROACTIVE_MAX_ATTEMPTS) {
     // web-99b: intento desactivado en la cadencia → se salta (sin fila)
     if (offsets[attempt - 1] === null) {
@@ -1145,11 +1278,11 @@ async function scheduleNext(ctx: ScheduleContext): Promise<{ id: string; attempt
     // WhatsApp, intento 3 fuera de la ventana: plantilla (si al vencer la ventana sigue abierta, va como texto)
     const kind = !verdict.ok && verdict.reason === 'template' ? 'template' : 'text';
     const ins = await query<{ id: string }>(
-      `INSERT INTO agent_followups (organization_id, agent_id, conversation_id, attempt, cycle, status, scheduled_for, channel, kind)
-       VALUES ($1, $2, $3, $4, $5, 'scheduled', $6, $7, $8)
+      `INSERT INTO agent_followups (organization_id, agent_id, conversation_id, attempt, cycle, status, scheduled_for, channel, kind, requested_for)
+       VALUES ($1, $2, $3, $4, $5, 'scheduled', $6, $7, $8, $9)
        ON CONFLICT DO NOTHING
        RETURNING id`,
-      [ctx.organizationId, ctx.agentId, ctx.conversationId, attempt, cycle, at.toISOString(), ctx.channel, kind]
+      [ctx.organizationId, ctx.agentId, ctx.conversationId, attempt, cycle, at.toISOString(), ctx.channel, kind, smartAt?.toISOString() ?? null]
     );
     const id = ins.rows[0]?.id;
     if (!id) return null; // otro proceso lo programó a la vez (índice único)
@@ -1161,6 +1294,59 @@ async function scheduleNext(ctx: ScheduleContext): Promise<{ id: string; attempt
 }
 
 /**
+ * web-104b: el cliente pidió una hora fuera de la ventana de 24 h. Nunca se le escribe antes: con plantilla
+ * (WhatsApp, hasta 7 días) sale el intento 3 a esa hora, aunque la cadencia lo tenga apagado; si no se puede,
+ * queda omitido y se le avisa al dueño una vez por ciclo.
+ */
+async function scheduleRequested(
+  ctx: ScheduleContext,
+  r: { attempt: number; cycle: number; at: Date; smartAt: Date; offsets: ReadonlyArray<number | null> }
+): Promise<{ id: string; attempt: number; cycle: number; at: Date } | null> {
+  const base = [ctx.organizationId, ctx.agentId, ctx.conversationId];
+  let cause: RequestedTimeCause | null = ctx.channel === 'whatsapp' ? null : 'channel';
+  if (!cause && r.smartAt.getTime() - ctx.now.getTime() > PROACTIVE_REQUESTED_TEMPLATE_MAX_MS) cause = 'too_far';
+  if (!cause) {
+    const agent = await query<{ whatsapp_config: Record<string, unknown> | null }>('SELECT whatsapp_config FROM agents WHERE id = $1', [ctx.agentId]);
+    // Sin consultar a Meta: el pago y el límite de plantillas se revisan al enviar
+    const ready = await templateReadiness(ctx.organizationId, ctx.conversationId, ctx.config, agent.rows[0]?.whatsapp_config ?? null, {
+      paymentMissing: async () => null,
+    });
+    if (!ready.ok && ready.reason !== 'template_limit') cause = 'no_template';
+  }
+  if (cause) {
+    const ins = await query(
+      `INSERT INTO agent_followups (organization_id, agent_id, conversation_id, attempt, cycle, status, scheduled_for, decided_at, reason, channel, kind, requested_for)
+       VALUES ($1, $2, $3, $4, $5, 'skipped', $6, NOW(), $7, $8, 'text', $9)
+       ON CONFLICT DO NOTHING RETURNING id`,
+      [...base, r.attempt, r.cycle, r.at.toISOString(), REQUESTED_TIME_REASON, ctx.channel, r.smartAt.toISOString()]
+    );
+    if (ins.rows.length) await notifyRequestedTime(ctx, r.smartAt, cause);
+    return null;
+  }
+  for (let attempt = r.attempt; attempt < PROACTIVE_MAX_ATTEMPTS; attempt++) {
+    if (r.offsets[attempt - 1] === null) continue;
+    await query(
+      `INSERT INTO agent_followups (organization_id, agent_id, conversation_id, attempt, cycle, status, scheduled_for, decided_at, reason, channel, kind)
+       VALUES ($1, $2, $3, $4, $5, 'skipped', $6, NOW(), 'window_closed', $7, 'text')
+       ON CONFLICT DO NOTHING`,
+      [...base, attempt, r.cycle, r.at.toISOString(), ctx.channel]
+    );
+  }
+  const attempt = PROACTIVE_MAX_ATTEMPTS;
+  const ins = await query<{ id: string }>(
+    `INSERT INTO agent_followups (organization_id, agent_id, conversation_id, attempt, cycle, status, scheduled_for, channel, kind, requested_for)
+     VALUES ($1, $2, $3, $4, $5, 'scheduled', $6, $7, 'template', $8)
+     ON CONFLICT DO NOTHING RETURNING id`,
+    [...base, attempt, r.cycle, r.at.toISOString(), ctx.channel, r.smartAt.toISOString()]
+  );
+  const id = ins.rows[0]?.id;
+  if (!id) return null;
+  const q = await queueDeps();
+  await q.add(followupJobId(ctx.conversationId, attempt, r.cycle), id, Math.max(r.at.getTime() - Date.now(), 0));
+  return { id, attempt, cycle: r.cycle, at: r.at };
+}
+
+/**
  * web-99b: con tiempos nuevos (el agente o Admin), los intentos `scheduled` se reprograman con la cadencia
  * nueva. Nunca se adelanta un envío a menos de 15 min de ahora; un intento que quedó desactivado se cancela.
  * `agentIds` null = todos los agentes con intentos programados en modo preset (cambio en Admin). Nunca lanza.
@@ -1168,9 +1354,9 @@ async function scheduleNext(ctx: ScheduleContext): Promise<{ id: string; attempt
 export async function rescheduleFollowups(agentIds: string[] | null, now = new Date()): Promise<number> {
   try {
     const rows = await query<{
-      id: string; organization_id: string; agent_id: string; conversation_id: string; attempt: number; cycle: number; channel: string; proactive_config: unknown;
+      id: string; organization_id: string; agent_id: string; conversation_id: string; attempt: number; cycle: number; channel: string; proactive_config: unknown; requested_for: string | null;
     }>(
-      `SELECT f.id, f.organization_id, f.agent_id, f.conversation_id, f.attempt, f.cycle, f.channel, a.proactive_config
+      `SELECT f.id, f.organization_id, f.agent_id, f.conversation_id, f.attempt, f.cycle, f.channel, f.requested_for, a.proactive_config
        FROM agent_followups f JOIN agents a ON a.id = f.agent_id
        WHERE f.status = 'scheduled' AND f.decided_at IS NULL
          AND ($1::uuid[] IS NULL OR f.agent_id = ANY($1::uuid[]))
@@ -1182,7 +1368,8 @@ export async function rescheduleFollowups(agentIds: string[] | null, now = new D
     for (const r of rows.rows) {
       const config = normalizeProactiveConfig(r.proactive_config);
       const offsets = cadenceOffsetsMs(await getCadenceForAgent(config));
-      if (offsets[r.attempt - 1] === null) {
+      // web-104b: lo que pidió el cliente no depende de la cadencia (solo del horario silencioso)
+      if (offsets[r.attempt - 1] === null && !r.requested_for) {
         await query(`UPDATE agent_followups SET status = 'cancelled', reason = 'rescheduled', decided_at = NOW() WHERE id = $1 AND status = 'scheduled'`, [r.id]);
         await q.remove(followupJobId(r.conversation_id, r.attempt, r.cycle));
         changed += 1;
@@ -1205,6 +1392,7 @@ export async function rescheduleFollowups(agentIds: string[] | null, now = new D
         lastAgentAt: t.last_agent ? new Date(t.last_agent) : now,
         lastCustomerAt: t.last_customer ? new Date(t.last_customer) : null,
         previousAttemptAt: t.prev ? new Date(t.prev) : null,
+        smartAt: r.requested_for ? new Date(r.requested_for) : null,
         tz,
         quietHours: config.quiet_hours,
       });
@@ -1420,7 +1608,7 @@ async function claim(followupId: string): Promise<FollowupRow | null> {
   const r = await query<FollowupRow>(
     `UPDATE agent_followups SET decided_at = NOW()
      WHERE id = $1 AND status = 'scheduled' AND (decided_at IS NULL OR decided_at < NOW() - INTERVAL '10 minutes')
-     RETURNING id, organization_id, agent_id, conversation_id, attempt, cycle, status, scheduled_for, channel, kind`,
+     RETURNING id, organization_id, agent_id, conversation_id, attempt, cycle, status, scheduled_for, channel, kind, requested_for`,
     [followupId]
   );
   return r.rows[0] ?? null;
@@ -1640,6 +1828,7 @@ export type FollowupEvaluation =
   | {
       step: 'too_similar';
       decision: ProactiveDecision;
+      smartAt: Date | null;
       costUsd: number | null;
       /** web-99e: la segunda redacción (también bloqueada, inválida o fallida). */
       retry: { blockedMessage: string; blockedReason: string; secondMessage: string | null } | null;
@@ -1826,6 +2015,11 @@ export async function evaluateFollowup(
   }
 
   const parse = (raw: string) => parseDecision(raw, { template: kind === 'template' });
+  // web-104b: la hora de una cita no es "cuándo escribirle", aunque la IA la devuelva
+  const requestedAt = async (d: ProactiveDecision): Promise<Date | null> => {
+    const at = parseSmartTime(d.customer_said_when, now, hasMessagingWindow(ctx.channel) ? PROACTIVE_REQUESTED_MAX_MS : undefined);
+    return at && !(await isAppointmentTime(input.conversationId, at)) ? at : null;
+  };
   let content: string;
   let costUsd: number | null = null;
   let toolRuns: FollowupToolRun[] = [];
@@ -1866,8 +2060,9 @@ export async function evaluateFollowup(
     const blockedReason = repetitionReason(decision.message, input.attempt, previous, lastAgent?.content ?? null, history);
     if (blockedReason) {
       const blocked = decision;
+      const blockedAt = await requestedAt(blocked);
       const tooSimilar = (secondMessage: string | null) =>
-        done({ step: 'too_similar', decision: blocked, costUsd, retry: { blockedMessage: blocked.message, blockedReason, secondMessage }, toolRuns });
+        done({ step: 'too_similar', decision: blocked, smartAt: blockedAt, costUsd, retry: { blockedMessage: blocked.message, blockedReason, secondMessage }, toolRuns });
       let second: ChatResponse;
       try {
         second = await deps.decide({
@@ -1902,7 +2097,20 @@ export async function evaluateFollowup(
     template = { templateId: ready.row.id, name: ready.row.name, values: filled.values, preview: fillTemplate(ready.row.body_text, filled.values) };
   }
 
-  return done({ step: 'decided', decision, costUsd, smartAt: parseSmartTime(decision.customer_said_when, now), kind, template, retry, toolRuns });
+  const smartAt = await requestedAt(decision);
+  // El simulador no muestra una hora que no se va a usar
+  if (!smartAt && parseSmartTime(decision.customer_said_when, now)) decision = { ...decision, customer_said_when: null };
+  return done({ step: 'decided', decision, costUsd, smartAt, kind, template, retry, toolRuns });
+}
+
+/** ¿A esa hora empieza una cita del cliente (vigente, cancelada o pasada)? */
+async function isAppointmentTime(conversationId: string, at: Date): Promise<boolean> {
+  const r = await query(
+    `SELECT 1 FROM conversations c JOIN appointments ap ON ap.organization_id = c.organization_id AND (ap.conversation_id = c.id OR ap.contact_id = c.contact_id)
+     WHERE c.id = $1 AND ap.start_time > $2::timestamptz - INTERVAL '1 minute' AND ap.start_time < $2::timestamptz + INTERVAL '1 minute' LIMIT 1`,
+    [conversationId, at.toISOString()]
+  );
+  return r.rows.length > 0;
 }
 
 /** web-101: los nombres de las consultas que devolvieron datos (sin argumentos ni resultados). */
@@ -1942,19 +2150,25 @@ export async function runFollowup(followupId: string, deps: RunDeps = defaultRun
       return 'skipped';
     case 'window':
       await finalize(row.id, 'skipped', { reason: ev.reason });
-      if (ev.nextAttempt && context) await scheduleAfter(row, context.config, now, null);
+      // web-104b: si era la hora que pidió el cliente, sigue por plantilla o se avisa
+      if (row.requested_for && row.attempt >= PROACTIVE_MAX_ATTEMPTS) await requestedFailed(row, 'channel');
+      else if ((ev.nextAttempt || row.requested_for) && context) {
+        await scheduleAfter(row, context.config, now, row.requested_for ? new Date(Math.max(new Date(row.requested_for).getTime(), now.getTime())) : null);
+      }
       return 'skipped';
     case 'template_blocked':
       await finalize(row.id, 'skipped', { reason: ev.reason });
       if (context) await notifyTemplateIssue(row.organization_id, row.agent_id, context.ctx.agent_name, ev.reason);
+      await requestedFailed(row, 'template_failed');
       return 'skipped';
     case 'ai_error':
       await finalize(row.id, 'failed', { reason: ev.reason, costUsd: ev.costUsd, toolsUsed: toolsUsedOf(ev.toolRuns) });
+      await requestedFailed(row, 'failed');
       return 'failed';
     case 'too_similar':
       // No se envía un mensaje repetido; el ciclo sigue con el intento siguiente
       await finalize(row.id, 'skipped', { reason: 'too_similar', stage: ev.decision.stage, costUsd: ev.costUsd, toolsUsed: toolsUsedOf(ev.toolRuns) });
-      if (context) await scheduleAfter(row, context.config, now, null);
+      if (context) await scheduleAfter(row, context.config, now, ev.smartAt);
       return 'skipped';
     case 'decided':
       break;
@@ -1995,9 +2209,14 @@ export async function runFollowup(followupId: string, deps: RunDeps = defaultRun
         code === 'TEMPLATE_LIMIT' ? 'template_limit' : code === 'TEMPLATE_NOT_APPROVED' || code === 'TEMPLATE_UNSUPPORTED' ? 'template_not_approved' : 'template_error';
       await finalize(row.id, 'skipped', { reason, stage: decision.stage, costUsd, toolsUsed });
       if (reason !== 'template_error') await notifyTemplateIssue(row.organization_id, row.agent_id, ctx.agent_name, reason);
+      await requestedFailed(row, 'template_failed');
+      if (smartAt && !row.requested_for) await requestedExhausted(row, smartAt);
       return 'skipped';
     }
-    return finishSent(row, result.message.id, result.outcome, decision, costUsd, toolsUsed);
+    const finished = await finishSent(row, result.message.id, result.outcome, decision, costUsd, toolsUsed);
+    // Es el último intento: si pidió otra hora, le toca a una persona (un fallo de la hora pedida ya avisó)
+    if (smartAt && (finished === 'sent' || !row.requested_for)) await requestedExhausted(row, smartAt);
+    return finished;
   }
 
   // B3: envío dentro de la ventana
@@ -2027,6 +2246,7 @@ export async function runFollowup(followupId: string, deps: RunDeps = defaultRun
 
   const result = await finishSent(row, msg.id, outcome, decision, costUsd, toolsUsed);
   if (result === 'sent') await scheduleAfter(row, config, now, smartAt);
+  else if (smartAt && !row.requested_for) await requestedExhausted(row, smartAt);
   return result;
 }
 
@@ -2047,6 +2267,7 @@ async function finishSent(
       costUsd,
       toolsUsed,
     });
+    await requestedFailed(row, 'failed');
     return 'failed';
   }
   await finalize(row.id, 'sent', { reason: decision.reason, stage: decision.stage, messageId, costUsd, toolsUsed });
@@ -2060,9 +2281,8 @@ async function finishSent(
 }
 
 async function scheduleAfter(row: FollowupRow, config: ProactiveConfig, now: Date, smartAt: Date | null): Promise<void> {
-  if (row.attempt >= PROACTIVE_MAX_ATTEMPTS) return;
   try {
-    await scheduleNext({
+    const next = row.attempt >= PROACTIVE_MAX_ATTEMPTS ? null : await scheduleNext({
       organizationId: row.organization_id,
       agentId: row.agent_id,
       conversationId: row.conversation_id,
@@ -2072,6 +2292,7 @@ async function scheduleAfter(row: FollowupRow, config: ProactiveConfig, now: Dat
       lastAgentAt: now,
       smartAt,
     });
+    if (!next && smartAt) await requestedExhausted(row, smartAt);
   } catch (err) {
     console.error('[proactive] Scheduling the next attempt failed:', (err as Error).message);
   }
@@ -2080,7 +2301,7 @@ async function scheduleAfter(row: FollowupRow, config: ProactiveConfig, now: Dat
 /** Programa el intento siguiente a uno ya enviado (lo mismo que hace el worker tras enviar). Para pruebas. */
 export async function scheduleAfterFollowup(followupId: string, now = new Date()): Promise<void> {
   const r = await query<FollowupRow & { proactive_config: unknown }>(
-    `SELECT f.id, f.organization_id, f.agent_id, f.conversation_id, f.attempt, f.cycle, f.status, f.scheduled_for, f.channel, f.kind, a.proactive_config
+    `SELECT f.id, f.organization_id, f.agent_id, f.conversation_id, f.attempt, f.cycle, f.status, f.scheduled_for, f.channel, f.kind, f.requested_for, a.proactive_config
      FROM agent_followups f JOIN agents a ON a.id = f.agent_id WHERE f.id = $1`,
     [followupId]
   );
@@ -2190,10 +2411,12 @@ export interface ProactiveMetrics {
   goalReached: number;
   /** web-101: enviados que usaron al menos una consulta con datos. */
   withData: number;
+  /** web-104b: el cliente pidió una hora fuera de la ventana y no se le pudo escribir. */
+  requestedOutside: number;
 }
 
 export async function proactiveMetrics(organizationId: string, agentId: string): Promise<ProactiveMetrics> {
-  const r = await query<{ sent: string; replied: string; skipped_ai: string; opted_out: string; goal_reached: string; retried: string; with_data: string }>(
+  const r = await query<{ sent: string; replied: string; skipped_ai: string; opted_out: string; goal_reached: string; retried: string; with_data: string; requested_outside: string }>(
     `SELECT
        COUNT(*) FILTER (WHERE f.status = 'sent') AS sent,
        COUNT(DISTINCT f.conversation_id) FILTER (
@@ -2206,6 +2429,7 @@ export async function proactiveMetrics(organizationId: string, agentId: string):
        COUNT(*) FILTER (WHERE f.reason LIKE 'retry:%' OR f.reason LIKE 'ai: retry:%' OR f.reason = 'too_similar') AS retried,
        COUNT(*) FILTER (WHERE f.status = 'sent' AND cardinality(f.tools_used) > 0) AS with_data,
        COUNT(*) FILTER (WHERE f.status IN ('skipped', 'cancelled') AND f.reason = 'goal_reached') AS goal_reached,
+       COUNT(*) FILTER (WHERE f.reason = 'requested_time_outside_window') AS requested_outside,
        COUNT(DISTINCT f.conversation_id) FILTER (WHERE f.reason = 'opted_out' AND f.status = 'skipped') AS opted_out
      FROM agent_followups f
      WHERE f.organization_id = $1 AND f.agent_id = $2 AND f.created_at > NOW() - INTERVAL '30 days'`,
@@ -2220,6 +2444,7 @@ export async function proactiveMetrics(organizationId: string, agentId: string):
     optedOut: Number(row?.opted_out ?? 0),
     goalReached: Number(row?.goal_reached ?? 0),
     withData: Number(row?.with_data ?? 0),
+    requestedOutside: Number(row?.requested_outside ?? 0),
   };
 }
 

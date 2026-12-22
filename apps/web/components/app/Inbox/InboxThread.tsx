@@ -34,6 +34,7 @@ import { firstImportedId, isFromBusinessApp, ownerActive } from './businessApp';
 import OwnerActiveNotice from './OwnerActiveNotice';
 import ProactiveFollowupNotice from './ProactiveFollowupNotice';
 import ProactiveGoalNotice from './ProactiveGoalNotice';
+import ProactiveRequestedNotice from './ProactiveRequestedNotice';
 import { followupReplies } from './proactive';
 import AgentSummary from './AgentSummary';
 import { useSuggestions, type SuggestionsState } from './useSuggestions';
@@ -893,6 +894,7 @@ export default function InboxThread(props: InboxThreadProps) {
         />
       )}
       {!closed && !c.proactiveFollowup && c.proactiveGoal && <ProactiveGoalNotice kind={c.proactiveGoal} />}
+      {!closed && !c.proactiveFollowup && c.proactiveRequestedAt && <ProactiveRequestedNotice at={c.proactiveRequestedAt} />}
       {!closed && c.humanActiveUntil && ownerActive(c.humanActiveUntil, now) && (
         <OwnerActiveNotice
           conversationId={c.id}
