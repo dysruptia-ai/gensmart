@@ -55,11 +55,11 @@ test('.ics: nombre y teléfono del contacto (y el agente) en la descripción del
   assert.ok(desc.includes('Agente: Ventas'));
 });
 
-test('la herramienta de agendar (worker) guarda contacto, conversación y agente', () => {
-  const src = readFileSync(join(__dirname, '..', 'workers', 'message.worker.ts'), 'utf8');
-  const book = src.slice(src.indexOf("if (name === 'book_appointment')"));
-  assert.match(book, /SELECT contact_id, agent_id FROM conversations WHERE id = \$1 AND organization_id = \$2/);
-  assert.match(book, /createAppointment\(organizationId, \{\s*calendarId,\s*contactId,\s*conversationId,\s*agentId: bookingAgentId,/);
+test('la herramienta de agendar guarda contacto, conversación y agente', () => {
+  // web-105: la reserva vive en un servicio común para el worker y la vista previa
+  const src = readFileSync(join(__dirname, 'appointment-booking.service.ts'), 'utf8');
+  assert.match(src, /SELECT contact_id, agent_id FROM conversations WHERE id = \$1 AND organization_id = \$2/);
+  assert.match(src, /createAppointment\(organizationId, \{\s*calendarId,\s*contactId: conversation\?\.contact_id \?\? null,\s*conversationId,\s*agentId,/);
 });
 
 test('servicio: inserta agent_id y la Agenda y la exportación muestran el agente de la cita (o el del calendario)', () => {

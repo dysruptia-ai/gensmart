@@ -12,6 +12,10 @@ export interface CalendarData {
   bufferMinutes?: number;
   maxAdvanceDays?: number;
   notificationEmail?: string | null;
+  /** web-105: qué se agenda ("valoración"): el servicio de la cita si el agente no lo envía. */
+  serviceLabel?: string | null;
+  /** web-105: dirección o enlace de la cita. */
+  location?: string | null;
 }
 
 export interface CalendarRow {
@@ -26,6 +30,8 @@ export interface CalendarRow {
   buffer_minutes: number;
   max_advance_days: number;
   notification_email: string | null;
+  service_label: string | null;
+  location: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -78,13 +84,15 @@ export async function createCalendar(orgId: string, data: CalendarData): Promise
     bufferMinutes = 15,
     maxAdvanceDays = 30,
     notificationEmail = null,
+    serviceLabel = null,
+    location = null,
   } = data;
 
   const result = await query<CalendarRow>(
     `INSERT INTO calendars
        (organization_id, agent_id, name, timezone, available_days, available_hours,
-        slot_duration, buffer_minutes, max_advance_days, notification_email)
-     VALUES ($1, $2, $3, $4, $5::integer[], $6::jsonb, $7, $8, $9, $10)
+        slot_duration, buffer_minutes, max_advance_days, notification_email, service_label, location)
+     VALUES ($1, $2, $3, $4, $5::integer[], $6::jsonb, $7, $8, $9, $10, $11, $12)
      RETURNING *`,
     [
       orgId,
@@ -97,6 +105,8 @@ export async function createCalendar(orgId: string, data: CalendarData): Promise
       bufferMinutes,
       maxAdvanceDays,
       notificationEmail,
+      serviceLabel?.trim() || null,
+      location?.trim() || null,
     ]
   );
   return result.rows[0]!;
@@ -172,6 +182,14 @@ export async function updateCalendar(
   if (data.notificationEmail !== undefined) {
     setClauses.push(`notification_email = $${idx++}`);
     values.push(data.notificationEmail);
+  }
+  if (data.serviceLabel !== undefined) {
+    setClauses.push(`service_label = $${idx++}`);
+    values.push(data.serviceLabel?.trim() || null);
+  }
+  if (data.location !== undefined) {
+    setClauses.push(`location = $${idx++}`);
+    values.push(data.location?.trim() || null);
   }
 
   values.push(calendarId, orgId);

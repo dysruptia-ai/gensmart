@@ -11,6 +11,8 @@ export interface AgendaAppointment {
   contact_id?: string | null;
   title: string;
   description?: string | null;
+  /** web-105: de qué es la cita, si la agendó el agente. */
+  service?: string | null;
   start_time: string;
   end_time: string;
   status: string;

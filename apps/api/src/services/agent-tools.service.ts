@@ -4,8 +4,8 @@
  *
  * - `channel: 'preview'` conserva lo propio de la vista previa: sus descripciones, sin filtro de plan y sin
  *   mirar el canal. Lo que allí solo se simula (enviar archivos, botones, correos, derivar) se queda en su ruta.
- * - `book_appointment` se ofrece aquí, pero la reserva vive en el worker y en la vista previa: este servicio no
- *   sabe agendar, así que nada que solo use este servicio (el seguimiento proactivo) puede hacerlo.
+ * - `book_appointment` se ejecuta con `bookAppointment` para el worker y la vista previa (web-105). Un conjunto
+ *   `readOnly` (el seguimiento proactivo) no puede agendar: el ejecutor lo rechaza antes de llegar ahí.
  */
 import {
   getMinimumPlanForTool,
@@ -61,6 +61,9 @@ import {
   type EmailNotificationToolConfig,
 } from './send-email-notification.service';
 import { getAvailableSlots, pickAllowedCalendarId, resolveCalendarIds } from './calendar.service';
+import { bookAppointment } from './appointment-booking.service';
+import { appointmentPlace } from '../utils/appointment-place';
+import { cleanAppointmentService } from './appointment-reminder-text';
 import { loadAgentConfigForDeepInject } from './agent-config.service';
 
 /** Lista de herramientas de un servidor MCP en caché: 1 hora (solo definiciones, nunca los encabezados). */
@@ -223,7 +226,47 @@ function customFunctionParameters(config: Record<string, unknown>): Record<strin
   return { type: 'object', properties: {}, required: [] };
 }
 
-function schedulingToolDefs(calendarIds: string[], preview: boolean): ToolDefinition[] {
+interface AgentCalendar {
+  id: string;
+  name: string;
+  service_label: string | null;
+  location: string | null;
+}
+
+/** web-105: el argumento `service`, con lo que se agenda en cada calendario como valor por defecto. */
+function serviceParameter(calendars: AgentCalendar[]): { type: 'string'; description: string } {
+  const labels = calendars.flatMap((c) => {
+    const label = cleanAppointmentService(c.service_label);
+    return label ? [{ id: c.id, label: label.replace(/"/g, "'") }] : [];
+  });
+  const byDefault =
+    labels.length === 0
+      ? ''
+      : calendars.length === 1
+        ? ` Default when omitted: "${labels[0]!.label}".`
+        : ` Default when omitted, by calendar_id: ${labels.map((l) => `${l.id} = "${l.label}"`).join('; ')}.`;
+  return {
+    type: 'string',
+    description: `What the appointment is for, in a few words and in the customer's language (for example: "valoración", "limpieza dental", "asesoría de marketing"). Use it if the customer said it or it can be inferred from the conversation; otherwise omit it.${byDefault}`,
+  };
+}
+
+const NO_PLACE = 'do not promise to send a link or an address';
+
+/** web-105: dónde es la cita. Sin dirección ni enlace en el calendario, el agente no puede prometerlos. */
+function placeNote(calendars: AgentCalendar[]): string {
+  const places = calendars.map((c) => {
+    const place = appointmentPlace(c.location);
+    return { id: c.id, text: place && (place.kind === 'link' ? place.url : place.text.replace(/"/g, "'")) };
+  });
+  if (!places.some((p) => p.text)) return ` The calendar has no address or link: ${NO_PLACE}.`;
+  if (places.length === 1) return ` Where the appointment takes place: "${places[0]!.text}". You can tell the customer when confirming it.`;
+  return ` Where the appointment takes place, by calendar_id (you can tell the customer when confirming it): ${places
+    .map((p) => `${p.id} = ${p.text ? `"${p.text}"` : `no address or link, ${NO_PLACE}`}`)
+    .join('; ')}.`;
+}
+
+function schedulingToolDefs(calendarIds: string[], calendars: AgentCalendar[], preview: boolean): ToolDefinition[] {
   const multi = calendarIds.length > 1;
   const calendarId = (action: 'check availability' | 'book') =>
     multi
@@ -234,7 +277,7 @@ function schedulingToolDefs(calendarIds: string[], preview: boolean): ToolDefini
           },
         }
       : {};
-  const service = preview ? {} : { service: { type: 'string', description: 'Service or appointment type' } };
+  const service = { service: serviceParameter(calendars) };
   return [
     {
       name: 'check_availability',
@@ -253,9 +296,9 @@ function schedulingToolDefs(calendarIds: string[], preview: boolean): ToolDefini
     },
     {
       name: 'book_appointment',
-      description: preview
-        ? 'Book an appointment at a specific date and time. Use after the user confirms a slot.'
-        : 'Book an appointment for the user',
+      description: `${
+        preview ? 'Book an appointment at a specific date and time. Use after the user confirms a slot.' : 'Book an appointment for the user.'
+      }${placeNote(calendars)}`,
       parameters: {
         type: 'object',
         properties: {
@@ -289,15 +332,17 @@ export function allowedCalendarIdsOf(agentTools: AgentToolRow[]): string[] {
 }
 
 /** Nombre e id de los calendarios del agente (solo los de su organización). */
-async function agentCalendars(calendarIds: string[], organizationId: string): Promise<Array<{ id: string; name: string }>> {
-  const res = await query<{ id: string; name: string }>(
-    'SELECT id, name FROM calendars WHERE id = ANY($1::uuid[]) AND organization_id = $2',
+async function agentCalendars(calendarIds: string[], organizationId: string): Promise<AgentCalendar[]> {
+  if (calendarIds.length === 0) return [];
+  // Orden fijo: van en las definiciones de las herramientas, que se guardan en la caché del modelo
+  const res = await query<AgentCalendar>(
+    'SELECT id, name, service_label, location FROM calendars WHERE id = ANY($1::uuid[]) AND organization_id = $2 ORDER BY created_at, id',
     [calendarIds, organizationId]
   );
   return res.rows;
 }
 
-async function buildSchedulingInfo(agentTools: AgentToolRow[], organizationId: string): Promise<SchedulingInfo | null> {
+function buildSchedulingInfo(agentTools: AgentToolRow[], calendars: AgentCalendar[]): SchedulingInfo | null {
   if (!agentTools.some((t) => t.type === 'scheduling')) return null;
   const now = new Date();
   const calendarIds = allowedCalendarIdsOf(agentTools);
@@ -305,7 +350,7 @@ async function buildSchedulingInfo(agentTools: AgentToolRow[], organizationId: s
     todayDate: now.toISOString().slice(0, 10),
     todayDay: now.toLocaleDateString('en-US', { weekday: 'long' }),
     currentYear: now.getFullYear(),
-    calendars: calendarIds.length > 1 ? await agentCalendars(calendarIds, organizationId) : null,
+    calendars: calendarIds.length > 1 ? calendars.map(({ id, name }) => ({ id, name })) : null,
   };
 }
 
@@ -364,6 +409,7 @@ export async function buildAgentToolset(input: BuildAgentToolsetInput): Promise<
     console.log(`${logPrefix} Tool type '${toolType}' not allowed on plan '${input.plan}' for org ${organizationId} — filtering out`);
   }
   const tools: ToolDefinition[] = [];
+  const calendars = await agentCalendars(allowedCalendarIdsOf(agentTools), organizationId);
 
   // Internal: capture_variable (always included if there are variables)
   if (variables.length > 0) tools.push(captureVariableToolDef);
@@ -401,7 +447,7 @@ export async function buildAgentToolset(input: BuildAgentToolsetInput): Promise<
         parameters: customFunctionParameters(tool.config),
       });
     }
-    if (tool.type === 'scheduling') tools.push(...schedulingToolDefs(resolveCalendarIds(tool.config), preview));
+    if (tool.type === 'scheduling') tools.push(...schedulingToolDefs(resolveCalendarIds(tool.config), calendars, preview));
     if (tool.type === 'email_notification') {
       tools.push(buildEmailNotificationToolDef(tool.name, tool.description ?? tool.name, tool.config as unknown as EmailNotificationToolConfig));
     }
@@ -484,7 +530,7 @@ export async function buildAgentToolset(input: BuildAgentToolsetInput): Promise<
     agentTools,
     variables,
     restrictedToolTypes: restricted,
-    scheduling: await buildSchedulingInfo(agentTools, organizationId),
+    scheduling: buildSchedulingInfo(agentTools, calendars),
     handoffOffered,
   };
 }
@@ -548,8 +594,7 @@ async function checkAvailability(args: Record<string, unknown>, toolset: AgentTo
 }
 
 /**
- * Ejecuta una herramienta del agente. Todas menos `book_appointment` (ver arriba). Con un conjunto `readOnly`,
- * lo que no esté en su lista se rechaza aquí, lo pida quien lo pida.
+ * Ejecuta una herramienta del agente. Con un conjunto `readOnly`, lo que no esté en su lista se rechaza aquí, lo pida quien lo pida.
  */
 export async function executeAgentToolDetailed(toolCall: ToolCall, toolset: AgentToolset, ctx: AgentToolContext): Promise<AgentToolOutcome> {
   const { name, arguments: args } = toolCall;
@@ -601,6 +646,17 @@ async function executeActionTool(toolCall: ToolCall, toolset: AgentToolset, ctx:
       const result = await handleCaptureVariable(conversationId, varName, varValue, variables);
       return result.message;
     }
+  }
+
+  if (name === 'book_appointment') {
+    return bookAppointment({
+      organizationId,
+      agentId,
+      // La sesión de la vista previa no es una conversación
+      conversationId: toolset.channel === 'preview' ? null : conversationId,
+      calendarIds: allowedCalendarIdsOf(agentTools),
+      args,
+    });
   }
 
   // Internal tool: get_cart_widget (lectura del carrito real; espera el estado desde el widget)

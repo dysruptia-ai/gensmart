@@ -89,12 +89,12 @@ async function processExport(exportRequestId: string, organizationId: string): P
     ),
     query(
       `SELECT id, name, timezone, available_days, available_hours,
-              slot_duration, buffer_minutes, max_advance_days, created_at
+              slot_duration, buffer_minutes, max_advance_days, service_label, location, created_at
        FROM calendars WHERE organization_id = $1`,
       [organizationId]
     ),
     query(
-      `SELECT a.id, a.calendar_id, a.contact_id, a.title, a.status,
+      `SELECT a.id, a.calendar_id, a.contact_id, a.title, a.service, a.status,
               a.start_time, a.end_time, a.description, a.created_at
        FROM appointments a
        JOIN calendars cal ON cal.id = a.calendar_id

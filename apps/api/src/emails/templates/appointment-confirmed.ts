@@ -1,6 +1,6 @@
 import type { Block } from '../layout';
 import { renderEmail } from '../layout';
-import { capitalize, formatAppointment } from '../parts';
+import { capitalize, formatAppointment, placeRows } from '../parts';
 import { getStrings } from '../strings';
 import type { EmailLang, RenderedEmail } from '../types';
 
@@ -8,6 +8,10 @@ export interface AppointmentConfirmedEmailData {
   contactName: string;
   /** Nombre del negocio (la organización). */
   businessName: string;
+  /** web-105: de qué es la cita; sin esto, el correo dice solo "cita". */
+  service?: string | null;
+  /** web-105: dirección o enlace de la cita (`calendars.location`). */
+  location?: string | null;
   calendarName: string;
   /** `YYYY-MM-DD` y `HH:MM`, hora local del calendario. */
   date: string;
@@ -27,9 +31,10 @@ export function appointmentConfirmedEmail(data: AppointmentConfirmedEmailData, l
   const s = getStrings(lang).appointmentConfirmed;
   const when = formatAppointment(data.date, data.time, lang);
   const summary = data.summary?.trim() ?? '';
+  const service = data.service?.trim() || null;
   const gcal = new URL('https://calendar.google.com/calendar/render');
   gcal.searchParams.set('action', 'TEMPLATE');
-  gcal.searchParams.set('text', s.eventTitle(data.businessName));
+  gcal.searchParams.set('text', s.eventTitle(data.businessName, service && capitalize(service)));
   gcal.searchParams.set('dates', `${gcalStamp(data.startTime)}/${gcalStamp(data.endTime)}`);
   if (summary) gcal.searchParams.set('details', summary);
 
@@ -39,8 +44,10 @@ export function appointmentConfirmedEmail(data: AppointmentConfirmedEmailData, l
     {
       type: 'details',
       rows: [
+        ...(service ? [{ label: s.service, value: capitalize(service) }] : []),
         { label: s.date, value: capitalize(when.date) },
         { label: s.time, value: when.time },
+        ...placeRows(s.where, data.location),
         { label: s.with, value: `${data.businessName} · ${data.calendarName}` },
       ],
     },
@@ -53,7 +60,7 @@ export function appointmentConfirmedEmail(data: AppointmentConfirmedEmailData, l
   );
   return renderEmail({
     lang,
-    subject: s.subject(when.date, when.time),
+    subject: s.subject(when.date, when.time, service),
     preheader: s.preheader,
     footerReason: s.footer(data.businessName),
     blocks,

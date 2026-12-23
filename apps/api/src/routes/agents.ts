@@ -57,7 +57,6 @@ import * as mcpOAuth from '../services/mcp-oauth.service';
 import { rateLimiter } from '../middleware/rateLimiter';
 import { dropiSummaryFallback, markDropiSummaryDelivered } from '../services/dropi-sales/tools';
 import {
-  allowedCalendarIdsOf,
   buildAgentToolset,
   executeAgentToolDetailed,
   type AgentToolRow,
@@ -2067,46 +2066,6 @@ router.post(
             const val = String(tc.arguments['variable_value'] ?? '');
             capturedVars[name] = val;
             return `Variable '${name}' captured: ${val}`;
-          } else if (tc.name === 'book_appointment') {
-            const { createAppointment } = await import('../services/appointment.service');
-            const { localTimeToUTC, pickAllowedCalendarId } = await import('../services/calendar.service');
-            const date = String(tc.arguments['date'] ?? '');
-            const time = String(tc.arguments['time'] ?? '');
-            const personName = String(tc.arguments['name'] ?? 'Guest');
-
-            // Same rule as the worker: only the calendars configured on the scheduling tool
-            const allowedCalendarIds = allowedCalendarIdsOf(toolset.agentTools);
-            const choice = pickAllowedCalendarId(String(tc.arguments['calendar_id'] ?? ''), allowedCalendarIds);
-            const calendarId = choice.ok ? choice.calendarId : '';
-
-            let bookResult = 'Could not book appointment — missing information.';
-            if (!choice.ok && choice.reason === 'invalid') {
-              bookResult = `The calendar_id provided is not valid for this agent. Valid calendar_id values: ${allowedCalendarIds.join(', ')}.`;
-            } else if (calendarId && date && time) {
-              try {
-                const calResult = await query<{ slot_duration: number; timezone: string }>(
-                  'SELECT slot_duration, timezone FROM calendars WHERE id = $1 AND organization_id = $2',
-                  [calendarId, req.org!.id]
-                );
-                const slotDuration = calResult.rows[0]?.slot_duration ?? 30;
-                const calTz = calResult.rows[0]?.timezone || 'UTC';
-                const startUTC = localTimeToUTC(date, time, calTz);
-                const startTime = startUTC.toISOString();
-                const endTime = new Date(startUTC.getTime() + slotDuration * 60000).toISOString();
-                await createAppointment(req.org!.id, {
-                  calendarId,
-                  contactId: null,
-                  agentId,
-                  title: `Appointment — ${personName}`,
-                  startTime,
-                  endTime,
-                });
-                bookResult = `Appointment confirmed for ${date} at ${time} for ${personName}.`;
-              } catch (err) {
-                bookResult = `Could not book appointment: ${(err as Error).message}`;
-              }
-            }
-            return bookResult;
           } else if (tc.name === 'request_human_handoff') {
             // Simulated: nothing is sent, stored or notified.
             return '[Preview] The handoff button would be sent. The customer must TAP the button to start the chat with the team; nobody will contact them on their own. Write ONE short sentence in the customer\'s language reminding them to tap the button from the previous message; do not say where the button is (never above or below). Do not promise a callback or that someone will reach out, do not repeat the link, and do not offer the handoff again.';
@@ -2187,7 +2146,7 @@ router.post(
               }
             }
           }
-          // Agenda, Dropi, MCP (contra el servidor real: el usuario prueba de punta a punta) y funciones propias
+          // Agenda (consultar y agendar), Dropi, MCP (contra el servidor real: el usuario prueba de punta a punta) y funciones propias
           const outcome = await executeAgentToolDetailed(tc, toolset, {
             conversationId: previewSessionId,
             organizationId: req.org!.id,

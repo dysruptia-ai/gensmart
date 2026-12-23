@@ -109,6 +109,8 @@ test('calendarios: cuerpos de crear y editar como en producción', async () => {
     bufferMinutes: 15,
     maxAdvanceDays: 30,
     notificationEmail: null,
+    serviceLabel: null,
+    location: null,
   });
   assert.equal(calendarBody(form)['agentId'], undefined, 'editar no manda agentId');
   const back = calendarFormFrom({

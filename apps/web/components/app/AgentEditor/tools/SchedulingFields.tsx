@@ -106,7 +106,7 @@ export default function SchedulingFields({ agentId, form, set, notify }: Schedul
             <code className={styles.code}>check_availability(date{form.calendarIds.length > 1 ? ', calendar_id' : ''})</code> — {ts('check')}
           </li>
           <li>
-            <code className={styles.code}>book_appointment(date, time, name{form.calendarIds.length > 1 ? ', calendar_id' : ''})</code> — {ts('book')}
+            <code className={styles.code}>book_appointment(date, time, service, name{form.calendarIds.length > 1 ? ', calendar_id' : ''})</code> — {ts('book')}
           </li>
         </ul>
       </div>

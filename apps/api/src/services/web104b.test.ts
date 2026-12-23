@@ -478,7 +478,7 @@ test('web-104b con la base', { skip: !dbEnabled }, async (t) => {
       const both = await Promise.all([replies.runPendingOffer(a.id, apptDeps), replies.runPendingOffer(a.id, apptDeps)]);
       assert.deepEqual(both.map((r) => r.status).sort(), ['off', 'sent']);
       assert.equal(offers.length, 1);
-      assert.match(offers[0]!, /^Hola Laura, tuvimos que cancelar tu cita/);
+      assert.match(offers[0]!, /^Hola Laura, lo sentimos: tuvimos que cancelar tu cita/);
     });
 
     await t.test('desde el panel, y el barrido recoge la que perdió su job', async () => {

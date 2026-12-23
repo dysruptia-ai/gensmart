@@ -105,6 +105,10 @@ export interface AppointmentContext {
   conversation_id: string | null;
   title: string | null;
   service: string | null;
+  /** web-105: qué se agenda en el calendario. */
+  service_label?: string | null;
+  /** web-105: dirección o enlace de la cita. */
+  location?: string | null;
   start_time: string | Date;
   end_time: string | Date;
   status: string | null;
@@ -131,7 +135,7 @@ export async function loadAppointmentContext(appointmentId: string): Promise<App
   const r = await query<AppointmentContext>(
     `SELECT ap.id, ap.organization_id, ap.calendar_id, ap.contact_id, ap.conversation_id, ap.title, ap.service,
             ap.start_time, ap.end_time, ap.status, ap.confirmed_at,
-            COALESCE(cal.timezone, 'UTC') AS calendar_timezone, cal.name AS calendar_name,
+            COALESCE(cal.timezone, 'UTC') AS calendar_timezone, cal.name AS calendar_name, cal.service_label, cal.location,
             ct.name AS contact_name, ct.proactive_opted_out_at AS opted_out_at,
             a.id AS agent_id, a.name AS agent_name, a.status AS agent_status, a.proactive_config, a.whatsapp_config,
             a.partner_demo_of, a.llm_provider, a.llm_model,
@@ -405,10 +409,16 @@ async function finish(row: ReminderRow, status: 'sent' | 'skipped' | 'cancelled'
   );
 }
 
+/** `{{servicio}}` nunca va vacío (Meta rechaza la plantilla): el servicio, el calendario o, si no hay nada, "tu cita". */
+function templateService(c: Pick<AppointmentContext, 'contact_name' | 'calendar_name' | 'service' | 'service_label' | 'title'>, language: ReminderLanguage): string {
+  const options = [appointmentServiceLabel(c), c.calendar_name].map((v) => (v ?? '').replace(/\s+/g, ' ').trim());
+  return options.find((v) => !templateParamValueError(v)) ?? (language === 'es' ? 'tu cita' : 'your appointment');
+}
+
 /** Las variables de la plantilla con los datos de la cita. La fecha lleva la hora si la plantilla no la pide aparte. */
 export function fillReminderTemplate(
   names: string[],
-  c: Pick<AppointmentContext, 'contact_name' | 'agent_name' | 'org_name' | 'calendar_name' | 'service' | 'title' | 'start_time' | 'calendar_timezone'>,
+  c: Pick<AppointmentContext, 'contact_name' | 'agent_name' | 'org_name' | 'calendar_name' | 'service' | 'service_label' | 'title' | 'start_time' | 'calendar_timezone'>,
   language: ReminderLanguage
 ): { ok: true; values: Record<string, string> } | { ok: false; param: string } {
   const es = language === 'es';
@@ -431,7 +441,7 @@ export function fillReminderTemplate(
               : kind === 'time'
                 ? time
                 : kind === 'service'
-                  ? appointmentServiceLabel(c) ?? c.calendar_name
+                  ? templateService(c, language)
                   : null
     )?.replace(/\s+/g, ' ').trim() ?? '';
     if (templateParamValueError(value)) return { ok: false, param: name };
@@ -514,7 +524,7 @@ export async function runAppointmentReminder(reminderId: string, deps: ReminderD
     const buttons = conv.channel === 'whatsapp' && !confirmed;
     const labels = REMINDER_BUTTONS[language];
     const text = reminderText(
-      { firstName: firstNameOf(c.contact_name), service: appointmentServiceLabel(c), start, tz: c.calendar_timezone, language },
+      { firstName: firstNameOf(c.contact_name), service: appointmentServiceLabel(c), location: c.location, start, tz: c.calendar_timezone, language, now },
       { confirmed, buttons }
     );
     sent = await sendAppointmentText(

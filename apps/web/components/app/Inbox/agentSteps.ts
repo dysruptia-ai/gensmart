@@ -3,8 +3,8 @@
  * (cadenas `nombre(argsJSON)`, a veces con el sufijo `[recovered]`) a pasos legibles.
  *
  * Nunca muestra los argumentos crudos ni nada de `toolTrace`: pueden tener datos del cliente o
- * respuestas largas de APIs. De los argumentos solo se usan los nombres de las variables capturadas
- * y la fecha consultada en la agenda.
+ * respuestas largas de APIs. De los argumentos solo se usan los nombres de las variables capturadas,
+ * la fecha consultada en la agenda y el servicio de la cita agendada (web-105).
  */
 
 type T = (key: string, values?: Record<string, string | number>) => string;
@@ -54,6 +54,7 @@ const FIXED_STEPS: Record<string, string> = {
 };
 
 const VARIABLE_NAME_RE = /^[\p{L}\p{N}_ -]{1,40}$/u;
+const SERVICE_MAX = 80;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Nombre de una herramienta desconocida (función personalizada o MCP) para "Usó {nombre}". */
@@ -93,6 +94,14 @@ export function agentSteps(toolsCalled: unknown, t: T, opts: StepOptions = {}): 
           : t('inbox.steps.checked')
       );
       continue;
+    }
+    if (call.name === 'book_appointment') {
+      const service = call.args?.['service'];
+      const label = typeof service === 'string' ? service.replace(/\s+/g, ' ').trim().slice(0, SERVICE_MAX) : '';
+      if (label) {
+        steps.push(t('inbox.steps.bookedService', { service: label }));
+        continue;
+      }
     }
     const fixed = FIXED_STEPS[call.name];
     steps.push(fixed ? t(`inbox.steps.${fixed}`) : t('inbox.steps.used', { name: displayName(call.name) }));

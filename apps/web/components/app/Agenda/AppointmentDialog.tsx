@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import { CalendarCheck, ExternalLink, Save, XCircle } from 'lucide-react';
+import { CalendarCheck, Save, XCircle } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -12,15 +11,10 @@ import InboxDialog from '../Inbox/InboxDialog';
 import type { CalendarRecord } from '../Calendars/calendarForm';
 import {
   APPOINTMENT_STATUSES,
-  appointmentContactHref,
   appointmentContactLabel,
   appointmentCreateBody,
-  appointmentTime,
   appointmentUpdateBody,
   cancelledKey,
-  dayTitle,
-  appointmentDay,
-  durationMinutes,
   slotLabel,
   wallClockToUtc,
   type AgendaAppointment,
@@ -28,7 +22,8 @@ import {
   type AppointmentPreset,
   type RescheduleOffer,
 } from './agendaFormat';
-import AppointmentMarks from './AppointmentMarks';
+import AppointmentFacts from './AppointmentFacts';
+import CancelAppointmentDialog from './CancelAppointmentDialog';
 import ContactPicker from './ContactPicker';
 import f from '../AgentEditor/editorForm.module.css';
 import styles from './AppointmentDialog.module.css';
@@ -73,7 +68,9 @@ export default function AppointmentDialog({ appointment, defaultDate, calendars,
   // Horarios libres por calendario y fecha: lo cargado vale solo para su clave (sin setState en el efecto)
   const [loadedSlots, setLoadedSlots] = useState<{ key: string; slots: TimeSlot[]; error: boolean }>({ key: '', slots: [], error: false });
   const [picked, setPicked] = useState<{ key: string; start: string }>({ key: '', start: '' });
-  const [saving, setSaving] = useState<'save' | 'cancel' | null>(null);
+  const [saving, setSaving] = useState<'save' | 'ask' | 'cancel' | null>(null);
+  // web-105: se confirma antes de cancelar; `via` = con el botón o guardando con el estado "Cancelada"
+  const [confirming, setConfirming] = useState<{ via: 'button' | 'status'; willOffer: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
   const slotRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -124,12 +121,26 @@ export default function AppointmentDialog({ appointment, defaultDate, calendars,
     slotRefs.current[next]?.focus();
   }
 
-  async function save() {
+  /** Pregunta antes de cancelar. Si no se sabe si se le escribirá al cliente, no se promete. */
+  async function askCancel(via: 'button' | 'status') {
+    if (!appointment) return;
+    setSaving('ask');
+    setError(null);
+    const r = await api.get<{ willOffer: boolean }>(`/api/appointments/${appointment.id}/reschedule-offer`).catch(() => null);
+    setConfirming({ via, willOffer: r?.willOffer === true });
+    setSaving(null);
+  }
+
+  async function save(confirmed = false) {
     setTouched(true);
     setError(null);
     if (!title.trim()) return;
     if (!editing && (!calendarId || !date || !slot)) {
       setError(ta('missing'));
+      return;
+    }
+    if (appointment && status === 'cancelled' && appointment.status !== 'cancelled' && !confirmed) {
+      await askCancel('status');
       return;
     }
     setSaving('save');
@@ -180,24 +191,34 @@ export default function AppointmentDialog({ appointment, defaultDate, calendars,
     }
   }
 
+  if (appointment && confirming) {
+    return (
+      <CancelAppointmentDialog
+        key="confirm"
+        name={appointmentContactLabel(appointment)}
+        willOffer={confirming.willOffer}
+        busy={saving !== null}
+        error={error}
+        onConfirm={() => void (confirming.via === 'status' ? save(true) : cancelAppointment())}
+        onBack={() => {
+          setConfirming(null);
+          setError(null);
+        }}
+      />
+    );
+  }
+
   const titleMissing = touched && !title.trim();
-  const when = appointment
-    ? (() => {
-        const d = appointmentDay(appointment);
-        return `${dayTitle(d.year, d.month, d.day, language)} · ${appointmentTime(appointment, language)} · ${t('agenda.day.minutes', {
-          count: durationMinutes(appointment),
-        })} · ${t('agenda.zone', { zone: zoneName(appointment.calendar_timezone || 'UTC') })}`;
-      })()
-    : '';
 
   return (
     <InboxDialog
+      key="form"
       title={editing ? ta('editTitle') : ta('newTitle')}
       onClose={onClose}
       footer={
         <div className={styles.footer}>
           {appointment && appointment.status !== 'cancelled' && (
-            <InboxButton variant="danger" icon={XCircle} loading={saving === 'cancel'} disabled={isSuspended || saving !== null} onClick={() => void cancelAppointment()}>
+            <InboxButton variant="danger" icon={XCircle} loading={saving === 'ask'} disabled={isSuspended || saving !== null} onClick={() => void askCancel('button')}>
               {ta('cancel')}
             </InboxButton>
           )}
@@ -238,44 +259,7 @@ export default function AppointmentDialog({ appointment, defaultDate, calendars,
         </label>
 
         {appointment ? (
-          <dl className={styles.facts}>
-            <div>
-              <dt>{ta('when')}</dt>
-              <dd>
-                {when}
-                <AppointmentMarks appointment={appointment} />
-              </dd>
-            </div>
-            {appointment.calendar_name && (
-              <div>
-                <dt>{ta('calendar')}</dt>
-                <dd>{appointment.calendar_name}</dd>
-              </div>
-            )}
-            <div>
-              <dt>{ta('contact')}</dt>
-              <dd>
-                {(() => {
-                  const label = appointmentContactLabel(appointment);
-                  const href = appointmentContactHref(appointment);
-                  if (!label) return ta('noContact');
-                  return href ? (
-                    <Link href={href} className={styles.factLink}>
-                      {label}
-                      <ExternalLink size={12} aria-hidden="true" />
-                    </Link>
-                  ) : (
-                    label
-                  );
-                })()}
-                {appointment.contact_phone && appointment.contact_name && <> · {appointment.contact_phone}</>}
-              </dd>
-            </div>
-            <div>
-              <dt>{ta('agent')}</dt>
-              <dd>{appointment.agent_name || ta('noAgent')}</dd>
-            </div>
-          </dl>
+          <AppointmentFacts appointment={appointment} />
         ) : (
           <>
             <div className={f.row}>

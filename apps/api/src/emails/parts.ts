@@ -3,6 +3,7 @@ import type { Block, Inline } from './layout';
 import { siteUrl } from './links';
 import { getStrings } from './strings';
 import type { EmailLang } from './types';
+import { appointmentPlace } from '../utils/appointment-place';
 
 /** "¿Tienes dudas? Escríbenos desde la página de contacto." (o con otra introducción). */
 export function contactParagraph(lang: EmailLang, intro?: string, href = siteUrl('contact', lang)): Block {
@@ -46,4 +47,11 @@ export function formatAppointment(date: string, time: string, lang: EmailLang): 
 
 export function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** web-105: la fila "Dónde" de una cita; una URL sale como enlace. Vacía si el calendario no lo dice. */
+export function placeRows(label: string, location: string | null | undefined): Array<{ label: string; value: string; href?: string }> {
+  const place = appointmentPlace(location);
+  if (!place) return [];
+  return [place.kind === 'link' ? { label, value: place.url, href: place.url } : { label, value: place.text }];
 }

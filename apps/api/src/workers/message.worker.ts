@@ -43,7 +43,6 @@ import {
   type AgentToolRow,
   type AgentToolset,
 } from '../services/agent-tools.service';
-import { redis } from '../config/redis';
 import { getIO } from '../config/websocket';
 import { sendToChannel } from '../services/channel-send.service';
 import { onAgentReplied, proactiveOptOutNote } from '../services/proactive-followup.service';
@@ -61,20 +60,11 @@ import {
 } from '../services/human-handoff.service';
 import { resolveHandoffConfig } from '@gensmart/shared';
 import { conversationMatchesJob } from '../services/job-guards';
-import { localTimeToUTC, pickAllowedCalendarId } from '../services/calendar.service';
 import {
   renderSystemPromptWithConfig,
   buildAdReferralContext,
   type CTWAReferral,
 } from '../services/agent-config.service';
-import { createAppointment } from '../services/appointment.service';
-import {
-  BOOKING_LIMITS,
-  bookingCalendarKey,
-  bookingConversationKey,
-  confirmationEmailKey,
-  isOverLimit,
-} from '../utils/booking-limits';
 import { stripAndExtractToolCallArtifacts } from '../utils/text';
 import { HANDOFF_ACTIVE_SQL } from '../services/inbox-query.service';
 import { getOrgTimezone, markHandoffRequested } from '../services/conversation-events.service';
@@ -978,7 +968,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   });
 }
 
-/** Reservar una cita se hace aquí; todo lo demás, en el servicio compartido (web-101). */
+/** Mover una cita se hace aquí; todo lo demás, en el servicio compartido (web-101). */
 async function executeTool(toolCall: ToolCall, toolset: AgentToolset, ctx: AgentToolContext): Promise<string> {
   const { name, arguments: args } = toolCall;
   const { conversationId, organizationId } = ctx;
@@ -986,231 +976,6 @@ async function executeTool(toolCall: ToolCall, toolset: AgentToolset, ctx: Agent
   // web-104: mover una cita del cliente. Solo si se ofreció en este turno; la cita se valida en el servidor
   if (name === RESCHEDULE_TOOL && toolset.tools.some((t) => t.name === RESCHEDULE_TOOL)) {
     return executeReschedule({ organizationId, conversationId, calendarIds: allowedCalendarIdsOf(toolset.agentTools), args });
-  }
-
-  // Scheduling tool — book appointment
-  if (name === 'book_appointment') {
-    const date = String(args['date'] ?? '');
-    const time = String(args['time'] ?? '');
-    const personName = String(args['name'] ?? 'Guest');
-
-    if (!date || !time) return 'Please provide both date and time for the appointment.';
-
-    // Multi-calendar: the model may only use the calendars configured on the scheduling tool
-    const allowedCalendarIds = allowedCalendarIdsOf(toolset.agentTools);
-    const choice = pickAllowedCalendarId(String(args['calendar_id'] ?? ''), allowedCalendarIds);
-    if (!choice.ok) {
-      return choice.reason === 'none'
-        ? 'No calendar configured for this agent.'
-        : `The calendar_id provided is not valid for this agent. Valid calendar_id values: ${allowedCalendarIds.join(', ')}.`;
-    }
-    const calendarId = choice.calendarId;
-
-    // Get slot duration and timezone from calendar
-    let slotDuration = 30;
-    let calendarTimezone = 'UTC';
-    try {
-      const { query: dbQuery } = await import('../config/database');
-      const calResult = await dbQuery<{ slot_duration: number; timezone: string }>(
-        'SELECT slot_duration, timezone FROM calendars WHERE id = $1 AND organization_id = $2',
-        [calendarId, organizationId]
-      );
-      if (calResult.rows[0]) {
-        slotDuration = calResult.rows[0].slot_duration;
-        calendarTimezone = calResult.rows[0].timezone || 'UTC';
-      }
-    } catch {
-      // use defaults
-    }
-
-    // Find or look up contact for this conversation
-    // web-77: la cita guarda contacto, conversación y agente (para la Agenda y la exportación)
-    let contactId: string | null = null;
-    let bookingAgentId: string | null = null;
-    try {
-      const { query: dbQuery } = await import('../config/database');
-      const convResult = await dbQuery<{ contact_id: string | null; agent_id: string | null }>(
-        'SELECT contact_id, agent_id FROM conversations WHERE id = $1 AND organization_id = $2',
-        [conversationId, organizationId]
-      );
-      contactId = convResult.rows[0]?.contact_id ?? null;
-      bookingAgentId = convResult.rows[0]?.agent_id ?? null;
-    } catch {
-      // ignore
-    }
-
-    // Booking limits (each booking can send mail to an address the customer typed). If Redis is
-    // unavailable the booking is allowed, like the other limiters.
-    const bumpCounter = async (key: string, windowSeconds: number): Promise<number | null> => {
-      try {
-        const count = await redis.incr(key);
-        if (count === 1) await redis.expire(key, windowSeconds);
-        return count;
-      } catch {
-        console.warn('[worker] Booking rate limit unavailable (Redis error): booking allowed');
-        return null;
-      }
-    };
-    const convCount = await bumpCounter(bookingConversationKey(conversationId), BOOKING_LIMITS.perConversation.windowSeconds);
-    if (convCount !== null && isOverLimit(convCount, BOOKING_LIMITS.perConversation.max)) {
-      return 'Booking limit reached for now. Please try again later or contact the business directly.';
-    }
-    const calCount = await bumpCounter(bookingCalendarKey(calendarId), BOOKING_LIMITS.perCalendar.windowSeconds);
-    if (calCount !== null && isOverLimit(calCount, BOOKING_LIMITS.perCalendar.max)) {
-      return 'Booking limit reached for now. Please try again later or contact the business directly.';
-    }
-
-    // Convert local calendar time → UTC for storage
-    const startUTC = localTimeToUTC(date, time, calendarTimezone);
-    const startTime = startUTC.toISOString();
-    const endTime = new Date(startUTC.getTime() + slotDuration * 60000).toISOString();
-
-    try {
-      // Generate AI summary of the conversation BEFORE creating the appointment,
-      // so it can be stored as the appointment's description (and reused in emails).
-      let meetingSummary = '';
-      try {
-        const summaryMessages = await query<{ role: string; content: string }>(
-          `SELECT role, content FROM messages
-           WHERE conversation_id = $1 AND role IN ('user', 'assistant', 'human')
-           ORDER BY created_at DESC LIMIT 20`,
-          [conversationId]
-        );
-
-        if (summaryMessages.rows.length > 0) {
-          const transcript = summaryMessages.rows
-            .reverse()
-            .map((m) => `${m.role === 'user' ? 'Customer' : 'Agent'}: ${m.content}`)
-            .join('\n');
-
-          const { chat: llmChat } = await import('../services/llm.service');
-          const summaryResponse = await llmChat({
-            provider: 'openai',
-            model: 'gpt-4o-mini',
-            messages: [{
-              role: 'user',
-              content: `Based on this conversation, write a brief 2-3 sentence summary of what this upcoming meeting will be about. Focus on the customer's needs, interests, and any specific topics they want to discuss. Write in the same language the conversation was held in.\n\nConversation:\n${transcript}\n\nMeeting summary:`,
-            }],
-            temperature: 0.3,
-            maxTokens: 150,
-          });
-          meetingSummary = summaryResponse.content.trim();
-        }
-      } catch (summaryErr) {
-        console.error('[worker] Failed to generate meeting summary:', summaryErr);
-        // Non-fatal — continue without summary
-      }
-
-      await createAppointment(organizationId, {
-        calendarId,
-        contactId,
-        conversationId,
-        agentId: bookingAgentId,
-        title: `Appointment — ${personName}`,
-        description: meetingSummary || null,
-        startTime,
-        endTime,
-        service: typeof args['service'] === 'string' ? args['service'] : null,
-      });
-
-      // Emails: the new-appointment notice goes in the owner's language; the confirmation in the
-      // customer's (customer_language from the model), or the owner's when it is missing
-      const { getOrgOwnerLanguage } = await import('../services/email-language.service');
-      const ownerLanguage = await getOrgOwnerLanguage(organizationId);
-      const customerLanguage =
-        args['customer_language'] === 'es' || args['customer_language'] === 'en' ? args['customer_language'] : ownerLanguage;
-
-      // Send email notification to calendar owner
-      try {
-        const calNotifResult = await query<{ notification_email: string | null; name: string }>(
-          'SELECT notification_email, name FROM calendars WHERE id = $1 AND organization_id = $2',
-          [calendarId, organizationId]
-        );
-        const notifEmail = calNotifResult.rows[0]?.notification_email;
-        const calName = calNotifResult.rows[0]?.name || 'Calendar';
-        if (notifEmail) {
-          const { sendRendered } = await import('../config/email');
-          const { appointmentNewEmail } = await import('../emails');
-          await sendRendered(
-            notifEmail,
-            appointmentNewEmail(
-              {
-                personName,
-                date,
-                time,
-                calendarName: calName,
-                phone: args['phone'] ? String(args['phone']) : null,
-                summary: meetingSummary || null,
-              },
-              ownerLanguage
-            )
-          );
-        }
-      } catch (emailErr) {
-        console.error('[worker] Failed to send appointment notification email:', emailErr);
-      }
-
-      // Send confirmation email to the end user (if email was captured)
-      try {
-        const contactEmailResult = await query<{ email: string | null; name: string | null }>(
-          `SELECT co.email, co.name FROM contacts co
-           JOIN conversations cv ON cv.contact_id = co.id
-           WHERE cv.id = $1 AND cv.organization_id = $2`,
-          [conversationId, organizationId]
-        );
-        const contactEmail = contactEmailResult.rows[0]?.email;
-        const contactName = contactEmailResult.rows[0]?.name || personName;
-
-        // At most 3 confirmation emails per address per 24h (key built from a hash of the address)
-        let sendConfirmation = !!contactEmail;
-        if (contactEmail) {
-          const mailCount = await bumpCounter(confirmationEmailKey(contactEmail), BOOKING_LIMITS.confirmationEmailPerAddress.windowSeconds);
-          if (mailCount !== null && isOverLimit(mailCount, BOOKING_LIMITS.confirmationEmailPerAddress.max)) {
-            sendConfirmation = false;
-            console.warn('[worker] Confirmation email limit reached for an address: booking kept, email not sent');
-          }
-        }
-
-        if (contactEmail && sendConfirmation) {
-          const { sendRendered } = await import('../config/email');
-          const { appointmentConfirmedEmail } = await import('../emails');
-
-          const namesResult = await query<{ calendar_name: string | null; org_name: string | null }>(
-            `SELECT c.name AS calendar_name, o.name AS org_name
-             FROM calendars c JOIN organizations o ON o.id = c.organization_id
-             WHERE c.id = $1 AND c.organization_id = $2`,
-            [calendarId, organizationId]
-          );
-          const calName = namesResult.rows[0]?.calendar_name || 'Calendar';
-          const businessName = namesResult.rows[0]?.org_name || calName;
-
-          await sendRendered(
-            contactEmail,
-            appointmentConfirmedEmail(
-              {
-                contactName,
-                businessName,
-                calendarName: calName,
-                date,
-                time,
-                startTime: new Date(startTime).toISOString(),
-                endTime: new Date(endTime).toISOString(),
-                summary: meetingSummary || null,
-              },
-              customerLanguage
-            )
-          );
-          console.log('[worker] Confirmation email sent to end user');
-        }
-      } catch (userEmailErr) {
-        console.error('[worker] Failed to send user confirmation email:', userEmailErr);
-        // Non-fatal — booking is already confirmed
-      }
-
-      return `Appointment confirmed for ${date} at ${time}. We look forward to seeing you, ${personName}!`;
-    } catch (err) {
-      return `Could not book the appointment: ${(err as Error).message}. Please choose another slot.`;
-    }
   }
 
   return executeAgentTool(toolCall, toolset, ctx);
