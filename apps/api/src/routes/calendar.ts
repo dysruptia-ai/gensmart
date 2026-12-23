@@ -21,7 +21,7 @@ import {
   updateAppointment,
   cancelAppointment,
 } from '../services/appointment.service';
-import { offerReschedule } from '../services/appointment-replies.service';
+import { offerReschedule, willOfferReschedule } from '../services/appointment-replies.service';
 import {
   appointmentsToCsv,
   appointmentsToIcs,
@@ -47,6 +47,8 @@ const calendarCreateSchema = z.object({
   bufferMinutes: z.number().int().min(0).max(120).optional(),
   maxAdvanceDays: z.number().int().min(1).max(365).optional(),
   notificationEmail: z.string().email().max(255).nullable().optional(),
+  serviceLabel: z.string().trim().max(80).nullable().optional(),
+  location: z.string().trim().max(300).nullable().optional(),
 });
 
 const calendarUpdateSchema = calendarCreateSchema.partial();
@@ -211,6 +213,11 @@ appointmentRouter.get('/:id', async (req: Request, res: Response) => {
     return;
   }
   res.json({ appointment });
+});
+
+// web-105: la confirmación de "Cancelar cita" dice si se le escribirá al cliente
+appointmentRouter.get('/:id/reschedule-offer', async (req: Request, res: Response) => {
+  res.json({ willOffer: await willOfferReschedule(req.org!.id, String(req.params['id'] ?? '')) });
 });
 
 appointmentRouter.put('/:id', validate(appointmentUpdateSchema), async (req: Request, res: Response) => {

@@ -47,9 +47,10 @@ test('revisión del código: un solo flujo, alineado con la vista previa', () =>
   const preview = src('routes/agents.ts');
   // La respuesta a lo pendiente pasa por processMessage: no hay otra llamada al LLM ni otro guardado
   assert.equal((worker.match(/runToolLoop\(/g) ?? []).length, 1);
-  // Los dos guardados (respuesta y error del LLM) reciben el mensaje ya guardado en modo pendiente
-  assert.equal((worker.match(/await saveMessages\(/g) ?? []).length, 2);
-  assert.equal((worker.match(/pending\?\.lastUser \?\? null/g) ?? []).length, 2);
+  // Los tres guardados (respuesta, error del LLM y la línea fija a "Confirmo" de web-104) reciben el mensaje ya
+  // guardado en modo pendiente
+  assert.equal((worker.match(/await saveMessages\(/g) ?? []).length, 3);
+  assert.equal((worker.match(/pending\?\.lastUser \?\? null/g) ?? []).length, 3);
   assert.match(worker, /pending \? pending\.items : await flushBuffer\(conversationId\)/);
   // Mismas funciones compartidas en el worker y en la vista previa
   for (const fn of ['buildSystemParts(', 'buildHistory(', 'buildBusinessAppNoteBlock(', 'runToolLoop(']) {

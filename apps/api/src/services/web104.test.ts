@@ -66,7 +66,7 @@ test('cuándo sale: a su hora, y se omite con menos anticipación', () => {
 
 test('textos ES y EN', () => {
   const start = new Date('2026-12-28T15:00:00Z');
-  const es = { firstName: 'Laura', service: 'limpieza dental', start, tz: TZ, language: 'es' as const };
+  const es = { firstName: 'Laura', service: 'limpieza dental', start, tz: TZ, language: 'es' as const, now: new Date('2026-12-20T15:00:00Z') };
   assert.equal(
     reminderText(es, { confirmed: false, buttons: true }),
     'Hola Laura, te recordamos tu cita de limpieza dental el lunes 28 de diciembre a las 10:00 a. m. (hora de Colombia). ¿Nos confirmas tu asistencia?'
@@ -79,11 +79,11 @@ test('textos ES y EN', () => {
   );
   assert.equal(
     rescheduleOfferText(es, [new Date('2026-12-29T14:00:00Z'), new Date('2026-12-30T20:30:00Z')]),
-    'Hola Laura, tuvimos que cancelar tu cita del lunes 28 de diciembre a las 10:00 a. m. ¿Te sirve el martes 29 de diciembre a las 9:00 a. m. o el miércoles 30 de diciembre a las 3:30 p. m.?'
+    'Hola Laura, lo sentimos: tuvimos que cancelar tu cita de limpieza dental del lunes 28 de diciembre a las 10:00 a. m. ¿Te sirve el martes 29 de diciembre a las 9:00 a. m. o el miércoles 30 de diciembre a las 3:30 p. m.?'
   );
   assert.equal(appointmentZoneLabel(start, 'UTC', 'es'), 'UTC');
   assert.equal(appointmentServiceLabel({ title: 'Appointment — Laura' }), null);
-  assert.equal(appointmentServiceLabel({ title: 'Limpieza dental' }), 'Limpieza dental');
+  assert.equal(appointmentServiceLabel({ title: 'Limpieza dental' }), 'limpieza dental');
   assert.equal(appointmentServiceLabel({ title: 'Limpieza dental', service: 'Ortodoncia' }), 'Ortodoncia');
   for (const l of ['es', 'en'] as const) for (const b of Object.values(REMINDER_BUTTONS[l])) assert.ok(b.length <= 20);
 });
@@ -339,7 +339,7 @@ test('web-104 con la base', { skip: !dbEnabled }, async (t) => {
       const usageOf = async () => (await redis.keys(`usage:${org}:*`)).sort();
       assert.equal(await run(a.id), 'sent');
       assert.equal(sent.length, 1);
-      assert.match(sent[0]!.text, /^Hola Laura, te recordamos tu cita de limpieza dental el .* \(hora de Colombia\)\. ¿Nos confirmas tu asistencia\?$/);
+      assert.match(sent[0]!.text, /^Hola Laura, te recordamos tu cita de limpieza dental (?:el|mañana) .* \(hora de Colombia\)\. ¿Nos confirmas tu asistencia\?$/);
       assert.deepEqual(sent[0]!.buttons, ['Confirmo', 'Necesito cambiarla']);
       const row = (await rows(a.id))[0]!;
       assert.deepEqual([row.status, row.channel, row.kind, row.sent_count], ['sent', 'whatsapp', 'text', 1]);
@@ -467,7 +467,7 @@ test('web-104 con la base', { skip: !dbEnabled }, async (t) => {
       const a = await book({ id: c.id, contact: c.contact }, 72, { conversationId: null, title: 'Control anual', service: null });
       assert.equal(await run(a.id), 'sent');
       assert.equal(sent[0]!.conv, c.id);
-      assert.match(sent[0]!.text, /tu cita de Control anual el/);
+      assert.match(sent[0]!.text, /tu cita de control anual el/);
       const alone = await book({ id: '', contact: await newContact() }, 72, { conversationId: null });
       assert.equal(await run(alone.id), 'skipped:no_channel');
     });
@@ -585,7 +585,7 @@ test('web-104 con la base', { skip: !dbEnabled }, async (t) => {
       const a = await book(c);
       await cancelAppointment(org, a.id);
       assert.deepEqual(await replies.offerReschedule(org, a.id, deps), { status: 'sent' });
-      assert.match(sent[0]!.text, /^Hola Laura, tuvimos que cancelar tu cita del .+ ¿Te sirve el .+ a las .+ o el .+ a las .+\?$/);
+      assert.match(sent[0]!.text, /^Hola Laura, lo sentimos: tuvimos que cancelar tu cita de limpieza dental del .+ ¿Te sirve (?:hoy|mañana .+|el .+) a las .+ o (?:mañana .+|el .+) a las .+\?$/);
       const offer = (await q<{ o: { slots: string[] } }>(`SELECT metadata->'rescheduleOffer' AS o FROM messages WHERE conversation_id = $1 AND metadata ? 'rescheduleOffer'`, [c.id])).rows[0]!.o;
       assert.equal(new Set(offer.slots.map((s) => s.slice(0, 10))).size, 2);
       for (const s of offer.slots) assert.ok((await getAvailableSlots(org, calendar, s.slice(0, 10))).some((x) => x.start === s.slice(-5)), s);
@@ -599,7 +599,7 @@ test('web-104 con la base', { skip: !dbEnabled }, async (t) => {
       const res = await fx.call(owner.token, 'DELETE', `/appointments/${b.id}`);
       assert.deepEqual(res.json['rescheduleOffer'], { status: 'not_sent', reason: 'window_closed' });
       const notice = await q<{ message: string }>(`SELECT message FROM notifications WHERE user_id = $1 AND data->>'appointmentId' = $2`, [owner.id, b.id]);
-      assert.match(notice.rows[0]!.message, /^No pudimos escribirle a Laura Gómez por su cita del /);
+      assert.match(notice.rows[0]!.message, /^No pudimos escribirle a Laura Gómez por su cita de limpieza dental del /);
       // También al cambiar el estado a "Cancelada"; cancelarla de nuevo no avisa otra vez
       const d = await book(cold);
       assert.equal(((await fx.call(owner.token, 'PUT', `/appointments/${d.id}`, { status: 'cancelled' })).json['rescheduleOffer'] as { status: string }).status, 'not_sent');

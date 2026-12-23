@@ -48,8 +48,8 @@ export interface RegistryEntry {
 const BOTH = ['es', 'en'] as const;
 const sample = (lang: EmailLang) =>
   lang === 'es'
-    ? { name: 'Ana', org: 'Floristería Ana', contact: 'María Gómez', service: 'arreglos para eventos', agent: 'Asistente de ventas', channel: 'WhatsApp', calendar: 'Asesorías', summary: 'Arreglos florales para una boda de 120 invitados: estilo, colores y presupuesto.' }
-    : { name: 'Ana', org: 'Ana Florist', contact: 'María Gómez', service: 'event arrangements', agent: 'Sales assistant', channel: 'WhatsApp', calendar: 'Consultations', summary: 'Flower arrangements for a 120-guest wedding: style, colors and budget.' };
+    ? { name: 'Ana', org: 'Floristería Ana', contact: 'María Gómez', service: 'arreglos para eventos', agent: 'Asistente de ventas', channel: 'WhatsApp', calendar: 'Asesorías', appointment: 'asesoría de eventos', summary: 'Arreglos florales para una boda de 120 invitados: estilo, colores y presupuesto.' }
+    : { name: 'Ana', org: 'Ana Florist', contact: 'María Gómez', service: 'event arrangements', agent: 'Sales assistant', channel: 'WhatsApp', calendar: 'Consultations', appointment: 'event planning', summary: 'Flower arrangements for a 120-guest wedding: style, colors and budget.' };
 
 function internal(subject: string, contentHtml: string): RenderedEmail {
   const html = wrapInternalHtml(contentHtml);
@@ -84,11 +84,11 @@ export const EMAIL_REGISTRY: readonly RegistryEntry[] = [
   { id: 'subscription-paused', label: 'Suscripción en pausa', recipient: 'los usuarios de la organización', languages: BOTH, build: (l) => orgSuspendedEmail({ name: sample(l).name, organizationName: sample(l).org, reason: 'subscription_cancelled' }, l) },
   {
     id: 'appointment-new', label: 'Cita nueva', recipient: 'calendars.notification_email', languages: BOTH,
-    build: (l) => appointmentNewEmail({ personName: sample(l).contact, date: '2026-12-03', time: '15:00', calendarName: sample(l).calendar, phone: '+57 300 123 4567', summary: sample(l).summary }, l),
+    build: (l) => appointmentNewEmail({ location: 'Calle 80 #12-34, consultorio 201', personName: sample(l).contact, service: sample(l).appointment, date: '2026-12-03', time: '15:00', calendarName: sample(l).calendar, phone: '+57 300 123 4567', summary: sample(l).summary }, l),
   },
   {
     id: 'appointment-confirmed', label: 'Cita confirmada', recipient: 'el cliente final', languages: BOTH,
-    build: (l) => appointmentConfirmedEmail({ contactName: 'María', businessName: sample(l).org, calendarName: sample(l).calendar, date: '2026-12-03', time: '15:00', startTime: '2026-12-03T20:00:00.000Z', endTime: '2026-12-03T20:30:00.000Z', summary: sample(l).summary }, l),
+    build: (l) => appointmentConfirmedEmail({ location: 'Calle 80 #12-34, consultorio 201', contactName: 'María', businessName: sample(l).org, service: sample(l).appointment, calendarName: sample(l).calendar, date: '2026-12-03', time: '15:00', startTime: '2026-12-03T20:00:00.000Z', endTime: '2026-12-03T20:30:00.000Z', summary: sample(l).summary }, l),
   },
   {
     id: 'agent-notification', label: 'Contenedor del correo del agente', recipient: 'lo que configura la organización', languages: BOTH,

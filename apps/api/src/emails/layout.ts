@@ -25,7 +25,7 @@ export type Block =
   /** "¿El botón no funciona? Copia y pega este enlace" con la URL visible. */
   | { type: 'linkFallback'; intro: string; href: string }
   | { type: 'notice'; tone: 'warn' | 'err'; parts: Inline[] }
-  | { type: 'details'; rows: Array<{ label: string; value: string }> }
+  | { type: 'details'; rows: Array<{ label: string; value: string; href?: string }> }
   | { type: 'panel'; title: string; text: string }
   | { type: 'bullets'; title: string; items: string[] }
   | { type: 'score'; score: string; outOf: string; title: string; lines: string[] }
@@ -161,7 +161,7 @@ function blockHtml(b: Block): string {
         .map(
           (r, i) => `<tr>
 <td class="gs-muted gs-line" valign="top" width="110" style="padding:10px 16px 10px 0;${i > 0 ? `border-top:1px solid ${LIGHT.lineSoft};` : ''}font-family:${FONT_BODY};font-size:14px;line-height:1.5;color:${LIGHT.muted};">${e(r.label)}</td>
-<td class="gs-text gs-line" valign="top" style="padding:10px 0;${i > 0 ? `border-top:1px solid ${LIGHT.lineSoft};` : ''}font-family:${FONT_BODY};font-size:15px;line-height:1.5;font-weight:600;color:${LIGHT.text};">${escapeHtmlWithBreaks(r.value)}</td>
+<td class="gs-text gs-line" valign="top" style="padding:10px 0;${i > 0 ? `border-top:1px solid ${LIGHT.lineSoft};` : ''}font-family:${FONT_BODY};font-size:15px;line-height:1.5;font-weight:600;color:${LIGHT.text};">${r.href ? `<a class="gs-link" href="${e(r.href)}" style="color:${LIGHT.link};text-decoration:underline;word-break:break-all;">${e(r.value)}</a>` : escapeHtmlWithBreaks(r.value)}</td>
 </tr>`
         )
         .join('');

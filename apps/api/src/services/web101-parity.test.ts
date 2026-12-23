@@ -4,6 +4,8 @@
  * La instantánea (`__snapshots__/web101-toolset-parity.json`) se generó con el código ANTERIOR a la extracción:
  * herramientas enviadas al modelo, system y resultado de cada herramienta, para el worker (web y Telegram) y la
  * vista previa. Con WEB101_DB_TEST=1: base y Redis locales; el modelo y los servidores externos son simulados.
+ * web-105 le cambió a mano solo el argumento `service` de las dos herramientas de agenda (texto nuevo, y ahora también
+ * en la vista previa) y la frase de la dirección en `book_appointment`.
  * No la regeneres para que pase: una diferencia aquí es un cambio de comportamiento del worker.
  */
 import { test } from 'node:test';

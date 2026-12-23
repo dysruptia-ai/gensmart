@@ -49,7 +49,7 @@
    },
    {
     "name": "book_appointment",
-    "description": "Book an appointment for the user",
+    "description": "Book an appointment for the user. The calendar has no address or link: do not promise to send a link or an address.",
     "input_schema": {
      "type": "object",
      "properties": {
@@ -63,7 +63,7 @@
       },
       "service": {
        "type": "string",
-       "description": "Service or appointment type"
+       "description": "What the appointment is for, in a few words and in the customer's language (for example: \"valoración\", \"limpieza dental\", \"asesoría de marketing\"). Use it if the customer said it or it can be inferred from the conversation; otherwise omit it."
       },
       "name": {
        "type": "string",
@@ -121,7 +121,7 @@
       },
       "service": {
        "type": "string",
-       "description": "Service or appointment type"
+       "description": "What the appointment is for, in a few words and in the customer's language (for example: \"valoración\", \"limpieza dental\", \"asesoría de marketing\"). Use it if the customer said it or it can be inferred from the conversation; otherwise omit it."
       }
      },
      "required": [
@@ -379,7 +379,7 @@
    },
    {
     "name": "book_appointment",
-    "description": "Book an appointment for the user",
+    "description": "Book an appointment for the user. The calendar has no address or link: do not promise to send a link or an address.",
     "input_schema": {
      "type": "object",
      "properties": {
@@ -393,7 +393,7 @@
       },
       "service": {
        "type": "string",
-       "description": "Service or appointment type"
+       "description": "What the appointment is for, in a few words and in the customer's language (for example: \"valoración\", \"limpieza dental\", \"asesoría de marketing\"). Use it if the customer said it or it can be inferred from the conversation; otherwise omit it."
       },
       "name": {
        "type": "string",
@@ -451,7 +451,7 @@
       },
       "service": {
        "type": "string",
-       "description": "Service or appointment type"
+       "description": "What the appointment is for, in a few words and in the customer's language (for example: \"valoración\", \"limpieza dental\", \"asesoría de marketing\"). Use it if the customer said it or it can be inferred from the conversation; otherwise omit it."
       }
      },
      "required": [
@@ -631,7 +631,7 @@
    },
    {
     "name": "book_appointment",
-    "description": "Book an appointment at a specific date and time. Use after the user confirms a slot.",
+    "description": "Book an appointment at a specific date and time. Use after the user confirms a slot. The calendar has no address or link: do not promise to send a link or an address.",
     "input_schema": {
      "type": "object",
      "properties": {
@@ -642,6 +642,10 @@
       "time": {
        "type": "string",
        "description": "Appointment start time (HH:MM)"
+      },
+      "service": {
+       "type": "string",
+       "description": "What the appointment is for, in a few words and in the customer's language (for example: \"valoración\", \"limpieza dental\", \"asesoría de marketing\"). Use it if the customer said it or it can be inferred from the conversation; otherwise omit it."
       },
       "name": {
        "type": "string",
@@ -684,6 +688,10 @@
       "date": {
        "type": "string",
        "description": "Date to check availability (YYYY-MM-DD)"
+      },
+      "service": {
+       "type": "string",
+       "description": "What the appointment is for, in a few words and in the customer's language (for example: \"valoración\", \"limpieza dental\", \"asesoría de marketing\"). Use it if the customer said it or it can be inferred from the conversation; otherwise omit it."
       }
      },
      "required": [
@@ -936,7 +944,7 @@
    },
    {
     "name": "book_appointment",
-    "description": "Book an appointment for the user",
+    "description": "Book an appointment for the user. The calendar has no address or link: do not promise to send a link or an address.",
     "input_schema": {
      "type": "object",
      "properties": {
@@ -950,7 +958,7 @@
       },
       "service": {
        "type": "string",
-       "description": "Service or appointment type"
+       "description": "What the appointment is for, in a few words and in the customer's language (for example: \"valoración\", \"limpieza dental\", \"asesoría de marketing\"). Use it if the customer said it or it can be inferred from the conversation; otherwise omit it."
       },
       "name": {
        "type": "string",
@@ -1013,7 +1021,7 @@
       },
       "service": {
        "type": "string",
-       "description": "Service or appointment type"
+       "description": "What the appointment is for, in a few words and in the customer's language (for example: \"valoración\", \"limpieza dental\", \"asesoría de marketing\"). Use it if the customer said it or it can be inferred from the conversation; otherwise omit it."
       },
       "calendar_id": {
        "type": "string",
@@ -1276,7 +1284,7 @@
    },
    {
     "name": "book_appointment",
-    "description": "Book an appointment for the user",
+    "description": "Book an appointment for the user. The calendar has no address or link: do not promise to send a link or an address.",
     "input_schema": {
      "type": "object",
      "properties": {
@@ -1290,7 +1298,7 @@
       },
       "service": {
        "type": "string",
-       "description": "Service or appointment type"
+       "description": "What the appointment is for, in a few words and in the customer's language (for example: \"valoración\", \"limpieza dental\", \"asesoría de marketing\"). Use it if the customer said it or it can be inferred from the conversation; otherwise omit it."
       },
       "name": {
        "type": "string",
@@ -1353,7 +1361,7 @@
       },
       "service": {
        "type": "string",
-       "description": "Service or appointment type"
+       "description": "What the appointment is for, in a few words and in the customer's language (for example: \"valoración\", \"limpieza dental\", \"asesoría de marketing\"). Use it if the customer said it or it can be inferred from the conversation; otherwise omit it."
       },
       "calendar_id": {
        "type": "string",
@@ -1538,7 +1546,7 @@
    },
    {
     "name": "book_appointment",
-    "description": "Book an appointment at a specific date and time. Use after the user confirms a slot.",
+    "description": "Book an appointment at a specific date and time. Use after the user confirms a slot. The calendar has no address or link: do not promise to send a link or an address.",
     "input_schema": {
      "type": "object",
      "properties": {
@@ -1549,6 +1557,10 @@
       "time": {
        "type": "string",
        "description": "Appointment start time (HH:MM)"
+      },
+      "service": {
+       "type": "string",
+       "description": "What the appointment is for, in a few words and in the customer's language (for example: \"valoración\", \"limpieza dental\", \"asesoría de marketing\"). Use it if the customer said it or it can be inferred from the conversation; otherwise omit it."
       },
       "name": {
        "type": "string",
@@ -1596,6 +1608,10 @@
       "date": {
        "type": "string",
        "description": "Date to check availability (YYYY-MM-DD)"
+      },
+      "service": {
+       "type": "string",
+       "description": "What the appointment is for, in a few words and in the customer's language (for example: \"valoración\", \"limpieza dental\", \"asesoría de marketing\"). Use it if the customer said it or it can be inferred from the conversation; otherwise omit it."
       },
       "calendar_id": {
        "type": "string",

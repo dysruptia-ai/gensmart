@@ -2,6 +2,8 @@
  * web-104: textos de los recordatorios de citas y lectura de la respuesta del cliente. Puro y sin IA: el
  * mismo recordatorio sale siempre igual, y "Confirmo" se reconoce por reglas.
  */
+import { appointmentPlace } from '../utils/appointment-place';
+
 export type ReminderLanguage = 'es' | 'en';
 
 const LOCALE: Record<ReminderLanguage, string> = { es: 'es-CO', en: 'en-US' };
@@ -12,6 +14,27 @@ const plain = (s: string): string => s.replace(/[\u00a0\u202f]/g, ' ');
 export function appointmentDayLabel(at: Date, tz: string, language: ReminderLanguage): string {
   const text = plain(new Intl.DateTimeFormat(LOCALE[language], { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(at));
   return language === 'es' ? text.replace(',', '') : text;
+}
+
+/** Cuántos días de calendario faltan en esa zona: 0 = hoy, 1 = mañana. */
+function daysAhead(at: Date, now: Date, tz: string): number {
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+  return Math.round((Date.parse(day.format(at)) - Date.parse(day.format(now))) / 86_400_000);
+}
+
+/**
+ * web-105: la fecha dentro de una frase, según el día en que sale el mensaje: "hoy", "mañana jueves" o "el
+ * viernes 26 de diciembre" ("today", "tomorrow (Thursday)", "on Friday, December 26"). Las plantillas de Meta no la usan: llevan
+ * la fecha completa, porque pueden llegar horas después.
+ */
+export function relativeDayLabel(at: Date, now: Date, tz: string, language: ReminderLanguage): string {
+  const days = daysAhead(at, now, tz);
+  if (days === 0) return language === 'es' ? 'hoy' : 'today';
+  if (days === 1) {
+    const weekday = new Intl.DateTimeFormat(LOCALE[language], { timeZone: tz, weekday: 'long' }).format(at);
+    return language === 'es' ? `mañana ${weekday}` : `tomorrow (${weekday})`;
+  }
+  return `${language === 'es' ? 'el' : 'on'} ${appointmentDayLabel(at, tz, language)}`;
 }
 
 /** "10:00 a. m." / "10:00 AM". */
@@ -28,25 +51,80 @@ export function appointmentZoneLabel(at: Date, tz: string, language: ReminderLan
   return label === 'GMT' ? 'UTC' : label;
 }
 
-/** Los títulos que pone el agente al agendar ("Appointment — Laura") no dicen de qué es la cita. */
+const oneLine = (v: unknown): string => (typeof v === 'string' ? v.replace(/[\s\p{Cc}]+/gu, ' ').trim() : '');
+const cut = (text: string, max: number): string => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
+
+/** "Control anual" → "control anual", para seguir una frase; las siglas ("PRP facial") quedan igual. */
+const lowerFirst = (text: string): string => (/^\p{Lu}(?:\p{Ll}|\s)/u.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text);
+
+/** Palabras que no dicen de qué es la cita. */
+const NO_SERVICE_RE = /^(?:citas?|reserva|appointments?|booking|null|none|n\/a|undefined)$/i;
+
+/**
+ * web-105: el servicio como se guarda y se lee en "tu cita de {servicio}": una línea, sin "cita de" ni "una"
+ * delante. Null si no dice nada.
+ */
+export function cleanAppointmentService(value: unknown): string | null {
+  const text = oneLine(value)
+    .replace(/^(?:una?\s+|an?\s+)?(?:cita\s+(?:de|para)|appointment\s+for)\s+/i, '')
+    .replace(/^(?:una?|an)\s+/i, '')
+    .replace(/\s+appointment$/i, '')
+    .replace(/[\s.,;:]+$/, '')
+    .slice(0, 200)
+    .trim();
+  return text && !NO_SERVICE_RE.test(text) ? text : null;
+}
+
+/**
+ * web-105: el título de una cita que agenda el agente: "Valoración — Laura". Sin servicio, "Cita — Laura" o
+ * "Appointment — Laura"; sin nombre, solo la primera parte. Siempre cabe en `appointments.title`.
+ */
+export function appointmentTitle(i: { service?: string | null; serviceLabel?: string | null; personName?: string | null; language: ReminderLanguage }): string {
+  const service = cleanAppointmentService(i.service) ?? cleanAppointmentService(i.serviceLabel) ?? (i.language === 'es' ? 'Cita' : 'Appointment');
+  const head = cut(service.charAt(0).toLocaleUpperCase(i.language) + service.slice(1), 120);
+  const name = cut(oneLine(i.personName), 100);
+  return name ? `${head} — ${name}` : head;
+}
+
+/** Los títulos sin servicio que pone el agente ("Cita — Laura", "Appointment — Laura") no dicen de qué es la cita. */
 const GENERIC_TITLE_RE = /^\s*(appointment|cita|reserva|booking)\s*(?:$|[—–:-])/i;
 
-/** De qué es la cita: el servicio guardado o el título escrito por una persona; null si no se sabe. */
-export function appointmentServiceLabel(a: { service?: string | null; title?: string | null }): string | null {
-  const clean = (v: string | null | undefined): string => (v ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
-  const service = clean(a.service);
-  if (service) return service;
-  const title = clean(a.title);
-  return title && !GENERIC_TITLE_RE.test(title) ? title : null;
+/**
+ * De qué es la cita: el servicio que dijo el agente, el título escrito por una persona o, por defecto, lo que se
+ * agenda en su calendario; null si no se sabe. Va dentro de una frase ("tu cita de …"). La usan el recordatorio, la plantilla y la oferta de reagendar.
+ */
+export function appointmentServiceLabel(a: {
+  service?: string | null;
+  service_label?: string | null;
+  title?: string | null;
+  contact_name?: string | null;
+}): string | null {
+  const service = cleanAppointmentService(a.service);
+  if (service) return cut(service, 120);
+  const label = cleanAppointmentService(a.service_label);
+  const byDefault = label && cut(label, 120);
+  const title = oneLine(a.title);
+  if (!title || GENERIC_TITLE_RE.test(title)) return byDefault;
+  // "Valoración — Laura" con "valoración" en el calendario: lo puso el agente, sin otro servicio
+  if (byDefault && title.toLowerCase().startsWith(`${byDefault.toLowerCase()} — `)) return byDefault;
+  // "Valoración — Laura": el nombre del cliente no es parte del servicio
+  const dash = title.lastIndexOf(' — ');
+  const name = oneLine(a.contact_name).toLowerCase();
+  const named = dash > 0 && !!name && name.startsWith(title.slice(dash + 3).toLowerCase());
+  return cut(lowerFirst(named ? title.slice(0, dash) : title), 120);
 }
 
 export interface ReminderTextInput {
   /** Solo el primer nombre; null si no se sabe. */
   firstName: string | null;
   service: string | null;
+  /** web-105: dirección o enlace de la cita (`calendars.location`). */
+  location?: string | null;
   start: Date;
   tz: string;
   language: ReminderLanguage;
+  /** Cuándo sale el mensaje: decide si la cita es "hoy" o "mañana". */
+  now: Date;
 }
 
 /** Títulos de los botones (hasta 20 caracteres en un mensaje interactivo de WhatsApp). */
@@ -55,20 +133,33 @@ export const REMINDER_BUTTONS: Record<ReminderLanguage, { confirm: string; chang
   en: { confirm: 'Confirm', change: 'I need to change it' },
 };
 
+/** " en Calle 80 #12-34" detrás de la hora; vacío si es un enlace o no hay nada. */
+function addressPart(i: Pick<ReminderTextInput, 'location' | 'language'>): string {
+  const place = appointmentPlace(i.location);
+  return place?.kind === 'address' ? ` ${i.language === 'es' ? 'en' : 'at'} ${place.text}` : '';
+}
+
+/** " Enlace: https://…", sin punto detrás para que no se pegue a la URL. */
+function linkPart(i: Pick<ReminderTextInput, 'location' | 'language'>): string {
+  const place = appointmentPlace(i.location);
+  return place?.kind === 'link' ? ` ${i.language === 'es' ? 'Enlace' : 'Link'}: ${place.url}` : '';
+}
+
 /**
  * El recordatorio. `confirmed`: el cliente ya confirmó, no se le vuelve a preguntar. `buttons`: el canal
  * muestra los botones; si no, el texto dice qué responder.
  */
 export function reminderText(i: ReminderTextInput, options: { confirmed: boolean; buttons: boolean }): string {
-  const day = appointmentDayLabel(i.start, i.tz, i.language);
-  const time = `${appointmentTimeLabel(i.start, i.tz, i.language)} (${appointmentZoneLabel(i.start, i.tz, i.language)})`;
+  const day = relativeDayLabel(i.start, i.now, i.tz, i.language);
+  const time = `${appointmentTimeLabel(i.start, i.tz, i.language)} (${appointmentZoneLabel(i.start, i.tz, i.language)})${addressPart(i)}`;
+  const link = linkPart(i);
   const b = REMINDER_BUTTONS[i.language];
   if (i.language === 'es') {
-    const lead = `Hola${i.firstName ? ` ${i.firstName}` : ''}, te recordamos tu cita${i.service ? ` de ${i.service}` : ''} el ${day} a las ${time}.`;
+    const lead = `Hola${i.firstName ? ` ${i.firstName}` : ''}, te recordamos tu cita${i.service ? ` de ${i.service}` : ''} ${day} a las ${time}.${link}`;
     if (options.confirmed) return `${lead} ¡Te esperamos!`;
     return `${lead} ¿Nos confirmas tu asistencia?${options.buttons ? '' : `\n\nResponde «${b.confirm}» o «${b.change}».`}`;
   }
-  const lead = `Hi${i.firstName ? ` ${i.firstName}` : ''}, this is a reminder of your ${i.service ? `${i.service} ` : ''}appointment on ${day} at ${time}.`;
+  const lead = `Hi${i.firstName ? ` ${i.firstName}` : ''}, this is a reminder of your ${i.service ? `${i.service} ` : ''}appointment ${day} at ${time}.${link}`;
   if (options.confirmed) return `${lead} See you then!`;
   return `${lead} Can you confirm you will attend?${options.buttons ? '' : `\n\nReply “${b.confirm}” or “${b.change}”.`}`;
 }
@@ -79,17 +170,19 @@ export const CONFIRMED_REPLY: Record<ReminderLanguage, string> = {
 };
 
 /** El mensaje cuando el negocio cancela la cita, con los horarios libres que haya (2, 1 o ninguno). */
-export function rescheduleOfferText(i: Omit<ReminderTextInput, 'service'>, slots: Date[]): string {
-  const day = appointmentDayLabel(i.start, i.tz, i.language);
-  const time = appointmentTimeLabel(i.start, i.tz, i.language);
+export function rescheduleOfferText(i: ReminderTextInput, slots: Date[]): string {
+  const day = relativeDayLabel(i.start, i.now, i.tz, i.language);
+  const time = `${appointmentTimeLabel(i.start, i.tz, i.language)}${addressPart(i)}`;
+  // El enlace es el de los horarios que se ofrecen, no el de la cita cancelada: va al final
+  const link = slots.length ? linkPart(i) : '';
   if (i.language === 'es') {
-    const options = slots.map((s) => `el ${appointmentDayLabel(s, i.tz, 'es')} a las ${appointmentTimeLabel(s, i.tz, 'es')}`);
+    const options = slots.map((s) => `${relativeDayLabel(s, i.now, i.tz, 'es')} a las ${appointmentTimeLabel(s, i.tz, 'es')}`);
     const ask = options.length ? `¿Te sirve ${options.join(' o ')}?` : 'Escríbenos por aquí y buscamos otro horario.';
-    return `Hola${i.firstName ? ` ${i.firstName}` : ''}, tuvimos que cancelar tu cita del ${day} a las ${time}${time.endsWith('.') ? '' : '.'} ${ask}`;
+    return `Hola${i.firstName ? ` ${i.firstName}` : ''}, lo sentimos: tuvimos que cancelar tu cita${i.service ? ` de ${i.service}` : ''} ${day.startsWith('el ') ? `d${day}` : `de ${day}`} a las ${time}${time.endsWith('.') ? '' : '.'} ${ask}${link}`;
   }
-  const options = slots.map((s) => `${appointmentDayLabel(s, i.tz, 'en')} at ${appointmentTimeLabel(s, i.tz, 'en')}`);
+  const options = slots.map((s) => `${relativeDayLabel(s, i.now, i.tz, 'en').replace(/^on /, '')} at ${appointmentTimeLabel(s, i.tz, 'en')}`);
   const ask = options.length ? `Would ${options.join(' or ')} work for you?` : 'Reply here and we will find another time.';
-  return `Hi${i.firstName ? ` ${i.firstName}` : ''}, we had to cancel your appointment on ${day} at ${time}. ${ask}`;
+  return `Hi${i.firstName ? ` ${i.firstName}` : ''}, we're sorry: we had to cancel your ${i.service ? `${i.service} ` : ''}appointment ${day} at ${time}. ${ask}${link}`;
 }
 
 // ── La respuesta del cliente ─────────────────────────────────────────────────

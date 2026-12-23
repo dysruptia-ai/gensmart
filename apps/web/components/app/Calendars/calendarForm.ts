@@ -14,6 +14,11 @@ export const CALENDAR_TIMEZONES = [
 export const SLOT_DURATIONS = [15, 20, 30, 45, 60] as const;
 export const BUFFER_MINUTES = [0, 5, 10, 15, 30] as const;
 
+/** Lo que cabe en `calendars.service_label`. */
+export const SERVICE_LABEL_MAX = 80;
+/** Lo que cabe en `calendars.location`. */
+export const LOCATION_MAX = 300;
+
 export interface CalendarRecord {
   id: string;
   name: string;
@@ -24,6 +29,10 @@ export interface CalendarRecord {
   buffer_minutes?: number | null;
   max_advance_days?: number | null;
   notification_email?: string | null;
+  /** web-105: qué se agenda en este calendario. */
+  service_label?: string | null;
+  /** web-105: dirección o enlace de la cita. */
+  location?: string | null;
   agent_id?: string | null;
   /** web-56: `GET /api/calendars` agrega el agente y cuántas citas tiene. */
   agent_name?: string | null;
@@ -41,6 +50,8 @@ export interface CalendarForm {
   bufferMinutes: number;
   maxAdvanceDays: number;
   notificationEmail: string;
+  serviceLabel: string;
+  location: string;
 }
 
 export const DEFAULT_CALENDAR_FORM: CalendarForm = {
@@ -53,6 +64,8 @@ export const DEFAULT_CALENDAR_FORM: CalendarForm = {
   bufferMinutes: 15,
   maxAdvanceDays: 30,
   notificationEmail: '',
+  serviceLabel: '',
+  location: '',
 };
 
 /**
@@ -82,6 +95,8 @@ export function calendarFormFrom(c: CalendarRecord): CalendarForm {
     bufferMinutes: typeof c.buffer_minutes === 'number' ? c.buffer_minutes : Number(c.buffer_minutes ?? 15) || 0,
     maxAdvanceDays: Number(c.max_advance_days) || 30,
     notificationEmail: c.notification_email ?? '',
+    serviceLabel: c.service_label ?? '',
+    location: c.location ?? '',
   };
 }
 
@@ -97,6 +112,8 @@ export function calendarBody(form: CalendarForm, agentId?: string): Record<strin
     bufferMinutes: form.bufferMinutes,
     maxAdvanceDays: form.maxAdvanceDays,
     notificationEmail: form.notificationEmail || null,
+    serviceLabel: form.serviceLabel.trim() || null,
+    location: form.location.trim() || null,
   };
 }
 

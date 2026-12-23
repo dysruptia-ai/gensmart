@@ -13,24 +13,43 @@ import { join } from 'node:path';
 const src = (rel: string): string => readFileSync(join(__dirname, '..', rel), 'utf8');
 const worker = src('workers/message.worker.ts');
 
+/**
+ * El turno que responde el agente. Antes hay un camino aparte (web-104): a "Confirmo" se responde con una línea
+ * fija, se cuenta un mensaje y se termina (`return`), así que nunca se suman los dos.
+ */
+const confirmStart = worker.indexOf("if (reminderReply?.kind === 'confirm' && reminderReply.pure");
+const agentTurnStart = worker.indexOf('// Step 6: Fetch enabled tools');
+const confirmTurn = worker.slice(confirmStart, agentTurnStart);
+const agentTurn = worker.slice(agentTurnStart);
+
 /** Lo que hace el worker por turno: filas `assistant` que guarda y llamadas a incrementMessages. */
 function simulateTurn(intermediates: string[], finalText: string, imagesSent: number): { assistantRows: number; usage: number } {
   // saveMessages: una fila por texto intermedio + la final; send_media: una fila por imagen
   const assistantRows = intermediates.length + 1 + imagesSent;
   // incrementMessages: tantas veces como aparece en el cuerpo del turno (fuera de bucles)
-  const usage = (worker.match(/await incrementMessages\(/g) ?? []).length;
+  const usage = (agentTurn.match(/await incrementMessages\(/g) ?? []).length;
   void finalText;
   return { assistantRows, usage };
 }
 
 test('message.worker llama a incrementMessages una sola vez por turno y fuera de bucles', () => {
-  const calls = [...worker.matchAll(/await incrementMessages\(/g)];
+  assert.ok(confirmStart > 0 && agentTurnStart > confirmStart);
+  const calls = [...agentTurn.matchAll(/await incrementMessages\(/g)];
   assert.equal(calls.length, 1);
-  const at = calls[0]!.index!;
+  assert.equal(worker.match(/await incrementMessages\(/g)?.length, 2, 'el turno del agente y la respuesta fija a "Confirmo"');
+  const at = agentTurnStart + calls[0]!.index!;
   // Va después de guardar el turno completo (saveMessages) y no dentro del for de los intermedios
-  assert.ok(worker.indexOf('const savedMessages = await saveMessages(') < at);
+  const saved = worker.indexOf('const savedMessages = await saveMessages(');
+  assert.ok(saved > agentTurnStart && saved < at);
   const before = worker.slice(Math.max(0, at - 600), at);
   assert.ok(!/for \(/.test(before.split('Step 12')[1] ?? ''), 'el incremento no está dentro de un bucle');
+});
+
+test('"Confirmo" (web-104): una línea fija, 1 mensaje de cupo y ahí termina el turno', () => {
+  assert.equal(confirmTurn.match(/await saveMessages\(/g)?.length, 1);
+  assert.equal(confirmTurn.match(/await incrementMessages\(/g)?.length, 1);
+  assert.doesNotMatch(confirmTurn, /for \(|runToolLoop/);
+  assert.match(confirmTurn, /\n\s+return;\n\s+\}\s*$/);
 });
 
 test('las filas extra de una respuesta no suman cupo', () => {

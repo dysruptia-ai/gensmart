@@ -9,7 +9,9 @@ import InboxDialog from '../Inbox/InboxDialog';
 import { useOrgInfo } from '../useOrgInfo';
 import {
   BUFFER_MINUTES,
+  LOCATION_MAX,
   calendarTimezoneOptions,
+  SERVICE_LABEL_MAX,
   SLOT_DURATIONS,
   calendarBody,
   calendarFormFrom,
@@ -102,6 +104,21 @@ export default function CalendarFormDialog({ editing, agentId, createLabel, onCl
             onChange={(e) => setCal({ name: e.target.value })}
           />
           {touched && nameMissing && <span className={f.error}>{ts('nameRequired')}</span>}
+        </label>
+        <label className={f.field}>
+          <span className={f.label}>{ts('serviceLabel')}</span>
+          <input
+            className={f.input}
+            value={v.serviceLabel}
+            maxLength={SERVICE_LABEL_MAX}
+            onChange={(e) => setCal({ serviceLabel: e.target.value })}
+          />
+          <span className={f.help}>{ts('serviceLabelHint')}</span>
+        </label>
+        <label className={f.field}>
+          <span className={f.label}>{ts('location')}</span>
+          <input className={f.input} value={v.location} maxLength={LOCATION_MAX} onChange={(e) => setCal({ location: e.target.value })} />
+          <span className={f.help}>{ts('locationHint')}</span>
         </label>
         <label className={f.field}>
           <span className={f.label}>{ts('timezone')}</span>
