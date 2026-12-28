@@ -3,6 +3,7 @@
  * la vista previa. En la vista previa la cita se crea igual (la persona prueba de punta a punta), pero sin
  * contacto ni conversación, sin topes, sin resumen y sin correos.
  */
+import { notRevokedSql } from './team-messages';
 import { query } from '../config/database';
 import { redis } from '../config/redis';
 import {
@@ -140,14 +141,14 @@ async function meetingSummary(conversationId: string): Promise<string | null> {
   try {
     const messages = await query<{ role: string; content: string }>(
       `SELECT role, content FROM messages
-       WHERE conversation_id = $1 AND role IN ('user', 'assistant', 'human')
+       WHERE conversation_id = $1 AND role IN ('user', 'assistant', 'human') AND ${notRevokedSql()}
        ORDER BY created_at DESC LIMIT 20`,
       [conversationId]
     );
     if (messages.rows.length === 0) return null;
     const transcript = messages.rows
       .reverse()
-      .map((m) => `${m.role === 'user' ? 'Customer' : 'Agent'}: ${m.content}`)
+      .map((m) => `${m.role === 'user' ? 'Customer' : m.role === 'human' ? 'Team member' : 'Agent'}: ${m.content}`)
       .join('\n');
     const { chat } = await import('./llm.service');
     const response = await chat({
@@ -156,7 +157,7 @@ async function meetingSummary(conversationId: string): Promise<string | null> {
       messages: [
         {
           role: 'user',
-          content: `Based on this conversation, write a brief 2-3 sentence summary of what this upcoming meeting will be about. Focus on the customer's needs, interests, and any specific topics they want to discuss. Write in the same language the conversation was held in.\n\nConversation:\n${transcript}\n\nMeeting summary:`,
+          content: `Based on this conversation, write a brief 2-3 sentence summary of what this upcoming meeting will be about. Focus on the customer's needs, interests, and any specific topics they want to discuss. "Team member" lines were written by a person from the business, not by the customer: never present that person's name or details as the customer's. Write in the same language the conversation was held in.\n\nConversation:\n${transcript}\n\nMeeting summary:`,
         },
       ],
       temperature: 0.3,

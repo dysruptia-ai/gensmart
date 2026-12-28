@@ -186,7 +186,7 @@ test('history: human / intervention rows keep their legacy prefixes', () => {
     ],
     10
   );
-  assert.equal(h[0]!.content, '[Human agent responded]: hola');
+  assert.equal(h[0]!.content, '[Message written by a member of the business team (not the customer)]: hola');
   assert.equal(h[1]!.content, '[Intervention summary]: resumen');
 });
 

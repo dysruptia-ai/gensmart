@@ -9,6 +9,7 @@
  *  - buildHistory: turns stored message rows into the ChatMessage[] for the LLM.
  *  - buildCapturedValuesBlock: current values of captured variables.
  */
+import { TEAM_MESSAGE_PREFIX, TEAM_MESSAGES_RULE, isRevoked } from './team-messages';
 import type { ChatMessage, ChatResponse, ToolCall } from './llm.service';
 import { stripAndExtractToolCallArtifacts } from '../utils/text';
 import { capToolResult } from './prompt-assembly.service';
@@ -215,10 +216,14 @@ interface HistoryEntry {
   intermediates: string[];
 }
 
+/**
+ * web-106: lo que escribió una persona del negocio sigue con rol `assistant` (es el lado del negocio; con rol
+ * `user` el modelo le respondería al asesor como si fuera el cliente), con una marca que dice quién lo escribió.
+ */
 function rowToEntry(m: HistoryRow): HistoryEntry {
   const content =
     m.role === 'human'
-      ? `[Human agent responded]: ${m.content}`
+      ? `${TEAM_MESSAGE_PREFIX}${m.content}`
       : m.role === 'system'
         ? `[Intervention summary]: ${m.content}`
         : m.content;
@@ -234,22 +239,33 @@ function rowToEntry(m: HistoryRow): HistoryEntry {
 
 /** web-96: nota para el LLM cuando un asesor respondió desde la app WhatsApp Business (coexistencia). */
 export const BUSINESS_APP_NOTE =
-  'A human advisor from the business took part in this conversation from their phone (WhatsApp Business app). Respect what they agreed with the customer and do not repeat what they already resolved.';
+  'A human advisor from the business took part in this conversation from their phone (WhatsApp Business app). Respect what they agreed with the customer and do not repeat what they already resolved. ' +
+  TEAM_MESSAGES_RULE;
+
+/** web-106: la nota equivalente cuando la persona respondió desde la Bandeja (takeover). */
+export const TEAM_TAKEOVER_NOTE =
+  'A person from the business team took part in this conversation. Respect what they agreed with the customer and do not repeat what they already resolved. ' +
+  TEAM_MESSAGES_RULE;
 
 /**
  * web-96: bloque por conversación (no el system estable, patrón web-76d) si el historial que va al LLM tiene
  * mensajes `human` escritos desde la app WhatsApp Business (`metadata.source = 'business_app'`, eco o
- * historial importado). buildHistory los presenta igual que los del takeover. Worker y preview la usan.
+ * historial importado). web-106: con mensajes `human` solo de la Bandeja, la nota del takeover.
+ * buildHistory presenta los dos igual. Worker y preview la usan.
  */
 export function buildBusinessAppNoteBlock(rows: HistoryRow[]): string | null {
-  return rows.some((r) => r.role === 'human' && r.metadata?.['source'] === 'business_app') ? BUSINESS_APP_NOTE : null;
+  const team = rows.filter((r) => r.role === 'human' && !isRevoked(r));
+  if (team.length === 0) return null;
+  return team.some((r) => r.metadata?.['source'] === 'business_app') ? BUSINESS_APP_NOTE : TEAM_TAKEOVER_NOTE;
 }
 
 /**
  * Rows must be in chronological order and already filtered for roles / cart
  * markers. Rows flagged metadata.intermediate are the assistant text that was
  * sent before tools ran; they are folded into the following final assistant
- * row so they do not count against contextWindow.
+ * row so they do not count against contextWindow. Rows the owner deleted in the
+ * WhatsApp Business app (metadata.revoked, web-106) never reach the model; an
+ * edited row already holds only its final text.
  */
 export function buildHistory(
   rows: HistoryRow[],
@@ -259,6 +275,14 @@ export function buildHistory(
   const entries: HistoryEntry[] = [];
   let pending: string[] = [];
   for (const row of rows) {
+    if (isRevoked(row)) {
+      // The texts sent before it were not deleted: they stay in their place
+      if (row.role === 'assistant' && !row.metadata?.['intermediate'] && pending.length > 0) {
+        entries.push({ role: 'assistant', content: pending.join('\n\n'), intermediates: [] });
+        pending = [];
+      }
+      continue;
+    }
     if (row.role === 'assistant' && row.metadata?.['intermediate']) {
       if (row.content.trim()) pending.push(row.content);
       continue;

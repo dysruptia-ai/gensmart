@@ -4,6 +4,7 @@
  * `conversation:update`, igual que antes en la ruta. Si algo no se cumple lanza AppError con el mismo
  * status y código que respondía la ruta, y el lote convierte ese código en el motivo del salto.
  */
+import { notRevokedSql } from './team-messages';
 import { INBOX_LIMITS, limitsForAgent, type AgentLimitsInput } from '@gensmart/shared';
 import { query } from '../config/database';
 import { getIO } from '../config/websocket';
@@ -65,14 +66,14 @@ export async function releaseToAgent(conv: ReleasableConversation, actorUserId: 
     try {
       const humanMessages = await query<{ role: string; content: string }>(
         `SELECT role, content FROM messages
-         WHERE conversation_id = $1 AND role IN ('human', 'user') AND created_at >= $2
+         WHERE conversation_id = $1 AND role IN ('human', 'user') AND created_at >= $2 AND ${notRevokedSql()}
          ORDER BY created_at ASC`,
         [conversationId, conv.taken_over_at]
       );
 
       if (humanMessages.rows.length > 0) {
         const interventionText = humanMessages.rows
-          .map((m) => m.role === 'human' ? `Human Agent (team member): ${m.content}` : `Customer: ${m.content}`)
+          .map((m) => m.role === 'human' ? `Team Member (staff): ${m.content}` : `Customer: ${m.content}`)
           .join('\n');
 
         // web-76: en el idioma de la organización (antes salía siempre en inglés)

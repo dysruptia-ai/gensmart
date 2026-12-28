@@ -8,6 +8,8 @@ import { getChannelMeta } from './channelMeta';
 import { isOverGoal, waitTimes, waitTitle, type GoalConfig } from './inboxGoal';
 import { contactName, formatScore, initialsOf, isRecentlyActive, relativeTime, snoozeLabel } from './inboxFormat';
 import { highlightMatch, matchesQuery } from './inboxSearch';
+import { plainMessage } from '@/lib/message-format';
+import { isImportError } from './businessApp';
 import type { ConversationRow } from './types';
 import styles from './InboxRow.module.css';
 
@@ -91,8 +93,11 @@ function InboxRow({
   const last = match
     ? { content: match.content, role: match.role, sentById: match.sentById ?? null, sentByName: match.sentByName ?? null }
     : row.lastMessage;
+  // web-106: eliminado desde la app: ni el texto ni quién lo escribió
+  const deleted = !match && row.lastMessage?.revoked === true;
   let author = '';
-  if (last?.role === 'human') {
+  if (deleted) author = '';
+  else if (last?.role === 'human') {
     const mine = last.sentById ? last.sentById === userId : takenByMe;
     author = mine ? t('inbox.row.you') : last.sentByName || row.takeoverUserName || t('inbox.row.team');
   } else if (last?.role === 'assistant') {
@@ -107,6 +112,8 @@ function InboxRow({
   const undelivered = isWhatsApp && !!row.lastOutboundUndelivered;
   const windowClosed =
     isWhatsApp && row.status !== 'closed' && row.lastCustomerMessageAt !== undefined && !isWhatsAppWindowOpen(row.lastCustomerMessageAt, now);
+  // web-106: la vista previa, sin las marcas de formato (`**`, `*`, `_`)
+  const preview = !last ? t('inbox.row.noMessages') : deleted ? t('inbox.row.messageDeleted') : isImportError(last.content) ? t('inbox.businessApp.importError') : plainMessage(last.content);
   // La fila abierta no se ve como no leída
   const unread = !!row.unread && !current;
   // web-52b: actividad en los últimos 2 minutos (como producción); `now` se actualiza solo
@@ -168,7 +175,7 @@ function InboxRow({
               seg.match ? <mark key={i}>{seg.text}</mark> : <React.Fragment key={i}>{seg.text}</React.Fragment>,
             )
           ) : (
-            last?.content ?? t('inbox.row.noMessages')
+            preview
           )}
         </span>
         {match && !contactMatches && (

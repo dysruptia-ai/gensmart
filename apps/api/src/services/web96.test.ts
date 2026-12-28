@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Job } from 'bullmq';
 import { echoCustomerPhone, humanIdleMinutes, HUMAN_IDLE_JOB_PREFIX } from './coexistence-echo.service';
-import { BUSINESS_APP_NOTE, buildBusinessAppNoteBlock, buildHistory } from './tool-loop.service';
+import { BUSINESS_APP_NOTE, TEAM_TAKEOVER_NOTE, buildBusinessAppNoteBlock, buildHistory } from './tool-loop.service';
 
 const src = (p: string): string => readFileSync(join(__dirname, '..', p), 'utf8');
 
@@ -33,11 +33,11 @@ test('teléfono del cliente: `to`, o el wa_id del contacto', () => {
   assert.equal(echoCustomerPhone({}, undefined), null);
 });
 
-test('nota para el LLM solo con mensajes de la app; buildHistory los trata igual que el takeover', () => {
+test('nota para el LLM: la de la app o la del takeover (web-106); buildHistory los trata igual que el takeover', () => {
   const app = { role: 'human', content: 'Te lo dejo en 50', metadata: { source: 'business_app' } };
   const takeover = { role: 'human', content: 'Te lo dejo en 50', metadata: { sentBy: 'u1' } };
   assert.equal(buildBusinessAppNoteBlock([{ role: 'user', content: 'hola' }, app]), BUSINESS_APP_NOTE);
-  assert.equal(buildBusinessAppNoteBlock([takeover]), null);
+  assert.equal(buildBusinessAppNoteBlock([takeover]), TEAM_TAKEOVER_NOTE); // web-106
   assert.equal(buildBusinessAppNoteBlock([{ role: 'user', content: 'x', metadata: { source: 'business_app' } }]), null);
   assert.deepEqual(buildHistory([app], 10), buildHistory([takeover], 10));
 });
@@ -381,7 +381,7 @@ test('web-96 con la base', { skip: !dbEnabled }, async (t) => {
       assert.ok(asText(last.content).includes('Quiero 2 cajas\n¿Llegan mañana?'), 'los pendientes entran como el mensaje actual');
       const occurrences = sent.filter((m) => asText(m.content).includes('Quiero 2 cajas')).length;
       assert.equal(occurrences, 1, 'el LLM no ve los pendientes dos veces');
-      assert.ok(sent.some((m) => m.role === 'assistant' && asText(m.content).includes('[Human agent responded]: Te escribo yo, soy Ana')));
+      assert.ok(sent.some((m) => m.role === 'assistant' && asText(m.content).includes('[Message written by a member of the business team (not the customer)]: Te escribo yo, soy Ana')));
       assert.ok(sent.some((m) => m.role === 'system' && asText(m.content).includes(BUSINESS_APP_NOTE)), 'nota de la app en el system');
 
       const r = await rows(conv);

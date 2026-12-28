@@ -7,7 +7,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import AgentStepsBlock from '../Inbox/AgentStepsBlock';
 import { capturedInTest } from './editorFormat';
 import { MESSAGE_LINK_REL } from '@/lib/linkify';
-import LinkifiedText from '@/components/app/LinkifiedText/LinkifiedText';
+import MessageText from '@/components/app/MessageText/MessageText';
 import styles from './TestChat.module.css';
 
 interface PreviewMedia {
@@ -138,7 +138,7 @@ export default function TestChat({ agentId, systemPrompt, draft, mode, onClose, 
           m.role === 'user' ? (
             <div key={m.id} className={styles.out}>
               {/* web-79: los enlaces se abren con un clic, como en la bandeja (web-78) */}
-              <LinkifiedText text={m.content} linkClassName={styles.textLink} />
+              <MessageText text={m.content} linkClassName={styles.textLink} />
             </div>
           ) : (
             <div key={m.id} className={styles.inGroup}>
@@ -149,7 +149,7 @@ export default function TestChat({ agentId, systemPrompt, draft, mode, onClose, 
               )}
               {m.metadata?.previewLinkButtons?.map((lb, idx) => (
                 <div key={`lb-${idx}`} className={styles.in}>
-                  {lb.body}
+                  <MessageText text={lb.body} linkClassName={styles.textLink} />
                   <a href={lb.url} target="_blank" rel={MESSAGE_LINK_REL} className={styles.linkButton}>
                     {lb.text}
                   </a>
@@ -157,7 +157,7 @@ export default function TestChat({ agentId, systemPrompt, draft, mode, onClose, 
               ))}
               <div className={m.error ? `${styles.in} ${styles.inError}` : styles.in}>
                 {m.error && <AlertCircle size={14} aria-hidden="true" className={styles.errIcon} />}
-                {m.error ? m.content : <LinkifiedText text={m.content} linkClassName={styles.textLink} />}
+                {m.error ? m.content : <MessageText text={m.content} linkClassName={styles.textLink} />}
               </div>
               {m.metadata?.previewMedia?.map((media, idx) => (
                 <div key={idx} className={styles.media}>

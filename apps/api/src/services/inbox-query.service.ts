@@ -13,6 +13,8 @@
  * "Necesitan a alguien"; está en "Mías" (grupo "Pospuestas"). Al volver queda `follow_up_at`.
  */
 
+import { notRevokedSql } from './team-messages';
+
 export type InboxView = 'all' | 'needs' | 'mine' | 'closed';
 
 export const INBOX_VIEWS: readonly InboxView[] = ['all', 'needs', 'mine', 'closed'];
@@ -199,7 +201,7 @@ export function buildInboxConditions(input: InboxFilterInput): SqlFilter {
     const like = (col: string) => `gs_search_norm(${col}) LIKE gs_search_norm(${p}) ESCAPE '\\'`;
     conditions.push(`(${like('co.name')} OR ${like('co.phone')} OR ${like('co.email')}
       OR c.id IN (SELECT sm.conversation_id FROM messages sm
-        WHERE sm.role IN ${SEARCHABLE_ROLES_SQL} AND ${like('sm.content')}))`);
+        WHERE sm.role IN ${SEARCHABLE_ROLES_SQL} AND ${notRevokedSql('sm')} AND ${like('sm.content')}))`);
   }
   for (const list of [input.labelIds, input.extraLabelIds]) {
     const labelIds = uniq(list ?? []);

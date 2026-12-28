@@ -6,10 +6,11 @@
  *   conversaciones en carreras.
  * - `jobId` = fila + intento: el mismo intento no se encola dos veces (webhook y barrido).
  * - Barrido cada 5 minutos: filas sin procesar de más de 2 minutos y con menos de 3 intentos.
+ * - web-106: el mismo barrido cierra las sincronizaciones de las que Meta ya no manda nada.
  */
 import { Worker, Job } from 'bullmq';
 import { coexistenceSyncQueue, createBullConnection } from '../config/queues';
-import { pendingPayloads, processCoexistencePayload } from '../services/coexistence-import.service';
+import { closeStaleSyncs, pendingPayloads, processCoexistencePayload } from '../services/coexistence-import.service';
 
 interface CoexistenceSyncJob {
   payloadId: string;
@@ -49,6 +50,7 @@ export function startCoexistenceSyncWorker(): Worker<CoexistenceSyncJob> {
   if (!started) {
     started = true;
     const timer = setInterval(() => {
+      closeStaleSyncs().catch((err: unknown) => console.error('[coexistence-sync] Stale sync check failed:', (err as Error).message));
       sweepCoexistencePayloads().catch((err: unknown) => console.error('[coexistence-sync] Sweep failed:', (err as Error).message));
     }, SWEEP_INTERVAL_MS);
     timer.unref();

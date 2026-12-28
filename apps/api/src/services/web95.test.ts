@@ -290,7 +290,7 @@ test('contexto: un mensaje human de business_app entra al historial del LLM como
   ] as HistoryRow[];
   const out = buildHistory(rows, 20);
   assert.deepEqual(out.map((m) => [m.role, m.content]), [
-    ['user', 'hola'], ['assistant', '[Human agent responded]: claro, te ayudo'], ['assistant', '[Human agent responded]: del takeover'], ['user', 'gracias'],
+    ['user', 'hola'], ['assistant', '[Message written by a member of the business team (not the customer)]: claro, te ayudo'], ['assistant', '[Message written by a member of the business team (not the customer)]: del takeover'], ['user', 'gracias'],
   ]);
 });
 

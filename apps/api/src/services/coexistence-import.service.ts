@@ -20,6 +20,7 @@ import { recordChannelAuthFailure } from './channel-health.service';
 import { sanitizeCustomerName, sanitizePhone } from './contact-identity';
 import { checkContactLimit } from './contact.service';
 import { notifyContactLimitReached } from './usage.service';
+import { orgSummaryLanguage, type SummaryLang } from './summary-language';
 import { HISTORY_SHARING_OFF_CODE } from './whatsapp-coexistence.service';
 
 export const MAX_ATTEMPTS = 3;
@@ -177,6 +178,7 @@ export async function processContactsPayload(row: PayloadRow, deps: ImportDeps):
   await addSyncCounts(deps, row.agent_id, 'contacts', counts as unknown as Record<string, number>, {
     status: 'completed',
     completed_at: deps.now().toISOString(),
+    ...(items.length === 0 ? { note: 'no_data' } : {}),
   });
   return counts;
 }
@@ -206,12 +208,29 @@ export interface HistoryCounts {
   media_placeholders: number;
   skipped_no_phone: number;
   skipped_limit: number;
+  /** web-106: hilos que solo traían mensajes que Meta no pudo sincronizar (no se crea la conversación). */
+  skipped_errors: number;
 }
+
+/**
+ * web-106: elementos del historial que Meta no pudo sincronizar. La documentación del webhook `history` no
+ * describe este caso; en la práctica llega `type: "errors"`. `unsupported` (con `errors[]`) es el formato
+ * documentado del webhook `messages`, y se trata igual.
+ */
+export function isHistoryErrorMessage(msg: HistoryMessage): boolean {
+  return msg.type === 'errors' || msg.type === 'unsupported' || (Array.isArray(msg['errors']) && msg['errors'].length > 0);
+}
+
+export const HISTORY_ERROR_TEXT: Record<SummaryLang, string> = {
+  es: '[Mensaje que Meta no pudo importar]',
+  en: '[Message that Meta could not import]',
+};
 
 const CAPTION_TYPES = ['image', 'video', 'document'];
 
 /** Texto y metadatos de un mensaje del historial. */
-export function historyMessageContent(msg: HistoryMessage): { content: string; mediaPlaceholder: boolean } {
+export function historyMessageContent(msg: HistoryMessage, lang: SummaryLang = 'es'): { content: string; mediaPlaceholder: boolean } {
+  if (isHistoryErrorMessage(msg)) return { content: HISTORY_ERROR_TEXT[lang], mediaPlaceholder: false };
   const type = typeof msg.type === 'string' ? msg.type : 'unknown';
   if (type === 'text') {
     const body = typeof msg.text?.body === 'string' ? msg.text.body : '';
@@ -311,6 +330,7 @@ async function importThread(
   resolver: ContactResolver,
   counts: HistoryCounts,
   touched: Map<string, ConvRef>,
+  lang: SummaryLang,
 ): Promise<void> {
   const phone = normalizeWaPhone(thread.id) ?? normalizeWaPhone(thread.context?.wa_id);
   if (!phone) {
@@ -322,6 +342,10 @@ async function importThread(
     .filter((x): x is { m: HistoryMessage; at: Date; extId: string } => x.at !== null && x.extId !== null)
     .sort((a, b) => a.at.getTime() - b.at.getTime());
   if (msgs.length === 0) return;
+  if (msgs.every((x) => isHistoryErrorMessage(x.m))) {
+    counts.skipped_errors += 1;
+    return;
+  }
 
   const contact = await resolver.resolve(phone, null);
   if (!contact.id) {
@@ -356,9 +380,10 @@ async function importThread(
     seen.add(extId);
     const from = normalizeWaPhone(m.from);
     const fromCustomer = (typeof m.from_user_id === 'string' && m.from_user_id !== '') || (from !== null && from !== businessPhone);
-    const { content, mediaPlaceholder } = historyMessageContent(m);
+    const { content, mediaPlaceholder } = historyMessageContent(m, lang);
     if (mediaPlaceholder) counts.media_placeholders += 1;
     const meta: Record<string, unknown> = { imported: true, ...(mediaPlaceholder ? { media_placeholder: true } : {}) };
+    if (isHistoryErrorMessage(m)) meta['import_error'] = true;
     if (!fromCustomer) meta['source'] = 'business_app';
     roles.push(fromCustomer ? 'user' : 'human');
     contents.push(content);
@@ -413,7 +438,7 @@ export interface HistoryResult {
 
 export async function processHistoryPayload(row: PayloadRow, deps: ImportDeps): Promise<HistoryResult> {
   const chunks = sortHistoryChunks(Array.isArray(row.payload['history']) ? (row.payload['history'] as HistoryChunk[]) : []);
-  const counts: HistoryCounts = { threads: 0, messages: 0, duplicates: 0, media_placeholders: 0, skipped_no_phone: 0, skipped_limit: 0 };
+  const counts: HistoryCounts = { threads: 0, messages: 0, duplicates: 0, media_placeholders: 0, skipped_no_phone: 0, skipped_limit: 0, skipped_errors: 0 };
   const progress: Record<string, number> = {};
   let declined = false;
   let completed = false;
@@ -431,6 +456,7 @@ export async function processHistoryPayload(row: PayloadRow, deps: ImportDeps): 
 
   const resolver = new ContactResolver(deps, agent.organization_id, agent.id);
   const touched = new Map<string, ConvRef>();
+  const lang = await orgSummaryLanguage(agent.organization_id);
 
   for (const chunk of chunks) {
     if ((chunk.errors ?? []).some((e) => Number(e?.code) === HISTORY_SHARING_OFF_CODE)) {
@@ -442,7 +468,7 @@ export async function processHistoryPayload(row: PayloadRow, deps: ImportDeps): 
     if (Number.isFinite(phase) && Number.isFinite(prog)) progress[String(phase)] = Math.max(progress[String(phase)] ?? 0, prog);
     if (Number.isFinite(prog) && prog >= 100) completed = true;
     for (const thread of Array.isArray(chunk.threads) ? chunk.threads : []) {
-      await importThread(deps, agent, businessPhone, thread, resolver, counts, touched);
+      await importThread(deps, agent, businessPhone, thread, resolver, counts, touched, lang);
     }
   }
 
@@ -496,6 +522,45 @@ async function addSyncCounts(
      WHERE a.id = $1 AND a.whatsapp_config IS NOT NULL`,
     [agentId, type, JSON.stringify(counts), JSON.stringify(statusPatch), JSON.stringify(progress)],
   );
+}
+
+/** Plazo sin noticias de Meta para dar una sincronización por terminada, y el tope (la ventana de Meta es de 24 h). */
+export const SYNC_QUIET_HOURS = 6;
+export const SYNC_MAX_HOURS = 23;
+
+/**
+ * web-106: Meta no avisa cuando no hay nada que importar (una fase sin historial no manda webhooks, y de los
+ * contactos no hay señal de fin). Cierra las sincronizaciones pedidas que llevan 6 h sin recibir nada, o 23 h
+ * en total. `no_data` si no llegó ninguna fila. Si algo llega después, se importa igual y suma sus conteos.
+ */
+export async function closeStaleSyncs(deps: Pick<ImportDeps, 'query' | 'now'> = defaultImportDeps): Promise<number> {
+  let closed = 0;
+  for (const [type, field] of [['contacts', 'smb_app_state_sync'], ['history', 'history']] as const) {
+    const r = await deps.query(
+      `WITH stale AS (
+         SELECT a.id, p.last_at
+         FROM agents a
+         CROSS JOIN LATERAL (SELECT (a.whatsapp_config->'coexistence_sync'->$1->>'requested_at')::timestamptz AS at) req
+         LEFT JOIN LATERAL (
+           SELECT MAX(received_at) AS last_at FROM coexistence_sync_payloads
+           WHERE agent_id = a.id AND field = $2 AND received_at >= req.at - interval '1 minute') p ON true
+         WHERE a.whatsapp_config->>'connection_mode' = 'coexistence'
+           AND a.whatsapp_config->'coexistence_sync'->$1->>'status' = 'requested'
+           AND (GREATEST(req.at, p.last_at) < $3::timestamptz - make_interval(hours => $4)
+             OR req.at < $3::timestamptz - make_interval(hours => $5))
+       )
+       UPDATE agents a
+       SET whatsapp_config = jsonb_set(a.whatsapp_config, ARRAY['coexistence_sync', $1::text],
+             (a.whatsapp_config->'coexistence_sync'->$1)
+               || jsonb_build_object('status', 'completed', 'completed_at', $6::text)
+               || CASE WHEN s.last_at IS NULL THEN '{"note":"no_data"}'::jsonb ELSE '{"note":"timeout"}'::jsonb END)
+       FROM stale s
+       WHERE a.id = s.id AND a.whatsapp_config->'coexistence_sync'->$1->>'status' = 'requested'`,
+      [type, field, deps.now().toISOString(), SYNC_QUIET_HOURS, SYNC_MAX_HOURS, deps.now().toISOString()],
+    );
+    closed += r.rowCount ?? 0;
+  }
+  return closed;
 }
 
 // ── Desconexión ──────────────────────────────────────────────────────────────

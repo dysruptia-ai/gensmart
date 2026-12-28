@@ -1,3 +1,4 @@
+import { notRevokedSql } from '../services/team-messages';
 import { Router, Request, Response, NextFunction } from 'express';
 import { cancelConversationFollowups, followupStoppedByGoal, scheduledFollowupOf, unmetRequestedTime } from '../services/proactive-followup.service';
 import { requireAuth } from '../middleware/auth';
@@ -188,6 +189,8 @@ router.get(
         last_message_at: string | null;
         message_count: number;
         created_at: string;
+        last_message_id: string | null;
+        last_message_revoked: boolean | null;
         last_message_content: string | null;
         last_message_role: string | null;
         last_message_sent_by_name: string | null;
@@ -221,6 +224,7 @@ router.get(
            c.channel, c.status, c.taken_over_by,
            u.name as takeover_user_name,
            c.ai_score, c.captured_variables, c.last_message_at, c.message_count, c.created_at,
+           lm.id AS last_message_id, (lm.metadata->>'revoked' = 'true') AS last_message_revoked,
            lm.content as last_message_content, lm.role as last_message_role,
            lm.metadata->'sentBy'->>'name' as last_message_sent_by_name,
            lm.metadata->'sentBy'->>'id' as last_message_sent_by_id,
@@ -239,7 +243,7 @@ router.get(
          LEFT JOIN users u ON c.taken_over_by = u.id
          LEFT JOIN users cb ON c.closed_by = cb.id
          LEFT JOIN LATERAL (
-           SELECT content, role, metadata FROM messages
+           SELECT id, content, role, metadata FROM messages
            WHERE conversation_id = c.id
            ORDER BY created_at DESC LIMIT 1
          ) lm ON true
@@ -265,7 +269,7 @@ router.get(
            SELECT left(m.content, 2000) AS content, m.role, m.created_at,
                   m.metadata->'sentBy'->>'name' AS sent_by_name, m.metadata->'sentBy'->>'id' AS sent_by_id
            FROM messages m
-           WHERE m.conversation_id = p.id AND m.role IN ('user', 'assistant', 'human')
+           WHERE m.conversation_id = p.id AND m.role IN ('user', 'assistant', 'human') AND ${notRevokedSql('m')}
              AND gs_search_norm(m.content) LIKE gs_search_norm($${paramIndex + 4}) ESCAPE '\\'
            ORDER BY m.created_at DESC LIMIT 1
          ) sm ON true
@@ -327,7 +331,10 @@ router.get(
               : null,
           lastMessage: row.last_message_content
             ? {
-                content: row.last_message_content.slice(0, 100),
+                id: row.last_message_id,
+                // web-106: eliminado desde la app: el texto no sale en la lista
+                content: row.last_message_revoked ? '' : row.last_message_content.slice(0, 100),
+                ...(row.last_message_revoked ? { revoked: true } : {}),
                 role: row.last_message_role,
                 sentByName: row.last_message_sent_by_name,
                 sentById: row.last_message_sent_by_id,

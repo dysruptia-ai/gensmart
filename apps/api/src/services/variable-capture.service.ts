@@ -6,6 +6,7 @@ import { NAME_FIELD_PATTERNS, EMAIL_FIELD_PATTERNS, PHONE_FIELD_PATTERNS } from 
 import { isPhoneVariable } from '@gensmart/shared';
 import { checkContactLimit } from './contact.service';
 import { notifyContactLimitReached } from './usage.service';
+import { TEAM_VALUE_REJECTED, isTeamOnlyValueIn, type IdentityKind } from './team-messages';
 
 export { NAME_FIELD_PATTERNS, EMAIL_FIELD_PATTERNS, PHONE_FIELD_PATTERNS };
 
@@ -92,13 +93,34 @@ interface CaptureResult {
   message: string;
 }
 
+/** Qué dato del contacto guarda la variable: `mapsTo` manda; si no, el nombre de la variable. */
+function contactFieldOf(varName: string, mapsTo?: string): IdentityKind | 'custom' {
+  if (mapsTo === 'name' || mapsTo === 'email' || mapsTo === 'phone') return mapsTo;
+  if (mapsTo && mapsTo !== 'none') return 'custom';
+  // Legacy fallback: check variable name against known patterns
+  const nameLower = varName.toLowerCase();
+  if (NAME_FIELD_PATTERNS.includes(nameLower)) return 'name';
+  if (EMAIL_FIELD_PATTERNS.includes(nameLower)) return 'email';
+  if (PHONE_FIELD_PATTERNS.includes(nameLower)) return 'phone';
+  return 'custom';
+}
+
+/** web-106: nombre, correo o teléfono (también por el tipo de la variable); null si es otro dato. */
+export function identityKindOf(variable: Pick<AgentVariable, 'name' | 'mapsTo'> & { type?: string }): IdentityKind | null {
+  const field = contactFieldOf(variable.name, variable.mapsTo);
+  if (field !== 'custom') return field;
+  return variable.type === 'email' || variable.type === 'phone' ? variable.type : null;
+}
+
 /** Handle a capture_variable tool call from the LLM */
 export async function handleCaptureVariable(
   conversationId: string,
   variableName: string,
   variableValue: string,
   agentVariables: AgentVariable[],
-  io?: import('socket.io').Server
+  io?: import('socket.io').Server,
+  /** web-106: what the customer just wrote (not saved yet when the tools run). */
+  customerText = ''
 ): Promise<CaptureResult> {
   // Validate variable name exists in agent config
   const varDef = agentVariables.find(
@@ -121,6 +143,12 @@ export async function handleCaptureVariable(
       success: false,
       message: `Invalid value '${variableValue}' for enum variable '${variableName}'. Allowed: ${varDef.options.join(', ')}`,
     };
+  }
+
+  // web-106: a name, email or phone that only a team member wrote is never the customer's
+  const kind = identityKindOf(varDef);
+  if (kind && (await isTeamOnlyValueIn(conversationId, kind, variableValue, customerText))) {
+    return { success: false, message: TEAM_VALUE_REJECTED };
   }
 
   // Fetch conversation to get captured_variables and contact_id
@@ -193,18 +221,7 @@ async function syncVariableToContact(
 ): Promise<void> {
   // Determine which CRM field this variable maps to
   // Priority: explicit mapsTo config > legacy name matching (backward compat)
-  let targetField: 'name' | 'email' | 'phone' | 'custom' = 'custom';
-
-  if (mapsTo === 'name' || mapsTo === 'email' || mapsTo === 'phone') {
-    targetField = mapsTo;
-  } else if (!mapsTo || mapsTo === 'none') {
-    // Legacy fallback: check variable name against known patterns
-    const nameLower = varName.toLowerCase();
-
-    if (NAME_FIELD_PATTERNS.includes(nameLower)) targetField = 'name';
-    else if (EMAIL_FIELD_PATTERNS.includes(nameLower)) targetField = 'email';
-    else if (PHONE_FIELD_PATTERNS.includes(nameLower)) targetField = 'phone';
-  }
+  const targetField = contactFieldOf(varName, mapsTo);
 
   if (!contactId) {
     // Auto-create contact

@@ -5,11 +5,11 @@ import { CalendarClock, FileText, Image as ImageIcon, LayoutTemplate, Mic, Refre
 import { useTranslation } from '@/hooks/useTranslation';
 import { clockTime } from './inboxFormat';
 import AgentStepsBlock from './AgentStepsBlock';
-import LinkifiedText from '@/components/app/LinkifiedText/LinkifiedText';
+import MessageText from '@/components/app/MessageText/MessageText';
 import { MESSAGE_LINK_REL, readLinkButton } from '@/lib/linkify';
 import { deliveryReason, humanTemplateName } from './whatsappTemplates';
 import { sentWithHumanAgentTag } from './metaWindow';
-import { isFromBusinessApp } from './businessApp';
+import { isFromBusinessApp, isImportError } from './businessApp';
 import { appointmentTag, isProactiveMessage } from './proactive';
 import type { ThreadMessage } from './types';
 import styles from './ThreadBubble.module.css';
@@ -150,7 +150,11 @@ function ThreadBubble({
               </a>
             )}
             {metadata.media.type === 'video' && <video src={metadata.media.url} controls className={styles.mediaImage} />}
-            {metadata.media.caption && <p className={styles.caption}>{metadata.media.caption}</p>}
+            {metadata.media.caption && (
+              <div className={styles.caption}>
+                <MessageText text={metadata.media.caption} linkClassName={styles.textLink} singleStar={channel === 'web' ? 'em' : 'bold'} />
+              </div>
+            )}
           </div>
         )}
         {images.length > 0 ? (
@@ -174,9 +178,13 @@ function ThreadBubble({
           </span>
         ) : null}
         {!hideText && text && (
-          <p className={styles.text}>
-            <LinkifiedText text={text} linkClassName={styles.textLink} />
-          </p>
+          <div className={styles.text}>
+            {isImportError(text) ? (
+              t('inbox.businessApp.importError')
+            ) : (
+              <MessageText text={text} linkClassName={styles.textLink} singleStar={channel === 'web' ? 'em' : 'bold'} />
+            )}
+          </div>
         )}
         {linkButton && (
           <div className={styles.handoff}>

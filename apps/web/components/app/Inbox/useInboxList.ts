@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
+import { updatedLastMessage } from './businessApp';
 import { listApiQuery, rowMatches, savedViewAsFilters, sortRows, withNeeds } from './inboxFormat';
 import type { ConversationRow, InboxCounts, InboxFilters, LabelRef, ListResponse, MessageRole, SavedViewFilters } from './types';
 
@@ -11,6 +12,7 @@ export interface RowPatch {
   conversationId: string;
   /** Mensaje nuevo (sube la conversación y cambia el último mensaje). */
   message?: {
+    id?: string;
     role: MessageRole;
     content: string;
     createdAt: string;
@@ -19,6 +21,8 @@ export interface RowPatch {
     /** web-48: estado del canal para "No entregado". */
     deliveryStatus?: string | null;
   };
+  /** web-106: editado o eliminado desde la app; solo cambia la vista previa si es el último mensaje. */
+  messageUpdate?: { id: string; content?: string; revoked?: boolean };
   status?: ConversationRow['status'];
   takenOverBy?: string | null;
   takeoverUserName?: string | null;
@@ -189,7 +193,7 @@ export function useInboxList(
     (p: RowPatch) => {
       const current = rowsRef.current.find((r) => r.id === p.conversationId);
       if (!current) {
-        if (!searchRef.current) mergeFirstPage();
+        if (!searchRef.current && !p.messageUpdate) mergeFirstPage();
         return;
       }
       // El número de "Sin leer" se ajusta fuera del updater (React puede llamarlo dos veces)
@@ -199,8 +203,10 @@ export function useInboxList(
         if (index < 0) return prev;
         let row: ConversationRow = { ...prev[index]! };
         let lastCustomerAt = row.waitingSince;
+        if (p.messageUpdate) row.lastMessage = updatedLastMessage(row.lastMessage, p.messageUpdate);
         if (p.message) {
           row.lastMessage = {
+            id: p.message.id ?? null,
             content: p.message.content.slice(0, 100),
             role: p.message.role,
             sentByName: p.message.sentByName ?? null,

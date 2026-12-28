@@ -31,6 +31,7 @@ import { checkContactLimit } from '../services/contact.service';
 import { notifyContactLimitReached } from '../services/usage.service';
 import { requireRole } from '../middleware/requireRole';
 import { AGENT_ADMIN_ROLES } from '../services/access-rules';
+import { fillInstagramContactName } from '../services/instagram-profile.service';
 import { registerReminderReply } from '../services/appointment-replies.service';
 
 const router = Router();
@@ -243,6 +244,9 @@ async function processMessagingEvent(instagramId: string, event: InstagramEvent)
       })
       .catch((err) => console.error('[contacts] Failed to check contact limit:', err));
   }
+
+  // web-106: nombre del perfil, una vez por persona. Se espera (máx. 5 s) para que la conversación ya salga con él.
+  if (pageToken) await fillInstagramContactName({ organizationId: agent.organization_id, contactId, igsid: psid, pageToken });
 
   // Find or create active conversation
   const existingConv = await query<{ id: string; status: string }>(

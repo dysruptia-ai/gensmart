@@ -2,6 +2,7 @@ import { query } from '../config/database';
 import { chat } from './llm.service';
 import { knownService } from '@gensmart/shared';
 import { fillMissingContactIdentity, identityFromVariables } from './contact-identity';
+import { dropTeamIdentity, notRevokedSql } from './team-messages';
 import { orgSummaryLanguage, summaryLanguageRule } from './summary-language';
 
 export interface ScoringResult {
@@ -17,9 +18,17 @@ export interface ScoringResult {
  */
 export const SCORING_VARIABLES_RULES = `Rules for "variables":
 - Only include data the CUSTOMER (USER lines) said about themselves: name, email, phone, company, city, and what they asked for or are interested in.
+- TEAM MEMBER lines were written by a person from the business, not by the customer. Never use that person's name, email, phone or any other detail as the customer's, neither here nor in the summary.
 - Never include anything the agent (ASSISTANT lines) said, nor business data such as prices, plans, costs, schedules, opening days, trial periods, policies or contact methods offered by the business.
 - Use these keys when they apply: "name", "email", "phone", "company", "city", "interest". Use short snake_case keys for anything else the customer shared.
 - Omit a key when the customer did not give that value. Do not guess. If there is nothing, use {}.`;
+
+/** web-106: `human` es alguien del equipo; con la etiqueta "HUMAN" el modelo lo tomaba por el cliente. */
+const SCORING_LABEL: Record<string, string> = { user: 'USER', assistant: 'ASSISTANT', human: 'TEAM MEMBER', system: 'INTERNAL NOTE' };
+
+export function scoringTranscript(rows: Array<{ role: string; content: string }>): string {
+  return rows.map((m) => `${SCORING_LABEL[m.role] ?? 'ASSISTANT'}: ${m.content}`).join('\n');
+}
 
 export async function scoreConversation(
   conversationId: string,
@@ -42,7 +51,7 @@ export async function scoreConversation(
   // Fetch messages
   const messagesResult = await query<{ role: string; content: string }>(
     `SELECT role, content FROM messages
-     WHERE conversation_id = $1
+     WHERE conversation_id = $1 AND ${notRevokedSql()}
      ORDER BY created_at ASC
      LIMIT 50`,
     [conversationId]
@@ -73,9 +82,7 @@ export async function scoreConversation(
   const agentName = agent?.name ?? 'Unknown Agent';
   const agentVariables = Array.isArray(agent?.variables) ? agent.variables : [];
 
-  const conversationText = messages
-    .map((m) => `${m.role.toUpperCase()}: ${m.content}`)
-    .join('\n');
+  const conversationText = scoringTranscript(messages);
 
   // web-76: el resumen, en el idioma de la organización
   const summaryLang = await orgSummaryLanguage(orgId);
@@ -133,7 +140,7 @@ Scoring criteria:
         ? Math.min(10, Math.max(0, Math.round(raw.score)))
         : 5,
       service: raw.service ?? 'unknown',
-      variables: raw.variables ?? {},
+      variables: dropTeamIdentity(raw.variables ?? {}, messages),
     };
   } catch {
     parsed = { summary: summaryLang === 'en' ? 'Analysis failed' : 'No se pudo analizar la conversación.', score: 5, service: 'unknown', variables: {} };

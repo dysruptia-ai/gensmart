@@ -320,6 +320,7 @@ export default function InboxScreen() {
         conversationId: data.conversationId,
         ...(fromCustomer ? { unread: !watching } : {}),
         message: {
+          id: last.id,
           role: last.role,
           content: last.content,
           createdAt: last.createdAt,
@@ -396,7 +397,11 @@ export default function InboxScreen() {
 
     // web-97: edición, eliminación o reacción del dueño desde la app (no crea un mensaje nuevo)
     const handleMessageUpdate: WebSocketEvents['message:update'] = (data) => {
-      const { thread: th, conversationId: openId } = live.current;
+      const { list: l, thread: th, conversationId: openId } = live.current;
+      l.patch({
+        conversationId: data.conversationId,
+        messageUpdate: { id: data.messageId, content: data.content, revoked: data.metadata?.['revoked'] === true },
+      });
       if (data.conversationId === openId) th.patchMessage(data.messageId, { content: data.content, metadata: data.metadata });
     };
 
