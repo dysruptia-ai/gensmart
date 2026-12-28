@@ -9,6 +9,7 @@
  *
  * Nada que ver con `conversations.follow_up_at` / `snoozed_until` (son de la Bandeja).
  */
+import { isRevoked, notRevokedSql } from './team-messages';
 import { z } from 'zod';
 import {
   DEFAULT_PROACTIVE_CADENCE,
@@ -384,12 +385,13 @@ export function timeSinceLabel(from: Date, now: Date): string {
 
 /**
  * Las últimas filas que ve la IA: cliente, agente y personas del negocio, sin lo interno (órdenes al widget
- * del carrito, textos intermedios antes de las herramientas, notas del sistema), las últimas `limit`.
+ * del carrito, textos intermedios antes de las herramientas, notas del sistema)
+ * y sin lo que el dueño eliminó desde la app, las últimas `limit`.
  */
 export function decisionHistory(rows: DecisionHistoryRow[], limit = 20): DecisionHistoryRow[] {
   return rows
     .filter((m) => m.role === 'user' || m.role === 'assistant' || m.role === 'human')
-    .filter((m) => !m.metadata?.['cart_action'] && !m.metadata?.['cart_query'] && !m.metadata?.['intermediate'])
+    .filter((m) => !m.metadata?.['cart_action'] && !m.metadata?.['cart_query'] && !m.metadata?.['intermediate'] && !isRevoked(m))
     .filter((m) => (m.content ?? '').trim() !== '')
     .slice(-limit);
 }
@@ -420,7 +422,7 @@ const PHONE_LIKE_RE = /^\+?[\d\s().-]{7,}$/;
 /** El primer nombre (para saludar), sin teléfonos ni correos. */
 export function firstNameOf(name: string | null | undefined): string | null {
   const n = (name ?? '').trim();
-  if (!n || EMAIL_RE.test(n) || PHONE_LIKE_RE.test(n) || /\d{4,}/.test(n)) return null;
+  if (!n || n.startsWith('@') || EMAIL_RE.test(n) || PHONE_LIKE_RE.test(n) || /\d{4,}/.test(n)) return null;
   const first = n.split(/\s+/)[0]!;
   return first.length > 1 ? first.slice(0, 40) : null;
 }
@@ -739,7 +741,7 @@ function decisionSystem(input: DecisionInput): string {
     '- Do not ask again something the customer already answered, not even in other words. Use their answer and move forward to the next natural step towards the objective (propose a call or a demo, a time, a quote, a concrete product).',
     '- Business information: use it only if it says exactly that (hours, prices, conditions); if it is not there, do not mention it.',
     '- Customer profile: use it to mention the concrete thing (the service, the date, the quote); never list the data or sound like a record.',
-    '- If a person from the business ("Human advisor" or "Business owner (from phone)") replied after the assistant\'s last message, do not contradict or repeat what they said: continue from there, or should_send = false if it was already resolved.',
+    '- If a person from the business ("Human advisor" or "Business owner (from phone)") replied after the assistant\'s last message, do not contradict or repeat what they said: continue from there, or should_send = false if it was already resolved. Those lines were not written by the customer: never call the customer by that person\'s name.',
     '- Messages marked [follow-up n] were already sent by this follow-up: do not repeat them, do not start the same way, do not reuse their wording.',
     '- Write "message" in the language of the conversation. Max 600 characters. Empty when should_send is false.',
     '- should_send = false if the conversation was resolved, the customer said goodbye, or there is nothing useful to add.',
@@ -1950,7 +1952,7 @@ export async function evaluateFollowup(
   const hist = await query<DecisionHistoryRow>(
     `SELECT role, content, metadata, "createdAt" FROM (
        SELECT role, content, metadata, created_at, created_at AS "createdAt" FROM messages
-       WHERE conversation_id = $1 AND role IN ('user', 'assistant', 'human')
+       WHERE conversation_id = $1 AND role IN ('user', 'assistant', 'human') AND ${notRevokedSql()}
        ORDER BY created_at DESC LIMIT 60
      ) t ORDER BY created_at ASC`,
     [input.conversationId]

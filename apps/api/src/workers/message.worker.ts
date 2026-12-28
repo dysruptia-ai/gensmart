@@ -674,7 +674,7 @@ async function processMessage(job: Job<MessageJobData>): Promise<void> {
   let toolTrace: TraceIteration[] = [];
   let finalAlreadyDelivered = false;
 
-  const toolContext: AgentToolContext = { conversationId, organizationId, agentId, logPrefix: '[msg-worker]' };
+  const toolContext: AgentToolContext = { conversationId, organizationId, agentId, logPrefix: '[msg-worker]', customerText: userMessageText };
   const recoverLeakedCaptures = async (
     captures: Parameters<typeof extractedCapturesToToolCalls>[0]
   ): Promise<void> => {

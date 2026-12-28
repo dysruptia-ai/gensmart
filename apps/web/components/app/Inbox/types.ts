@@ -137,6 +137,9 @@ export interface ConversationRow {
     sentById?: string | null;
   } | null;
   lastMessage: {
+    id?: string | null;
+    /** web-106: el dueño lo eliminó desde la app (llega sin texto). */
+    revoked?: boolean;
     content: string;
     role: MessageRole | null;
     sentByName?: string | null;

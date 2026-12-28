@@ -21,6 +21,7 @@ import { historyMessageContent, normalizeWaPhone } from './coexistence-import.se
 import { checkContactLimit } from './contact.service';
 import { notifyContactLimitReached } from './usage.service';
 import { isOwnWamid } from './own-wamids';
+import { notRevokedSql } from './team-messages';
 
 export const HUMAN_IDLE_MINUTES = { default: 10, min: 3, max: 60 } as const;
 export const HUMAN_IDLE_OPTIONS = [3, 5, 10, 15, 30, 60] as const;
@@ -449,12 +450,17 @@ export interface HumanIdleDeps {
   enqueuePendingReply: (job: HumanIdleJob, messageIds: string[]) => Promise<void>;
 }
 
-/** Mensajes del cliente sin respuesta: los `user` posteriores al último `human` o `assistant`. */
+/**
+ * Mensajes del cliente sin respuesta: los `user` posteriores al último `human` o `assistant`.
+ * web-106: un mensaje del equipo eliminado desde la app no cuenta como respuesta. Uno del agente eliminado
+ * sí cuenta: el dueño lo quitó a propósito y el agente no lo repite.
+ */
 export const PENDING_USER_MESSAGES_SQL = `
   SELECT m.id FROM messages m
   WHERE m.conversation_id = $1 AND m.role = 'user'
     AND m.created_at > COALESCE(
-      (SELECT MAX(r.created_at) FROM messages r WHERE r.conversation_id = $1 AND r.role IN ('human', 'assistant')),
+      (SELECT MAX(r.created_at) FROM messages r WHERE r.conversation_id = $1
+         AND (r.role = 'assistant' OR (r.role = 'human' AND ${notRevokedSql('r')}))),
       '-infinity'::timestamptz)
   ORDER BY m.created_at, m.id`;
 

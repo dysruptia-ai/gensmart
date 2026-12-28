@@ -20,6 +20,7 @@ import { query } from '../config/database';
 import { redis } from '../config/redis';
 import { getIO } from '../config/websocket';
 import type { ToolCall, ToolDefinition } from './llm.service';
+import { isTeamOnlyValueIn } from './team-messages';
 import { captureVariableToolDef, handleCaptureVariable, type AgentVariable } from './variable-capture.service';
 import { executeCustomFunction } from './custom-function.service';
 import { revealCustomFunctionConfig } from './secret-fields';
@@ -542,6 +543,8 @@ export interface AgentToolContext {
   organizationId: string;
   agentId: string;
   logPrefix: string;
+  /** web-106: lo que el cliente acaba de escribir (aún sin guardar cuando corren las herramientas). */
+  customerText?: string;
 }
 
 export interface AgentToolOutcome {
@@ -640,10 +643,10 @@ async function executeActionTool(toolCall: ToolCall, toolset: AgentToolset, ctx:
     const varValue = String(args['variable_value'] ?? '');
     try {
       const io = getIO();
-      const result = await handleCaptureVariable(conversationId, varName, varValue, variables, io);
+      const result = await handleCaptureVariable(conversationId, varName, varValue, variables, io, ctx.customerText);
       return result.message;
     } catch {
-      const result = await handleCaptureVariable(conversationId, varName, varValue, variables);
+      const result = await handleCaptureVariable(conversationId, varName, varValue, variables, undefined, ctx.customerText);
       return result.message;
     }
   }
@@ -838,7 +841,10 @@ async function executeActionTool(toolCall: ToolCall, toolset: AgentToolset, ctx:
       handoffContext.recipientPsid = row.contact_psid;
     }
 
-    const result = await handleHumanHandoff(args, handoffContext);
+    // web-106: el nombre de quien atendió desde el equipo no es el del cliente
+    const declared = typeof args['customer_name'] === 'string' ? args['customer_name'] : '';
+    const teamName = !!declared && (await isTeamOnlyValueIn(conversationId, 'name', declared, ctx.customerText));
+    const result = await handleHumanHandoff(teamName ? { ...args, customer_name: undefined } : args, handoffContext);
     return result.message;
   }
 

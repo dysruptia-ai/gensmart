@@ -37,8 +37,9 @@ export const HUMAN_IDLE_DEFAULT = 10;
 
 export type SyncState = 'pending' | 'requested' | 'failed' | 'completed' | 'declined';
 export interface CoexistenceSyncStatus {
-  contacts: { status: SyncState };
-  history: { status: SyncState };
+  /** web-106: `noData` = terminó y Meta no tenía nada que importar. */
+  contacts: { status: SyncState; noData?: boolean };
+  history: { status: SyncState; noData?: boolean };
   /** Alguna falló y no pasaron 24 h desde la conexión. */
   canRetry: boolean;
 }
@@ -268,6 +269,11 @@ const SYNC_LABEL: Record<SyncState, string> = {
   declined: 'sync.declined',
 };
 
+function syncLabel(type: 'contacts' | 'history', sync: CoexistenceSyncStatus): string {
+  if (sync[type].noData) return type === 'contacts' ? 'sync.noContacts' : 'sync.noHistory';
+  return SYNC_LABEL[sync[type].status];
+}
+
 /** La tarjeta sin efectos (se prueba con un `status` simulado). */
 export function CoexistenceView({
   status, loadFailed, readOnly, connecting, step, onRetry, onConnect, retryingSync = false, onRetrySync, savingHumanIdle = false, onHumanIdleChange,
@@ -341,8 +347,8 @@ export function CoexistenceView({
           {status.coexistenceSync && (
             <>
               <ul className={`${styles.small} ${c.requirements}`} aria-label={tc('sync.title')}>
-                <li>{tc('sync.contacts')}: {tc(SYNC_LABEL[status.coexistenceSync.contacts.status])}</li>
-                <li>{tc('sync.history')}: {tc(SYNC_LABEL[status.coexistenceSync.history.status])}</li>
+                <li>{tc('sync.contacts')}: {tc(syncLabel('contacts', status.coexistenceSync))}</li>
+                <li>{tc('sync.history')}: {tc(syncLabel('history', status.coexistenceSync))}</li>
               </ul>
               {status.coexistenceSync.canRetry && !planBlocked && !readOnly && onRetrySync && (
                 <span className={styles.actions}>

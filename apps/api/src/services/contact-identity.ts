@@ -82,6 +82,7 @@ export function identityFromVariables(vars: Record<string, unknown> | null | und
 
 /**
  * Llena nombre, correo y teléfono del contacto SOLO donde están vacíos (NULL o en blanco).
+ * web-106: un nombre `@usuario` lo puso el perfil de Instagram: cuenta como vacío y cede ante el nombre real.
  * Devuelve cuántas filas cambió (0 o 1).
  */
 export async function fillMissingContactIdentity(
@@ -95,12 +96,12 @@ export async function fillMissingContactIdentity(
   if (!name && !email && !phone) return 0;
   const result = await query(
     `UPDATE contacts SET
-       name  = CASE WHEN NULLIF(BTRIM(name), '')  IS NULL AND $1::text IS NOT NULL THEN $1 ELSE name END,
+       name  = CASE WHEN (NULLIF(BTRIM(name), '') IS NULL OR name LIKE '@%') AND $1::text IS NOT NULL THEN $1 ELSE name END,
        email = CASE WHEN NULLIF(BTRIM(email), '') IS NULL AND $2::text IS NOT NULL THEN $2 ELSE email END,
        phone = CASE WHEN NULLIF(BTRIM(phone), '') IS NULL AND $3::text IS NOT NULL THEN $3 ELSE phone END,
        updated_at = NOW()
      WHERE id = $4 AND organization_id = $5
-       AND ((NULLIF(BTRIM(name), '')  IS NULL AND $1::text IS NOT NULL)
+       AND (((NULLIF(BTRIM(name), '') IS NULL OR name LIKE '@%') AND $1::text IS NOT NULL)
          OR (NULLIF(BTRIM(email), '') IS NULL AND $2::text IS NOT NULL)
          OR (NULLIF(BTRIM(phone), '') IS NULL AND $3::text IS NOT NULL))`,
     [name, email, phone, contactId, organizationId]

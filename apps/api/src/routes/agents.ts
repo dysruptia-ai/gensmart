@@ -61,7 +61,8 @@ import {
   executeAgentToolDetailed,
   type AgentToolRow,
 } from '../services/agent-tools.service';
-import type { AgentVariable } from '../services/variable-capture.service';
+import { identityKindOf, type AgentVariable } from '../services/variable-capture.service';
+import { TEAM_VALUE_REJECTED, isTeamOnlyValue } from '../services/team-messages';
 import { env } from '../config/env';
 import { agentCreateSchema, agentUpdateSchema, PREVIEW_CONTACT_PHONE, limitsForAgent, resolveAgentLlmModel, type PlanLimitValues } from '@gensmart/shared';
 import type { ChatParams, ChatResponse } from '../services/llm.service';
@@ -2058,12 +2059,20 @@ router.post(
       const planLimits = limitsForAgent(req.org!.plan, agentResult);
       const effectiveMaxTokens = Math.min(agentResult.maxTokens, planLimits.maxTokensPerResponse);
 
+      // web-106: misma barrera que el worker (handleCaptureVariable): nada de lo que escribió el equipo
+      const isTeamValue = (name: string, value: string): boolean => {
+        const def = (variables as AgentVariable[]).find((v) => v.name.toLowerCase() === name.toLowerCase());
+        const kind = identityKindOf(def ?? { name });
+        return !!kind && isTeamOnlyValue(kind, value, history, message);
+      };
+
       // Preview executor: same contract as the worker's executeTool (always a string).
       const executePreviewTool = async (tc: ToolCall): Promise<string> => {
         toolsCalledLog.push(tc.name);
           if (tc.name === 'capture_variable') {
             const name = String(tc.arguments['variable_name'] ?? '');
             const val = String(tc.arguments['variable_value'] ?? '');
+            if (isTeamValue(name, val)) return TEAM_VALUE_REJECTED;
             capturedVars[name] = val;
             return `Variable '${name}' captured: ${val}`;
           } else if (tc.name === 'request_human_handoff') {
@@ -2181,6 +2190,7 @@ router.post(
         // Preview: recover leaked captures into capturedVars (no DB writes in preview).
         onLeakedCaptures: async (captures) => {
           for (const ec of captures) {
+            if (isTeamValue(ec.variableName, ec.variableValue)) continue;
             capturedVars[ec.variableName] = ec.variableValue;
             toolsCalledLog.push(`capture_variable[recovered]`);
           }

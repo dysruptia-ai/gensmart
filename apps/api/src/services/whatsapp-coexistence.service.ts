@@ -32,6 +32,9 @@ export interface CoexistenceSyncEntry {
   requested_at?: string;
   completed_at?: string;
   error?: string;
+  /** web-106: `no_data` = Meta no envió nada para importar. */
+  note?: string;
+  counts?: Record<string, number>;
 }
 export type CoexistenceSyncState = Record<CoexistenceSyncType, CoexistenceSyncEntry>;
 
@@ -369,7 +372,16 @@ export async function requestCoexistenceSync(
       requested_at: requestedAt,
       ...(typeof body.request_id === 'string' ? { request_id: body.request_id } : {}),
     };
-    await writeSyncEntry(deps, agentId, type, entry);
+    // web-106: solo agrega el request_id. El webhook puede llegar (y completar la sincronización) antes que esta
+    // respuesta; escribir la entrada entera la devolvía a `requested` para siempre.
+    if (entry.request_id) {
+      await deps.query(
+        `UPDATE agents
+         SET whatsapp_config = jsonb_set(whatsapp_config, ARRAY['coexistence_sync', $2::text, 'request_id'], to_jsonb($3::text))
+         WHERE id = $1 AND whatsapp_config->'coexistence_sync'->$2 IS NOT NULL`,
+        [agentId, type, entry.request_id],
+      );
+    }
     return entry;
   } catch (err) {
     const failed: CoexistenceSyncEntry = {
@@ -433,17 +445,29 @@ export function readSyncState(cfg: Record<string, unknown>): CoexistenceSyncStat
   return { contacts: pick(raw.contacts), history: pick(raw.history) };
 }
 
+export interface PublicSyncEntry {
+  status: CoexistenceSyncStatus;
+  /** web-106: terminó sin nada que importar. */
+  noData?: true;
+}
+
+/** `no_data` vale mientras no haya llegado nada después (un contacto agregado en el celular suma conteos). */
+function publicEntry(e: CoexistenceSyncEntry): PublicSyncEntry {
+  const empty = e.status === 'completed' && e.note === 'no_data' && Object.values(e.counts ?? {}).every((n) => !Number(n));
+  return { status: e.status, ...(empty ? { noData: true as const } : {}) };
+}
+
 /** Para `GET /status`: los dos estados sin `request_id`, y si aún se puede reintentar. */
 export function publicCoexistenceSync(
   cfg: Record<string, unknown>,
   now: Date = new Date(),
-): { contacts: { status: CoexistenceSyncStatus }; history: { status: CoexistenceSyncStatus }; canRetry: boolean } | null {
+): { contacts: PublicSyncEntry; history: PublicSyncEntry; canRetry: boolean } | null {
   if (cfg['connected'] !== true || cfg['connection_mode'] !== 'coexistence') return null;
   const s = readSyncState(cfg);
   const retryable = (['contacts', 'history'] as const).some((t) => s[t].status === 'failed' && !isFinalFailure(s[t]));
   return {
-    contacts: { status: s.contacts.status },
-    history: { status: s.history.status },
+    contacts: publicEntry(s.contacts),
+    history: publicEntry(s.history),
     canRetry: retryable && isWithinSyncWindow(cfg, now),
   };
 }
@@ -467,7 +491,8 @@ type HistoryValue = {
 /**
  * Qué dice un payload sobre el avance de su sincronización:
  * - history: `history[].metadata.progress` = 100 → completada; error 2593109 → el dueño no comparte historial.
- * - smb_app_state_sync: Meta no manda progreso; el primer lote recibido marca la de contactos como completada.
+ * - smb_app_state_sync: Meta no manda progreso; el primer lote recibido marca la de contactos como completada
+ *   (uno vacío lo cierra processContactsPayload, con la nota `no_data`).
  */
 export function syncOutcome(field: CoexistenceField, value: unknown): { type: CoexistenceSyncType; entry: 'completed' | 'sharing_off' } | null {
   if (field === 'smb_app_state_sync') {
