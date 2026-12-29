@@ -13,7 +13,7 @@
  * only refreshes the encrypted X-Store-ID header on the existing MCP tool
  * (self-healing tool discovery too, if a prior attempt never completed it).
  */
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { query } from '../config/database';
 import { syncSubAccountsFromParent } from './billing-family.service';
 import { encrypt, decrypt } from '../config/encryption';
@@ -27,6 +27,9 @@ import * as mcpProviders from './mcp-providers.service';
 import { serverUrlMatchesProfile } from './mcp-provider-url';
 import { connectAndListTools } from './mcp-client.service';
 import { consumeConnectSession } from './tiendanube-connect-session.service';
+import { phoneDigits } from './phone-match';
+import { cancelFollowupsForGoal } from './proactive-followup.service';
+import { findContactsOfBuyer, findTiendanubeOrganization, recordPaidStoreOrder } from './store-orders.service';
 
 const WOOCOMMERCE_TEMPLATE_NAME = 'WooCommerce Store Assistant';
 const TIENDANUBE_PROVIDER_ID = 'tiendanube';
@@ -431,68 +434,81 @@ export async function toggleTiendanubeTool(
   return { organizationId: org.id, agentId: tool.agent_id, toolId: tool.id, isEnabled: enabled };
 }
 
+export interface TiendanubePaidOrder {
+  storeId: string;
+  email?: string;
+  phone?: string;
+  /** Las versiones de tiendanube-mcp anteriores a web-110 no envían nada de lo que sigue. */
+  orderId?: string;
+  total?: number;
+  currency?: string;
+  paidAt?: Date;
+}
+
 export interface MarkTiendanubeCustomerResult {
-  organizationId: string;
+  organizationId: string | null;
+  /** The most recent matching contact. */
   contactId: string | null;
   updated: boolean;
+  /** web-110: all the contacts related to the order (one per channel). */
+  contactIds: string[];
+  orderRecorded: boolean;
+  reason?: 'store_in_multiple_organizations';
 }
 
 /**
- * Reflects a Tiendanube order/paid webhook onto the funnel: moves the
- * matching Contact to funnel_stage='customer'. GenSmart does not store the
- * order itself — Tiendanube remains the system of record for the sale, same
- * as Mastershop/WooCommerce. Reuses updateContactStage() as-is (the same
- * function PUT /contacts/:id/stage and PUT /funnel/move already call).
- *
- * No match (or ambiguous match, resolved by picking the most recent contact)
- * is a silent no-op, not an error — we don't create a Contact just for this.
+ * Sin id de pedido (tiendanube-mcp anterior a web-110), el mismo comprador cuenta una vez al día. El id es un
+ * hash: no guarda su correo ni su teléfono.
  */
-export async function markTiendanubeCustomer(
-  storeId: string,
-  email: string | undefined,
-  phone: string | undefined
-): Promise<MarkTiendanubeCustomerResult> {
-  const orgResult = await query<{ id: string }>(
-    `SELECT id FROM organizations WHERE billing_source = 'tiendanube' AND external_subscription_id = $1`,
-    [storeId]
-  );
-  const org = orgResult.rows[0];
-  if (!org) {
-    throw new AppError(404, `No organization found for Tiendanube store ${storeId}`, 'ORG_NOT_FOUND');
-  }
+function fallbackOrderId(order: TiendanubePaidOrder, now: Date): string {
+  const buyer = `${order.email?.trim().toLowerCase() ?? ''}|${phoneDigits(order.phone ?? '')}`;
+  const hash = createHash('sha256').update(`${order.storeId}|${buyer}`).digest('hex').slice(0, 24);
+  return `notice:${hash}:${now.toISOString().slice(0, 10)}`;
+}
 
-  if (!email && !phone) {
-    return { organizationId: org.id, contactId: null, updated: false };
+/**
+ * Reflects a Tiendanube order/paid webhook: moves the matching Contacts to funnel_stage='customer', stores the
+ * order (`store_orders`, web-110) and stops the proactive follow-up of those contacts.
+ *
+ * The organization is the one billed through Tiendanube or the one that connected the store on an agent. A store
+ * found in several organizations is logged and nothing else: we don't guess whose sale it is. No matching
+ * contact is a silent no-op, not an error: we don't create a Contact (or keep the order) just for this.
+ */
+export async function markTiendanubeCustomer(order: TiendanubePaidOrder): Promise<MarkTiendanubeCustomerResult> {
+  const nothing = { contactId: null, updated: false, contactIds: [], orderRecorded: false };
+  const store = await findTiendanubeOrganization(order.storeId);
+  if (store.kind === 'none') {
+    throw new AppError(404, `No organization found for Tiendanube store ${order.storeId}`, 'ORG_NOT_FOUND');
   }
+  if (store.kind === 'ambiguous') {
+    console.warn(`[tiendanube] Paid order ignored: store ${order.storeId} is connected in several organizations (${store.organizationIds.join(', ')})`);
+    return { ...nothing, organizationId: null, reason: 'store_in_multiple_organizations' };
+  }
+  const { organizationId } = store;
+  const contacts = await findContactsOfBuyer(organizationId, order);
+  if (contacts.length === 0) return { ...nothing, organizationId };
+  const contactIds = contacts.map((c) => c.id);
 
-  const conditions: string[] = [];
-  const params: unknown[] = [org.id];
-  if (email) {
-    params.push(email);
-    conditions.push(`email = $${params.length}`);
-  }
-  if (phone) {
-    params.push(phone);
-    conditions.push(`phone = $${params.length}`);
-  }
+  const saved = await recordPaidStoreOrder({
+    organizationId,
+    platform: 'tiendanube',
+    storeId: order.storeId,
+    externalOrderId: order.orderId ?? fallbackOrderId(order, new Date()),
+    contactIds,
+    total: order.total,
+    currency: order.currency,
+    paidAt: order.paidAt,
+  });
+  if (!saved) console.warn(`[tiendanube] Order ${order.orderId} of store ${order.storeId} already belongs to another organization`);
 
-  const contactResult = await query<{ id: string; funnel_stage: string }>(
-    `SELECT id, funnel_stage FROM contacts
-     WHERE organization_id = $1 AND (${conditions.join(' OR ')})
-     ORDER BY created_at DESC LIMIT 1`,
-    params
-  );
-  const contact = contactResult.rows[0];
-  if (!contact) {
-    return { organizationId: org.id, contactId: null, updated: false };
+  let updated = false;
+  for (const c of contacts) {
+    if (c.funnel_stage === 'customer') continue;
+    await updateContactStage(organizationId, c.id, 'customer');
+    updated = true;
   }
-
-  if (contact.funnel_stage === 'customer') {
-    return { organizationId: org.id, contactId: contact.id, updated: false };
-  }
-
-  await updateContactStage(org.id, contact.id, 'customer');
-  return { organizationId: org.id, contactId: contact.id, updated: true };
+  for (const contactId of contactIds) await cancelFollowupsForGoal({ organizationId, conversationId: null, contactId });
+  return { organizationId, contactId: contactIds[0]!, updated, contactIds, orderRecorded: saved?.created ?? false };
 }
 
 export async function verifyInternalProvisioningSecret(providedKey: string | undefined): Promise<boolean> {

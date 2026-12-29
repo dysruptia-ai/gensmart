@@ -870,7 +870,7 @@ export interface SendTemplateResult {
  */
 export type TemplateActor =
   | { type: 'user'; userId: string }
-  | { type: 'agent'; followupId: string; attempt: number; cycle?: number; countPlanMessage?: boolean }
+  | { type: 'agent'; followupId: string; attempt: number; cycle?: number; purchaseLink?: boolean; countPlanMessage?: boolean }
   /** web-104: el recordatorio de una cita (`metadata.appointmentReminder`). Cuenta el uso igual que `agent`. */
   | { type: 'reminder'; reminder: Record<string, unknown>; countPlanMessage?: boolean };
 
@@ -981,7 +981,12 @@ export async function deliverTemplate(input: DeliverTemplateInput): Promise<Deli
   } else {
     role = 'assistant';
     metadata = {
-      proactive: { attempt: actor.attempt, followupId: actor.followupId, ...(actor.cycle && actor.cycle > 1 ? { cycle: actor.cycle } : {}) },
+      proactive: {
+        attempt: actor.attempt,
+        followupId: actor.followupId,
+        ...(actor.cycle && actor.cycle > 1 ? { cycle: actor.cycle } : {}),
+        ...(actor.purchaseLink ? { purchaseLink: true } : {}),
+      },
       template,
     };
   }

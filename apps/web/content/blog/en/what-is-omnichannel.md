@@ -5,7 +5,7 @@ description: "Omnichannel means serving the same customer on any channel as if i
 seoTitle: "Omnichannel: What It Is and How to Apply It | GenSmart"
 seoDescription: "Omnichannel service joins every channel into one conversation with a shared history. Definition, the difference from multichannel and how to apply it."
 date: "2026-12-14"
-updated: "2026-12-14"
+updated: "2026-12-29"
 category: "whatsapp"
 sub: "whatsapp"
 read: 7
@@ -125,3 +125,5 @@ The ones your customers already use and that you can serve well. A few well-serv
 ### Is GenSmart an omnichannel tool?
 
 It brings WhatsApp, web, Instagram, Messenger, Telegram and email into a unified inbox, with one AI agent and a CRM. Each channel keeps its own contact and history.
+
+In GenSmart, all six channels arrive in the same inbox and the same CRM; today each channel creates its own contact.

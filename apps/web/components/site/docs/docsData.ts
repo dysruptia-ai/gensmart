@@ -2750,7 +2750,7 @@ export const DOCS: readonly DocData[] = [
     group: "extend",
     type: "guide",
     minutes: 9,
-    updated: "2026-12-28",
+    updated: "2026-12-29",
     planFeature: "proactiveFollowups",
     slug: {
       es: "seguimiento-proactivo",
@@ -2806,6 +2806,10 @@ export const DOCS: readonly DocData[] = [
           {
             es: "Se detiene cuando el cliente responde, agenda, compra o pide no recibir más mensajes, o cuando una persona toma la conversación o el agente está pausado",
             en: "It stops when the customer replies, books, buys or asks not to receive more, or when a person takes the conversation or the agent is paused"
+          },
+          {
+            es: "Si el agente ya le envió el link de compra, escribe una sola vez más y sin ofrecer productos: pregunta si pudo completar la compra o necesita ayuda. Si el cliente dice que ya compró, se detiene",
+            en: "If the agent already sent the purchase link, it writes only once more and without offering products: it asks whether they could complete the purchase or need help. If the customer says they already bought, it stops"
           },
           {
             es: "Solo consulta tus herramientas (agenda, Dropi, tiendas). Nunca agenda ni crea pedidos por su cuenta",
@@ -3083,8 +3087,8 @@ export const DOCS: readonly DocData[] = [
       {
         kind: "note",
         text: {
-          es: "Hoy los pedidos que se cuentan en Resultados son los de Dropi. Para tiendas en línea se usa un valor estimado que defines tú, siempre aparte de los pedidos reales.",
-          en: "Today the orders counted in Results are Dropi orders. For online stores an estimated value that you define is used, always separate from real orders."
+          es: "En Resultados se cuentan los pedidos de Dropi y los pagados en Tiendanube. Para otras tiendas en línea se usa un valor estimado que defines tú, siempre aparte de los pedidos reales.",
+          en: "Results counts Dropi orders and paid Tiendanube orders. For other online stores an estimated value that you define is used, always separate from real orders."
         }
       },
       {

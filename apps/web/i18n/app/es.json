@@ -3623,7 +3623,8 @@
       "replied": "Respondió al seguimiento (intento {attempt})",
       "goal": {
         "appointment": "Seguimiento cancelado: ya agendó",
-        "order": "Seguimiento cancelado: ya compró"
+        "order": "Seguimiento cancelado: ya compró",
+        "self_reported_purchase": "Seguimiento cancelado: dijo que ya compró"
       },
       "requested": "Pidió que le escribieran el {when}. El seguimiento no puede enviarlo: escríbele tú."
     },
@@ -4946,7 +4947,8 @@
       "simRule": "No se enviaría:",
       "simGoal": {
         "appointment": "No enviaría nada: ya agendó (cita del {when}).",
-        "order": "No enviaría nada: ya compró (pedido creado el {when})."
+        "order": "No enviaría nada: ya compró (pedido creado el {when}).",
+        "self_reported_purchase": "No enviaría nada: el cliente dijo que ya compró ({when})."
       },
       "simTemplate": "Plantilla",
       "simNothingSent": "Simulación: no se envió ni se guardó nada.",
@@ -4981,7 +4983,8 @@
         "invalid_ai_output": "La IA respondió algo que no se pudo leer.",
         "conversation_missing": "La conversación ya no existe.",
         "ai": "La IA decidió no escribir.",
-        "too_similar": "El mensaje se parecía demasiado a un seguimiento anterior: no se envía para no repetir."
+        "too_similar": "El mensaje se parecía demasiado a un seguimiento anterior: no se envía para no repetir.",
+        "purchase_link_limit": "Ya se le envió el link de compra y ya se le escribió una vez después: no se insiste."
       },
       "metricsTitle": "Últimos 30 días",
       "metrics": {
@@ -5105,7 +5108,7 @@
         "estimatedLeads_one": "{count} lead × {value}",
         "estimatedLeads_other": "{count} leads × {value}",
         "estimatedOnce": "Cada conversación cuenta una sola vez y las que ya compraron no entran.",
-        "storeNote": "Los pedidos de tu tienda en línea aún no se cuentan aquí; usa el valor estimado.",
+        "storeNote": "Aquí se cuentan los pedidos de Dropi y los pagados en Tiendanube. Los de tus otras tiendas en línea aún no; para esas, usa el valor estimado.",
         "empty": "Todavía no hay conversaciones retomadas en este período.",
         "listTitle": "Últimas conversaciones retomadas",
         "attempt": "intento {attempt}",
@@ -5242,6 +5245,13 @@
           "usage_limit": "Se alcanzó el límite de mensajes del plan.",
           "other": "Otro motivo"
         }
+      },
+      "simLink": {
+        "title": "Link de compra enviado.",
+        "tool": "Lo generó la herramienta {detail} el {when}.",
+        "url": "Estaba en un mensaje ({detail}) del {when}.",
+        "followup": "El ciclo anterior ya le preguntó por su compra el {when}.",
+        "effect": "Se le escribe una sola vez más, sin ofrecer productos: solo se le pregunta si pudo completar la compra o necesita ayuda."
       }
     }
   },

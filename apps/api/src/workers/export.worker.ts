@@ -33,7 +33,7 @@ async function processExport(exportRequestId: string, organizationId: string): P
   // Collect all organization data
   const [orgResult, usersResult, agentsResult, agentToolsResult, knowledgeResult,
     contactsResult, conversationsResult, messagesResult, calendarsResult,
-    appointmentsResult, billingResult, notificationsResult, dropiOrdersResult] = await Promise.all([
+    appointmentsResult, billingResult, notificationsResult, dropiOrdersResult, storeOrdersResult] = await Promise.all([
     query(
       `SELECT id, name, slug, plan, subscription_status, settings, created_at
        FROM organizations WHERE id = $1`,
@@ -118,6 +118,12 @@ async function processExport(exportRequestId: string, organizationId: string): P
        FROM dropi_orders WHERE organization_id = $1 ORDER BY created_at`,
       [organizationId]
     ),
+    query(
+      `SELECT so.id, so.platform, so.store_id, so.external_order_id, so.conversation_id, so.total, so.currency, so.status, so.paid_at, so.created_at,
+              ARRAY(SELECT soc.contact_id FROM store_order_contacts soc WHERE soc.store_order_id = so.id) AS contact_ids
+       FROM store_orders so WHERE so.organization_id = $1 ORDER BY so.paid_at`,
+      [organizationId]
+    ),
   ]);
 
   // Build contacts CSV
@@ -181,6 +187,7 @@ async function processExport(exportRequestId: string, organizationId: string): P
     archive.append(JSON.stringify(billingResult.rows, null, 2), { name: 'billing.json' });
     archive.append(JSON.stringify(notificationsResult.rows, null, 2), { name: 'notifications.json' });
     archive.append(JSON.stringify(dropiOrdersResult.rows, null, 2), { name: 'dropi_orders.json' });
+    archive.append(JSON.stringify(storeOrdersResult.rows, null, 2), { name: 'store_orders.json' });
     archive.append(
       JSON.stringify({ exportedAt: new Date().toISOString(), version: '1.0', organizationId }, null, 2),
       { name: 'README.json' }

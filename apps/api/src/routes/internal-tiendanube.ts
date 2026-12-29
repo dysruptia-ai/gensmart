@@ -34,7 +34,8 @@ const router = Router();
 const provisionLimiter = rateLimiter({ windowSeconds: 60, maxRequests: 30, keyPrefix: 'tiendanube-provision' });
 const attachLimiter = rateLimiter({ windowSeconds: 60, maxRequests: 30, keyPrefix: 'tiendanube-attach' });
 const toggleToolLimiter = rateLimiter({ windowSeconds: 60, maxRequests: 30, keyPrefix: 'tiendanube-toggle-tool' });
-const markCustomerLimiter = rateLimiter({ windowSeconds: 60, maxRequests: 30, keyPrefix: 'tiendanube-mark-customer' });
+// All the stores share tiendanube-mcp's IP and it doesn't retry: a busy sales minute must not lose orders.
+const markCustomerLimiter = rateLimiter({ windowSeconds: 60, maxRequests: 300, keyPrefix: 'tiendanube-mark-customer' });
 
 const provisionSchema = z.object({
   storeId: z.string().min(1),
@@ -53,11 +54,19 @@ const toggleToolSchema = z.object({
   enabled: z.boolean(),
 });
 
-const markCustomerSchema = z
+/** A field we can live without: an unexpected value is ignored instead of rejecting the whole order. */
+const lenient = <T extends z.ZodTypeAny>(schema: T) => schema.optional().catch(undefined);
+
+export const markCustomerSchema = z
   .object({
     storeId: z.string().min(1),
-    email: z.string().email().optional(),
-    phone: z.string().min(1).optional(),
+    email: lenient(z.string().trim().email()),
+    phone: lenient(z.string().trim().min(1)),
+    // web-110. Optional: older versions of tiendanube-mcp send only the three fields above
+    orderId: lenient(z.union([z.string().trim().min(1).max(100), z.number().int().positive()]).transform(String)),
+    total: lenient(z.union([z.string().trim().min(1), z.number()]).pipe(z.coerce.number().nonnegative().max(999_999_999_999))),
+    currency: lenient(z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/)),
+    paidAt: lenient(z.string().min(1).pipe(z.coerce.date())),
   })
   .refine((data) => data.email || data.phone, {
     message: 'At least one of email or phone is required',
@@ -133,8 +142,9 @@ router.post(
 );
 
 // Called by tiendanube-mcp on order/paid webhooks — moves the matching
-// Contact to funnel_stage='customer'. GenSmart does not store the order
-// itself; Tiendanube stays the system of record for the sale.
+// Contacts to funnel_stage='customer', stores the order (id, total, date; no
+// address or payment data) and stops their proactive follow-up (web-110).
+// Tiendanube stays the system of record for the sale.
 router.post(
   '/mark-customer',
   markCustomerLimiter,
@@ -148,7 +158,7 @@ router.post(
         return;
       }
 
-      const result = await markTiendanubeCustomer(req.body.storeId, req.body.email, req.body.phone);
+      const result = await markTiendanubeCustomer(req.body);
       res.status(200).json(result);
     } catch (err) {
       next(err);

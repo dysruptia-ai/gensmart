@@ -1740,7 +1740,7 @@
         "i3": "WhatsApp templates are charged by Meta by category and country. GenSmart does not publish Meta prices.",
         "i4": "Attempt 3 with a template exists only on WhatsApp. With the window open, and on Telegram and web chat, it goes out as text. On Instagram and Messenger, only 1 and 2 are sent.",
         "i5": "Email has no proactive follow-up.",
-        "i6": "In Results, the orders counted today are Dropi orders. Orders from other stores are not counted as real orders."
+        "i6": "In Results, Dropi orders and paid Tiendanube orders are counted. Orders from other stores are not counted as real orders."
       },
       "plans": {
         "title": "Plans and free trial",

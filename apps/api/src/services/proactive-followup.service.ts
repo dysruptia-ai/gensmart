@@ -49,7 +49,8 @@ import {
   type FollowupToolsetInput,
 } from './proactive-tools.service';
 import { appointmentDayLabel, appointmentTimeLabel } from './appointment-reminder-text';
-import { goalReachedFor, type ReachedGoal } from './proactive-goal.service';
+import { goalReachedFor, type GoalKind, type ReachedGoal } from './proactive-goal.service';
+import { purchaseLinkState, type PurchaseLinkState } from './purchase-link.service';
 import { HANDOFF_ACTIVE_SQL } from './inbox-query.service';
 import { getOrgTimezone, recordEventSafe } from './conversation-events.service';
 import { replyGate, SQL_REPLY_GATE_ORG, SQL_REPLY_GATE_PROVIDER, type ReplyGateOrg } from './reply-gate';
@@ -252,6 +253,8 @@ export const proactiveDecisionSchema = z.object({
   opted_out: z.boolean(),
   /** web-99: solo con plantilla, las variables que no son nombre, agente ni empresa. */
   template_vars: z.record(z.string().max(200)).nullable().optional(),
+  /** web-110: solo con un link de compra enviado, si el cliente dijo que ya compró. */
+  already_purchased: z.boolean().optional(),
 });
 export type ProactiveDecision = z.infer<typeof proactiveDecisionSchema>;
 
@@ -668,8 +671,10 @@ const RETRY_ANGLE: Record<number, string> = {
 };
 
 /** web-99e: lo que se agrega a la decisión para la segunda redacción (solo cuando el control bloquea). */
-export function retryPromptAddition(blockedMessage: string, blockedReason: string, attempt: number): string {
-  const angle = blockedReason.startsWith(ALREADY_ANSWERED)
+export function retryPromptAddition(blockedMessage: string, blockedReason: string, attempt: number, purchaseLink = false): string {
+  const angle = purchaseLink
+    ? 'ask in other words, in one short sentence, whether they were able to complete the purchase or need a hand; no products and no links'
+    : blockedReason.startsWith(ALREADY_ANSWERED)
     ? 'use that answer and move forward to the next natural step towards the objective (propose a call or a demo, a time, a quote or a concrete product); do not ask about it again, not even in other words'
     : RETRY_ANGLE[Math.min(Math.max(attempt, 1), 3)];
   return [
@@ -711,7 +716,21 @@ export interface DecisionInput {
   lastCustomerAt?: Date | null;
   /** web-101: la decisión puede consultar datos con herramientas. */
   tools?: { calendars: Array<{ id: string; name: string }> | null } | null;
+  /** web-110: el agente ya le envió un link de compra: un solo intento, de servicio y sin ofrecer productos. */
+  purchaseLink?: boolean;
 }
+
+/** web-110: mandan sobre las demás reglas y reemplazan el enfoque del intento. */
+const PURCHASE_LINK_RULES = [
+  'Purchase link already sent (these rules override any other):',
+  '- The customer already received a link to finish the purchase. They may have bought without the business knowing it. This is the only message they will get.',
+  '- Do not offer, recommend, describe or list products, prices, discounts, stock or alternatives, do not try to sell, and do not write any link.',
+  '- With a service tone, ask whether they were able to complete the purchase or need help. Name at most one or two concrete things that fit the conversation (the payment, the shipping, the size).',
+  '- The message must also say, in natural words of your own, that they may have already completed it (for example, thanking them in that case). Do not use a fixed formula and do not assume either that they bought or that they did not.',
+  // Va antes de "message" en la forma del JSON: sin eso, varios mensajes reales omitían el reconocimiento. No se guarda.
+  '- "acknowledgement": the sentence of your message that says it. Write it first and then include it, as is, in "message".',
+  '- "already_purchased": true only if the customer said, in any words, that they already bought, paid or placed the order. Then should_send = false.',
+];
 
 /** web-101: reglas de las consultas; solo van si el agente tiene alguna. */
 const TOOL_RULES = [
@@ -735,7 +754,9 @@ function decisionSystem(input: DecisionInput): string {
   let system = [
     'You decide whether a business assistant should send ONE follow-up message to a customer who went quiet.',
     'Answer ONLY with a JSON object, no other text:',
-    '{"should_send": boolean, "stage": string, "reason": string, "message": string, "customer_said_when": string|null, "opted_out": boolean}',
+    input.purchaseLink
+      ? '{"should_send": boolean, "stage": string, "reason": string, "already_purchased": boolean, "acknowledgement": string, "message": string, "customer_said_when": string|null, "opted_out": boolean}'
+      : '{"should_send": boolean, "stage": string, "reason": string, "message": string, "customer_said_when": string|null, "opted_out": boolean}',
     'Rules:',
     '- Never invent prices, schedules, promotions, stock or any fact that is not in the assistant instructions, the business information or the conversation.',
     '- Do not ask again something the customer already answered, not even in other words. Use their answer and move forward to the next natural step towards the objective (propose a call or a demo, a time, a quote, a concrete product).',
@@ -760,7 +781,7 @@ function decisionSystem(input: DecisionInput): string {
     '- Greet by first name only if it fits, and not if an earlier follow-up already did.',
     '- Forbidden: starting like any earlier message; template phrases such as "solo quería hacer seguimiento", "just following up", "espero que estés bien", "hope you are well", "¿sigues interesado?", "are you still interested?", "te escribo para saber si…"; more than one exclamation mark; emojis if the conversation did not use them; words in capitals for emphasis; saying it is an automatic message or a "follow-up".',
     '- Do not repeat information the customer already has.',
-    `Focus for this message: ${ATTEMPT_FOCUS[Math.min(Math.max(input.attempt, 1), 3)]}`,
+    ...(input.purchaseLink ? PURCHASE_LINK_RULES : [`Focus for this message: ${ATTEMPT_FOCUS[Math.min(Math.max(input.attempt, 1), 3)]}`]),
   ].join('\n');
   if (input.template) {
     system +=
@@ -768,6 +789,7 @@ function decisionSystem(input: DecisionInput): string {
       '\n- "template_vars": an object with a short value (no line breaks, max 60 characters, no invented facts) for each of these template variables: ' +
       (input.template.aiVariables.length ? input.template.aiVariables.join(', ') : '(none, use null)') +
       '. Use null if there are none.';
+    if (input.purchaseLink) system += '\n- If the template body offers or recommends products, should_send = false.';
   }
   return system;
 }
@@ -847,15 +869,15 @@ export interface FollowupRow {
 async function finalize(
   id: string,
   status: Exclude<FollowupStatus, 'scheduled'>,
-  fields: { reason?: string | null; stage?: string | null; messageId?: string | null; costUsd?: number | null; toolsUsed?: string[] } = {}
+  fields: { reason?: string | null; stage?: string | null; messageId?: string | null; costUsd?: number | null; toolsUsed?: string[]; goalKind?: GoalKind } = {}
 ): Promise<void> {
   await query(
     `UPDATE agent_followups
      SET status = $2, reason = $3, stage = COALESCE($4, stage), message_id = COALESCE($5::uuid, message_id),
-         llm_cost_usd = COALESCE($6::numeric, llm_cost_usd), tools_used = COALESCE($7::text[], tools_used), decided_at = COALESCE(decided_at, NOW()),
+         llm_cost_usd = COALESCE($6::numeric, llm_cost_usd), tools_used = COALESCE($7::text[], tools_used), goal_kind = $8, decided_at = COALESCE(decided_at, NOW()),
          sent_at = CASE WHEN $2 = 'sent' THEN NOW() ELSE sent_at END
      WHERE id = $1`,
-    [id, status, fields.reason ? fields.reason.slice(0, 200) : null, fields.stage ?? null, fields.messageId ?? null, fields.costUsd ?? null, fields.toolsUsed ?? null]
+    [id, status, fields.reason ? fields.reason.slice(0, 200) : null, fields.stage ?? null, fields.messageId ?? null, fields.costUsd ?? null, fields.toolsUsed ?? null, fields.goalKind ?? null]
   );
 }
 
@@ -916,7 +938,7 @@ export type CancelReason =
   | 'opted_out'
   | 'disabled'
   | 'inbox_cancelled'
-  /** web-102b: ya agendó o compró. */
+  /** web-102b: ya agendó o compró (cuál, en `goal_kind`). */
   | 'goal_reached';
 
 async function removeJobs(rows: Array<{ conversation_id: string; attempt: number; cycle: number }>): Promise<void> {
@@ -926,13 +948,13 @@ async function removeJobs(rows: Array<{ conversation_id: string; attempt: number
 }
 
 /** Cancela todo lo pendiente de una conversación (fila `cancelled` + quitar el job). Nunca lanza. */
-export async function cancelConversationFollowups(conversationId: string, reason: CancelReason): Promise<number> {
+export async function cancelConversationFollowups(conversationId: string, reason: CancelReason, goalKind: GoalKind | null = null): Promise<number> {
   try {
     const r = await query<{ conversation_id: string; attempt: number; cycle: number }>(
-      `UPDATE agent_followups SET status = 'cancelled', reason = $2, decided_at = NOW()
+      `UPDATE agent_followups SET status = 'cancelled', reason = $2, goal_kind = $3, decided_at = NOW()
        WHERE conversation_id = $1 AND status = 'scheduled'
        RETURNING conversation_id, attempt, cycle`,
-      [conversationId, reason]
+      [conversationId, reason, goalKind]
     );
     await removeJobs(r.rows);
     return r.rows.length;
@@ -943,7 +965,7 @@ export async function cancelConversationFollowups(conversationId: string, reason
 }
 
 /**
- * web-102b: se creó (o se movió) una cita, o Dropi confirmó un pedido. Cancela lo programado de esa
+ * web-102b: se creó (o se movió) una cita, Dropi confirmó un pedido o una tienda avisó de uno pagado. Cancela lo programado de esa
  * conversación y de las demás del contacto que queden con el objetivo cumplido (`goalReachedFor` decide: otro
  * agente no se afecta), y avisa a la Bandeja. Nunca lanza: agendar o vender no depende de esto.
  */
@@ -957,16 +979,36 @@ export async function cancelFollowupsForGoal(input: { organizationId: string; co
     );
     for (const { conversation_id: id } of r.rows) {
       const goal = await goalReachedFor(id);
-      if (!goal || (await cancelConversationFollowups(id, 'goal_reached')) === 0) continue;
-      try {
-        getIO().to(`org:${input.organizationId}`).emit('conversation:update', { conversationId: id, proactiveFollowup: null, proactiveGoal: goal.kind });
-      } catch {
-        // WebSocket sin iniciar (pruebas, scripts)
-      }
+      if (!goal || (await cancelConversationFollowups(id, 'goal_reached', goal.kind)) === 0) continue;
+      emitGoal(input.organizationId, id, goal.kind);
     }
   } catch (err) {
     console.error('[proactive] Cancel (goal) failed:', (err as Error).message);
   }
+}
+
+/** Avisa a la Bandeja que el seguimiento se detuvo porque el cliente ya cumplió. */
+function emitGoal(organizationId: string, conversationId: string, kind: GoalKind): void {
+  try {
+    getIO().to(`org:${organizationId}`).emit('conversation:update', { conversationId, proactiveFollowup: null, proactiveGoal: kind });
+  } catch {
+    // WebSocket sin iniciar (pruebas, scripts)
+  }
+}
+
+/**
+ * web-110: el cliente respondió que ya compró. Su mensaje ya había cancelado lo pendiente, así que se deja un
+ * registro propio (una vez) para las métricas y el aviso de la Bandeja. No consume un intento.
+ */
+async function recordSelfReportedPurchase(ctx: ScheduleContext, pos: CyclePosition, goal: ReachedGoal): Promise<void> {
+  const ins = await query(
+    `INSERT INTO agent_followups (organization_id, agent_id, conversation_id, attempt, cycle, status, scheduled_for, decided_at, reason, goal_kind, channel, kind)
+     SELECT $1, $2, $3::uuid, $4, $5, 'cancelled', NOW(), NOW(), 'goal_reached', $6, $7, 'text'
+     WHERE NOT EXISTS (SELECT 1 FROM agent_followups f WHERE f.conversation_id = $3::uuid AND f.goal_kind = $6 AND f.decided_at >= $8)
+     RETURNING id`,
+    [ctx.organizationId, ctx.agentId, ctx.conversationId, Math.min(pos.attempt, PROACTIVE_MAX_ATTEMPTS), pos.cycle, goal.kind, ctx.channel, goal.at]
+  );
+  if (ins.rows.length) emitGoal(ctx.organizationId, ctx.conversationId, goal.kind);
 }
 
 /** Para la Bandeja: qué cumplió el cliente si lo último del seguimiento fue detenerse por eso; si no, null. */
@@ -1218,10 +1260,16 @@ async function scheduleNext(ctx: ScheduleContext): Promise<{ id: string; attempt
   let attempt = pos.attempt;
   const cycle = pos.cycle;
   let previousAttemptAt = pos.previousAttemptAt;
+  // web-102b: ya agendó o compró → no se le vuelve a escribir
+  const goal = await goalReachedFor(ctx.conversationId, ctx.now);
+  if (goal) {
+    if (goal.kind === 'self_reported_purchase') await recordSelfReportedPurchase(ctx, pos, goal);
+    return null;
+  }
   if (attempt > PROACTIVE_MAX_ATTEMPTS) return null;
   if ((await sentLast30Days(ctx.conversationId)) >= PROACTIVE_MONTHLY_CAP) return null;
-  // web-102b: ya agendó o compró → no se le vuelve a escribir
-  if (await goalReachedFor(ctx.conversationId, ctx.now)) return null;
+  // web-110: con un link de compra enviado, un solo intento más en el ciclo
+  if ((await purchaseLinkState(ctx.conversationId, cycle, lastCustomerAt, ctx.now))?.used) return null;
 
   const tz = (await getOrgTimezone(ctx.organizationId)) ?? DEFAULT_PROACTIVE_TIMEZONE;
   if (ctx.channel !== 'web' && ctx.channel !== 'telegram' && !lastCustomerAt) return null;
@@ -1583,6 +1631,8 @@ export function hardRuleReason(
     sentLast30d?: number;
     /** web-102b: ya agendó o compró. */
     goalReached?: boolean;
+    /** web-110: ya se le escribió una vez después de enviarle el link de compra. */
+    purchaseLinkUsed?: boolean;
   },
   now: Date
 ): string | null {
@@ -1600,6 +1650,7 @@ export function hardRuleReason(
   if (c.opted_out_at) return 'opted_out';
   if (c.goalReached) return 'goal_reached';
   if (c.last_role === 'user') return 'customer_last';
+  if (c.purchaseLinkUsed) return 'purchase_link_limit';
   if (c.attempt > PROACTIVE_MAX_ATTEMPTS) return 'max_attempts';
   if ((c.sentLast30d ?? 0) >= PROACTIVE_MONTHLY_CAP) return 'monthly_cap';
   return null;
@@ -1821,7 +1872,8 @@ export interface EvaluateInput {
 /** Lo que el motor haría con un intento. No escribe nada: el worker aplica el resultado, el simulador lo muestra. */
 export type FollowupEvaluation =
   | { step: 'missing' }
-  | { step: 'hard_rule'; reason: string; goal?: ReachedGoal }
+  /** `costUsd`: web-110, cuando quien entendió que ya compró fue la IA. */
+  | { step: 'hard_rule'; reason: string; goal?: ReachedGoal; costUsd?: number | null }
   | { step: 'gate'; reason: 'org_suspended' | 'usage_limit' }
   | { step: 'window'; reason: 'window_closed'; nextAttempt: boolean }
   | { step: 'template_blocked'; reason: TemplateBlockReason | 'template_vars_invalid' }
@@ -1866,7 +1918,7 @@ export async function evaluateFollowup(
   input: EvaluateInput,
   now: Date,
   deps: RunDeps
-): Promise<{ evaluation: FollowupEvaluation; context: EvaluationContext | null; switchesOff: string[] }> {
+): Promise<{ evaluation: FollowupEvaluation; context: EvaluationContext | null; switchesOff: string[]; purchaseLink: PurchaseLinkState | null }> {
   const ctxResult = await query<RunContextRow>(
     `SELECT c.agent_id, c.status AS conv_status, c.channel, c.contact_id, ct.name AS contact_name, c.snoozed_until, c.human_active_until,
             ${HANDOFF_ACTIVE_SQL} AS handoff_active,
@@ -1886,7 +1938,7 @@ export async function evaluateFollowup(
     [input.conversationId, input.organizationId]
   );
   const ctx = ctxResult.rows[0];
-  if (!ctx) return { evaluation: { step: 'missing' }, context: null, switchesOff: [] };
+  if (!ctx) return { evaluation: { step: 'missing' }, context: null, switchesOff: [], purchaseLink: null };
 
   const orgResult = await query<ReplyGateOrg & { byo_anthropic_key_encrypted: string | null }>(SQL_REPLY_GATE_ORG, [input.organizationId]);
   const org = orgResult.rows[0];
@@ -1899,7 +1951,10 @@ export async function evaluateFollowup(
 
   const globalEnabled = await isProactiveFollowupsEnabled();
   const switchesOff = input.simulate ? [...(globalEnabled ? [] : ['global_off']), ...(config.enabled ? [] : ['disabled'])] : [];
-  const done = (evaluation: FollowupEvaluation) => ({ evaluation, context, switchesOff });
+  const lastCustomerAt = await lastCustomerAtOf(input.conversationId);
+  // web-110: con un link de compra enviado, el seguimiento va en modo prudente
+  const purchaseLink = await purchaseLinkState(input.conversationId, input.cycle, lastCustomerAt, now);
+  const done = (evaluation: FollowupEvaluation) => ({ evaluation, context, switchesOff, purchaseLink });
   const goal = await goalReachedFor(input.conversationId, now);
   const hard = hardRuleReason(
     {
@@ -1911,6 +1966,7 @@ export async function evaluateFollowup(
       attempt: input.attempt,
       sentLast30d: await sentLast30Days(input.conversationId),
       goalReached: goal !== null,
+      purchaseLinkUsed: purchaseLink?.used ?? false,
     },
     now
   );
@@ -1931,7 +1987,6 @@ export async function evaluateFollowup(
   context.byoCovered = gate.byoCovered;
 
   // Ventana del canal
-  const lastCustomerAt = await lastCustomerAtOf(input.conversationId);
   const verdict = windowVerdict(ctx.channel, input.attempt, lastCustomerAt, now);
   if (!verdict.ok && verdict.reason === 'window_closed') {
     return done({ step: 'window', reason: 'window_closed', nextAttempt: verdict.nextAttempt });
@@ -1976,9 +2031,10 @@ export async function evaluateFollowup(
   const knowledgeQ = knowledgeQuery(history, profile.captured);
   const knowledge = deps.knowledge ? await deps.knowledge(agentId, knowledgeQ) : await defaultKnowledge(agentId, knowledgeQ);
   const aiVariables = ready ? ready.paramNames.filter((n) => !isAutoTemplateVariable(n)) : [];
-  // web-101: consultas de solo lectura del agente (una plantilla sin variables que redactar no las necesita)
+  // web-101: consultas de solo lectura del agente (una plantilla sin variables que redactar no las necesita).
+  // web-110: con un link de compra enviado no se ofrece nada, así que tampoco se consulta.
   const toolset =
-    config.use_tools && (kind === 'text' || aiVariables.length > 0)
+    config.use_tools && !purchaseLink && (kind === 'text' || aiVariables.length > 0)
       ? await (deps.toolset ?? loadFollowupToolset)({
           organizationId: input.organizationId,
           agentId,
@@ -2003,6 +2059,7 @@ export async function evaluateFollowup(
     knowledge,
     template: ready ? { body: ready.row.body_text, aiVariables } : null,
     tools: toolset ? { calendars: toolset.scheduling?.calendars ?? null } : null,
+    purchaseLink: purchaseLink !== null,
   });
 
   // BYO (Enterprise): la decisión usa Anthropic; si la clave propia cubre Anthropic, se usa esa
@@ -2069,7 +2126,7 @@ export async function evaluateFollowup(
       try {
         second = await deps.decide({
           system: prompt.system,
-          user: [prompt.user, lookedUp, retryPromptAddition(blocked.message, blockedReason, input.attempt)].filter(Boolean).join('\n\n'),
+          user: [prompt.user, lookedUp, retryPromptAddition(blocked.message, blockedReason, input.attempt, purchaseLink !== null)].filter(Boolean).join('\n\n'),
           byoApiKey,
         });
       } catch (err) {
@@ -2086,6 +2143,12 @@ export async function evaluateFollowup(
       // Se marca en el registro (métricas): "retry: …" (si la IA decide no enviar queda "ai: retry: …")
       decision = { ...redo, reason: `retry: ${redo.reason}` };
     }
+  }
+
+  // web-110: "listo, hice la transferencia": la IA lo entendió en esta misma llamada
+  if (purchaseLink && decision.already_purchased && !decision.opted_out) {
+    const at = (lastCustomerAt ?? now).toISOString();
+    return done({ step: 'hard_rule', reason: 'goal_reached', goal: { kind: 'self_reported_purchase', at, timezone: null }, costUsd });
   }
 
   let template: { templateId: string; name: string; values: Record<string, string>; preview: string } | null = null;
@@ -2129,7 +2192,7 @@ export async function runFollowup(followupId: string, deps: RunDeps = defaultRun
     return 'not_due';
   }
 
-  const { evaluation: ev, context } = await evaluateFollowup(
+  const { evaluation: ev, context, purchaseLink } = await evaluateFollowup(
     { organizationId: row.organization_id, conversationId: row.conversation_id, attempt: row.attempt, cycle: row.cycle, kind: row.kind },
     now,
     deps
@@ -2145,7 +2208,7 @@ export async function runFollowup(followupId: string, deps: RunDeps = defaultRun
         await finalize(row.id, 'cancelled', { reason: 'customer_message' });
         return 'cancelled';
       }
-      await finalize(row.id, 'skipped', { reason: ev.reason });
+      await finalize(row.id, 'skipped', { reason: ev.reason, goalKind: ev.goal?.kind, costUsd: ev.costUsd });
       return 'skipped';
     case 'gate':
       await finalize(row.id, 'skipped', { reason: ev.reason });
@@ -2203,7 +2266,7 @@ export async function runFollowup(followupId: string, deps: RunDeps = defaultRun
         conversationId: row.conversation_id,
         templateId: ev.template.templateId,
         params: ev.template.values,
-        actor: { type: 'agent', followupId: row.id, attempt: row.attempt, cycle: row.cycle, countPlanMessage: !byoCovered },
+        actor: { type: 'agent', followupId: row.id, attempt: row.attempt, cycle: row.cycle, purchaseLink: purchaseLink !== null, countPlanMessage: !byoCovered },
       });
     } catch (err) {
       const code = err instanceof AppError ? err.code : null;
@@ -2224,7 +2287,12 @@ export async function runFollowup(followupId: string, deps: RunDeps = defaultRun
   // B3: envío dentro de la ventana
   const text = decision.message.trim();
   const metadata: Record<string, unknown> = {
-    proactive: { attempt: row.attempt, followupId: row.id, ...(row.cycle > 1 ? { cycle: row.cycle } : {}) },
+    proactive: {
+      attempt: row.attempt,
+      followupId: row.id,
+      ...(row.cycle > 1 ? { cycle: row.cycle } : {}),
+      ...(purchaseLink ? { purchaseLink: true } : {}),
+    },
     model: PROACTIVE_DECISION_MODEL,
   };
   const saved = await query<{ id: string; created_at: string }>(
@@ -2323,8 +2391,10 @@ export interface SimulationResult {
   switchesOff: string[];
   /** Motivo de la regla dura, la ventana o la plantilla. */
   rule: string | null;
-  /** web-102b: con `rule` = 'goal_reached', la cita o el pedido. */
+  /** web-102b: con `rule` = 'goal_reached', la cita, el pedido o cuándo dijo que ya compró. */
   goal?: ReachedGoal;
+  /** web-110: el agente ya le envió un link de compra (cuál y cuándo): modo prudente. */
+  purchaseLink: PurchaseLinkState | null;
   kind: 'text' | 'template' | null;
   decision: { should_send: boolean; message: string; reason: string; stage: string; opted_out: boolean; customer_said_when: string | null } | null;
   template: { name: string; preview: string } | null;
@@ -2350,9 +2420,9 @@ export async function simulateFollowup(organizationId: string, conversationId: s
     attempt = pos.attempt;
     cycle = pos.cycle;
   }
-  const { evaluation: ev, switchesOff } = await evaluateFollowup({ organizationId, conversationId, attempt, cycle, simulate: true }, deps.now(), deps);
+  const { evaluation: ev, switchesOff, purchaseLink } = await evaluateFollowup({ organizationId, conversationId, attempt, cycle, simulate: true }, deps.now(), deps);
   const tools = 'toolRuns' in ev ? ev.toolRuns.map(({ kind, tool, server, ok, summary }) => ({ kind, tool, server, ok, summary })) : [];
-  const base = { attempt, cycle, scheduledFor: scheduled?.scheduledFor ?? null, step: ev.step, switchesOff, tools };
+  const base = { attempt, cycle, scheduledFor: scheduled?.scheduledFor ?? null, step: ev.step, switchesOff, purchaseLink, tools };
   switch (ev.step) {
     case 'missing':
       return { ...base, rule: 'conversation_missing', kind: null, decision: null, template: null };

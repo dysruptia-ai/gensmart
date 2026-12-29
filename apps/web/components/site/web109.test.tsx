@@ -48,7 +48,8 @@ test('los 11 artículos: par ES/EN, categoría, fecha, portada, SEO y rutas', ()
       const p = post(id, lang);
       assert.equal(p.category, category);
       assert.equal(p.date, date);
-      assert.equal(p.updated, date);
+      // web-110 actualizó estos dos artículos
+      assert.equal(p.updated, ['seguimiento-proactivo-agente-de-ia', 'omnicanalidad-que-es'].includes(id) ? '2026-12-29' : date);
       assert.ok((p.seoTitle ?? '').length <= 60 && (p.seoDescription ?? '').length <= 155 && p.seoDescription, `${id} ${lang}`);
       assert.ok(existsSync(path.join(ROOT, 'public', p.cover)), p.cover);
       assert.ok(p.faq.length >= 3, `${id} ${lang}: ${p.faq.length} preguntas`);
