@@ -25,6 +25,13 @@ export type SiteLinkKey =
   | 'productChannels'
   | 'productCoexistence'
   | 'productFollowUp'
+  | 'productInstagram'
+  | 'productMessenger'
+  | 'productTelegram'
+  | 'productEmail'
+  | 'productWebChat'
+  | 'productWhatsappChatbot'
+  | 'productWhatsappApi'
   | 'integrations'
   | 'industries'
   | 'industryEcommerce'
@@ -53,6 +60,7 @@ export type SiteLinkKey =
   | 'docsHandoff'
   | 'academy'
   | 'community'
+  | 'toolWhatsappLink'
   | 'partners'
   | 'cases'
   | 'status'
@@ -63,6 +71,8 @@ export type SiteLinkKey =
   | 'socialFacebook'
   | 'socialThreads'
   | 'whatsapp'
+  | 'metaWhatsappPricing'
+  | 'metaWhatsappPlatform'
   | 'partnersTiers'
   | 'partnersDirectory'
   | 'partnerSignup'
@@ -145,6 +155,13 @@ export const SITE_LINKS: Record<SiteLinkKey, SiteLinkTarget> = {
   productChannels: { href: '/en/product/channels' },
   productCoexistence: { href: '/en/product/whatsapp-coexistence' },
   productFollowUp: { href: '/en/product/proactive-follow-up' },
+  productInstagram: { href: '/en/product/instagram-agent' },
+  productMessenger: { href: '/en/product/messenger-agent' },
+  productTelegram: { href: '/en/product/telegram-agent' },
+  productEmail: { href: '/en/product/email-agent' },
+  productWebChat: { href: '/en/product/web-chat-ai' },
+  productWhatsappChatbot: { href: '/en/product/whatsapp-chatbot' },
+  productWhatsappApi: { href: '/en/product/whatsapp-business-api' },
   integrations: { href: '/en/integrations' },
 
   // Con rutas por idioma: se resuelven en LOCALIZED_LINKS
@@ -181,6 +198,8 @@ export const SITE_LINKS: Record<SiteLinkKey, SiteLinkTarget> = {
   academy: { href: '/en/academy' },
   // Con rutas por idioma: se resuelve en LOCALIZED_LINKS
   community: { href: '/en/resources/community' },
+  // web-108: herramienta gratis. Con rutas por idioma: se resuelve en LOCALIZED_LINKS
+  toolWhatsappLink: { href: '/en/tools/whatsapp-link-generator' },
   // Con rutas por idioma: se resuelve en LOCALIZED_LINKS
   partners: { href: '/en/partners' },
   status: { href: null },
@@ -197,6 +216,15 @@ export const SITE_LINKS: Record<SiteLinkKey, SiteLinkTarget> = {
   socialThreads: { href: 'https://www.threads.com/@gensmart.co', external: true },
   // web-90: WhatsApp (nueva pestaña, como las redes)
   whatsapp: { href: SITE_WHATSAPP_URL, external: true },
+  // web-108: documentación oficial de Meta que cita la página de la API de WhatsApp Business
+  metaWhatsappPricing: {
+    href: 'https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing',
+    external: true,
+  },
+  metaWhatsappPlatform: {
+    href: 'https://developers.facebook.com/documentation/business-messaging/whatsapp/about-the-platform',
+    external: true,
+  },
   // Con rutas por idioma: se resuelven en LOCALIZED_LINKS
   partnersTiers: { href: '/en/partners#tiers' },
   partnersDirectory: { href: '/en/partners/directory' },
@@ -296,6 +324,13 @@ const LOCALIZED_LINKS: Partial<Record<SiteLinkKey, LocalizedLink>> = {
   productChannels: 'productChannels',
   productCoexistence: 'productCoexistence',
   productFollowUp: 'productFollowUp',
+  productInstagram: 'productInstagram',
+  productMessenger: 'productMessenger',
+  productTelegram: 'productTelegram',
+  productEmail: 'productEmail',
+  productWebChat: 'productWebChat',
+  productWhatsappChatbot: 'productWhatsappChatbot',
+  productWhatsappApi: 'productWhatsappApi',
   integrations: 'integrations',
   contact: 'contact',
   brand: 'brand',
@@ -332,6 +367,7 @@ const LOCALIZED_LINKS: Partial<Record<SiteLinkKey, LocalizedLink>> = {
   partnerTerms: 'partnerTerms',
   resources: 'resources',
   community: 'community',
+  toolWhatsappLink: 'toolWhatsappLink',
   docs: 'docs',
   academy: 'academy',
   blog: 'blog',

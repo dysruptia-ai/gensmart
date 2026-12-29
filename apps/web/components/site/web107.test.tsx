@@ -40,12 +40,14 @@ const LANGS = ['es', 'en'] as const;
 const t = { es: makeSiteT(es), en: makeSiteT(en) };
 const ROOT = path.join(__dirname, '../..');
 
-const PAGES: Record<FeaturePageId, { es: string; en: string }> = {
+type Web107PageId = Extract<FeaturePageId, 'productChannels' | 'productCoexistence' | 'productFollowUp'>;
+
+const PAGES: Record<Web107PageId, { es: string; en: string }> = {
   productChannels: { es: '/producto/canales', en: '/en/product/channels' },
   productCoexistence: { es: '/producto/coexistencia-whatsapp', en: '/en/product/whatsapp-coexistence' },
   productFollowUp: { es: '/producto/seguimiento-proactivo', en: '/en/product/proactive-follow-up' },
 };
-const PAGE_IDS = Object.keys(PAGES) as FeaturePageId[];
+const PAGE_IDS = Object.keys(PAGES) as Web107PageId[];
 
 function render(lang: 'es' | 'en', node: React.ReactNode): string {
   const Dict = lang === 'es' ? SiteDictEs : SiteDictEn;

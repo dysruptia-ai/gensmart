@@ -12,7 +12,7 @@ import LinkedText from './LinkedText';
 import styles from './Feature.module.css';
 
 interface FeaturePlansProps {
-  id: keyof typeof TEXT_LINKS;
+  id: Exclude<keyof typeof TEXT_LINKS, 'productWhatsappApi'>;
 }
 
 /** "Planes y prueba gratis": qué planes incluyen la función, con enlace a Precios y el registro. */

@@ -41,6 +41,13 @@ export type SiteRouteId =
   | 'productChannels'
   | 'productCoexistence'
   | 'productFollowUp'
+  | 'productInstagram'
+  | 'productMessenger'
+  | 'productTelegram'
+  | 'productEmail'
+  | 'productWebChat'
+  | 'productWhatsappChatbot'
+  | 'productWhatsappApi'
   | 'integrations'
   | 'contact'
   | 'teamSales'
@@ -69,6 +76,7 @@ export type SiteRouteId =
   | 'partnerTerms'
   | 'resources'
   | 'community'
+  | 'toolWhatsappLink'
   | 'docs'
   | DocRouteId
   | 'academy'
@@ -215,6 +223,42 @@ export const SITE_ROUTES: Record<SiteRouteId, SiteRoute> = {
     internal: '/product/proactive-follow-up',
     paths: { es: '/producto/seguimiento-proactivo', en: '/en/product/proactive-follow-up' },
   },
+  // web-108: una página por canal y dos páginas de WhatsApp
+  productInstagram: {
+    id: 'productInstagram',
+    internal: '/product/instagram-agent',
+    paths: { es: '/producto/agente-instagram', en: '/en/product/instagram-agent' },
+  },
+  productMessenger: {
+    id: 'productMessenger',
+    internal: '/product/messenger-agent',
+    paths: { es: '/producto/agente-messenger', en: '/en/product/messenger-agent' },
+  },
+  productTelegram: {
+    id: 'productTelegram',
+    internal: '/product/telegram-agent',
+    paths: { es: '/producto/agente-telegram', en: '/en/product/telegram-agent' },
+  },
+  productEmail: {
+    id: 'productEmail',
+    internal: '/product/email-agent',
+    paths: { es: '/producto/agente-correo', en: '/en/product/email-agent' },
+  },
+  productWebChat: {
+    id: 'productWebChat',
+    internal: '/product/web-chat-ai',
+    paths: { es: '/producto/chat-web-con-ia', en: '/en/product/web-chat-ai' },
+  },
+  productWhatsappChatbot: {
+    id: 'productWhatsappChatbot',
+    internal: '/product/whatsapp-chatbot',
+    paths: { es: '/producto/chatbot-whatsapp', en: '/en/product/whatsapp-chatbot' },
+  },
+  productWhatsappApi: {
+    id: 'productWhatsappApi',
+    internal: '/product/whatsapp-business-api',
+    paths: { es: '/producto/whatsapp-business-api', en: '/en/product/whatsapp-business-api' },
+  },
   // Soluciones por equipo: /soluciones/equipos/… y /en/solutions/teams/…
   teamSales: {
     id: 'teamSales',
@@ -332,6 +376,12 @@ export const SITE_ROUTES: Record<SiteRouteId, SiteRoute> = {
     id: 'community',
     internal: '/resources/community',
     paths: { es: '/recursos/comunidad', en: '/en/resources/community' },
+  },
+  // web-108: herramientas gratis (todavía no hay un índice de herramientas)
+  toolWhatsappLink: {
+    id: 'toolWhatsappLink',
+    internal: '/tools/whatsapp-link-generator',
+    paths: { es: '/herramientas/link-de-whatsapp', en: '/en/tools/whatsapp-link-generator' },
   },
   // Base de conocimiento (centro de ayuda). /docs/whatsapp-setup redirige a la guía de WhatsApp
   docs: { id: 'docs', internal: '/docs', paths: { es: '/docs', en: '/en/docs' } },
@@ -491,6 +541,7 @@ export const SITE_PAGE_TYPES = [
   'blog',
   'academy',
   'resources',
+  'tools',
   'partners',
   'about',
   'brand',

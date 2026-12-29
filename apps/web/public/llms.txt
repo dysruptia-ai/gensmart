@@ -45,6 +45,22 @@ Solo, Starter and Pro include a 15-day free trial; Enterprise is arranged with s
 - [WhatsApp Business coexistence (Spanish)](https://www.gensmart.co/producto/coexistencia-whatsapp): qué cambia, requisitos, cómo se conecta y qué conviene saber antes. Pro y Enterprise.
 - [Proactive follow-up](https://www.gensmart.co/en/product/proactive-follow-up): what it does, the rules that keep it away from spam and how to turn it on. Pro and Enterprise.
 - [Proactive follow-up (Spanish)](https://www.gensmart.co/producto/seguimiento-proactivo): qué hace, reglas que evitan el spam y cómo se activa. Pro y Enterprise.
+- [WhatsApp chatbot](https://www.gensmart.co/en/product/whatsapp-chatbot): rules-based chatbot versus AI agent, what the agent does on WhatsApp, how to connect the number and what it costs.
+- [WhatsApp chatbot (Spanish)](https://www.gensmart.co/producto/chatbot-whatsapp): chatbot de reglas frente a agente de IA, qué hace el agente en WhatsApp, cómo se conecta el número y cuánto cuesta.
+- [WhatsApp Business API](https://www.gensmart.co/en/product/whatsapp-business-api): app versus API, the 24-hour window, templates, how Meta charges per message and what you need to use it.
+- [WhatsApp Business API (Spanish)](https://www.gensmart.co/producto/whatsapp-business-api): app o API, ventana de 24 horas, plantillas, cómo cobra Meta por mensaje y qué se necesita para usarla.
+- [AI agent for Instagram](https://www.gensmart.co/en/product/instagram-agent): answers direct messages, Meta's 24-hour rule and what to know before starting.
+- [AI agent for Instagram (Spanish)](https://www.gensmart.co/producto/agente-instagram): responde los mensajes directos, la regla de 24 horas de Meta y qué conviene saber antes.
+- [AI agent for Messenger](https://www.gensmart.co/en/product/messenger-agent): answers the messages sent to a Facebook page, Meta's 24-hour rule and what to know before starting.
+- [AI agent for Messenger (Spanish)](https://www.gensmart.co/producto/agente-messenger): atiende los mensajes de la página de Facebook, la regla de 24 horas de Meta y qué conviene saber antes.
+- [AI agent for Telegram](https://www.gensmart.co/en/product/telegram-agent): answers Telegram messages with the business information.
+- [AI agent for Telegram (Spanish)](https://www.gensmart.co/producto/agente-telegram): atiende los mensajes de Telegram con la información del negocio.
+- [AI agent for email](https://www.gensmart.co/en/product/email-agent): answers incoming emails; no 24-hour window and no proactive follow-up on this channel.
+- [AI agent for email (Spanish)](https://www.gensmart.co/producto/agente-correo): responde los correos que llegan; sin ventana de 24 horas ni seguimiento proactivo en este canal.
+- [AI web chat](https://www.gensmart.co/en/product/web-chat-ai): a chat widget for the website, with an AI notice by default.
+- [AI web chat (Spanish)](https://www.gensmart.co/producto/chat-web-con-ia): un widget de chat para el sitio, con aviso de IA por defecto.
+- [WhatsApp link generator](https://www.gensmart.co/en/tools/whatsapp-link-generator): free tool that creates a wa.me link with a pre-filled message and its QR code as a PNG, in the browser and with no sign-up.
+- [WhatsApp link generator (Spanish)](https://www.gensmart.co/herramientas/link-de-whatsapp): herramienta gratis para crear un link de WhatsApp con mensaje predefinido y su código QR en PNG, en el navegador y sin registro.
 - [CRM and pipeline](https://www.gensmart.co/en/product/crm): contacts created from conversations, captured variables, AI score from 0 to 10, summary and the three-stage funnel.
 - [Appointment booking](https://www.gensmart.co/en/product/scheduling): calendar rules, available slots and how the agent books appointments inside the conversation.
 - [Integrations](https://www.gensmart.co/en/integrations): the three ways to connect tools (ready integrations, custom functions, MCP servers), limits by plan and the tool directory.

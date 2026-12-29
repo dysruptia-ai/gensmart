@@ -70,6 +70,10 @@
       "community": {
         "title": "Community",
         "desc": "Ask and learn with other users"
+      },
+      "toolWhatsappLink": {
+        "title": "Free tools",
+        "desc": "WhatsApp link and more"
       }
     },
     "mega": {
@@ -167,7 +171,8 @@
         "privacy": "Privacy",
         "terms": "Terms",
         "cookies": "Cookies",
-        "whatsapp": "WhatsApp"
+        "whatsapp": "WhatsApp",
+        "tools": "Free tools"
       },
       "legal": "GenSmart is a registered trademark of Dysruptia LLC. © {year} Dysruptia LLC. All rights reserved.",
       "domain": "gensmart.co"
@@ -686,6 +691,46 @@
         "title": "Try GenSmart free for {days} days | Partner invitation",
         "description": "GenSmart builds AI agents that serve customers and close sales on WhatsApp, Instagram and more channels. Create your account and try it free for {days} days.",
         "ogAlt": "GenSmart: AI agents that serve and sell on your channels"
+      },
+      "productInstagram": {
+        "title": "AI Agent for Instagram | GenSmart",
+        "description": "An AI agent answers your Instagram direct messages with your business information, qualifies interested people and your team can take over.",
+        "ogAlt": "AI agent for Instagram in GenSmart"
+      },
+      "productMessenger": {
+        "title": "AI Chatbot for Facebook Messenger | GenSmart",
+        "description": "An AI agent handles your Facebook page messages on Messenger with your business information, books appointments and hands off to a person when needed.",
+        "ogAlt": "AI agent for Messenger in GenSmart"
+      },
+      "productTelegram": {
+        "title": "AI Agent for Telegram | GenSmart",
+        "description": "An AI agent handles the messages that reach your Telegram with your business information, keeps context and lets your team take over.",
+        "ogAlt": "AI agent for Telegram in GenSmart"
+      },
+      "productEmail": {
+        "title": "Answer Emails With AI Using an Agent | GenSmart",
+        "description": "An AI agent answers the emails that reach your business with your information, keeps everything in the inbox and lets your team take over.",
+        "ogAlt": "AI agent for email in GenSmart"
+      },
+      "productWebChat": {
+        "title": "AI Web Chat for Your Website | GenSmart",
+        "description": "An AI chat on your website serves your visitors with your information, captures their details in the CRM and hands off to a person when needed.",
+        "ogAlt": "AI web chat in GenSmart"
+      },
+      "productWhatsappChatbot": {
+        "title": "WhatsApp Chatbot With AI for Your Business | GenSmart",
+        "description": "An AI WhatsApp chatbot answers customers, qualifies leads and books appointments. See how it differs from a rules-based bot and try it free for {days} days.",
+        "ogAlt": "WhatsApp chatbot in GenSmart"
+      },
+      "productWhatsappApi": {
+        "title": "WhatsApp Business API: What It Is, How It Works | GenSmart",
+        "description": "The WhatsApp Business API lets you automate messages with templates, a 24-hour window and per-message pricing. See how it works and how to connect it.",
+        "ogAlt": "WhatsApp Business API in GenSmart"
+      },
+      "toolWhatsappLink": {
+        "title": "WhatsApp Link Generator: Free, With QR Code | GenSmart",
+        "description": "Create your WhatsApp link with a pre-filled message and download its QR code as a PNG. Free, no sign-up, and we never store your number or message.",
+        "ogAlt": "WhatsApp link in GenSmart"
       }
     },
     "pricing": {
@@ -928,7 +973,16 @@
       "about": "About",
       "newsletterConfirm": "Confirm subscription",
       "newsletterUnsubscribe": "Unsubscribe",
-      "brand": "Brand guidelines"
+      "brand": "Brand guidelines",
+      "productInstagram": "AI agent for Instagram",
+      "productMessenger": "AI agent for Messenger",
+      "productTelegram": "AI agent for Telegram",
+      "productEmail": "AI agent for email",
+      "productWebChat": "AI web chat",
+      "productWhatsappChatbot": "WhatsApp chatbot",
+      "productWhatsappApi": "WhatsApp Business API",
+      "toolWhatsappLink": "WhatsApp link",
+      "tools": "Free tools"
     },
     "channels": {
       "email": "Email",
@@ -1738,6 +1792,14 @@
       "docFollowUp": {
         "title": "Proactive follow-up",
         "desc": "How to make the agent pick up conversations that went cold and remind customers of appointments."
+      },
+      "productWhatsappChatbot": {
+        "title": "WhatsApp chatbot",
+        "desc": "WhatsApp chatbot with AI that answers, qualifies and books"
+      },
+      "productWhatsappApi": {
+        "title": "WhatsApp Business API",
+        "desc": "What it is and how to use it"
       }
     },
     "contact": {
@@ -5959,6 +6021,773 @@
         "cta": "Create my account"
       },
       "inviteLine": "{name} invites you to try GenSmart"
+    },
+    "productInstagram": {
+      "hero": {
+        "titleBefore": "An AI agent that answers your",
+        "titleAccent": "Instagram direct messages",
+        "lead": "An AI agent for Instagram answers your account's direct messages with your business information: prices, availability, shipping and hours. It understands what the person writes, does not follow a fixed script, and your team can take over the conversation from the inbox.",
+        "primary": "Start the free trial",
+        "secondary": "See the plans",
+        "note": "{days}-day free trial on the {plans} plans.",
+        "w1Bar": "Instagram",
+        "w1m1": "Hi, does this jacket come in size M?",
+        "w1m2": "Yes, we have it in M and L. Shall we ship it to your city?",
+        "w1m3": "To Medellín. How long does it take?",
+        "w1m4": "Shipping to Medellín takes 2 to 3 business days. Shall I send you the payment link?",
+        "w2Bar": "Agent summary",
+        "w2m1": "Interested in a size M jacket. City: Medellín. Stage: ready to pay.",
+        "caption": "Illustrative example with an invented conversation."
+      },
+      "cards": {
+        "title": "What the agent does on Instagram",
+        "c1": "Answers what repeats",
+        "c1Text": "Price, sizes, availability, shipping and payment methods, with the information you load.",
+        "c2": "Qualifies who asks",
+        "c2Text": "Saves in the CRM what each person needs and how ready they are to buy.",
+        "c3": "One inbox and one CRM",
+        "c3Text": "What arrives through this channel appears next to the other five. Whoever handles it sees the history of that conversation.",
+        "c4": "Handoff to a person",
+        "c4Text": "Your team can take over the conversation from the inbox, with what the person already wrote in view. From the Starter plan up.",
+        "note": "All six channels share the same agent and the same knowledge base."
+      },
+      "table": {
+        "title": "What to know",
+        "r1": "24-hour window",
+        "r1Value": "Instagram follows Meta's rule: you reply with free text within 24 hours of the customer's last message",
+        "r2": "Proactive follow-up",
+        "r2Value": "Available on Pro and Enterprise, with attempts 1 and 2. Attempt 3 with a template is WhatsApp only",
+        "r3": "Who delivers the messages",
+        "r3Value": "Meta",
+        "r4": "AI notice",
+        "r4Value": "It helps that your customers know they are talking to an AI agent"
+      },
+      "steps": {
+        "title": "What happens when someone writes to you",
+        "i1": "The person sends a direct message to your account.",
+        "i2": "The agent replies with your information and asks questions to understand what they need.",
+        "i3": "If the conversation calls for a person, your team can take over from the inbox.",
+        "i4": "Everything lands in the inbox and the CRM, next to the other channels.",
+        "outro": "To see how your team works with conversations, read the [[inbox|unified inbox guide]]. To go deeper on the channel, read [[article|the blog article]]."
+      },
+      "know": {
+        "title": "Before you start",
+        "i1": "The agent answers direct messages. If something is not in its knowledge base, your team can take over the conversation from the inbox.",
+        "i2": "A customer who writes on Instagram and later on WhatsApp ends up in the same CRM, with one contact per channel.",
+        "i3": "Meta's rules for Instagram can change. Check their current documentation."
+      },
+      "plans": {
+        "title": "Plans and free trial",
+        "text": "The {plans} plans have a {days}-day free trial, and all six channels reach the same inbox. See [[pricing|plans and pricing]].",
+        "cta": "Start the free trial"
+      },
+      "faq": {
+        "kicker": "Frequently asked questions",
+        "titleBefore": "Questions about the",
+        "titleAccent": "Instagram agent",
+        "helpBefore": "Missing something?",
+        "helpAccent": "Write to us.",
+        "cta": "Talk to the team",
+        "items": {
+          "q1": "Is it a rules-based chatbot?",
+          "a1": "No. It is an AI agent that understands what the person writes. A rules-based chatbot follows a fixed script and fails when the customer goes off it.",
+          "q2": "Does it reply after hours?",
+          "a2": "Yes, at any hour, within Meta's 24-hour window.",
+          "q3": "Can I step in myself?",
+          "a3": "Yes. From the Starter plan up, you can take over the conversation from the inbox whenever you want.",
+          "q4": "Does it also work for WhatsApp?",
+          "a4": "Yes. It is the same agent on all six channels."
+        }
+      }
+    },
+    "productMessenger": {
+      "hero": {
+        "titleBefore": "An AI agent for",
+        "titleAccent": "Facebook Messenger",
+        "titleAfter": "that handles your page",
+        "lead": "A Facebook Messenger chatbot answers the messages that reach your page. With an AI agent, the reply comes from your business information and what the person asks, not from a fixed script, and a team member can step into the conversation whenever they want, from the Starter plan up.",
+        "primary": "Start the free trial",
+        "secondary": "See the plans",
+        "note": "{days}-day free trial on the {plans} plans.",
+        "w1Bar": "Messenger",
+        "w1m1": "Hi, what time do you open on Saturday?",
+        "w1m2": "On Saturday we are open from 9:00 a.m. to 1:00 p.m. Would you like me to book a visit?",
+        "w1m3": "Yes, at 10.",
+        "w1m4": "Done, you are booked for Saturday at 10:00 a.m. See you then.",
+        "w2Bar": "Agent summary",
+        "w2m1": "Asked for Saturday hours and booked a visit at 10:00 a.m.",
+        "caption": "Illustrative example with an invented conversation."
+      },
+      "cards": {
+        "title": "What the agent does on Messenger",
+        "c1": "Answers frequent questions",
+        "c1Text": "Hours, prices, location and services, with the information you load.",
+        "c2": "Books and qualifies",
+        "c2Text": "If you connect your calendar, it offers real slots and saves the data in the CRM.",
+        "c3": "One inbox and one CRM",
+        "c3Text": "What arrives through this channel appears next to the other five. Whoever handles it sees the history of that conversation.",
+        "c4": "Handoff to a person",
+        "c4Text": "When the conversation calls for it, the agent flags it and leaves a summary so nobody has to ask the same thing again. From the Starter plan up.",
+        "note": "All six channels share the same agent and the same knowledge base."
+      },
+      "table": {
+        "title": "What to know",
+        "r1": "24-hour window",
+        "r1Value": "Messenger follows Meta's rule: free text within 24 hours of the customer's last message",
+        "r2": "Proactive follow-up",
+        "r2Value": "Available on Pro and Enterprise, with attempts 1 and 2",
+        "r3": "Who delivers the messages",
+        "r3Value": "Meta",
+        "r4": "AI notice",
+        "r4Value": "It helps that your customers know they are talking to an AI agent"
+      },
+      "steps": {
+        "title": "What happens when someone writes to you",
+        "i1": "The person sends a message to your Facebook page.",
+        "i2": "The agent replies with your information and asks what is needed.",
+        "i3": "If a person is needed, it flags it and leaves the summary.",
+        "i4": "The conversation lands in the inbox and the CRM.",
+        "outro": "To see how your team works with conversations, read the [[inbox|unified inbox guide]]. To go deeper on the channel, read [[article|the blog article]]."
+      },
+      "know": {
+        "title": "Before you start",
+        "i1": "The agent answers messages that reach your page. What it does not know goes to a person.",
+        "i2": "Meta's rules for Messenger can change. Check their current documentation.",
+        "i3": "All channels reach the same CRM, with one contact per channel."
+      },
+      "plans": {
+        "title": "Plans and free trial",
+        "text": "The {plans} plans have a {days}-day free trial, and all six channels reach the same inbox. See [[pricing|plans and pricing]].",
+        "cta": "Start the free trial"
+      },
+      "faq": {
+        "kicker": "Frequently asked questions",
+        "titleBefore": "Questions about the",
+        "titleAccent": "Messenger agent",
+        "helpBefore": "Missing something?",
+        "helpAccent": "Write to us.",
+        "cta": "Talk to the team",
+        "items": {
+          "q1": "Is it a rules-based chatbot?",
+          "a1": "No. It is an AI agent that understands what the person writes, with no fixed script.",
+          "q2": "Can it book appointments?",
+          "a2": "Yes, if you connect your calendar. It offers real slots.",
+          "q3": "Can I step in myself?",
+          "a3": "Yes, from the inbox you can take over the conversation, from the Starter plan up.",
+          "q4": "Is it the same agent as on WhatsApp?",
+          "a4": "Yes. One agent for all six channels."
+        }
+      }
+    },
+    "productTelegram": {
+      "hero": {
+        "titleBefore": "An AI agent that handles",
+        "titleAccent": "your Telegram messages",
+        "lead": "An AI agent on Telegram answers the messages that reach your bot with your business information. It understands what the person writes, keeps the context of the conversation and your team can take over from the inbox.",
+        "primary": "Start the free trial",
+        "secondary": "See the plans",
+        "note": "{days}-day free trial on the {plans} plans.",
+        "w1Bar": "Telegram",
+        "w1m1": "Hi, I want information about the course.",
+        "w1m2": "Happy to help. Is it for you or for your team?",
+        "w1m3": "For my team, there are 8 of us.",
+        "w1m4": "Perfect. For groups we have a separate proposal. Shall a person contact you today?",
+        "w2Bar": "Agent summary",
+        "w2m1": "Interested in the course for a team of 8. Asks for contact from a person.",
+        "caption": "Illustrative example with an invented conversation."
+      },
+      "cards": {
+        "title": "What the agent does on Telegram",
+        "c1": "Answers with your information",
+        "c1Text": "Prices, programs, schedules and conditions, from the agent's knowledge base.",
+        "c2": "Your team can take over",
+        "c2Text": "If the proposal is special, your team can take over the conversation from the inbox. From the Starter plan up.",
+        "c3": "One inbox and one CRM",
+        "c3Text": "What arrives through this channel appears next to the other five. Whoever handles it sees the history of that conversation.",
+        "c4": "Same agent on every channel",
+        "c4Text": "What you teach it once works the same on WhatsApp, Instagram, Messenger, email and web chat.",
+        "note": "All six channels share the same agent and the same knowledge base."
+      },
+      "table": {
+        "title": "What to know",
+        "r1": "Who delivers the messages",
+        "r1Value": "Telegram",
+        "r2": "Proactive follow-up",
+        "r2Value": "Available on Pro and Enterprise",
+        "r3": "AI notice",
+        "r3Value": "It helps that your customers know they are talking to an AI agent",
+        "r4": "Handoff",
+        "r4Value": "A person can take over the conversation from the inbox, on the Starter plan and up"
+      },
+      "steps": {
+        "title": "What happens when someone writes to you",
+        "i1": "The person sends a message on Telegram.",
+        "i2": "The agent replies with your information and asks what is needed.",
+        "i3": "If a person is needed, your team can take over the conversation from the inbox.",
+        "i4": "The conversation lands in the inbox and the CRM.",
+        "outro": "To see how your team works with conversations, read the [[inbox|unified inbox guide]]. To go deeper on the channel, read [[article|the blog article]]."
+      },
+      "know": {
+        "title": "Before you start",
+        "i1": "The agent answers with what it knows. If something is not in its knowledge base, your team can take over the conversation from the inbox.",
+        "i2": "Telegram's conditions can change. Check their current documentation.",
+        "i3": "All channels reach the same CRM, with one contact per channel."
+      },
+      "plans": {
+        "title": "Plans and free trial",
+        "text": "The {plans} plans have a {days}-day free trial, and all six channels reach the same inbox. See [[pricing|plans and pricing]].",
+        "cta": "Start the free trial"
+      },
+      "faq": {
+        "kicker": "Frequently asked questions",
+        "titleBefore": "Questions about the",
+        "titleAccent": "Telegram agent",
+        "helpBefore": "Missing something?",
+        "helpAccent": "Write to us.",
+        "cta": "Talk to the team",
+        "items": {
+          "q1": "Is it a rules-based chatbot?",
+          "a1": "No. It is an AI agent that understands what the person writes.",
+          "q2": "Can I step in myself?",
+          "a2": "Yes, from the inbox you can take over the conversation, from the Starter plan up.",
+          "q3": "Does it have proactive follow-up?",
+          "a3": "Yes, on the Pro and Enterprise plans.",
+          "q4": "Is it the same agent as on WhatsApp?",
+          "a4": "Yes. One agent for all six channels."
+        }
+      }
+    },
+    "productEmail": {
+      "hero": {
+        "titleBefore": "An AI agent that",
+        "titleAccent": "answers the emails",
+        "titleAfter": "that reach your business",
+        "lead": "Answering emails with AI means an agent reads each message that reaches your business and drafts the reply with your information, instead of a person writing the same thing over and over. The email lands in the same inbox as your other channels and a person can step in.",
+        "primary": "Start the free trial",
+        "secondary": "See the plans",
+        "note": "{days}-day free trial on the {plans} plans.",
+        "w1Bar": "Email",
+        "w1m1": "Subject: Quote. Hi, what does the monthly maintenance plan include?",
+        "w1m2": "Hello. The monthly plan includes preventive checks and handling of reports. How many machines do you need it for?",
+        "w1m3": "For 12 machines.",
+        "w1m4": "Thanks. With 12 machines we will prepare a proposal. Shall we send it to this email?",
+        "w2Bar": "Agent summary",
+        "w2m1": "Requests a maintenance plan for 12 machines. Asks for a proposal by email.",
+        "caption": "Illustrative example with an invented conversation."
+      },
+      "cards": {
+        "title": "What the agent does with email",
+        "c1": "Replies with your information",
+        "c1Text": "Services, conditions and frequent questions, from the knowledge base.",
+        "c2": "Summarizes and classifies",
+        "c2Text": "Leaves in the CRM what the person asked and what comes next.",
+        "c3": "One inbox and one CRM",
+        "c3Text": "What arrives through this channel appears next to the other five. Whoever handles it sees the history of that conversation.",
+        "c4": "Handoff to a person",
+        "c4Text": "Your team can take over the conversation from the inbox, with what the person already wrote in view. From the Starter plan up.",
+        "note": "All six channels share the same agent and the same knowledge base."
+      },
+      "table": {
+        "title": "What to know",
+        "r1": "Proactive follow-up",
+        "r1Value": "Email has no proactive follow-up",
+        "r2": "AI notice",
+        "r2Value": "It helps that your customers know they are talking to an AI agent",
+        "r3": "Handoff",
+        "r3Value": "A person can take over the conversation from the inbox, on the Starter plan and up",
+        "r4": "Same agent",
+        "r4Value": "The agent that handles WhatsApp is the one that handles email"
+      },
+      "steps": {
+        "title": "What happens when an email arrives",
+        "i1": "The person writes to your email and the message is forwarded to the agent.",
+        "i2": "The agent reads the message and replies with your information.",
+        "i3": "If the case is delicate or special, your team can take over the conversation from the inbox.",
+        "i4": "The thread lands in the inbox and the CRM.",
+        "outro": "To see how your team works with conversations, read the [[inbox|unified inbox guide]]. To go deeper on the channel, read [[article|the blog article]]."
+      },
+      "know": {
+        "title": "Before you start",
+        "i1": "Email has no 24-hour window like WhatsApp, Instagram and Messenger.",
+        "i2": "If something is not in the knowledge base, your team can take over the conversation from the inbox.",
+        "i3": "Email has no proactive follow-up: the agent replies when someone writes."
+      },
+      "plans": {
+        "title": "Plans and free trial",
+        "text": "The {plans} plans have a {days}-day free trial, and all six channels reach the same inbox. See [[pricing|plans and pricing]].",
+        "cta": "Start the free trial"
+      },
+      "faq": {
+        "kicker": "Frequently asked questions",
+        "titleBefore": "Questions about the",
+        "titleAccent": "email agent",
+        "helpBefore": "Missing something?",
+        "helpAccent": "Write to us.",
+        "cta": "Talk to the team",
+        "items": {
+          "q1": "Does it replace my team?",
+          "a1": "No. It resolves what repeats, and your team can take over what needs judgment from the inbox, from the Starter plan up.",
+          "q2": "Does it have proactive follow-up?",
+          "a2": "No. Proactive follow-up works on WhatsApp, Instagram, Messenger, Telegram and web chat.",
+          "q3": "Can I review what it replies?",
+          "a3": "Yes, everything stays in the inbox.",
+          "q4": "Is it the same agent as on WhatsApp?",
+          "a4": "Yes. One agent for all six channels."
+        }
+      }
+    },
+    "productWebChat": {
+      "hero": {
+        "titleBefore": "An AI chat on your site that",
+        "titleAccent": "serves your visitors",
+        "lead": "An AI web chat is a widget on your site where an agent answers your visitors' questions with your business information. It is not limited to fixed options: it understands the question, saves the asker's details and leaves the conversation in your inbox.",
+        "primary": "Start the free trial",
+        "secondary": "See the plans",
+        "note": "{days}-day free trial on the {plans} plans.",
+        "w1Bar": "Your site chat",
+        "w1m1": "Do you ship to Cali?",
+        "w1m2": "Yes, we ship to Cali. Which product are you interested in?",
+        "w1m3": "The desk lamp.",
+        "w1m4": "The desk lamp is available. Would you like the shipping cost?",
+        "w2Bar": "Agent summary",
+        "w2m1": "Asks about shipping to Cali. Product: desk lamp.",
+        "caption": "Illustrative example with an invented conversation."
+      },
+      "cards": {
+        "title": "What the AI chat does",
+        "c1": "Helps while people browse",
+        "c1Text": "Answers price, shipping and availability questions without leaving the site.",
+        "c2": "Captures details",
+        "c2Text": "Saves in the CRM who asked and what they need.",
+        "c3": "One inbox and one CRM",
+        "c3Text": "What arrives through this channel appears next to the other five. Whoever handles it sees the history of that conversation.",
+        "c4": "Handoff to a person",
+        "c4Text": "When the conversation calls for it, the agent flags it and leaves a summary so nobody has to ask the same thing again. From the Starter plan up.",
+        "note": "All six channels share the same agent and the same knowledge base."
+      },
+      "table": {
+        "title": "What to know",
+        "r1": "AI notice",
+        "r1Value": "By default the widget shows a notice that the person is talking to your business's AI",
+        "r2": "If you turn it off",
+        "r2Value": "You can turn the notice off, but then you must tell your users they are talking to an AI",
+        "r3": "Proactive follow-up",
+        "r3Value": "Available on Pro and Enterprise",
+        "r4": "Handoff",
+        "r4Value": "A person can take over the conversation from the inbox, on the Starter plan and up"
+      },
+      "steps": {
+        "title": "What happens when someone opens the chat",
+        "i1": "The person opens the chat on your site and types a question.",
+        "i2": "The agent replies with your information and asks what is needed.",
+        "i3": "If a person is needed, it flags it and leaves the summary.",
+        "i4": "The conversation lands in the inbox and the CRM.",
+        "outro": "To see how your team works with conversations, read the [[inbox|unified inbox guide]]. To go deeper on the channel, read [[article|the blog article]]."
+      },
+      "know": {
+        "title": "Before you start",
+        "i1": "The agent answers with what it knows. What is not in its knowledge base goes to a person.",
+        "i2": "Telling people they are talking to an AI is the business's obligation on every channel.",
+        "i3": "All channels reach the same CRM, with one contact per channel."
+      },
+      "plans": {
+        "title": "Plans and free trial",
+        "text": "The {plans} plans have a {days}-day free trial, and all six channels reach the same inbox. See [[pricing|plans and pricing]].",
+        "cta": "Start the free trial"
+      },
+      "faq": {
+        "kicker": "Frequently asked questions",
+        "titleBefore": "Questions about the",
+        "titleAccent": "AI web chat",
+        "helpBefore": "Missing something?",
+        "helpAccent": "Write to us.",
+        "cta": "Talk to the team",
+        "items": {
+          "q1": "Is it a rules-based chatbot?",
+          "a1": "No. It is an AI agent that understands what the person writes.",
+          "q2": "Does it say it is an AI?",
+          "a2": "Yes. The widget shows a notice by default. If you turn it off, you must say so yourself.",
+          "q3": "Can I step in myself?",
+          "a3": "Yes, from the inbox, on the Starter plan and up.",
+          "q4": "Is it the same agent as on WhatsApp?",
+          "a4": "Yes. One agent for all six channels."
+        }
+      }
+    },
+    "productWhatsappChatbot": {
+      "hero": {
+        "titleBefore": "WhatsApp chatbot with AI",
+        "titleAccent": "that answers, qualifies and books",
+        "lead": "A WhatsApp chatbot is a program that answers your customers' messages without a person typing each reply. There are two types: the rules-based chatbot, which follows a fixed script, and the AI agent, which understands what the person writes. GenSmart offers AI agents for WhatsApp.",
+        "primary": "Start your free trial",
+        "secondary": "See the plans",
+        "note": "{days}-day free trial on the {plans} plans.",
+        "w1Bar": "Rules-based chatbot",
+        "w1m1": "Hi, do you have an appointment on Saturday?",
+        "w1m2": "Welcome. Type 1 for sales, 2 for support, 3 for hours.",
+        "w1m3": "I want an appointment",
+        "w1m4": "Invalid option. Type 1, 2 or 3.",
+        "w2Bar": "AI agent",
+        "w2m1": "Hi, do you have an appointment on Saturday?",
+        "w2m2": "Yes. On Saturday I have 10:20 a.m., 11:00 a.m. and 11:40 a.m. Which one works for you?",
+        "w2m3": "The 11 one.",
+        "w2m4": "Done, you are booked for Saturday at 11:00 a.m.",
+        "caption": "Illustrative example of the same question with both types of chatbot."
+      },
+      "table": {
+        "title": "Rules-based chatbot or AI agent: the difference",
+        "lead": "Both answer on WhatsApp, but they work differently. This table sums up what changes for your business.",
+        "h1": "Rules-based chatbot",
+        "h2": "AI agent",
+        "r1": "How it answers",
+        "r1c1": "Follows a fixed tree of options, with buttons or numbers.",
+        "r1c2": "Understands the message the way the person writes it.",
+        "r2": "When the question is off script",
+        "r2c1": "Repeats the menu or says it did not understand.",
+        "r2c2": "Answers with the information you gave it or passes the conversation to a person.",
+        "r3": "How it is set up",
+        "r3c1": "Every path is designed by hand.",
+        "r3c2": "It is trained with your documents and your business rules.",
+        "r4": "What it adds to sales",
+        "r4c1": "Collects data in rigid steps.",
+        "r4c2": "Holds a conversation, qualifies the contact and suggests the next step."
+      },
+      "cards": {
+        "title": "What the GenSmart agent does on WhatsApp",
+        "c1": "Answers with your information",
+        "c1Text": "It is trained with your business files and texts, and answers each customer from them.",
+        "c1Link": "See the AI agents",
+        "c2": "Qualifies leads as they chat",
+        "c2Text": "Gives it a score from 0 to 10 with a summary and the service of interest. At a score of 8 or more, your team gets a notice.",
+        "c2Link": "See the CRM for WhatsApp",
+        "c3": "Books appointments in the conversation",
+        "c3Text": "Checks your calendar, offers the open slots and books the one the customer picks.",
+        "c3Link": "See appointment booking",
+        "c4": "Hands the conversation to your team",
+        "c4Text": "When someone needs a person, your team takes it from the inbox, with the full history.",
+        "c4Link": "See the unified inbox",
+        "note": "Handoff to a person starts on the Starter plan."
+      },
+      "flow": {
+        "title": "Your agent on WhatsApp, in three steps",
+        "lead": "This is how the flow looks inside the platform. Tap each step.",
+        "s1": "Create your agent",
+        "s1Desc": "Choose what it does and upload your business information.",
+        "s2": "Connect your number",
+        "s2Desc": "It is done with the Facebook sign-up, in about 2 minutes. Each number connects to one agent.",
+        "s3": "Test it and turn it on",
+        "s3Desc": "Write to it as if you were a customer and, when you like it, let it take over.",
+        "app": "GenSmart",
+        "p1Title": "Train your agent with your information",
+        "p1k1": "Agent name",
+        "p1v1": "Sofia",
+        "p1k2": "Goal",
+        "p1v2": "Qualify and book",
+        "p1k3": "catalog.pdf",
+        "p1v3": "read",
+        "p1k4": "yourstore.com",
+        "p1v4": "synced",
+        "p2Title": "Connect your WhatsApp number",
+        "p2k1": "Channel",
+        "p2v1": "WhatsApp",
+        "p2k2": "Sign-up",
+        "p2v2": "With Facebook",
+        "p2k3": "Time",
+        "p2v3": "About 2 minutes",
+        "p2k4": "Status",
+        "p2v4": "WhatsApp connected",
+        "text1": "Before connecting, you can create the [[tool|WhatsApp link]] with a pre-filled message for your bio, your site and your printed material.",
+        "text2": "To automate WhatsApp with an agent, the WhatsApp Business platform is used. To understand how it works, read the guide to the [[api|WhatsApp Business API]]."
+      },
+      "plans": {
+        "title": "How much an AI WhatsApp chatbot costs",
+        "text": "GenSmart plans run from US${priceMin} to US${priceMax} a month. The {plans} plans have a {days}-day free trial. They differ in the number of agents, messages and contacts. See what each one includes on the [[pricing|pricing page]].",
+        "cta": "Start your free trial"
+      },
+      "faq": {
+        "kicker": "Frequently asked questions",
+        "titleBefore": "Questions about the",
+        "titleAccent": "WhatsApp chatbot",
+        "helpBefore": "Missing something?",
+        "helpAccent": "Write to us.",
+        "cta": "Talk to the team",
+        "items": {
+          "q1": "What is a WhatsApp chatbot?",
+          "a1": "It is a program that answers your customers' messages on WhatsApp without a person typing each reply. It can be rules-based, with a fixed script, or an AI agent, which understands what the person writes.",
+          "q2": "What is the difference between a chatbot and an AI agent?",
+          "a2": "The rules-based chatbot follows a tree of options and gets lost if the question goes off script. The AI agent understands the message and answers with your business information.",
+          "q3": "Do I need the WhatsApp Business API?",
+          "a3": "To automate replies with an agent, the WhatsApp Business platform is used. In GenSmart you connect your number with the Facebook sign-up in about 2 minutes.",
+          "q4": "Can the agent hand the conversation to a person?",
+          "a4": "Yes. When someone needs a person, your team takes it from the inbox with the full history. Handoff starts on the Starter plan.",
+          "q5": "Can I try the agent before paying?",
+          "a5": "Yes. The {plans} plans have a {days}-day free trial.",
+          "q6": "Does it work on channels other than WhatsApp?",
+          "a6": "Yes. The same agent handles WhatsApp, web, Instagram, Messenger, Telegram and email."
+        }
+      }
+    },
+    "productWhatsappApi": {
+      "hero": {
+        "titleBefore": "WhatsApp Business API:",
+        "titleAccent": "what it is and how to use it",
+        "lead": "The WhatsApp Business API is Meta's platform that lets a company send and receive WhatsApp messages from a system, not only from a phone. It is used to automate replies, serve customers with a team and connect WhatsApp to a CRM. Meta calls it the Cloud API.",
+        "primary": "Start your free trial",
+        "secondary": "See the plans",
+        "note": "{days}-day free trial on the {plans} plans."
+      },
+      "compare": {
+        "title": "WhatsApp Business app or API: which one you need",
+        "lead": "The app is used from a phone. The API connects WhatsApp to a system.",
+        "c1": "WhatsApp Business app",
+        "c1i1": "Used from a phone",
+        "c1i2": "Fits a small operation",
+        "c2": "WhatsApp Business API",
+        "c2i1": "Connects to a system",
+        "c2i2": "Lets you automate replies",
+        "c2i3": "Lets several people serve customers",
+        "c2i4": "Connects to a CRM"
+      },
+      "cards": {
+        "title": "What the WhatsApp Business Platform includes",
+        "c1": "Cloud API",
+        "c1Text": "The part that sends and receives messages. It also covers calling and groups.",
+        "c2": "Business Management API",
+        "c2Text": "Manages accounts, message templates and analytics.",
+        "c3": "Webhooks",
+        "c3Text": "Notify your system every time a message arrives or the status of a sent one changes.",
+        "lead": "According to Meta's documentation, the platform brings together these pieces:"
+      },
+      "window": {
+        "title": "The 24-hour window and templates",
+        "text1": "When a customer writes to you or calls you, a 24-hour window opens. If the customer writes again before it ends, the timer resets to 24 hours. Inside the window you can reply with free-form messages, with no prior approval.",
+        "text2": "When the window closes, you can only send message templates, which Meta must approve first. Meta also asks that the customer has agreed to receive messages from you (prior opt-in).",
+        "label": "Timeline of the 24-hour window",
+        "open": "Window open",
+        "openText": "Free-form messages, no prior approval",
+        "closed": "Window closed",
+        "closedText": "Only templates approved by Meta",
+        "start": "The customer writes",
+        "end": "24 hours",
+        "loop": "If the customer writes again before it ends, the timer starts over."
+      },
+      "table": {
+        "title": "How Meta charges for messages",
+        "lead": "Since July 1, 2025 Meta charges per delivered message. The price depends on the message category and the country of the number receiving it.",
+        "h0": "Message type",
+        "h1": "When it can be sent",
+        "h2": "How it is charged",
+        "r1": "Marketing template",
+        "r1c1": "Any time, with an approved template.",
+        "r1c2": "Per delivered message, by country.",
+        "r2": "Utility template",
+        "r2c1": "Any time, with an approved template.",
+        "r2c2": "Per delivered message, by country. It has volume tiers.",
+        "r3": "Authentication template",
+        "r3c1": "Any time, with an approved template.",
+        "r3c2": "Per delivered message, by country. It has volume tiers.",
+        "r4": "Service message",
+        "r4c1": "Only while the 24-hour window is open.",
+        "r4c2": "The first 1,000 a month per number are free. From the 1,001st, per delivered message.",
+        "text": "Meta does not charge for messages the customer sends to you. It also does not charge during the free entry point window, which opens when a customer writes to you from an ad that goes to WhatsApp and you reply in time, and can last up to 7 days. Rates by country are on [[metaPricing|Meta's official pricing page]].",
+        "source": "Data checked in December 2026 in Meta's official documentation. [[metaPlatform|Source: Meta's official developer documentation.]]"
+      },
+      "need": {
+        "title": "What you need to use the API",
+        "s1": "A Meta business portfolio",
+        "s1Desc": "The account that groups your company's assets.",
+        "s2": "A WhatsApp Business account and a number",
+        "s2Desc": "The number is tied to the platform.",
+        "s3": "A business app and its access tokens",
+        "s3Desc": "What identifies your system to Meta.",
+        "app": "Meta",
+        "p1Title": "A Meta business portfolio",
+        "p1k1": "Requirement",
+        "p1v1": "1 of 3",
+        "p1k2": "What it is",
+        "p1v2": "The account that groups your company's assets.",
+        "p1k3": "With GenSmart",
+        "p1v3": "You write no code",
+        "p2Title": "A WhatsApp Business account and a number",
+        "p2k1": "Requirement",
+        "p2v1": "2 of 3",
+        "p2k2": "What it is",
+        "p2v2": "The number is tied to the platform.",
+        "p2k3": "With GenSmart",
+        "p2v3": "You write no code",
+        "p3Title": "A business app and its access tokens",
+        "p3k1": "Requirement",
+        "p3v1": "3 of 3",
+        "p3k2": "What it is",
+        "p3v2": "What identifies your system to Meta.",
+        "p3k3": "Using the API directly",
+        "p3v3": "It has to be coded",
+        "p3k4": "With GenSmart",
+        "p3v4": "You write no code",
+        "text": "Meta creates a test account and a test number automatically so you can try things out before connecting the real number."
+      },
+      "flow": {
+        "title": "How to use the WhatsApp Business API with GenSmart",
+        "text1": "Connecting straight to Meta's API takes programming: registering an app, generating access tokens and setting up webhooks. With GenSmart you program nothing: you connect your number with the Facebook sign-up in about 2 minutes and an AI agent starts answering.",
+        "text2": "Each number connects to one agent. The same agent also handles web, Instagram, Messenger, Telegram and email, and your team can take over any conversation from the inbox, on the Starter plan and up.",
+        "lead": "This is how the connection looks inside the platform. Tap each step.",
+        "s1": "Start the Facebook sign-up",
+        "s1Desc": "You authorize your account in a Meta window.",
+        "s2": "Choose your number",
+        "s2Desc": "Each number connects to one agent.",
+        "s3": "Your agent answers",
+        "s3Desc": "Your team can take over whenever it wants.",
+        "app": "GenSmart",
+        "p1Title": "Connect with Facebook",
+        "p1k1": "Channel",
+        "p1v1": "WhatsApp",
+        "p1k2": "Sign-up",
+        "p1v2": "Facebook",
+        "p1k3": "Time",
+        "p1v3": "About 2 minutes",
+        "p1k4": "Code",
+        "p1v4": "Not needed",
+        "p2Title": "Choose the number and the agent",
+        "p2k1": "Number",
+        "p2v1": "Your business number",
+        "p2k2": "Agent",
+        "p2v2": "One agent per number",
+        "p2k3": "Status",
+        "p2v3": "Connected",
+        "primary": "Start your free trial",
+        "chatbot": "See the WhatsApp chatbot",
+        "tool": "Create a free WhatsApp link"
+      },
+      "faq": {
+        "kicker": "Questions about the API",
+        "titleBefore": "Questions about the",
+        "titleAccent": "WhatsApp Business API",
+        "helpBefore": "Missing something?",
+        "helpAccent": "Write to us.",
+        "cta": "Talk to the team",
+        "items": {
+          "q1": "What is the WhatsApp Business API?",
+          "a1": "It is Meta's platform that lets a company send and receive WhatsApp messages from a system, to automate replies, serve customers with a team and connect WhatsApp to other tools.",
+          "q2": "What is the difference between the WhatsApp Business app and the API?",
+          "a2": "The app is used from a phone, for a small operation. The API connects to a system and allows automation, service by several people and a CRM connection.",
+          "q3": "What is the 24-hour window?",
+          "a3": "It is the time, from the customer's last message or call, in which you can reply with free-form messages. If the customer writes again, it resets. When it closes, you can only send approved templates.",
+          "q4": "How much does Meta charge to use the API?",
+          "a4": "Meta charges per delivered message, by message category and recipient country. It does not charge for messages the customer sends. The first 1,000 service messages a month per number are free.",
+          "q5": "Do I need to know how to code to use it?",
+          "a5": "Using it directly does take programming. With GenSmart you connect your number with the Facebook sign-up, with no code.",
+          "q6": "Can I message anyone with the API?",
+          "a6": "No. Meta asks that the person has agreed to receive messages from you, and outside the 24-hour window you can only send approved templates."
+        }
+      }
+    },
+    "productInboxMock": {
+      "initials": "CR",
+      "name": "Camila R.",
+      "meta": "WhatsApp · Sales · The agent is replying",
+      "take": "Take over",
+      "summaryLabel": "AGENT SUMMARY",
+      "summary": "The agent is handling the conversation. Stage: appointment booked.",
+      "score": "8.0 interest",
+      "agent": "Sales",
+      "bar": "The agent is replying. Take over the conversation to write yourself.",
+      "caption": "Illustrative example with an invented conversation.",
+      "m1": "Hi, do you have an appointment on Saturday?",
+      "m2": "Yes. On Saturday I have 10:20 a.m., 11:00 a.m. and 11:40 a.m. Which one works for you?",
+      "m3": "The 11 one.",
+      "m4": "Done, you are booked for Saturday at 11:00 a.m."
+    },
+    "toolWhatsappLink": {
+      "app": {
+        "name": "WhatsApp link generator",
+        "description": "Free tool to create a WhatsApp link with a pre-filled message and its QR code as a PNG."
+      },
+      "hero": {
+        "titleBefore": "WhatsApp link generator",
+        "titleAccent": "free, with QR code",
+        "lead": "A WhatsApp link is a web address that opens a conversation with you in one tap, and it can come with the message already written. This generator creates the link and its QR code in your browser, free and with no sign-up. We never store your number or your message."
+      },
+      "gen": {
+        "formTitle": "WhatsApp link generator",
+        "number": "Your WhatsApp number",
+        "numberHint": "With country code, digits only. Example: 15551234567",
+        "numberPh": "15551234567",
+        "message": "Pre-filled message (optional)",
+        "messageHint": "It shows up already typed when the person opens the conversation.",
+        "messagePh": "Hi, I saw your ad and I want more information",
+        "privacy": "Everything happens in your browser. Your number and message are not sent to any server.",
+        "noscript": "This generator needs JavaScript. Meanwhile, the link format is https://wa.me/ followed by your number with country code, without +.",
+        "previewTitle": "What people see when they open your link",
+        "today": "Today",
+        "link": "Your WhatsApp link",
+        "copy": "Copy link",
+        "open": "Test the link",
+        "qrTitle": "Your QR code",
+        "qrText": "Test it with your phone camera before printing it.",
+        "download": "Download QR as PNG",
+        "numberEmpty": "Your number",
+        "messageEmpty": "Your message will appear here",
+        "errEmpty": "Enter your WhatsApp number.",
+        "errFormat": "The number must have 8 to 15 digits, with country code and without the + sign.",
+        "errQr": "The message is too long for the QR code. Shorten it and try again.",
+        "copied": "Link copied",
+        "copyFailed": "Could not copy. Select the link and copy it by hand."
+      },
+      "how": {
+        "title": "How to create a WhatsApp link in three steps",
+        "name": "How to create a WhatsApp link",
+        "s1": "Enter your number with country code",
+        "s1Text": "Digits only, without the + sign or spaces. The country code goes first and the full number after it.",
+        "s2": "Add a message if you want",
+        "s2Text": "A short text that shows up already typed when the person opens the conversation. It is optional.",
+        "s3": "Copy the link or download the QR",
+        "s3Text": "Paste it in your Instagram or TikTok bio, on a button on your website or in your email signature. The PNG QR works for cards, shop windows and packaging."
+      },
+      "number": {
+        "title": "How to write the number for your WhatsApp link",
+        "lead": "The link uses the international format, which is the same everywhere. These three rules avoid the most common mistake: a link that opens an empty conversation or one with the wrong number.",
+        "i1": "Start with the country code, followed by the full number.",
+        "i2": "Do not use the + sign, spaces, dashes or parentheses.",
+        "i3": "Do not add leading zeros before the country code.",
+        "example": "Example: country code 1 and number 555 123 4567 becomes **15551234567**, and the full link is **https://wa.me/15551234567**."
+      },
+      "message": {
+        "title": "WhatsApp link with a pre-filled message",
+        "lead": "A pre-filled message starts the conversation for the person: they only tap send. Spaces, accents and line breaks are encoded automatically, so you do not have to do it by hand.",
+        "tip": "A good message says where the person comes from. For example, a link for your Instagram bio can say \"Hi, I am writing from Instagram\". That way you know which channel brings you conversations."
+      },
+      "next": {
+        "title": "What comes after creating your link",
+        "lead": "The link brings people in. What happens when they write is what sells. A rules-based chatbot follows a fixed script; an [[agents|AI agent]] understands what the person writes and answers with your business information. With GenSmart, the agent handles every conversation that arrives through your link, the contact lands in a [[crm|CRM for WhatsApp]] and your team sees everything in one inbox.",
+        "primary": "Start your free trial",
+        "secondary": "See the WhatsApp chatbot",
+        "note": "{days}-day free trial on the {plans} plans.",
+        "cardBefore": "Make sure every conversation from your link",
+        "cardAccent": "gets an answer",
+        "cardText": "Create your first agent, connect it to WhatsApp and try it free for {days} days."
+      },
+      "faq": {
+        "kicker": "Questions about the generator",
+        "titleBefore": "Questions about your",
+        "titleAccent": "WhatsApp link",
+        "helpBefore": "Need anything else?",
+        "helpAccent": "Write to us.",
+        "cta": "Talk to the team",
+        "items": {
+          "q1": "Is the WhatsApp link generator free?",
+          "a1": "Yes. It is free, it asks for no sign-up or email, and you can create as many links as you need.",
+          "q2": "Do you store my number or my message?",
+          "a2": "No. The link and the QR code are created in your browser, and your number and your message are not sent to our servers. We only measure, with no personal data, that someone generated a link.",
+          "q3": "Does it work with WhatsApp Business?",
+          "a3": "Yes. The link opens a conversation with the number you enter, whether it is a WhatsApp or a WhatsApp Business number.",
+          "q4": "Where can I use the link or the QR code?",
+          "a4": "In your Instagram bio, on a button on your website, in your email signature, on business cards, in shop windows, on packaging and on any printed material.",
+          "q5": "How do I make sure the QR scans well when printed?",
+          "a5": "Download the PNG, print it at least about 2 cm per side and leave a white margin around it. Before printing many copies, test it with your phone.",
+          "q6": "What do I do when many people write through my link?",
+          "a6": "Answering by hand stops being enough as conversations grow. An AI agent can handle them and pass to your team the ones that need a person."
+        }
+      }
     }
   }
 }

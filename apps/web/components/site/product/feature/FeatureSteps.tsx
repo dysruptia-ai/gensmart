@@ -9,7 +9,7 @@ import LinkedText from './LinkedText';
 import styles from './Feature.module.css';
 
 interface FeatureStepsProps {
-  id: keyof typeof TEXT_LINKS;
+  id: Exclude<keyof typeof TEXT_LINKS, 'productWhatsappChatbot' | 'productWhatsappApi'>;
   count: number;
 }
 

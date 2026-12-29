@@ -70,6 +70,10 @@
       "community": {
         "title": "Comunidad",
         "desc": "Pregunta y aprende con otros usuarios"
+      },
+      "toolWhatsappLink": {
+        "title": "Herramientas gratis",
+        "desc": "Link de WhatsApp y más"
       }
     },
     "mega": {
@@ -167,7 +171,8 @@
         "privacy": "Privacidad",
         "terms": "Términos",
         "cookies": "Cookies",
-        "whatsapp": "WhatsApp"
+        "whatsapp": "WhatsApp",
+        "tools": "Herramientas gratis"
       },
       "legal": "GenSmart es una marca registrada de Dysruptia LLC. © {year} Dysruptia LLC. Todos los derechos reservados.",
       "domain": "gensmart.co"
@@ -686,6 +691,46 @@
         "title": "Prueba GenSmart {days} días gratis | Invitación de un socio",
         "description": "GenSmart crea agentes de IA que atienden y cierran ventas en WhatsApp, Instagram y más canales. Crea tu cuenta y pruébalo {days} días gratis.",
         "ogAlt": "GenSmart: agentes de IA que atienden y venden en tus canales"
+      },
+      "productInstagram": {
+        "title": "Agente de IA para Instagram | GenSmart",
+        "description": "Un agente de IA responde los mensajes directos de tu Instagram con tu información, califica al interesado y tu equipo puede tomar el relevo.",
+        "ogAlt": "Agente de IA para Instagram en GenSmart"
+      },
+      "productMessenger": {
+        "title": "Chatbot para Facebook Messenger con IA | GenSmart",
+        "description": "Un agente de IA atiende los mensajes de tu página de Facebook en Messenger con tu información, agenda citas y pasa a una persona cuando hace falta.",
+        "ogAlt": "Agente de IA para Messenger en GenSmart"
+      },
+      "productTelegram": {
+        "title": "Agente de IA para Telegram | GenSmart",
+        "description": "Un agente de IA atiende los mensajes que llegan a tu Telegram con la información de tu negocio, mantiene el contexto y tu equipo puede tomar el relevo.",
+        "ogAlt": "Agente de IA para Telegram en GenSmart"
+      },
+      "productEmail": {
+        "title": "Responder correos con IA con un agente | GenSmart",
+        "description": "Un agente de IA responde los correos que llegan a tu negocio con tu información, deja todo en la bandeja y tu equipo puede tomar el relevo.",
+        "ogAlt": "Agente de IA para correo en GenSmart"
+      },
+      "productWebChat": {
+        "title": "Chat web con IA para tu sitio | GenSmart",
+        "description": "Un chat con IA en tu sitio web atiende a tus visitantes con tu información, captura sus datos en el CRM y pasa a una persona cuando hace falta.",
+        "ogAlt": "Chat web con IA en GenSmart"
+      },
+      "productWhatsappChatbot": {
+        "title": "Chatbot de WhatsApp con IA para tu negocio | GenSmart",
+        "description": "Un chatbot de WhatsApp con IA responde a tus clientes, califica leads y agenda citas. Conoce la diferencia con un bot de reglas y pruébalo {days} días gratis.",
+        "ogAlt": "Chatbot de WhatsApp en GenSmart"
+      },
+      "productWhatsappApi": {
+        "title": "API de WhatsApp Business: qué es y cómo usarla | GenSmart",
+        "description": "La API de WhatsApp Business permite automatizar mensajes con plantillas, ventana de 24 horas y cobro por mensaje. Así funciona y cómo conectarla.",
+        "ogAlt": "API de WhatsApp Business en GenSmart"
+      },
+      "toolWhatsappLink": {
+        "title": "Link de WhatsApp: generador gratis con QR | GenSmart",
+        "description": "Crea tu link de WhatsApp con mensaje predefinido y descarga su código QR en PNG. Gratis, sin registro y sin guardar tu número ni tu mensaje.",
+        "ogAlt": "Link de WhatsApp en GenSmart"
       }
     },
     "pricing": {
@@ -928,7 +973,16 @@
       "about": "Acerca de",
       "newsletterConfirm": "Confirmar suscripción",
       "newsletterUnsubscribe": "Darte de baja",
-      "brand": "Guías de marca"
+      "brand": "Guías de marca",
+      "productInstagram": "Agente de IA para Instagram",
+      "productMessenger": "Agente de IA para Messenger",
+      "productTelegram": "Agente de IA para Telegram",
+      "productEmail": "Agente de IA para correo",
+      "productWebChat": "Chat web con IA",
+      "productWhatsappChatbot": "Chatbot de WhatsApp",
+      "productWhatsappApi": "API de WhatsApp Business",
+      "toolWhatsappLink": "Link de WhatsApp",
+      "tools": "Herramientas gratis"
     },
     "channels": {
       "email": "Correo",
@@ -1738,6 +1792,14 @@
       "docFollowUp": {
         "title": "Seguimiento proactivo",
         "desc": "Cómo hacer que el agente retome las conversaciones que se enfriaron y recuerde las citas."
+      },
+      "productWhatsappChatbot": {
+        "title": "Chatbot de WhatsApp",
+        "desc": "Chatbot de WhatsApp con IA que atiende, califica y agenda"
+      },
+      "productWhatsappApi": {
+        "title": "API de WhatsApp Business",
+        "desc": "Qué es y cómo se usa"
       }
     },
     "contact": {
@@ -5959,6 +6021,773 @@
         "cta": "Crear mi cuenta"
       },
       "inviteLine": "{name} te invita a probar GenSmart"
+    },
+    "productInstagram": {
+      "hero": {
+        "titleBefore": "Un agente de IA que responde los",
+        "titleAccent": "mensajes directos de tu Instagram",
+        "lead": "Un agente de IA para Instagram responde los mensajes directos de tu cuenta con la información de tu negocio: precios, disponibilidad, envíos y horarios. Entiende lo que la persona escribe, no sigue un guion fijo, y tu equipo puede tomar la conversación desde la bandeja.",
+        "primary": "Empieza la prueba gratis",
+        "secondary": "Ver los planes",
+        "note": "{days} días de prueba gratis en los planes {plans}.",
+        "w1Bar": "Instagram",
+        "w1m1": "Hola, ¿esta chaqueta viene en talla M?",
+        "w1m2": "Sí, la tenemos en M y en L. ¿Te la enviamos a tu ciudad?",
+        "w1m3": "A Medellín. ¿Cuánto tarda?",
+        "w1m4": "Con el envío a Medellín te llega en 2 a 3 días hábiles. ¿Te comparto el link para pagar?",
+        "w2Bar": "Resumen del agente",
+        "w2m1": "Interesada en chaqueta talla M. Ciudad: Medellín. Etapa: lista para pagar.",
+        "caption": "Ejemplo ilustrativo con una conversación inventada."
+      },
+      "cards": {
+        "title": "Qué hace el agente en Instagram",
+        "c1": "Responde lo que se repite",
+        "c1Text": "Precio, tallas, disponibilidad, envíos y formas de pago, con la información que tú le cargas.",
+        "c2": "Califica a quien pregunta",
+        "c2Text": "Guarda en el CRM qué necesita cada persona y qué tan lista está para comprar.",
+        "c3": "Una sola bandeja y un solo CRM",
+        "c3Text": "Lo que llega por este canal aparece junto a los otros cinco. Quien atiende ve el historial de esa conversación.",
+        "c4": "Traspaso a una persona",
+        "c4Text": "Tu equipo puede tomar la conversación desde la bandeja, con lo que la persona ya escribió a la vista. Desde el plan Starter.",
+        "note": "Los seis canales comparten el mismo agente y la misma base de conocimiento."
+      },
+      "table": {
+        "title": "Lo que conviene saber",
+        "r1": "Ventana de 24 horas",
+        "r1Value": "Instagram sigue la regla de Meta: se responde con texto libre dentro de las 24 horas desde el último mensaje del cliente",
+        "r2": "Seguimiento proactivo",
+        "r2Value": "Disponible en Pro y Enterprise, con los intentos 1 y 2. El intento 3 con plantilla es solo de WhatsApp",
+        "r3": "Quién entrega los mensajes",
+        "r3Value": "Meta",
+        "r4": "Aviso de IA",
+        "r4Value": "Conviene que tus clientes sepan que hablan con un agente de IA"
+      },
+      "steps": {
+        "title": "Qué pasa cuando alguien te escribe",
+        "i1": "La persona envía un mensaje directo a tu cuenta.",
+        "i2": "El agente responde con tu información y hace preguntas para entender qué necesita.",
+        "i3": "Si la conversación pide a una persona, tu equipo puede tomarla desde la bandeja.",
+        "i4": "Todo queda en la bandeja y en el CRM, junto con los otros canales.",
+        "outro": "Para ver cómo trabaja tu equipo con las conversaciones, mira la [[inbox|guía de la bandeja unificada]]. Para profundizar en el canal, lee [[article|el artículo del blog]]."
+      },
+      "know": {
+        "title": "Antes de empezar",
+        "i1": "El agente responde mensajes directos. Si algo no está en su base de conocimiento, tu equipo puede tomar la conversación desde la bandeja.",
+        "i2": "Un mismo cliente que escribe por Instagram y luego por WhatsApp queda en el mismo CRM, con un contacto por cada canal.",
+        "i3": "Las reglas de Meta para Instagram pueden cambiar. Revisa su documentación vigente."
+      },
+      "plans": {
+        "title": "Planes y prueba gratis",
+        "text": "Los planes {plans} tienen {days} días de prueba gratis, y los seis canales llegan a la misma bandeja. Consulta [[pricing|los planes y precios]].",
+        "cta": "Empieza la prueba gratis"
+      },
+      "faq": {
+        "kicker": "Preguntas frecuentes",
+        "titleBefore": "Dudas sobre el",
+        "titleAccent": "agente para Instagram",
+        "helpBefore": "¿Te falta algo?",
+        "helpAccent": "Escríbenos.",
+        "cta": "Hablar con el equipo",
+        "items": {
+          "q1": "¿Es un chatbot de reglas?",
+          "a1": "No. Es un agente de IA que entiende lo que la persona escribe. Un chatbot de reglas sigue un guion fijo y falla cuando el cliente se sale de él.",
+          "q2": "¿Responde fuera de horario?",
+          "a2": "Sí, a cualquier hora, dentro de la ventana de 24 horas de Meta.",
+          "q3": "¿Puedo intervenir yo?",
+          "a3": "Sí. Desde el plan Starter puedes tomar la conversación en la bandeja cuando quieras.",
+          "q4": "¿Sirve también para WhatsApp?",
+          "a4": "Sí. Es el mismo agente en los seis canales."
+        }
+      }
+    },
+    "productMessenger": {
+      "hero": {
+        "titleBefore": "Un agente de IA para",
+        "titleAccent": "Facebook Messenger",
+        "titleAfter": "que atiende tu página",
+        "lead": "Un chatbot para Facebook Messenger responde los mensajes que llegan a tu página. Con un agente de IA, la respuesta sale de la información de tu negocio y de lo que la persona pregunta, no de un guion fijo, y una persona del equipo puede entrar a la conversación cuando quiera, desde el plan Starter.",
+        "primary": "Empieza la prueba gratis",
+        "secondary": "Ver los planes",
+        "note": "{days} días de prueba gratis en los planes {plans}.",
+        "w1Bar": "Messenger",
+        "w1m1": "Buenas, ¿a qué hora abren el sábado?",
+        "w1m2": "El sábado atendemos de 9:00 a. m. a 1:00 p. m. ¿Quieres que te agende una visita?",
+        "w1m3": "Sí, a las 10.",
+        "w1m4": "Listo, quedaste el sábado a las 10:00 a. m. Te esperamos.",
+        "w2Bar": "Resumen del agente",
+        "w2m1": "Pidió horario del sábado y agendó visita a las 10:00 a. m.",
+        "caption": "Ejemplo ilustrativo con una conversación inventada."
+      },
+      "cards": {
+        "title": "Qué hace el agente en Messenger",
+        "c1": "Responde preguntas frecuentes",
+        "c1Text": "Horarios, precios, ubicación y servicios, con la información que le cargas.",
+        "c2": "Agenda y califica",
+        "c2Text": "Si tienes la agenda conectada, ofrece horarios reales y guarda los datos en el CRM.",
+        "c3": "Una sola bandeja y un solo CRM",
+        "c3Text": "Lo que llega por este canal aparece junto a los otros cinco. Quien atiende ve el historial de esa conversación.",
+        "c4": "Traspaso a una persona",
+        "c4Text": "Cuando la conversación lo pide, el agente avisa y deja un resumen para que nadie tenga que preguntar lo mismo otra vez. Desde el plan Starter.",
+        "note": "Los seis canales comparten el mismo agente y la misma base de conocimiento."
+      },
+      "table": {
+        "title": "Lo que conviene saber",
+        "r1": "Ventana de 24 horas",
+        "r1Value": "Messenger sigue la regla de Meta: texto libre dentro de las 24 horas desde el último mensaje del cliente",
+        "r2": "Seguimiento proactivo",
+        "r2Value": "Disponible en Pro y Enterprise, con los intentos 1 y 2",
+        "r3": "Quién entrega los mensajes",
+        "r3Value": "Meta",
+        "r4": "Aviso de IA",
+        "r4Value": "Conviene que tus clientes sepan que hablan con un agente de IA"
+      },
+      "steps": {
+        "title": "Qué pasa cuando alguien te escribe",
+        "i1": "La persona envía un mensaje a tu página de Facebook.",
+        "i2": "El agente responde con tu información y pregunta lo necesario.",
+        "i3": "Si hace falta una persona, avisa y deja el resumen.",
+        "i4": "La conversación queda en la bandeja y el CRM.",
+        "outro": "Para ver cómo trabaja tu equipo con las conversaciones, mira la [[inbox|guía de la bandeja unificada]]. Para profundizar en el canal, lee [[article|el artículo del blog]]."
+      },
+      "know": {
+        "title": "Antes de empezar",
+        "i1": "El agente responde los mensajes que llegan a tu página. Lo que no sepa lo pasa a una persona.",
+        "i2": "Las reglas de Meta para Messenger pueden cambiar. Revisa su documentación vigente.",
+        "i3": "Todos los canales llegan al mismo CRM, con un contacto por cada canal."
+      },
+      "plans": {
+        "title": "Planes y prueba gratis",
+        "text": "Los planes {plans} tienen {days} días de prueba gratis, y los seis canales llegan a la misma bandeja. Consulta [[pricing|los planes y precios]].",
+        "cta": "Empieza la prueba gratis"
+      },
+      "faq": {
+        "kicker": "Preguntas frecuentes",
+        "titleBefore": "Dudas sobre el",
+        "titleAccent": "agente para Messenger",
+        "helpBefore": "¿Te falta algo?",
+        "helpAccent": "Escríbenos.",
+        "cta": "Hablar con el equipo",
+        "items": {
+          "q1": "¿Es un chatbot de reglas?",
+          "a1": "No. Es un agente de IA que entiende lo que la persona escribe, sin guion fijo.",
+          "q2": "¿Puede agendar citas?",
+          "a2": "Sí, si conectas tu agenda. Ofrece horarios reales.",
+          "q3": "¿Puedo intervenir yo?",
+          "a3": "Sí, desde la bandeja puedes tomar la conversación, desde el plan Starter.",
+          "q4": "¿Es el mismo agente que en WhatsApp?",
+          "a4": "Sí. Un solo agente para los seis canales."
+        }
+      }
+    },
+    "productTelegram": {
+      "hero": {
+        "titleBefore": "Un agente de IA que atiende",
+        "titleAccent": "tus mensajes de Telegram",
+        "lead": "Un agente de IA en Telegram responde los mensajes que llegan a tu bot con la información de tu negocio. Entiende lo que la persona escribe, mantiene el contexto de la conversación y tu equipo puede tomarla desde la bandeja.",
+        "primary": "Empieza la prueba gratis",
+        "secondary": "Ver los planes",
+        "note": "{days} días de prueba gratis en los planes {plans}.",
+        "w1Bar": "Telegram",
+        "w1m1": "Hola, quiero información del curso.",
+        "w1m2": "Con gusto. ¿Es para ti o para tu equipo?",
+        "w1m3": "Para mi equipo, somos 8.",
+        "w1m4": "Perfecto. Para grupos tenemos una propuesta aparte. ¿Te contacta una persona hoy?",
+        "w2Bar": "Resumen del agente",
+        "w2m1": "Interesado en el curso para un equipo de 8 personas. Pide contacto de una persona.",
+        "caption": "Ejemplo ilustrativo con una conversación inventada."
+      },
+      "cards": {
+        "title": "Qué hace el agente en Telegram",
+        "c1": "Responde con tu información",
+        "c1Text": "Precios, programas, horarios y condiciones, desde la base de conocimiento del agente.",
+        "c2": "Tu equipo puede tomar el relevo",
+        "c2Text": "Si la propuesta es especial, tu equipo puede tomar la conversación desde la bandeja. Desde el plan Starter.",
+        "c3": "Una sola bandeja y un solo CRM",
+        "c3Text": "Lo que llega por este canal aparece junto a los otros cinco. Quien atiende ve el historial de esa conversación.",
+        "c4": "Mismo agente en todos los canales",
+        "c4Text": "Lo que le enseñas una vez sirve igual en WhatsApp, Instagram, Messenger, correo y chat web.",
+        "note": "Los seis canales comparten el mismo agente y la misma base de conocimiento."
+      },
+      "table": {
+        "title": "Lo que conviene saber",
+        "r1": "Quién entrega los mensajes",
+        "r1Value": "Telegram",
+        "r2": "Seguimiento proactivo",
+        "r2Value": "Disponible en Pro y Enterprise",
+        "r3": "Aviso de IA",
+        "r3Value": "Conviene que tus clientes sepan que hablan con un agente de IA",
+        "r4": "Traspaso",
+        "r4Value": "Una persona puede tomar la conversación desde la bandeja, a partir del plan Starter"
+      },
+      "steps": {
+        "title": "Qué pasa cuando alguien te escribe",
+        "i1": "La persona envía un mensaje por Telegram.",
+        "i2": "El agente responde con tu información y hace las preguntas necesarias.",
+        "i3": "Si hace falta una persona, tu equipo puede tomar la conversación desde la bandeja.",
+        "i4": "La conversación queda en la bandeja y el CRM.",
+        "outro": "Para ver cómo trabaja tu equipo con las conversaciones, mira la [[inbox|guía de la bandeja unificada]]. Para profundizar en el canal, lee [[article|el artículo del blog]]."
+      },
+      "know": {
+        "title": "Antes de empezar",
+        "i1": "El agente responde con lo que sabe. Si algo no está en su base de conocimiento, tu equipo puede tomar la conversación desde la bandeja.",
+        "i2": "Las condiciones de Telegram pueden cambiar. Revisa su documentación vigente.",
+        "i3": "Todos los canales llegan al mismo CRM, con un contacto por cada canal."
+      },
+      "plans": {
+        "title": "Planes y prueba gratis",
+        "text": "Los planes {plans} tienen {days} días de prueba gratis, y los seis canales llegan a la misma bandeja. Consulta [[pricing|los planes y precios]].",
+        "cta": "Empieza la prueba gratis"
+      },
+      "faq": {
+        "kicker": "Preguntas frecuentes",
+        "titleBefore": "Dudas sobre el",
+        "titleAccent": "agente para Telegram",
+        "helpBefore": "¿Te falta algo?",
+        "helpAccent": "Escríbenos.",
+        "cta": "Hablar con el equipo",
+        "items": {
+          "q1": "¿Es un chatbot de reglas?",
+          "a1": "No. Es un agente de IA que entiende lo que la persona escribe.",
+          "q2": "¿Puedo intervenir yo?",
+          "a2": "Sí, desde la bandeja puedes tomar la conversación, desde el plan Starter.",
+          "q3": "¿Tiene seguimiento proactivo?",
+          "a3": "Sí, en los planes Pro y Enterprise.",
+          "q4": "¿Es el mismo agente que en WhatsApp?",
+          "a4": "Sí. Un solo agente para los seis canales."
+        }
+      }
+    },
+    "productEmail": {
+      "hero": {
+        "titleBefore": "Un agente de IA que",
+        "titleAccent": "responde los correos",
+        "titleAfter": "que llegan a tu negocio",
+        "lead": "Responder correos con IA significa que un agente lee cada mensaje que llega a tu negocio y redacta la respuesta con tu información, en lugar de que una persona escriba lo mismo una y otra vez. El correo queda en la misma bandeja que tus otros canales y una persona puede intervenir.",
+        "primary": "Empieza la prueba gratis",
+        "secondary": "Ver los planes",
+        "note": "{days} días de prueba gratis en los planes {plans}.",
+        "w1Bar": "Correo",
+        "w1m1": "Asunto: Cotización. Buenas, ¿qué incluye el plan mensual de mantenimiento?",
+        "w1m2": "Hola. El plan mensual incluye revisión preventiva y atención de reportes. ¿Para cuántos equipos lo necesitas?",
+        "w1m3": "Para 12 equipos.",
+        "w1m4": "Gracias. Con 12 equipos te preparamos una propuesta. ¿Te la enviamos a este correo?",
+        "w2Bar": "Resumen del agente",
+        "w2m1": "Solicita plan de mantenimiento para 12 equipos. Pide propuesta por correo.",
+        "caption": "Ejemplo ilustrativo con una conversación inventada."
+      },
+      "cards": {
+        "title": "Qué hace el agente con el correo",
+        "c1": "Contesta con tu información",
+        "c1Text": "Servicios, condiciones y preguntas frecuentes, desde la base de conocimiento.",
+        "c2": "Resume y clasifica",
+        "c2Text": "Deja en el CRM qué pidió la persona y qué sigue.",
+        "c3": "Una sola bandeja y un solo CRM",
+        "c3Text": "Lo que llega por este canal aparece junto a los otros cinco. Quien atiende ve el historial de esa conversación.",
+        "c4": "Traspaso a una persona",
+        "c4Text": "Tu equipo puede tomar la conversación desde la bandeja, con lo que la persona ya escribió a la vista. Desde el plan Starter.",
+        "note": "Los seis canales comparten el mismo agente y la misma base de conocimiento."
+      },
+      "table": {
+        "title": "Lo que conviene saber",
+        "r1": "Seguimiento proactivo",
+        "r1Value": "El correo no tiene seguimiento proactivo",
+        "r2": "Aviso de IA",
+        "r2Value": "Conviene que tus clientes sepan que hablan con un agente de IA",
+        "r3": "Traspaso",
+        "r3Value": "Una persona puede tomar la conversación desde la bandeja, a partir del plan Starter",
+        "r4": "Mismo agente",
+        "r4Value": "El agente que atiende WhatsApp es el que atiende el correo"
+      },
+      "steps": {
+        "title": "Qué pasa cuando llega un correo",
+        "i1": "La persona escribe a tu correo y el mensaje se reenvía al agente.",
+        "i2": "El agente lee el mensaje y responde con tu información.",
+        "i3": "Si el caso es delicado o especial, tu equipo puede tomar la conversación desde la bandeja.",
+        "i4": "El hilo queda en la bandeja y el CRM.",
+        "outro": "Para ver cómo trabaja tu equipo con las conversaciones, mira la [[inbox|guía de la bandeja unificada]]. Para profundizar en el canal, lee [[article|el artículo del blog]]."
+      },
+      "know": {
+        "title": "Antes de empezar",
+        "i1": "En el correo no hay ventana de 24 horas como en WhatsApp, Instagram y Messenger.",
+        "i2": "Si algo no está en la base de conocimiento, tu equipo puede tomar la conversación desde la bandeja.",
+        "i3": "El correo no tiene seguimiento proactivo: el agente responde cuando alguien escribe."
+      },
+      "plans": {
+        "title": "Planes y prueba gratis",
+        "text": "Los planes {plans} tienen {days} días de prueba gratis, y los seis canales llegan a la misma bandeja. Consulta [[pricing|los planes y precios]].",
+        "cta": "Empieza la prueba gratis"
+      },
+      "faq": {
+        "kicker": "Preguntas frecuentes",
+        "titleBefore": "Dudas sobre el",
+        "titleAccent": "agente para correo",
+        "helpBefore": "¿Te falta algo?",
+        "helpAccent": "Escríbenos.",
+        "cta": "Hablar con el equipo",
+        "items": {
+          "q1": "¿Reemplaza a mi equipo?",
+          "a1": "No. Resuelve lo que se repite, y tu equipo puede tomar desde la bandeja lo que necesita criterio, desde el plan Starter.",
+          "q2": "¿Tiene seguimiento proactivo?",
+          "a2": "No. El seguimiento proactivo funciona en WhatsApp, Instagram, Messenger, Telegram y chat web.",
+          "q3": "¿Puedo revisar lo que responde?",
+          "a3": "Sí, todo queda en la bandeja.",
+          "q4": "¿Es el mismo agente que en WhatsApp?",
+          "a4": "Sí. Un solo agente para los seis canales."
+        }
+      }
+    },
+    "productWebChat": {
+      "hero": {
+        "titleBefore": "Un chat con IA en tu sitio que",
+        "titleAccent": "atiende a tus visitantes",
+        "lead": "Un chat web con IA es un widget en tu sitio donde un agente responde las dudas de tus visitantes con la información de tu negocio. No se limita a opciones fijas: entiende la pregunta, guarda los datos de quien pregunta y deja la conversación en tu bandeja.",
+        "primary": "Empieza la prueba gratis",
+        "secondary": "Ver los planes",
+        "note": "{days} días de prueba gratis en los planes {plans}.",
+        "w1Bar": "Chat de tu sitio",
+        "w1m1": "¿Hacen envíos a Cali?",
+        "w1m2": "Sí, enviamos a Cali. ¿Qué producto te interesa?",
+        "w1m3": "La lámpara de mesa.",
+        "w1m4": "La lámpara de mesa está disponible. ¿Quieres que te comparta el valor del envío?",
+        "w2Bar": "Resumen del agente",
+        "w2m1": "Pregunta por envío a Cali. Producto: lámpara de mesa.",
+        "caption": "Ejemplo ilustrativo con una conversación inventada."
+      },
+      "cards": {
+        "title": "Qué hace el chat con IA",
+        "c1": "Atiende mientras la persona navega",
+        "c1Text": "Responde dudas de precio, envío y disponibilidad sin que tengan que salir del sitio.",
+        "c2": "Captura datos",
+        "c2Text": "Guarda en el CRM quién preguntó y qué necesita.",
+        "c3": "Una sola bandeja y un solo CRM",
+        "c3Text": "Lo que llega por este canal aparece junto a los otros cinco. Quien atiende ve el historial de esa conversación.",
+        "c4": "Traspaso a una persona",
+        "c4Text": "Cuando la conversación lo pide, el agente avisa y deja un resumen para que nadie tenga que preguntar lo mismo otra vez. Desde el plan Starter.",
+        "note": "Los seis canales comparten el mismo agente y la misma base de conocimiento."
+      },
+      "table": {
+        "title": "Lo que conviene saber",
+        "r1": "Aviso de IA",
+        "r1Value": "El widget muestra por defecto un aviso de que la persona habla con una IA de tu negocio",
+        "r2": "Si lo desactivas",
+        "r2Value": "Puedes desactivar el aviso, pero entonces tú debes informar a tus usuarios que hablan con una IA",
+        "r3": "Seguimiento proactivo",
+        "r3Value": "Disponible en Pro y Enterprise",
+        "r4": "Traspaso",
+        "r4Value": "Una persona puede tomar la conversación desde la bandeja, a partir del plan Starter"
+      },
+      "steps": {
+        "title": "Qué pasa cuando alguien abre el chat",
+        "i1": "La persona abre el chat en tu sitio y escribe su duda.",
+        "i2": "El agente responde con tu información y pregunta lo necesario.",
+        "i3": "Si hace falta una persona, avisa y deja el resumen.",
+        "i4": "La conversación queda en la bandeja y el CRM.",
+        "outro": "Para ver cómo trabaja tu equipo con las conversaciones, mira la [[inbox|guía de la bandeja unificada]]. Para profundizar en el canal, lee [[article|el artículo del blog]]."
+      },
+      "know": {
+        "title": "Antes de empezar",
+        "i1": "El agente responde con lo que sabe. Lo que no esté en su base de conocimiento lo pasa a una persona.",
+        "i2": "Informar que se habla con una IA es una obligación del negocio en todos los canales.",
+        "i3": "Todos los canales llegan al mismo CRM, con un contacto por cada canal."
+      },
+      "plans": {
+        "title": "Planes y prueba gratis",
+        "text": "Los planes {plans} tienen {days} días de prueba gratis, y los seis canales llegan a la misma bandeja. Consulta [[pricing|los planes y precios]].",
+        "cta": "Empieza la prueba gratis"
+      },
+      "faq": {
+        "kicker": "Preguntas frecuentes",
+        "titleBefore": "Dudas sobre el",
+        "titleAccent": "chat web con IA",
+        "helpBefore": "¿Te falta algo?",
+        "helpAccent": "Escríbenos.",
+        "cta": "Hablar con el equipo",
+        "items": {
+          "q1": "¿Es un chatbot de reglas?",
+          "a1": "No. Es un agente de IA que entiende lo que la persona escribe.",
+          "q2": "¿Se avisa que es una IA?",
+          "a2": "Sí. El widget muestra un aviso por defecto. Si lo desactivas, debes informarlo tú.",
+          "q3": "¿Puedo intervenir yo?",
+          "a3": "Sí, desde la bandeja, a partir del plan Starter.",
+          "q4": "¿Es el mismo agente que en WhatsApp?",
+          "a4": "Sí. Un solo agente para los seis canales."
+        }
+      }
+    },
+    "productWhatsappChatbot": {
+      "hero": {
+        "titleBefore": "Chatbot de WhatsApp con IA",
+        "titleAccent": "que atiende, califica y agenda",
+        "lead": "Un chatbot de WhatsApp es un programa que responde los mensajes de tus clientes sin que una persona escriba cada respuesta. Existen dos tipos: el chatbot de reglas, que sigue un guion fijo, y el agente de IA, que entiende lo que la persona escribe. GenSmart ofrece agentes de IA para WhatsApp.",
+        "primary": "Empieza la prueba gratis",
+        "secondary": "Ver los planes",
+        "note": "{days} días de prueba gratis en los planes {plans}.",
+        "w1Bar": "Chatbot de reglas",
+        "w1m1": "Hola, ¿tienen cita el sábado?",
+        "w1m2": "Bienvenido. Escribe 1 para ventas, 2 para soporte, 3 para horarios.",
+        "w1m3": "Quiero una cita",
+        "w1m4": "Opción no válida. Escribe 1, 2 o 3.",
+        "w2Bar": "Agente de IA",
+        "w2m1": "Hola, ¿tienen cita el sábado?",
+        "w2m2": "Sí. El sábado tengo 10:20 a.m., 11:00 a.m. y 11:40 a.m. ¿Cuál te sirve?",
+        "w2m3": "La de las 11.",
+        "w2m4": "Listo, quedaste el sábado a las 11:00 a.m.",
+        "caption": "Ejemplo ilustrativo de la misma pregunta en los dos tipos de chatbot."
+      },
+      "table": {
+        "title": "Chatbot de reglas o agente de IA: la diferencia",
+        "lead": "Los dos responden en WhatsApp, pero funcionan distinto. Esta tabla resume lo que cambia para tu negocio.",
+        "h1": "Chatbot de reglas",
+        "h2": "Agente de IA",
+        "r1": "Cómo responde",
+        "r1c1": "Sigue un árbol de opciones fijo, con botones o números.",
+        "r1c2": "Entiende el mensaje tal como lo escribe la persona.",
+        "r2": "Si la pregunta se sale del guion",
+        "r2c1": "Repite el menú o dice que no entendió.",
+        "r2c2": "Responde con la información que le diste o pasa la conversación a una persona.",
+        "r3": "Cómo se configura",
+        "r3c1": "Se diseña cada ruta a mano.",
+        "r3c2": "Se entrena con tus documentos y tus reglas de negocio.",
+        "r4": "Qué aporta a ventas",
+        "r4c1": "Recoge datos en pasos rígidos.",
+        "r4c2": "Conversa, califica al contacto y propone el siguiente paso."
+      },
+      "cards": {
+        "title": "Qué hace el agente de GenSmart en WhatsApp",
+        "c1": "Responde con tu información",
+        "c1Text": "Se entrena con los archivos y los textos de tu negocio, y contesta a cada cliente a partir de ahí.",
+        "c1Link": "Ver los agentes de IA",
+        "c2": "Califica a los leads a medida que conversan",
+        "c2Text": "Le pone un puntaje de 0 a 10 con un resumen y el servicio de interés. Si el puntaje llega a 8 o más, tu equipo recibe el aviso.",
+        "c2Link": "Ver el CRM para WhatsApp",
+        "c3": "Agenda citas en la conversación",
+        "c3Text": "Revisa tu calendario, ofrece los horarios libres y reserva la cita que el cliente elige.",
+        "c3Link": "Ver la agenda de citas",
+        "c4": "Pasa la conversación a tu equipo",
+        "c4Text": "Cuando alguien necesita a una persona, el equipo la toma desde la bandeja, con todo el historial.",
+        "c4Link": "Ver la bandeja unificada",
+        "note": "El traspaso a una persona empieza en el plan Starter."
+      },
+      "flow": {
+        "title": "Tu agente en WhatsApp, en tres pasos",
+        "lead": "Así se ve el flujo dentro de la plataforma. Toca cada paso.",
+        "s1": "Crea tu agente",
+        "s1Desc": "Elige qué hace y súbele la información de tu negocio.",
+        "s2": "Conecta tu número",
+        "s2Desc": "Se hace con el registro de Facebook, en unos 2 minutos. Cada número se conecta a un agente.",
+        "s3": "Pruébalo y actívalo",
+        "s3Desc": "Escríbele como si fueras un cliente y, cuando te guste, déjalo atendiendo.",
+        "app": "GenSmart",
+        "p1Title": "Entrena a tu agente con tu información",
+        "p1k1": "Nombre del agente",
+        "p1v1": "Sofía",
+        "p1k2": "Objetivo",
+        "p1v2": "Calificar y agendar",
+        "p1k3": "catalogo.pdf",
+        "p1v3": "leído",
+        "p1k4": "tutienda.com",
+        "p1v4": "sincronizado",
+        "p2Title": "Conecta tu número de WhatsApp",
+        "p2k1": "Canal",
+        "p2v1": "WhatsApp",
+        "p2k2": "Registro",
+        "p2v2": "Con Facebook",
+        "p2k3": "Tiempo",
+        "p2v3": "Unos 2 minutos",
+        "p2k4": "Estado",
+        "p2v4": "WhatsApp conectado",
+        "text1": "Antes de conectar, puedes crear el [[tool|link de WhatsApp]] con mensaje predefinido para tu bio, tu sitio y tu material impreso.",
+        "text2": "Para automatizar WhatsApp con un agente se usa la plataforma de WhatsApp Business. Si quieres entender cómo funciona, lee la guía de la [[api|API de WhatsApp Business]]."
+      },
+      "plans": {
+        "title": "Cuánto cuesta un chatbot de WhatsApp con IA",
+        "text": "Los planes de GenSmart van de US${priceMin} a US${priceMax} al mes. Los planes {plans} tienen {days} días de prueba gratis. Cambian la cantidad de agentes, de mensajes y de contactos. Mira qué incluye cada uno en la [[pricing|página de precios]].",
+        "cta": "Empieza la prueba gratis"
+      },
+      "faq": {
+        "kicker": "Preguntas frecuentes",
+        "titleBefore": "Dudas sobre el",
+        "titleAccent": "chatbot de WhatsApp",
+        "helpBefore": "¿Te falta algo?",
+        "helpAccent": "Escríbenos.",
+        "cta": "Hablar con el equipo",
+        "items": {
+          "q1": "¿Qué es un chatbot de WhatsApp?",
+          "a1": "Es un programa que responde los mensajes de tus clientes en WhatsApp sin que una persona escriba cada respuesta. Puede ser de reglas, con un guion fijo, o un agente de IA, que entiende lo que la persona escribe.",
+          "q2": "¿Cuál es la diferencia entre un chatbot y un agente de IA?",
+          "a2": "El chatbot de reglas sigue un árbol de opciones y se pierde si la pregunta se sale del guion. El agente de IA entiende el mensaje y responde con la información de tu negocio.",
+          "q3": "¿Necesito la API de WhatsApp Business?",
+          "a3": "Para automatizar las respuestas con un agente se usa la plataforma de WhatsApp Business. En GenSmart conectas tu número con el registro de Facebook en unos 2 minutos.",
+          "q4": "¿El agente puede pasar la conversación a una persona?",
+          "a4": "Sí. Cuando alguien necesita a una persona, tu equipo la toma desde la bandeja con todo el historial. El traspaso empieza en el plan Starter.",
+          "q5": "¿Puedo probar el agente antes de pagar?",
+          "a5": "Sí. Los planes {plans} tienen {days} días de prueba gratis.",
+          "q6": "¿Funciona en otros canales además de WhatsApp?",
+          "a6": "Sí. El mismo agente atiende WhatsApp, web, Instagram, Messenger, Telegram y correo."
+        }
+      }
+    },
+    "productWhatsappApi": {
+      "hero": {
+        "titleBefore": "API de WhatsApp Business:",
+        "titleAccent": "qué es y cómo se usa",
+        "lead": "La API de WhatsApp Business es la plataforma de Meta que permite a una empresa enviar y recibir mensajes de WhatsApp desde un sistema, no solo desde el celular. Sirve para automatizar respuestas, atender con un equipo y conectar WhatsApp con un CRM. Meta la llama Cloud API.",
+        "primary": "Empieza la prueba gratis",
+        "secondary": "Ver los planes",
+        "note": "{days} días de prueba gratis en los planes {plans}."
+      },
+      "compare": {
+        "title": "App de WhatsApp Business o API: cuál necesitas",
+        "lead": "La app se usa desde el celular. La API conecta WhatsApp a un sistema.",
+        "c1": "App de WhatsApp Business",
+        "c1i1": "Se usa desde el celular",
+        "c1i2": "Sirve para una operación pequeña",
+        "c2": "API de WhatsApp Business",
+        "c2i1": "Se conecta a un sistema",
+        "c2i2": "Permite automatizar respuestas",
+        "c2i3": "Permite atender con varias personas",
+        "c2i4": "Se conecta a un CRM"
+      },
+      "cards": {
+        "title": "Qué incluye la plataforma de WhatsApp Business",
+        "c1": "Cloud API",
+        "c1Text": "Es la parte que envía y recibe mensajes. También cubre llamadas y grupos.",
+        "c2": "Business Management API",
+        "c2Text": "Administra las cuentas, las plantillas de mensajes y las analíticas.",
+        "c3": "Webhooks",
+        "c3Text": "Avisan a tu sistema cada vez que llega un mensaje o cambia el estado de uno enviado.",
+        "lead": "Según la documentación de Meta, la plataforma reúne estas piezas:"
+      },
+      "window": {
+        "title": "La ventana de 24 horas y las plantillas",
+        "text1": "Cuando un cliente te escribe o te llama, se abre una ventana de 24 horas. Si el cliente vuelve a escribir antes de que termine, el contador se reinicia a 24 horas. Dentro de la ventana puedes responder con mensajes libres, sin aprobación previa.",
+        "text2": "Cuando la ventana se cierra, solo puedes enviar plantillas de mensaje, que Meta debe aprobar antes. Además, Meta pide que el cliente haya aceptado recibir mensajes tuyos (el consentimiento previo).",
+        "label": "Línea de tiempo de la ventana de 24 horas",
+        "open": "Ventana abierta",
+        "openText": "Mensajes libres, sin aprobación previa",
+        "closed": "Ventana cerrada",
+        "closedText": "Solo plantillas aprobadas por Meta",
+        "start": "El cliente escribe",
+        "end": "24 horas",
+        "loop": "Si el cliente vuelve a escribir antes de que termine, el contador empieza de nuevo."
+      },
+      "table": {
+        "title": "Cómo cobra Meta los mensajes",
+        "lead": "Desde el 1 de julio de 2025 Meta cobra por mensaje entregado. El precio depende de la categoría del mensaje y del país del número que lo recibe.",
+        "h0": "Tipo de mensaje",
+        "h1": "Cuándo se puede enviar",
+        "h2": "Cómo se cobra",
+        "r1": "Plantilla de marketing",
+        "r1c1": "En cualquier momento, con plantilla aprobada.",
+        "r1c2": "Por mensaje entregado, según país.",
+        "r2": "Plantilla de utilidad",
+        "r2c1": "En cualquier momento, con plantilla aprobada.",
+        "r2c2": "Por mensaje entregado, según país. Tiene niveles por volumen.",
+        "r3": "Plantilla de autenticación",
+        "r3c1": "En cualquier momento, con plantilla aprobada.",
+        "r3c2": "Por mensaje entregado, según país. Tiene niveles por volumen.",
+        "r4": "Mensaje de servicio",
+        "r4c1": "Solo con la ventana de 24 horas abierta.",
+        "r4c2": "Los primeros 1.000 al mes por número son gratis. Desde el 1.001, por mensaje entregado.",
+        "text": "Meta no cobra los mensajes que el cliente te envía a ti. Tampoco cobra durante la ventana de entrada gratuita, que se abre cuando un cliente te escribe desde un anuncio que lleva a WhatsApp y le respondes a tiempo, y puede durar hasta 7 días. Las tarifas por país están en la [[metaPricing|página oficial de precios de Meta]].",
+        "source": "Datos revisados en diciembre de 2026 en la documentación oficial de Meta. [[metaPlatform|Fuente: documentación oficial de Meta para desarrolladores.]]"
+      },
+      "need": {
+        "title": "Qué necesitas para usar la API",
+        "s1": "Un portafolio de negocios de Meta",
+        "s1Desc": "Es la cuenta que agrupa los activos de tu empresa.",
+        "s2": "Una cuenta de WhatsApp Business y un número",
+        "s2Desc": "El número queda asociado a la plataforma.",
+        "s3": "Una aplicación de negocio y sus tokens de acceso",
+        "s3Desc": "Es lo que identifica a tu sistema ante Meta.",
+        "app": "Meta",
+        "p1Title": "Un portafolio de negocios de Meta",
+        "p1k1": "Requisito",
+        "p1v1": "1 de 3",
+        "p1k2": "Qué es",
+        "p1v2": "La cuenta que agrupa los activos de tu empresa.",
+        "p1k3": "Con GenSmart",
+        "p1v3": "No escribes código",
+        "p2Title": "Una cuenta de WhatsApp Business y un número",
+        "p2k1": "Requisito",
+        "p2v1": "2 de 3",
+        "p2k2": "Qué es",
+        "p2v2": "El número queda asociado a la plataforma.",
+        "p2k3": "Con GenSmart",
+        "p2v3": "No escribes código",
+        "p3Title": "Una aplicación de negocio y sus tokens de acceso",
+        "p3k1": "Requisito",
+        "p3v1": "3 de 3",
+        "p3k2": "Qué es",
+        "p3v2": "Es lo que identifica a tu sistema ante Meta.",
+        "p3k3": "Con la API directa",
+        "p3v3": "Hay que programarlo",
+        "p3k4": "Con GenSmart",
+        "p3v4": "No escribes código",
+        "text": "Meta crea una cuenta y un número de prueba de forma automática para que puedas ensayar antes de conectar el número real."
+      },
+      "flow": {
+        "title": "Cómo usar la API de WhatsApp Business con GenSmart",
+        "text1": "Conectarte directo a la API de Meta exige programar: registrar una aplicación, generar los tokens de acceso y configurar los webhooks. Con GenSmart no programas nada: conectas tu número con el registro de Facebook en unos 2 minutos y un agente de IA empieza a responder.",
+        "text2": "Cada número se conecta a un agente. El mismo agente atiende también web, Instagram, Messenger, Telegram y correo, y tu equipo puede tomar cualquier conversación desde la bandeja, a partir del plan Starter.",
+        "lead": "Así se ve la conexión dentro de la plataforma. Toca cada paso.",
+        "s1": "Inicia el registro de Facebook",
+        "s1Desc": "Autorizas tu cuenta en una ventana de Meta.",
+        "s2": "Elige tu número",
+        "s2Desc": "Cada número se conecta a un agente.",
+        "s3": "Tu agente responde",
+        "s3Desc": "Tu equipo toma la conversación cuando quiera.",
+        "app": "GenSmart",
+        "p1Title": "Conecta con Facebook",
+        "p1k1": "Canal",
+        "p1v1": "WhatsApp",
+        "p1k2": "Registro",
+        "p1v2": "Facebook",
+        "p1k3": "Tiempo",
+        "p1v3": "Unos 2 minutos",
+        "p1k4": "Código",
+        "p1v4": "No hace falta",
+        "p2Title": "Elige el número y el agente",
+        "p2k1": "Número",
+        "p2v1": "El de tu negocio",
+        "p2k2": "Agente",
+        "p2v2": "Un agente por número",
+        "p2k3": "Estado",
+        "p2v3": "Conectado",
+        "primary": "Empieza la prueba gratis",
+        "chatbot": "Ver el chatbot de WhatsApp",
+        "tool": "Crear un link de WhatsApp gratis"
+      },
+      "faq": {
+        "kicker": "Preguntas sobre la API",
+        "titleBefore": "Dudas sobre la",
+        "titleAccent": "API de WhatsApp Business",
+        "helpBefore": "¿Te falta algo?",
+        "helpAccent": "Escríbenos.",
+        "cta": "Hablar con el equipo",
+        "items": {
+          "q1": "¿Qué es la API de WhatsApp Business?",
+          "a1": "Es la plataforma de Meta que permite a una empresa enviar y recibir mensajes de WhatsApp desde un sistema, para automatizar respuestas, atender con un equipo y conectar WhatsApp con otras herramientas.",
+          "q2": "¿Cuál es la diferencia entre la app WhatsApp Business y la API?",
+          "a2": "La app se usa desde el celular, para una operación pequeña. La API se conecta a un sistema y permite automatizar, atender con varias personas y conectar un CRM.",
+          "q3": "¿Qué es la ventana de 24 horas?",
+          "a3": "Es el tiempo, desde el último mensaje o llamada del cliente, en el que puedes responder con mensajes libres. Si el cliente vuelve a escribir, se reinicia. Cuando se cierra, solo puedes enviar plantillas aprobadas.",
+          "q4": "¿Cuánto cobra Meta por usar la API?",
+          "a4": "Meta cobra por mensaje entregado, según la categoría del mensaje y el país del destinatario. No cobra los mensajes que envía el cliente. Los primeros 1.000 mensajes de servicio al mes por número son gratis.",
+          "q5": "¿Necesito saber programar para usarla?",
+          "a5": "Usarla directamente sí requiere programar. Con GenSmart conectas tu número con el registro de Facebook, sin escribir código.",
+          "q6": "¿Puedo escribirle a cualquier persona con la API?",
+          "a6": "No. Meta pide que la persona haya aceptado recibir mensajes tuyos, y fuera de la ventana de 24 horas solo puedes enviar plantillas aprobadas."
+        }
+      }
+    },
+    "productInboxMock": {
+      "initials": "CR",
+      "name": "Camila R.",
+      "meta": "WhatsApp · Ventas · El agente responde",
+      "take": "Tomar conversación",
+      "summaryLabel": "RESUMEN DEL AGENTE",
+      "summary": "El agente lleva la conversación. Etapa: cita agendada.",
+      "score": "8,0 de interés",
+      "agent": "Ventas",
+      "bar": "El agente está respondiendo. Toma la conversación para escribir tú.",
+      "caption": "Ejemplo ilustrativo con una conversación inventada.",
+      "m1": "Hola, ¿tienen cita el sábado?",
+      "m2": "Sí. El sábado tengo 10:20 a.m., 11:00 a.m. y 11:40 a.m. ¿Cuál te sirve?",
+      "m3": "La de las 11.",
+      "m4": "Listo, quedaste el sábado a las 11:00 a.m."
+    },
+    "toolWhatsappLink": {
+      "app": {
+        "name": "Generador de link de WhatsApp",
+        "description": "Herramienta gratis para crear un link de WhatsApp con mensaje predefinido y su código QR en PNG."
+      },
+      "hero": {
+        "titleBefore": "Generador de link de WhatsApp",
+        "titleAccent": "gratis, con código QR",
+        "lead": "Un link de WhatsApp es una dirección web que abre una conversación contigo con un solo toque, y puede traer el mensaje ya escrito. Este generador crea el link y su código QR en tu navegador, gratis y sin registro. No guardamos tu número ni tu mensaje."
+      },
+      "gen": {
+        "formTitle": "Generador de link de WhatsApp",
+        "number": "Tu número de WhatsApp",
+        "numberHint": "Con código de país, solo dígitos. Ejemplo: 15551234567",
+        "numberPh": "15551234567",
+        "message": "Mensaje predefinido (opcional)",
+        "messageHint": "Aparece escrito cuando la persona abre la conversación.",
+        "messagePh": "Hola, vi tu anuncio y quiero más información",
+        "privacy": "Todo ocurre en tu navegador. Tu número y tu mensaje no se envían a ningún servidor.",
+        "noscript": "Este generador necesita JavaScript. Mientras tanto, el formato del link es https://wa.me/ seguido de tu número con código de país, sin +.",
+        "previewTitle": "Así lo verá quien abra tu link",
+        "today": "Hoy",
+        "link": "Tu link de WhatsApp",
+        "copy": "Copiar link",
+        "open": "Probar el link",
+        "qrTitle": "Tu código QR",
+        "qrText": "Pruébalo con la cámara de tu celular antes de imprimirlo.",
+        "download": "Descargar QR en PNG",
+        "numberEmpty": "Tu número",
+        "messageEmpty": "Tu mensaje aparecerá aquí",
+        "errEmpty": "Escribe tu número de WhatsApp.",
+        "errFormat": "El número debe tener entre 8 y 15 dígitos, con código de país y sin el signo +.",
+        "errQr": "El mensaje es muy largo para el código QR. Acórtalo e inténtalo de nuevo.",
+        "copied": "Link copiado",
+        "copyFailed": "No se pudo copiar. Selecciona el link y cópialo a mano."
+      },
+      "how": {
+        "title": "Cómo crear un link de WhatsApp en tres pasos",
+        "name": "Cómo crear un link de WhatsApp",
+        "s1": "Escribe tu número con código de país",
+        "s1Text": "Solo dígitos, sin el signo + ni espacios. El código de país va primero y el número completo después.",
+        "s2": "Agrega un mensaje si quieres",
+        "s2Text": "Un texto corto que aparece escrito cuando la persona abre la conversación. Es opcional.",
+        "s3": "Copia el link o descarga el QR",
+        "s3Text": "Pégalo en la biografía de Instagram o TikTok, en un botón de tu sitio o en la firma de tu correo. El QR en PNG sirve para tarjetas, vitrinas y empaques."
+      },
+      "number": {
+        "title": "Cómo escribir el número para tu link de WhatsApp",
+        "lead": "El link usa el formato internacional, que es el mismo en cualquier lugar. Estas tres reglas evitan el error más común, que es un link que abre una conversación vacía o con un número equivocado.",
+        "i1": "Empieza con el código de país, seguido del número completo.",
+        "i2": "No uses el signo +, espacios, guiones ni paréntesis.",
+        "i3": "No agregues ceros a la izquierda del código de país.",
+        "example": "Ejemplo: código de país 1 y número 555 123 4567 queda como **15551234567**, y el link completo es **https://wa.me/15551234567**."
+      },
+      "message": {
+        "title": "Link de WhatsApp con mensaje predefinido",
+        "lead": "Un mensaje predefinido hace que la conversación empiece sola: la persona solo toca enviar. Los espacios, las tildes y los saltos de línea se codifican automáticamente, no tienes que hacerlo a mano.",
+        "tip": "Un buen mensaje cuenta de dónde viene la persona. Por ejemplo, un link para tu biografía de Instagram puede decir \"Hola, te escribo desde Instagram\". Así sabes qué canal te trae conversaciones."
+      },
+      "next": {
+        "title": "Qué sigue después de crear tu link",
+        "lead": "El link trae a las personas. Lo que pasa cuando escriben es lo que vende. Un chatbot de reglas sigue un guion fijo; un [[agents|agente de IA]] entiende lo que la persona escribe y responde con la información de tu negocio. Con GenSmart, cada conversación que llega por tu link la atiende el agente, el contacto queda en un [[crm|CRM para WhatsApp]] y tu equipo lo ve todo en una sola bandeja.",
+        "primary": "Empieza la prueba gratis",
+        "secondary": "Ver el chatbot de WhatsApp",
+        "note": "{days} días de prueba gratis en los planes {plans}.",
+        "cardBefore": "Que cada conversación de tu link",
+        "cardAccent": "reciba respuesta",
+        "cardText": "Crea tu primer agente, conéctalo a WhatsApp y pruébalo {days} días gratis."
+      },
+      "faq": {
+        "kicker": "Preguntas sobre el generador",
+        "titleBefore": "Dudas sobre tu",
+        "titleAccent": "link de WhatsApp",
+        "helpBefore": "¿Necesitas algo más?",
+        "helpAccent": "Escríbenos.",
+        "cta": "Hablar con el equipo",
+        "items": {
+          "q1": "¿El generador de link de WhatsApp es gratis?",
+          "a1": "Sí. Es gratis, no pide registro ni correo y puedes crear todos los links que necesites.",
+          "q2": "¿Guardan mi número o mi mensaje?",
+          "a2": "No. El link y el código QR se crean en tu navegador, y tu número y tu mensaje no se envían a nuestros servidores. Solo medimos, sin datos personales, que alguien generó un link.",
+          "q3": "¿Funciona con WhatsApp Business?",
+          "a3": "Sí. El link abre una conversación con el número que escribas, sea de WhatsApp o de WhatsApp Business.",
+          "q4": "¿Dónde puedo usar el link o el código QR?",
+          "a4": "En la biografía de Instagram, en un botón de tu sitio web, en tu firma de correo, en tarjetas de presentación, en vitrinas, empaques y cualquier material impreso.",
+          "q5": "¿Cómo hago para que el QR se escanee bien al imprimirlo?",
+          "a5": "Descarga el PNG, imprímelo de al menos unos 2 cm por lado y deja un margen blanco alrededor. Antes de imprimir muchas copias, pruébalo con tu celular.",
+          "q6": "¿Qué hago cuando muchas personas escriben por mi link?",
+          "a6": "Responder a mano deja de alcanzar cuando crecen las conversaciones. Un agente de IA puede atenderlas y pasarle a tu equipo las que necesitan una persona."
+        }
+      }
     }
   }
 }

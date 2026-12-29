@@ -7,7 +7,7 @@
 import { storageGet, storageSet } from './safe-storage';
 import { readConsent } from './consent';
 
-type Rule = 'yesno' | 'slug' | 'source' | 'number' | 'currency' | 'stripeSession';
+type Rule = 'yesno' | 'slug' | 'source' | 'number' | 'currency' | 'stripeSession' | 'linkAction';
 
 /** Valores que pasan: `yes`/`no`; ids internos en minúsculas; números; `USD`; `cs_…` de Stripe. */
 const RULES: Record<Rule, (v: unknown) => boolean> = {
@@ -15,6 +15,8 @@ const RULES: Record<Rule, (v: unknown) => boolean> = {
   slug: (v) => typeof v === 'string' && /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(v) && v.length <= 40,
   // web-77: de dónde llega un formulario (`blog-category-<id>`, `blog-post-<slug>`): slug más largo que 40
   source: (v) => typeof v === 'string' && /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(v) && v.length <= 100,
+  // web-108: lista cerrada (un número de teléfono también tiene formato de slug)
+  linkAction: (v) => v === 'copy' || v === 'open' || v === 'qr',
   number: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0,
   currency: (v) => typeof v === 'string' && /^[A-Z]{3}$/.test(v),
   stripeSession: (v) => typeof v === 'string' && /^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(v),
@@ -34,9 +36,12 @@ const RULES: Record<Rule, (v: unknown) => boolean> = {
  * - promo_banner_click: barra de anuncio del sitio.
  * - contact_sales: /contacto (type demo|partner|directorio|recomendacion|comunidad) y diálogo de ventas (type sales).
  * - agent_created: asistente de agentes (`template` = plantilla elegida, si hay).
- * - whatsapp_click (web-90): enlace de WhatsApp del sitio. `location` = header (solo escritorio) | footer | contact.
+ * - whatsapp_click (web-90): enlace de WhatsApp del sitio. `location` = header (solo escritorio) | footer | contact |
+ *   faq (web-108: botón de las preguntas del chatbot, la API y el link de WhatsApp).
  * - chat_widget_open (web-90): la persona abre el widget de chat del sitio (clic o teclado en la burbuja;
  *   `widget.js` emite `gensmart:widget-open`). `page` = tipo de página (`sitePageType`), nunca la ruta.
+ * - whatsapp_link_generated (web-108): herramienta "Link de WhatsApp", al copiar, probar o descargar el QR.
+ *   `action` = copy | open | qr. Nunca el número, el mensaje ni el link.
  * `purchase` NO sale del navegador: lo manda la API cuando Stripe cobra (Measurement Protocol).
  */
 export const EVENTS = {
@@ -58,6 +63,7 @@ export const EVENTS = {
   agent_created: { template: 'slug' },
   whatsapp_click: { location: 'slug' },
   chat_widget_open: { page: 'slug' },
+  whatsapp_link_generated: { action: 'linkAction' },
 } as const satisfies Record<string, Record<string, Rule>>;
 
 export type TrackEvent = keyof typeof EVENTS;

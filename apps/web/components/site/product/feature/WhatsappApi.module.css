@@ -1,0 +1,136 @@
+/* Secciones propias de "API de WhatsApp Business" (web-108) */
+.text {
+  max-width: 72ch;
+  margin: 0;
+  color: var(--gs-fg-soft);
+}
+
+.text + .text,
+.timeline + .text,
+.text:last-child:not(:only-child) {
+  margin-top: var(--gs-sp-5);
+}
+
+.lead {
+  max-width: 72ch;
+  margin: var(--gs-sp-6) 0 var(--gs-sp-5);
+  font-size: clamp(18px, 1rem + 0.4vw, 21px);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: var(--gs-sp-6);
+}
+
+/* ---------- App o API ---------- */
+.compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 3vw, 32px);
+}
+
+.option {
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid var(--gs-line-strong);
+  border-radius: var(--gs-r-lg);
+  background: var(--gs-ink-900);
+}
+
+.option svg {
+  color: var(--gs-brand-bright);
+}
+
+.option h3 {
+  margin: 12px 0 16px;
+  font: 700 var(--gs-fs-h3) / 1.2 var(--gs-font-display);
+  letter-spacing: -0.02em;
+}
+
+.api {
+  border-color: var(--gs-brand-bright);
+  background: linear-gradient(var(--gs-brand-tint), var(--gs-brand-tint)), var(--gs-ink-900);
+}
+
+/* ---------- Línea de tiempo ---------- */
+.timeline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.62fr);
+  gap: 16px 6px;
+  margin-top: var(--gs-sp-6);
+}
+
+.phase {
+  display: grid;
+  gap: 10px;
+  grid-template-rows: 1fr auto;
+}
+
+.open,
+.closed {
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid transparent;
+  border-radius: var(--gs-r-md);
+  font-size: var(--gs-fs-sm);
+}
+
+.open b,
+.closed b {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 18px;
+}
+
+.open {
+  background: var(--gs-brand-bright);
+  color: var(--gs-brand-ink);
+}
+
+.closed {
+  border: 1px dashed var(--gs-ink-300);
+  background: var(--gs-panel-2);
+}
+
+.tick {
+  margin: 0;
+  font-size: var(--gs-fs-sm);
+  color: var(--gs-fg-soft);
+}
+
+.tick b {
+  color: var(--gs-fg);
+}
+
+.loop {
+  grid-column: 1 / -1;
+  max-width: 72ch;
+  margin: 0;
+  padding: 12px 16px;
+  border-left: 3px solid var(--gs-brand-bright);
+  color: var(--gs-ink-200);
+}
+
+@media (max-width: 860px) {
+  .compare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .timeline {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* En móvil la hora va antes de su tramo */
+  .tick {
+    order: -1;
+  }
+
+  .actions > * {
+    flex: 1 1 100%;
+    white-space: normal;
+    text-align: center;
+  }
+}

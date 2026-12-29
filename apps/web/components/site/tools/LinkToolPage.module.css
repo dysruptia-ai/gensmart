@@ -1,0 +1,162 @@
+/* Página de la herramienta "Link de WhatsApp" (web-108) */
+.hero h1 {
+  max-width: 20ch;
+}
+
+.h2 {
+  margin: 0;
+  font: 700 clamp(1.6rem, 1.2rem + 1.4vw, 2.3rem) / 1.12 var(--gs-font-display);
+  letter-spacing: var(--gs-ls-h2);
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 62ch;
+  margin: var(--gs-sp-4) 0 0;
+  color: var(--gs-fg-soft);
+}
+
+.lead a {
+  color: var(--gs-brand-bright);
+}
+
+/* ---------- Tres pasos ---------- */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(20px, 3vw, 36px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  padding-top: 16px;
+  border-top: 3px solid var(--gs-brand-bright);
+}
+
+.n {
+  display: block;
+  margin-bottom: 12px;
+  font: 800 44px/1 var(--gs-font-display);
+  letter-spacing: -0.04em;
+  color: var(--gs-brand-bright);
+}
+
+.steps h3 {
+  margin: 0 0 8px;
+  font: 700 20px/1.25 var(--gs-font-display);
+  letter-spacing: -0.02em;
+}
+
+.steps p {
+  margin: 0;
+  color: var(--gs-ink-200);
+}
+
+/* ---------- Dos columnas ---------- */
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(32px, 5vw, 64px);
+  align-items: start;
+}
+
+.next {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: center;
+}
+
+.rules {
+  margin: var(--gs-sp-5) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rules li {
+  position: relative;
+  padding: 12px 0 12px 30px;
+  border-top: 1px solid var(--gs-line);
+}
+
+.rules li::before {
+  content: '';
+  position: absolute;
+  top: 1.35em;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--gs-brand-bright);
+}
+
+.example,
+.tip {
+  margin: 0;
+  padding: 14px 16px;
+  border-left: 3px solid var(--gs-brand-bright);
+  overflow-wrap: anywhere;
+}
+
+.example {
+  background: var(--gs-panel-2);
+}
+
+.example b {
+  color: var(--gs-brand-bright);
+}
+
+.tip {
+  margin-top: var(--gs-sp-5);
+  color: var(--gs-ink-200);
+}
+
+/* ---------- Qué sigue ---------- */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: var(--gs-sp-5);
+}
+
+.note {
+  margin: var(--gs-sp-4) 0 0;
+  font-size: var(--gs-fs-sm);
+  color: var(--gs-fg-soft);
+}
+
+.card {
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid var(--gs-line-strong);
+  border-radius: var(--gs-r-lg);
+  background: var(--gs-panel);
+}
+
+.card h3 {
+  margin: 0 0 10px;
+  font: 700 var(--gs-fs-h3) / 1.2 var(--gs-font-display);
+  letter-spacing: -0.02em;
+}
+
+.card span {
+  color: var(--gs-brand-bright);
+}
+
+.card p {
+  margin: 0;
+  color: var(--gs-ink-200);
+}
+
+@media (max-width: 860px) {
+  .steps,
+  .two,
+  .next {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .actions > * {
+    flex: 1 1 100%;
+  }
+}

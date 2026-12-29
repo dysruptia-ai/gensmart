@@ -25,14 +25,22 @@
   font: 700 16px/1.55 var(--gs-font-sans);
   letter-spacing: -0.03em;
   color: var(--gs-ink-100);
+  text-decoration: none;
   transition:
     background-color var(--gs-t-fast) var(--gs-ease),
     border-color var(--gs-t-fast) var(--gs-ease);
 }
 
-.channel:hover {
+.channel:hover,
+.channel:focus-visible {
   background: rgba(240, 244, 242, 0.1);
   border-color: rgba(240, 244, 242, 0.16);
+  text-decoration: none;
+}
+
+.channel:focus-visible {
+  outline: 2px solid var(--gs-brand-bright);
+  outline-offset: 2px;
 }
 
 .logo {

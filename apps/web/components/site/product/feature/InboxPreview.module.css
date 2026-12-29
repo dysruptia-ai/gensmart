@@ -1,0 +1,91 @@
+/* Conversación de ejemplo dentro de los pasos del chatbot y de la API (web-108) */
+.figure {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.head b,
+.head small {
+  display: block;
+}
+
+.head b {
+  font-size: 17px;
+}
+
+.head small {
+  font-size: 14px;
+  color: var(--gs-ink-300);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--gs-ink-600);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.take {
+  margin-left: auto;
+  padding: 8px 12px;
+  border: 1px solid var(--gs-line-strong);
+  border-radius: var(--gs-r-sm);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.summary {
+  padding: 12px 14px;
+  border-radius: var(--gs-r-sm);
+  background: var(--gs-brand-tint);
+  font-size: 15px;
+}
+
+.summary span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gs-brand-bright);
+}
+
+.summary p {
+  margin: 2px 0 6px;
+}
+
+.summary em {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--gs-brand-bright);
+}
+
+.agent {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bar,
+.caption {
+  margin: 0;
+  font-size: 14px;
+  color: var(--gs-ink-300);
+}
+
+.bar {
+  padding: 10px 14px;
+  border-radius: var(--gs-r-sm);
+  background: var(--gs-panel-2);
+}

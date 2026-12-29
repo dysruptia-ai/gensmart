@@ -47,6 +47,7 @@ const COLUMNS: FooterColumn[] = [
       { to: 'docs', label: 'docs' },
       { to: 'academy', label: 'academy' },
       { to: 'community', label: 'community' },
+      { to: 'toolWhatsappLink', label: 'tools' },
     ],
   },
   {
