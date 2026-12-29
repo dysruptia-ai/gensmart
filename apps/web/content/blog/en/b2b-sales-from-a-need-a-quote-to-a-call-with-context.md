@@ -3,7 +3,7 @@ id: "venta-b2b-de-un-necesito-cotizar-a-una-llamada-con-contexto"
 title: "B2B sales: from a \"need a quote\" to a call with context"
 description: "Data sheets, volume, company and city before your sales team speaks. How an AI agent organizes a long sale without quoting or negotiating."
 date: "2026-10-26"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 6
@@ -28,7 +28,7 @@ The agent asks them inside the conversation and leaves them all together. Your t
 
 ## How does it keep a long sale from going cold?
 
-It scores each contact from 0 to 10 and places them in your funnel as a lead or an opportunity. Your team gets a notification when it is high and writes first to whoever is already ready. It does not follow up on its own: it does not write first, and on WhatsApp it replies only within 24 hours of the company's last message. That is why it is worth making the next step clear inside the conversation.
+It scores each contact from 0 to 10 and places them in your funnel as a lead or an opportunity. Your team gets a notification when it is high and writes first to whoever is already ready. On the Pro and Enterprise plans, the agent also picks up with whoever stopped replying, with no bulk messages or campaigns. On WhatsApp, once 24 hours have passed since the company's last message, it can only write with a template approved by Meta. That is why it is worth making the next step clear inside the conversation.
 
 ## What about the ERP and inventory?
 
@@ -36,7 +36,7 @@ It connects with practically anything that has an API. If your ERP or inventory 
 
 ## And if there are several sales teams?
 
-It can book with different advisors, and each one receives the conversation with full context. The demo or visit is booked on the GenSmart calendar or Google Calendar. It does not cancel or change appointments today: if the company wants to move the appointment, the conversation goes to the advisor.
+It can book with different advisors, and each one receives the conversation with full context. The demo or visit is booked on the GenSmart calendar or Google Calendar. It does not cancel appointments on its own. On Pro and Enterprise, with appointment reminders turned on, it can move one: it offers two free slots and changes the same appointment. On the other plans, if the company wants another time, the conversation goes to your advisor with the summary.
 
 ## What changes for the sales team?
 

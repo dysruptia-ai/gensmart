@@ -4,7 +4,7 @@ title: "Glossary of AI agents and messaging: 15 terms explained in a few words"
 description: "Agent, knowledge base, handoff, funnel, 24-hour window and more. Short definitions so you speak the same language as your team and your vendor."
 seoTitle: "Glossary of AI agents and messaging: 15 terms explained"
 date: "2026-06-14"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "agentes"
 sub: "fundamentos"
 read: 6
@@ -38,7 +38,7 @@ Qualification and score are used as synonyms, but they are not: qualifying is th
 
 ## Why does the 24-hour window matter?
 
-It is the WhatsApp rule that affects daily work the most. Each customer message opens a 24-hour period in which you can reply without restrictions. After that time, you can only write with an approved template. In GenSmart the agent replies within the window, so it pays to design the conversation to settle the important things while it is still open.
+It is the WhatsApp rule that affects daily work the most. Each customer message opens a 24-hour period in which you can reply without restrictions. After that time, you can only write with an approved template. In GenSmart the agent replies within the window and, outside it, only writes with approved templates, so it pays to design the conversation to settle the important things while it is still open.
 
 ## What is the difference between a channel and a platform?
 

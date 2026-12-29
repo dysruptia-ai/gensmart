@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compare, csvCell, csvFilename, formatMinutes, formatSeconds, toCsv } from './reportsFormat';
+import { compare, csvCell, csvFilename, formatMinutes, formatPercent, formatSeconds, toCsv } from './reportsFormat';
 
 test('formatSeconds y formatMinutes', () => {
   assert.equal(formatSeconds(8), '8 s');
@@ -46,7 +46,6 @@ test('csvFilename con la fecha local de la organización', () => {
 });
 
 test('formatPercent: según el idioma de la interfaz (web-54b)', () => {
-  const { formatPercent } = require('./reportsFormat') as typeof import('./reportsFormat');
   assert.equal(formatPercent(86.3, 'en'), '86%');
   assert.equal(formatPercent(86.3, 'es').replace(/\s/g, ' '), '86 %');
   assert.equal(formatPercent(111, 'en'), '111%');

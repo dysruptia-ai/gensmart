@@ -4,7 +4,7 @@ title: "Size, stock and shipping: the three questions that decide a purchase in 
 description: "Whoever asks about a size or shipping already wants to buy. How an AI agent answers from your catalog and takes the customer to the payment link."
 seoTitle: "Size, stock and shipping questions that decide a purchase"
 date: "2026-01-08"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 5
@@ -33,7 +33,7 @@ It depends on the connection. With the catalog you load it answers about product
 
 ## How does the customer get to payment?
 
-The agent shares your checkout payment link and the customer pays there, with your gateway. The store records the sale as usual. The agent does not take payment inside the conversation, and it does not write to someone who left a cart either: it replies when the customer writes, and on WhatsApp only within 24 hours of their last message.
+The agent shares your checkout payment link and the customer pays there, with your gateway. The store records the sale as usual. The agent does not take payment inside the conversation. It writes to someone who left a cart only if they already talked with the agent, and on the Pro and Enterprise plans. It does not send bulk messages or campaigns. On WhatsApp, once 24 hours have passed since the last message, it can only write with a template approved by Meta.
 
 ## What stays in your team's hands?
 

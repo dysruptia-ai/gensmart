@@ -109,22 +109,19 @@ function channelTextLinks(article: string): Record<string, SiteLinkKey> {
 export const TEXT_LINKS = {
   productCoexistence: {
     guide: 'doc-coexistencia-whatsapp-business',
-    // PROVISIONAL: el artículo de coexistencia llega en web-109
-    article: blogPostRouteId('conectar-whatsapp-en-dos-clics'),
+    article: blogPostRouteId('coexistencia-whatsapp-business-con-agente-de-ia'),
     pricing: 'pricing',
   },
   productFollowUp: {
     guide: 'doc-seguimiento-proactivo',
-    // PROVISIONAL: el artículo de seguimiento proactivo llega en web-109
-    article: blogPostRouteId('seguimiento-a-clientes-que-no-responden'),
+    article: blogPostRouteId('seguimiento-proactivo-agente-de-ia'),
     pricing: 'pricing',
   },
-  // PROVISIONAL: los artículos de los cinco canales llegan en web-109; mientras tanto, el más cercano
-  productInstagram: channelTextLinks('responder-mensajes-directos-de-instagram-con-un-agente'),
-  productMessenger: channelTextLinks('que-es-un-agente-de-ia-multicanal'),
-  productTelegram: channelTextLinks('que-es-un-agente-de-ia-multicanal'),
-  productEmail: channelTextLinks('que-es-un-agente-de-ia-multicanal'),
-  productWebChat: channelTextLinks('whatsapp-instagram-o-web-que-canal-para-cada-pregunta'),
+  productInstagram: channelTextLinks('agente-de-ia-para-instagram'),
+  productMessenger: channelTextLinks('chatbot-para-facebook-messenger'),
+  productTelegram: channelTextLinks('agente-de-ia-en-telegram'),
+  productEmail: channelTextLinks('responder-correos-con-ia'),
+  productWebChat: channelTextLinks('chat-web-con-ia-para-tu-sitio'),
   productWhatsappChatbot: { tool: 'toolWhatsappLink', api: 'productWhatsappApi', pricing: 'pricing' },
   productWhatsappApi: { metaPricing: 'metaWhatsappPricing', metaPlatform: 'metaWhatsappPlatform' },
 } as const satisfies Record<Exclude<FeaturePageId, 'productChannels'>, Record<string, SiteLinkKey>>;

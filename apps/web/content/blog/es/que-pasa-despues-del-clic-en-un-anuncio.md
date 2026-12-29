@@ -4,7 +4,7 @@ title: "Qué debe pasar después del clic en un anuncio: de la pauta a una conve
 description: "Pagar por un clic y responder tarde es la forma más cara de perder un cliente. Consejos generales para que cada persona que escribe sea atendida."
 seoTitle: "Qué debe pasar después del clic en un anuncio | GenSmart"
 date: "2026-06-06"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "marketing"
 sub: "marketing"
 read: 6
@@ -27,7 +27,7 @@ Porque el clic es un impulso. La persona escribe mientras tiene la duda fresca y
 
 ## ¿Cómo ayuda un agente de IA en ese momento?
 
-El agente de GenSmart responde con la información que cargaste, hace las preguntas de calificación, agenda cuando corresponde y pasa la conversación a una persona cuando no sabe algo o el puntaje es alto. Atiende a cualquier hora, que es justo cuando muchas personas ven anuncios. Una aclaración importante: en WhatsApp solo responde dentro de la ventana de 24 horas desde el último mensaje del cliente, y no escribe primero.
+El agente de GenSmart responde con la información que cargaste, hace las preguntas de calificación, agenda cuando corresponde y pasa la conversación a una persona cuando no sabe algo o el puntaje es alto. Atiende a cualquier hora, que es justo cuando muchas personas ven anuncios. Una aclaración importante: en WhatsApp responde dentro de la ventana de 24 horas desde el último mensaje del cliente. En los planes Pro y Enterprise también retoma a quien dejó de responder, y fuera de esa ventana usa una plantilla aprobada por Meta. No hace envíos masivos ni campañas.
 
 ## ¿Qué errores se repiten con la pauta?
 

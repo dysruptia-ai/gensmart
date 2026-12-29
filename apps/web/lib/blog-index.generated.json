@@ -17,6 +17,14 @@
       }
     },
     {
+      "id": "agente-de-ia-en-telegram",
+      "category": "whatsapp",
+      "slug": {
+        "es": "agente-de-ia-en-telegram",
+        "en": "ai-agent-on-telegram"
+      }
+    },
+    {
       "id": "agente-de-ia-o-chatbot-de-reglas",
       "category": "agentes",
       "slug": {
@@ -30,6 +38,14 @@
       "slug": {
         "es": "agente-de-ia-o-mas-personal-de-atencion",
         "en": "ai-agent-or-more-support-staff"
+      }
+    },
+    {
+      "id": "agente-de-ia-para-instagram",
+      "category": "whatsapp",
+      "slug": {
+        "es": "agente-de-ia-para-instagram",
+        "en": "ai-agent-for-instagram"
       }
     },
     {
@@ -57,6 +73,22 @@
       }
     },
     {
+      "id": "chat-web-con-ia-para-tu-sitio",
+      "category": "whatsapp",
+      "slug": {
+        "es": "chat-web-con-ia-para-tu-sitio",
+        "en": "ai-web-chat-for-your-website"
+      }
+    },
+    {
+      "id": "chatbot-para-facebook-messenger",
+      "category": "whatsapp",
+      "slug": {
+        "es": "chatbot-para-facebook-messenger",
+        "en": "facebook-messenger-chatbot"
+      }
+    },
+    {
       "id": "checklist-antes-de-poner-tu-agente-en-vivo",
       "category": "agentes",
       "slug": {
@@ -78,6 +110,14 @@
       "slug": {
         "es": "cobros-de-meta-en-whatsapp-que-se-cobra-y-por-que",
         "en": "meta-whatsapp-charges-what-is-billed-and-why"
+      }
+    },
+    {
+      "id": "coexistencia-whatsapp-business-con-agente-de-ia",
+      "category": "whatsapp",
+      "slug": {
+        "es": "coexistencia-whatsapp-business-con-agente-de-ia",
+        "en": "whatsapp-business-coexistence-with-an-ai-agent"
       }
     },
     {
@@ -233,11 +273,27 @@
       }
     },
     {
+      "id": "mensajes-automaticos-whatsapp-business",
+      "category": "whatsapp",
+      "slug": {
+        "es": "mensajes-automaticos-whatsapp-business",
+        "en": "whatsapp-business-automatic-messages"
+      }
+    },
+    {
       "id": "n8n-vs-gensmart-comparativa",
       "category": "agentes",
       "slug": {
         "es": "n8n-vs-gensmart-comparativa",
         "en": "n8n-vs-gensmart-comparison"
+      }
+    },
+    {
+      "id": "omnicanalidad-que-es",
+      "category": "whatsapp",
+      "slug": {
+        "es": "omnicanalidad-que-es",
+        "en": "what-is-omnichannel"
       }
     },
     {
@@ -313,6 +369,14 @@
       }
     },
     {
+      "id": "que-es-whatsapp-business",
+      "category": "whatsapp",
+      "slug": {
+        "es": "que-es-whatsapp-business",
+        "en": "what-is-whatsapp-business"
+      }
+    },
+    {
       "id": "que-pasa-despues-del-clic-en-un-anuncio",
       "category": "marketing",
       "slug": {
@@ -334,6 +398,14 @@
       "slug": {
         "es": "que-responde-un-agente-en-una-clinica-y-que-no",
         "en": "what-an-agent-answers-in-a-clinic-and-what-it-does-not"
+      }
+    },
+    {
+      "id": "responder-correos-con-ia",
+      "category": "whatsapp",
+      "slug": {
+        "es": "responder-correos-con-ia",
+        "en": "answer-emails-with-ai"
       }
     },
     {
@@ -361,6 +433,14 @@
       }
     },
     {
+      "id": "seguimiento-proactivo-agente-de-ia",
+      "category": "crm",
+      "slug": {
+        "es": "seguimiento-proactivo-agente-de-ia",
+        "en": "proactive-follow-up-ai-agent"
+      }
+    },
+    {
       "id": "seo-aeo-y-geo-que-es-cada-uno",
       "category": "marketing",
       "slug": {
@@ -382,6 +462,14 @@
       "slug": {
         "es": "venta-b2b-de-un-necesito-cotizar-a-una-llamada-con-contexto",
         "en": "b2b-sales-from-a-need-a-quote-to-a-call-with-context"
+      }
+    },
+    {
+      "id": "venta-cruzada-por-whatsapp",
+      "category": "crm",
+      "slug": {
+        "es": "venta-cruzada-por-whatsapp",
+        "en": "cross-selling-on-whatsapp"
       }
     },
     {

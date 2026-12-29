@@ -4,7 +4,7 @@ title: "Talla, stock y envío: las tres preguntas que deciden una compra en tu t
 description: "Quien pregunta por una talla o por el envío ya quiere comprar. Cómo un agente de IA responde con tu catálogo y lleva al cliente al enlace de pago."
 seoTitle: "Talla, stock y envío: las preguntas que deciden una compra"
 date: "2026-01-08"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 5
@@ -33,7 +33,7 @@ Depende de la conexión. Con el catálogo que cargas responde por productos y pr
 
 ## ¿Cómo llega el cliente al pago?
 
-El agente comparte el enlace de pago de tu checkout y el cliente paga ahí, con tu pasarela. La tienda registra la venta como siempre. El agente no cobra dentro de la conversación, y tampoco escribe a quien dejó el carrito: responde cuando el cliente escribe, y en WhatsApp solo dentro de las 24 horas siguientes a su último mensaje.
+El agente comparte el enlace de pago de tu checkout y el cliente paga ahí, con tu pasarela. La tienda registra la venta como siempre. El agente no cobra dentro de la conversación. A quien dejó el carrito le escribe solo si ya conversó con el agente, y en los planes Pro y Enterprise. No hace envíos masivos ni campañas. En WhatsApp, pasadas 24 horas del último mensaje, solo puede escribir con una plantilla aprobada por Meta.
 
 ## ¿Qué se queda en manos de tu equipo?
 

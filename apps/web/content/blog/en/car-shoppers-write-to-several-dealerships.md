@@ -3,7 +3,7 @@ id: "cotizar-un-vehiculo-escribe-a-varios-concesionarios"
 title: "Whoever prices a car writes to several dealerships at once"
 description: "Test drive, workshop appointment and trade-in: how an AI agent handles the vehicle shopper and gives the advisor a qualified contact."
 date: "2026-07-06"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 5
@@ -34,7 +34,7 @@ The agent shares the prices and conditions you loaded. The credit review, the ne
 
 ## What does it not do?
 
-It does not change or cancel appointments today: it passes the conversation to the team with the summary. It does not write first or send reminders. On WhatsApp it replies only within 24 hours of the customer's last message.
+It does not cancel appointments on its own. On Pro and Enterprise, with appointment reminders turned on, it can move one: it offers two free slots and changes the same appointment. On the other plans, if the customer wants another time, the conversation goes to your team with the summary. On the Pro and Enterprise plans it picks up with whoever stopped replying and sends appointment reminders; on the others, it replies when the customer writes. It does not send bulk messages or campaigns. On WhatsApp, once 24 hours have passed since the last message, it can only write with a template approved by Meta.
 
 ## How does the advisor's work end up?
 

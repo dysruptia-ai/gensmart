@@ -4,7 +4,7 @@ title: "Service, address and time slot: the complete technical request from the 
 description: "Your coordinator should not have to call just to ask the basics. How an agent gathers the request, books the visit and leaves dispatching to a person."
 seoTitle: "Technical service request: complete from the first message"
 date: "2026-03-31"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 5
@@ -35,7 +35,7 @@ A person. The agent shares the rates and visit prices you loaded, but each job's
 
 ## And if it is an emergency?
 
-The agent replies right away and collects the address and the problem. With a high score, your team gets a notification. Whether a technician goes out is always decided by a person. It does not announce that the technician is on the way either: it does not write first.
+The agent replies right away and collects the address and the problem. With a high score, your team gets a notification. Whether a technician goes out is always decided by a person. It does not announce that the technician is on the way either. On Pro and Enterprise it does send visit reminders and picks up with whoever stopped replying.
 
 ## What changes for the customer?
 

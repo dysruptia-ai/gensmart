@@ -4,7 +4,7 @@ title: "De un contacto nuevo a una cita agendada en una sola conversación"
 description: "Cuando alguien escribe con interés, cada mensaje de más es una oportunidad de que se vaya. El camino corto hacia la cita, paso a paso."
 seoTitle: "De contacto nuevo a cita agendada en una sola conversación"
 date: "2026-09-26"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "crm"
 sub: "crm"
 read: 6
@@ -27,7 +27,7 @@ Porque el interés es más alto en el momento en que la persona escribe. Si la c
 
 ## ¿Qué calendario usa el agente?
 
-El agente de GenSmart agenda en el calendario de GenSmart o en Google Calendar, según prefieras. Ve los horarios libres y ofrece solo los que existen. Lo que no hace es cancelar ni reprogramar citas: si la persona necesita un cambio, la conversación pasa a alguien de tu equipo.
+El agente de GenSmart agenda en el calendario de GenSmart o en Google Calendar, según prefieras. Ve los horarios libres y ofrece solo los que existen. No cancela citas por su cuenta. En Pro y Enterprise, con los recordatorios de cita activados, puede mover una cita: ofrece dos horarios libres y cambia la misma cita. En los demás planes, si la persona quiere otro horario, la conversación pasa a alguien de tu equipo con el resumen.
 
 ## ¿Qué pasa si la persona todavía no quiere cita?
 

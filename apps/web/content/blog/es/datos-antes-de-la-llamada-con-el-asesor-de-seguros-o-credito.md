@@ -5,7 +5,7 @@ description: "Un agente de IA explica productos y requisitos, pregunta lo que tu
 seoTitle: "Seguros y créditos: qué datos reunir antes del asesor"
 seoDescription: "Seguros y créditos: un agente de IA explica productos y requisitos, pregunta lo que defina tu equipo y agenda la llamada. Asesora una persona."
 date: "2026-08-20"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 5
@@ -36,7 +36,7 @@ Claros. No da asesoría financiera, no cotiza, no aprueba créditos, no emite p�
 
 ## ¿Y la llamada?
 
-El agente ofrece los horarios libres de tu calendario, con la agenda de GenSmart o con Google Calendar, y deja la llamada registrada. No la cambia ni la cancela hoy: si la persona quiere moverla, la conversación pasa a tu equipo con el resumen. Tampoco escribe primero ni manda recordatorios.
+El agente ofrece los horarios libres de tu calendario, con la agenda de GenSmart o con Google Calendar, y deja la llamada registrada. No cancela llamadas por su cuenta. En Pro y Enterprise, con los recordatorios de cita activados, puede mover una llamada: ofrece dos horarios libres y cambia la misma llamada. En los demás planes, si la persona quiere otro horario, la conversación pasa a tu equipo con el resumen. En los planes Pro y Enterprise retoma a quien dejó de responder y manda recordatorios de cita; en los demás, responde cuando la persona escribe. No hace envíos masivos ni campañas.
 
 ## ¿Qué gana la persona que consulta?
 

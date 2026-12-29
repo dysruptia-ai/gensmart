@@ -4,7 +4,7 @@ title: "Insurance and credit: what details to gather before the advisor speaks"
 description: "An AI agent explains products and requirements, asks what your team defines and books the call. Advice, quotes and approval belong to a person."
 seoTitle: "Insurance and credit: what to gather before the advisor call"
 date: "2026-08-20"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 5
@@ -35,7 +35,7 @@ Clear ones. It does not give financial advice, quote, approve credit, issue poli
 
 ## And the call?
 
-The agent offers the free times on your calendar, with the GenSmart calendar or Google Calendar, and records the call. It does not change or cancel it today: if the person wants to move it, the conversation goes to your team with the summary. It does not write first or send reminders either.
+The agent offers the free times on your calendar, with the GenSmart calendar or Google Calendar, and records the call. It does not cancel calls on its own. On Pro and Enterprise, with appointment reminders turned on, it can move one: it offers two free slots and changes the same call. On the other plans, if the person wants another time, the conversation goes to your team with the summary. On the Pro and Enterprise plans it picks up with whoever stopped replying and sends appointment reminders; on the others, it replies when the person writes. It does not send bulk messages or campaigns.
 
 ## What does the person who inquires gain?
 

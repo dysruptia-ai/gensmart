@@ -42,7 +42,7 @@ export default async function ProductCoexistencePage({ params }: PageProps) {
       <FeatureCards id="productCoexistence" count={4} note />
       <FeatureTable id="productCoexistence" count={5} />
       <FeatureSteps id="productCoexistence" count={4} />
-      <FeatureList id="productCoexistence" group="know" count={6} />
+      <FeatureList id="productCoexistence" group="know" count={7} />
       <FeaturePlans id="productCoexistence" />
       <FeatureFaq id="productCoexistence" />
       <FeatureRelated id="productCoexistence" />

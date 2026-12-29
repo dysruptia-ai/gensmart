@@ -2116,8 +2116,8 @@ export const DOCS: readonly DocData[] = [
       {
         kind: "note",
         text: {
-          es: "El agente reserva, pero no cancela ni cambia citas. Si un cliente quiere cambiar la hora, lo resuelve tu equipo desde **Calendario**. El correo de confirmación le indica que se comunique con el negocio.",
-          en: "The agent books, but it does not cancel or change appointments. If a customer wants to change the time, your team handles it from **Calendar**. The confirmation email tells them to contact the business."
+          es: "El agente reserva, pero no cancela citas por su cuenta. En Pro y Enterprise, con **Recordar la cita al cliente** encendido en la pestaña Seguimiento proactivo, puede moverla: si el cliente toca “Necesito cambiarla” o lo pide, le ofrece dos horarios libres y cambia la misma cita. En los demás planes, lo resuelve tu equipo desde **Calendario**. El correo de confirmación le indica que se comunique con el negocio.",
+          en: "The agent books, but it does not cancel appointments on its own. On Pro and Enterprise, with **Remind the customer about the appointment** turned on in the Proactive follow-up tab, it can move one: if the customer taps “I need to change it” or asks, it offers two free slots and changes the same appointment. On the other plans, your team handles it from **Calendar**. The confirmation email tells them to contact the business."
         }
       },
       {
@@ -2387,7 +2387,7 @@ export const DOCS: readonly DocData[] = [
     group: "extend",
     type: "guide",
     minutes: 7,
-    updated: "2026-12-28",
+    updated: "2026-12-29",
     planFeature: "whatsappCoexistence",
     slug: {
       es: "coexistencia-whatsapp-business",
@@ -2443,6 +2443,18 @@ export const DOCS: readonly DocData[] = [
           {
             es: "**Quieres devolverle la conversación ya:** usa el botón “Que el agente retome ahora” en la bandeja",
             en: "**You want to hand the conversation back now:** use the “Let the agent take over now” button in the inbox"
+          },
+          {
+            es: "**Editas o eliminas un mensaje en la app:** el cambio se refleja en la bandeja y el agente no tiene en cuenta los mensajes eliminados. Si eliminaste tu única respuesta, el agente retoma al vencer el tiempo",
+            en: "**You edit or delete a message in the app:** the change shows in the inbox and the agent ignores deleted messages. If you deleted your only reply, the agent steps back in when the time runs out"
+          },
+          {
+            es: "**El agente distingue tus mensajes de los del cliente:** no toma tu nombre ni tus datos como si fueran del cliente",
+            en: "**The agent tells your messages apart from the customer's:** it does not take your name or details as the customer's"
+          },
+          {
+            es: "**Tienes activo el seguimiento proactivo:** se detiene cuando respondes desde la app",
+            en: "**You have proactive follow-up on:** it stops when you reply from the app"
           }
         ]
       },
@@ -2491,6 +2503,10 @@ export const DOCS: readonly DocData[] = [
           {
             es: "Un agente que no tenga ya otro WhatsApp conectado",
             en: "An agent that does not already have another WhatsApp connected"
+          },
+          {
+            es: "Los mensajes de bienvenida y de ausencia apagados en la app. Si siguen encendidos, el cliente puede recibir dos respuestas: la de la app y la del agente",
+            en: "Greeting and away messages turned off in the app. If they stay on, the customer may get two replies: the app's and the agent's"
           }
         ]
       },
@@ -2524,12 +2540,16 @@ export const DOCS: readonly DocData[] = [
             en: "Find the **WhatsApp Business app** card and press **Connect my WhatsApp Business**. Meta's window opens."
           },
           {
-            es: "Inicia sesión, elige o crea el portafolio del negocio y elige el número que está en la app.",
-            en: "Sign in, choose or create the business portfolio and pick the number that is in the app."
+            es: "Inicia sesión y escribe el número de tu app en el campo para un número nuevo. Meta detecta que ya está en la app WhatsApp Business y muestra el perfil del negocio. Elige o crea el portafolio del negocio.",
+            en: "Sign in and type your app's number in the field for a new number. Meta detects that it is already in the WhatsApp Business app and shows the business profile. Choose or create the business portfolio."
           },
           {
-            es: "En el celular, confirma la conexión y acepta compartir el historial.",
-            en: "On the phone, confirm the connection and accept sharing the history."
+            es: "Meta muestra en el computador un código QR o un código. La persona con el celular lo escanea o lo escribe en la app WhatsApp Business y acepta compartir el historial.",
+            en: "Meta shows a QR code or a code on the computer. The person with the phone scans it or types it in the WhatsApp Business app and accepts sharing the history."
+          },
+          {
+            es: "Confirma el nombre y la zona horaria de la cuenta y acepta los permisos.",
+            en: "Confirm the account name and time zone and accept the permissions."
           },
           {
             es: "Vuelve a GenSmart. La tarjeta muestra **Coexistencia activa** y el estado de la importación.",
@@ -2557,8 +2577,8 @@ export const DOCS: readonly DocData[] = [
         variant: "plain",
         items: [
           {
-            es: "Tus contactos",
-            en: "Your contacts"
+            es: "Los contactos de la libreta de tu celular que tienen WhatsApp. Los que agregues después también llegan. Si cambias un nombre o borras un contacto en el celular, el que ya está en GenSmart no cambia",
+            en: "The contacts in your phone's address book that have WhatsApp. The ones you add later also arrive. If you change a name or delete a contact on the phone, the one already in GenSmart does not change"
           },
           {
             es: "Hasta 6 meses de historial de chats individuales",
@@ -2569,8 +2589,12 @@ export const DOCS: readonly DocData[] = [
             en: "Of the files (photos, audio and documents), only those from the last 14 days"
           },
           {
-            es: "Se importa una sola vez y Meta solo lo permite durante las primeras 24 horas después de la conexión",
-            en: "It is imported once, and Meta only allows it during the first 24 hours after the connection"
+            es: "El historial se importa una sola vez y Meta solo lo permite durante las primeras 24 horas después de la conexión",
+            en: "The history is imported once, and Meta only allows it during the first 24 hours after the connection"
+          },
+          {
+            es: "Si el celular no tiene contactos guardados, no hay nada que importar y la tarjeta lo indica: “no había contactos para importar”. Puede tardar unas horas en cerrarse",
+            en: "If the phone has no saved contacts, there is nothing to import and the card says so: “there were no contacts to import”. It may take a few hours to close"
           }
         ]
       },
@@ -2706,6 +2730,14 @@ export const DOCS: readonly DocData[] = [
           {
             es: "El número no se deja conectar: revisa que no esté en otra plataforma de API y que la app esté en la versión 2.24.17 o superior",
             en: "The number will not connect: check that it is not on another API platform and that the app is on version 2.24.17 or higher"
+          },
+          {
+            es: "“Contactos: Importando…” por horas: el celular no tiene contactos guardados o Meta aún no los envía. Se cierra solo",
+            en: "“Contacts: Importing…” for hours: the phone has no saved contacts or Meta has not sent them yet. It closes on its own"
+          },
+          {
+            es: "Un mensaje del historial aparece como “[Mensaje que Meta no pudo importar]”: Meta no pudo sincronizar ese mensaje. No afecta al resto",
+            en: "A message in the history appears as “[Message that Meta could not import]”: Meta could not sync that message. It does not affect the rest"
           }
         ]
       }

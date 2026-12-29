@@ -4,7 +4,7 @@ title: "Support on holidays, weekends and demand peaks without building night sh
 description: "Customers write when they can, not when your team rests. How to cover low-staff days and what to leave ready for the next business day."
 seoTitle: "Support on holidays, weekends and demand peaks | GenSmart"
 date: "2026-09-04"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "atencion"
 sub: "atencion"
 read: 6
@@ -27,7 +27,7 @@ Because they last longer and are less predictable. A night is covered with a mes
 
 ## What is left for the next business day?
 
-Everything that needs human judgment: custom quotes, complaints, exceptions, changes to orders or appointments. The agent does not cancel or reschedule appointments, and decisions about money or terms are made by a person. What it does is leave each case summarized in the inbox, with the contact's score, so the team starts with what matters most.
+Everything that needs human judgment: custom quotes, complaints, exceptions, changes to orders or appointments. The agent does not cancel appointments on its own; on Pro and Enterprise, with appointment reminders turned on, it can move them to another free slot. Decisions about money or terms are made by a person. What it does is leave each case summarized in the inbox, with the contact's score, so the team starts with what matters most.
 
 ## How do you handle peaks?
 

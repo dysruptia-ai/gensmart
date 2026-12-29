@@ -4,7 +4,7 @@ title: "Following up with customers who go quiet: when to push and when to stop"
 description: "Most sales are lost to silence, not rejection. How to follow up without becoming annoying."
 seoTitle: "Following up with customers who go quiet | GenSmart"
 date: "2026-04-22"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "crm"
 sub: "crm"
 read: 5
@@ -28,3 +28,5 @@ After a couple of attempts with no reply, close with a kind message that leaves 
 :::nota
 If the person asks you to stop writing, the agent respects it and records it. No exceptions.
 :::
+
+Read next: [proactive follow-up: your agent picks up the conversations that go cold](/en/blog/proactive-follow-up-ai-agent).

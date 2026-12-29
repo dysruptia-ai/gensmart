@@ -4,7 +4,7 @@ title: "The first meeting with a new client no longer starts from scratch"
 description: "For law firms, accountants, consultancies and studios: how an AI agent identifies the service, gathers details and books with the right professional."
 seoTitle: "First meetings with new clients no longer start from scratch"
 date: "2026-10-11"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 5
@@ -31,7 +31,7 @@ The ones you define by service. Someone inquiring about setting up a company can
 
 ## What does it not do?
 
-It does not advise, quote fees or draft proposals or contracts. Fees are set by a person on your team, who receives the full conversation to do it. It does not receive documents on its own either: it works with what the person writes, and if you need documents from a system with an API, we look in the demo at how to connect it. It does not cancel or move meetings, and it does not write first. On WhatsApp it replies only within 24 hours of the last message.
+It does not advise, quote fees or draft proposals or contracts. Fees are set by a person on your team, who receives the full conversation to do it. It does not receive documents on its own either: it works with what the person writes, and if you need documents from a system with an API, we look in the demo at how to connect it. It does not cancel meetings on its own. On Pro and Enterprise, with appointment reminders turned on, it can move one: it offers two free slots and changes the same meeting. On the other plans, if the person wants another time, the conversation goes to your team with the summary. On the Pro and Enterprise plans it picks up with whoever stopped replying and sends appointment reminders; on the others, it replies when the person writes. It does not send bulk messages or campaigns. On WhatsApp, once 24 hours have passed since the last message, it can only write with a template approved by Meta.
 
 ## What changes for the professional?
 

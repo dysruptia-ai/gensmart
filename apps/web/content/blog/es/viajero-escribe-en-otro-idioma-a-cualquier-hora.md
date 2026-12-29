@@ -3,7 +3,7 @@ id: "viajero-escribe-en-otro-idioma-a-cualquier-hora"
 title: "Un viajero escribe en inglés de madrugada y tu asesor duerme"
 description: "Destino, fechas y número de viajeros antes de cotizar. Cómo un agente de IA atiende en el idioma de cada viajero y entrega al asesor una solicitud lista."
 date: "2026-09-11"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 5
@@ -36,7 +36,7 @@ Una persona de tu equipo. El agente no cotiza, no reserva ni cobra anticipos, y 
 
 ## ¿Cómo se prioriza a quién llamar?
 
-Con el puntaje de 0 a 10 y la ubicación en el embudo. Tu equipo recibe un aviso cuando es alto, y llama primero a quien ya dijo a dónde quiere ir, cuándo y con cuántos. La llamada se agenda con el calendario de GenSmart o con Google Calendar. El agente no escribe primero: responde cuando el viajero escribe, y en WhatsApp solo dentro de las 24 horas siguientes a su último mensaje.
+Con el puntaje de 0 a 10 y la ubicación en el embudo. Tu equipo recibe un aviso cuando es alto, y llama primero a quien ya dijo a dónde quiere ir, cuándo y con cuántos. La llamada se agenda con el calendario de GenSmart o con Google Calendar. En los planes Pro y Enterprise retoma a quien dejó de responder y manda recordatorios de cita; en los demás, responde cuando el viajero escribe. No hace envíos masivos ni campañas. En WhatsApp, pasadas 24 horas del último mensaje, solo puede escribir con una plantilla aprobada por Meta.
 
 ## ¿Qué cambia para tu agencia?
 

@@ -5,7 +5,7 @@ description: "Cuando el equipo está sirviendo, el celular no se atiende. Qué r
 seoTitle: "Restaurante en hora pico: reservas, pedidos y eventos"
 seoDescription: "Hora pico en un restaurante: qué resuelve un agente con reservas, pedidos y eventos cuando nadie atiende el celular, y qué deja a tu equipo."
 date: "2026-05-30"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 6
@@ -21,7 +21,7 @@ Lo que cargaste de cada sede: carta, precios, horarios, ubicación y políticas.
 
 ## ¿Cómo toma una reserva?
 
-Pregunta el día, la hora y cuántas personas son, ofrece los horarios libres de tu calendario y deja la reserva registrada, con la agenda de GenSmart o con Google Calendar. Tu equipo recibe el aviso. No cambia ni cancela reservas hoy: si el cliente quiere moverla, pasa la conversación a tu equipo con el resumen.
+Pregunta el día, la hora y cuántas personas son, ofrece los horarios libres de tu calendario y deja la reserva registrada, con la agenda de GenSmart o con Google Calendar. Tu equipo recibe el aviso. No cancela reservas por su cuenta. En Pro y Enterprise, con los recordatorios de cita activados, puede mover una reserva: ofrece dos horarios libres y cambia la misma reserva. En los demás planes, si el cliente quiere otro horario, la conversación pasa a tu equipo con el resumen.
 
 ## ¿Y un pedido?
 

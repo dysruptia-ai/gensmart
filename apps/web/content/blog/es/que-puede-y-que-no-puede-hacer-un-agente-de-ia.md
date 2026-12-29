@@ -4,7 +4,7 @@ title: "Qué puede y qué no puede hacer hoy un agente de IA en tu negocio"
 description: "Un agente bien configurado resuelve mucho, pero no negocia, no cierra ni cobra. Los límites reales, dichos sin adornos."
 seoTitle: "Qué puede y qué no puede hacer un agente de IA en tu negocio"
 date: "2026-04-15"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "agentes"
 sub: "fundamentos"
 read: 6
@@ -12,7 +12,7 @@ cover: "/site/img/blog/es/que-puede-y-que-no-puede-hacer-un-agente-de-ia.webp"
 language: "es"
 ---
 
-Hoy un agente de IA puede responder con tu información, calificar contactos, agendar citas y pasar la conversación a una persona. No negocia, no cierra ventas, no cobra y no escribe primero a nadie. Conocer esos límites es lo que permite configurarlo bien y no prometerle a tu equipo algo que no va a cumplir.
+Hoy un agente de IA puede responder con tu información, calificar contactos, agendar citas y pasar la conversación a una persona. No negocia, no cierra ventas, no cobra y no hace envíos masivos. Conocer esos límites es lo que permite configurarlo bien y no prometerle a tu equipo algo que no va a cumplir.
 
 ## ¿Qué sí puede hacer?
 
@@ -26,13 +26,13 @@ Hoy un agente de IA puede responder con tu información, calificar contactos, ag
 
 - <strong>No negocia ni cierra:</strong> descuentos, condiciones y la decisión final son de una persona.
 - <strong>No cobra:</strong> puede orientar sobre las formas de pago que tengas publicadas, pero no gestiona el cobro.
-- <strong>No escribe primero:</strong> responde cuando el cliente escribe. No inicia conversaciones por su cuenta ni envía recordatorios.
-- <strong>No cancela ni reprograma citas:</strong> agenda, pero los cambios los resuelve una persona.
+- <strong>No hace envíos masivos ni campañas:</strong> responde cuando el cliente escribe. En los planes Pro y Enterprise también retoma a quien dejó de responder y envía recordatorios de cita.
+- <strong>No cancela citas por su cuenta:</strong> eso lo resuelve una persona. En Pro y Enterprise, con los recordatorios de cita activados, sí puede moverlas: ofrece dos horarios libres y cambia la misma cita.
 - <strong>No da consejo médico, legal ni financiero:</strong> ni aprueba créditos.
 
 ## ¿Qué límite tiene en WhatsApp?
 
-En WhatsApp el agente solo responde dentro de la ventana de 24 horas contada desde el último mensaje del cliente. Si la ventana se cerró, no puede escribir de nuevo por su cuenta. Es una regla de la plataforma de mensajería, no una decisión del agente.
+En WhatsApp el agente solo responde con texto libre dentro de la ventana de 24 horas contada desde el último mensaje del cliente. Si la ventana se cerró, solo puede escribir con una plantilla aprobada por Meta. Es una regla de la plataforma de mensajería, no una decisión del agente.
 
 ## ¿Cómo se usan bien esos límites?
 

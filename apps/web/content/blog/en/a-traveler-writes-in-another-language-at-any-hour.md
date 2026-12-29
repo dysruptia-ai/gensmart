@@ -5,7 +5,7 @@ description: "Destination, dates and number of travelers before quoting. How an 
 seoTitle: "A traveler writes at dawn and your advisor is asleep"
 seoDescription: "Destination, dates and travelers before quoting: how an AI agent answers in each traveler's language and hands the advisor a ready request."
 date: "2026-09-11"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 5
@@ -38,7 +38,7 @@ A person on your team. The agent does not quote, book or charge deposits, and it
 
 ## How is it prioritized who to call?
 
-With the score from 0 to 10 and the funnel placement. Your team gets a notification when it is high, and calls first whoever already said where they want to go, when and with how many. The call is booked with the GenSmart calendar or Google Calendar. The agent does not write first: it replies when the traveler writes, and on WhatsApp only within 24 hours of their last message.
+With the score from 0 to 10 and the funnel placement. Your team gets a notification when it is high, and calls first whoever already said where they want to go, when and with how many. The call is booked with the GenSmart calendar or Google Calendar. On the Pro and Enterprise plans it picks up with whoever stopped replying and sends appointment reminders; on the others, it replies when the traveler writes. It does not send bulk messages or campaigns. On WhatsApp, once 24 hours have passed since the last message, it can only write with a template approved by Meta.
 
 ## What changes for your agency?
 

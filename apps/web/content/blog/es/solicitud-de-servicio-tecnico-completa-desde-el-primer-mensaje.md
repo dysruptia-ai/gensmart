@@ -4,7 +4,7 @@ title: "Servicio, dirección y franja: la solicitud técnica completa desde el p
 description: "Tu coordinador no debería llamar para preguntar lo básico. Cómo un agente reúne la solicitud, agenda la visita y deja el despacho a una persona."
 seoTitle: "Servicio técnico: solicitud completa desde el primer mensaje"
 date: "2026-03-31"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 5
@@ -35,7 +35,7 @@ Una persona. El agente comparte las tarifas y precios de visita que cargaste, pe
 
 ## ¿Y si es una urgencia?
 
-El agente responde en el momento y recoge la dirección y el problema. Con un puntaje alto, tu equipo recibe un aviso. Que salga o no un técnico lo decide siempre una persona. Tampoco avisa que el técnico va en camino: no escribe primero.
+El agente responde en el momento y recoge la dirección y el problema. Con un puntaje alto, tu equipo recibe un aviso. Que salga o no un técnico lo decide siempre una persona. Tampoco avisa que el técnico va en camino. En Pro y Enterprise sí manda recordatorios de la visita y retoma a quien dejó de responder.
 
 ## ¿Qué cambia para el cliente?
 

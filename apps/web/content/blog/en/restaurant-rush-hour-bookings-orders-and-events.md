@@ -4,7 +4,7 @@ title: "Rush hour, unanswered messages and a company event that goes cold"
 description: "When the team is serving, the phone goes unanswered. What an agent handles with bookings, orders and event requests, and what it leaves to your sales team."
 seoTitle: "Restaurant rush hour: bookings, orders and events | GenSmart"
 date: "2026-05-30"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 6
@@ -20,7 +20,7 @@ What you loaded for each location: menu, prices, hours, address and policies. Th
 
 ## How does it take a booking?
 
-It asks for the day, the time and how many people, offers the free times on your calendar and records the booking, with the GenSmart calendar or Google Calendar. Your team receives the notice. It does not change or cancel bookings today: if the customer wants to move it, it passes the conversation to your team with the summary.
+It asks for the day, the time and how many people, offers the free times on your calendar and records the booking, with the GenSmart calendar or Google Calendar. Your team receives the notice. It does not cancel bookings on its own. On Pro and Enterprise, with appointment reminders turned on, it can move one: it offers two free slots and changes the same booking. On the other plans, if the customer wants another time, the conversation goes to your team with the summary.
 
 ## And an order?
 

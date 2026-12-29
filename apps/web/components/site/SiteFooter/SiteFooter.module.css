@@ -128,6 +128,11 @@
 }
 
 @media (max-width: 640px) {
+  /* web-109: al final de la página, el botón flotante del chat (60 px + 24 px) no tapa la línea legal */
+  .footer {
+    padding-bottom: 100px;
+  }
+
   .grid {
     grid-template-columns: repeat(2, 1fr);
   }

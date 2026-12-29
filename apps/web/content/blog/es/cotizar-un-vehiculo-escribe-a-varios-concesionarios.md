@@ -4,7 +4,7 @@ title: "Quien cotiza un carro escribe a varios concesionarios a la vez"
 description: "Prueba de manejo, cita de taller y retoma: cómo un agente de IA atiende al interesado en un vehículo y entrega al asesor un contacto calificado."
 seoTitle: "Quien cotiza un carro escribe a varios concesionarios"
 date: "2026-07-06"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 5
@@ -35,7 +35,7 @@ El agente comparte los precios y las condiciones que cargaste. El estudio de cr�
 
 ## ¿Qué no hace?
 
-No cambia ni cancela citas hoy: pasa la conversación al equipo con el resumen. No escribe primero ni manda recordatorios. En WhatsApp responde solo dentro de las 24 horas siguientes al último mensaje del cliente.
+No cancela citas por su cuenta. En Pro y Enterprise, con los recordatorios de cita activados, puede mover una cita: ofrece dos horarios libres y cambia la misma cita. En los demás planes, si el cliente quiere otro horario, la conversación pasa a tu equipo con el resumen. En los planes Pro y Enterprise retoma a quien dejó de responder y manda recordatorios de cita; en los demás, responde cuando el cliente escribe. No hace envíos masivos ni campañas. En WhatsApp, pasadas 24 horas del último mensaje, solo puede escribir con una plantilla aprobada por Meta.
 
 ## ¿Cómo queda el trabajo del asesor?
 

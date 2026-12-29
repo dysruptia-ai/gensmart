@@ -6,7 +6,7 @@ import { SITE_LINKS, SITE_WHATSAPP_URL } from './site-links';
 import { sitePageType } from './site-routes';
 
 test('whatsapp_click: solo `location` con formato slug', () => {
-  for (const location of ['header', 'footer', 'contact']) {
+  for (const location of ['footer', 'contact', 'faq']) {
     assert.deepEqual(cleanParams('whatsapp_click', { location }), { location });
   }
   assert.deepEqual(cleanParams('whatsapp_click', { location: 'Header Desktop!' }), {});

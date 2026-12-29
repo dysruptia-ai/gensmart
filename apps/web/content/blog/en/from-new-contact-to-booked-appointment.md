@@ -4,7 +4,7 @@ title: "From a new contact to a booked appointment in a single conversation"
 description: "When someone writes with interest, every extra message is a chance for them to leave. The short path to the appointment, step by step."
 seoTitle: "From new contact to booked appointment in one conversation"
 date: "2026-09-26"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "crm"
 sub: "crm"
 read: 6
@@ -27,7 +27,7 @@ Because interest is highest at the moment the person writes. If the appointment 
 
 ## Which calendar does the agent use?
 
-The GenSmart agent books on the GenSmart calendar or on Google Calendar, whichever you prefer. It sees the free slots and offers only those that exist. What it does not do is cancel or reschedule appointments: if the person needs a change, the conversation goes to someone on your team.
+The GenSmart agent books on the GenSmart calendar or on Google Calendar, whichever you prefer. It sees the free slots and offers only those that exist. It does not cancel appointments on its own. On Pro and Enterprise, with appointment reminders turned on, it can move one: it offers two free slots and changes the same appointment. On the other plans, if the person wants another time, the conversation goes to someone on your team with the summary.
 
 ## What if the person does not want an appointment yet?
 

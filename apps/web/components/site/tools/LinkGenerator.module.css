@@ -278,5 +278,11 @@
   .qr {
     flex-direction: column;
     align-items: flex-start;
+    /* web-109: espacio para el botón flotante del chat (60 px + 24 px del borde) */
+    padding-bottom: 60px;
+  }
+
+  .qr p {
+    padding-right: 60px;
   }
 }

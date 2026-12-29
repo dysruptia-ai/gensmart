@@ -4,7 +4,7 @@ title: "Qué cobra Meta por los mensajes de WhatsApp y por qué"
 description: "Meta cobra por mensaje entregado, según su categoría y el país. Esto es lo que se cobra, lo que es gratis y un ejemplo con las tarifas de Colombia, con cuentas claras."
 seoDescription: "Meta cobra por mensaje de WhatsApp entregado, según categoría y país. Qué se cobra, qué es gratis y un ejemplo con las tarifas de Colombia."
 date: "2026-11-21"
-updated: "2026-11-21"
+updated: "2026-12-29"
 category: "whatsapp"
 sub: "whatsapp"
 read: 7
@@ -64,7 +64,7 @@ Piensa en una línea telefónica y en la persona que contesta. Una cosa es quien
 - <strong>El plan de GenSmart paga a quien atiende.</strong> Es el trabajo del agente: entender la pregunta, buscar la respuesta en la información que cargaste, redactarla, pasar la conversación a una persona cuando toca y dejar todo en el CRM y la agenda. Los modelos de inteligencia artificial que hacen ese trabajo van dentro del plan.
 - <strong>Meta cobra por la red.</strong> Es el costo de entregar cada mensaje por WhatsApp. GenSmart no lo recibe ni lo fija.
 
-El agente de GenSmart responde a quien le escribe. No inicia conversaciones por su cuenta ni envía promociones, así que casi todo lo que envía por WhatsApp son mensajes de servicio. Por eso el cobro de Meta que importa en el día a día es el cupo de 1.000 mensajes por número. Y si tu agente atiende en Instagram, en el sitio web o en cualquier canal distinto de WhatsApp, este cobro de Meta no existe.
+El agente de GenSmart responde a quien le escribe. No envía promociones ni mensajes masivos, así que casi todo lo que envía por WhatsApp son mensajes de servicio. En los planes Pro y Enterprise también retoma a quien dejó de responder y recuerda citas; fuera de las 24 horas usa plantillas, que Meta cobra según su categoría. Por eso el cobro de Meta que importa en el día a día es el cupo de 1.000 mensajes por número. Y si tu agente atiende en Instagram, en el sitio web o en cualquier canal distinto de WhatsApp, este cobro de Meta no existe.
 
 ## Cómo cuidar el cupo
 
