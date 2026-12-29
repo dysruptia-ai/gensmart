@@ -24,6 +24,12 @@ export const DOC_ROUTES: readonly DocRoute[] = [
   { id: 'crm', group: 'operate', slug: { es: 'crm-y-puntaje-de-leads', en: 'crm-and-lead-score' } },
   { id: 'agenda', group: 'operate', slug: { es: 'agenda-de-citas', en: 'appointment-booking' } },
   { id: 'ventana-24-horas', group: 'extend', slug: { es: 'ventana-de-24-horas', en: '24-hour-window' } },
+  {
+    id: 'coexistencia-whatsapp-business',
+    group: 'extend',
+    slug: { es: 'coexistencia-whatsapp-business', en: 'whatsapp-coexistence' },
+  },
+  { id: 'seguimiento-proactivo', group: 'extend', slug: { es: 'seguimiento-proactivo', en: 'proactive-follow-up' } },
   { id: 'conectar-tienda', group: 'extend', slug: { es: 'conectar-tu-tienda', en: 'connect-your-store' } },
   { id: 'integraciones', group: 'extend', slug: { es: 'integraciones', en: 'integrations' } },
   {

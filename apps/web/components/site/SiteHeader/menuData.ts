@@ -14,6 +14,7 @@ export const PRODUCT_ITEMS: DropItem[] = [
   { key: 'product' },
   { key: 'productAgents' },
   { key: 'productInbox' },
+  { key: 'productChannels' },
   { key: 'productCrm' },
   { key: 'productBooking' },
   { key: 'integrations' },

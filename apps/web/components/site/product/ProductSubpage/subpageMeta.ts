@@ -2,8 +2,9 @@
 import type { Metadata } from 'next';
 import { siteT } from '@/lib/site-i18n';
 import { sitePageMetadata } from '@/lib/site-metadata';
-import type { SiteLanguage } from '@/lib/site-routes';
+import { absoluteUrl, publicPath, type SiteLanguage } from '@/lib/site-routes';
 import { breadcrumbJsonLd } from '../../Breadcrumbs/crumbs';
+import { featureJsonLd, isFeaturePage } from '../feature/featureData';
 import { subpageCrumbs, subpageValues, type ProductSubpageId } from './subpageData';
 
 export function subpageMeta(id: ProductSubpageId, lang: SiteLanguage) {
@@ -20,10 +21,16 @@ export function subpageMetadata(id: ProductSubpageId, lang: SiteLanguage): Metad
   return sitePageMetadata(id, lang, subpageMeta(id, lang));
 }
 
-/** Solo `BreadcrumbList` (Inicio / Producto / Página), con `inLanguage`. */
+/**
+ * `BreadcrumbList` (Inicio / Producto / Página), con `inLanguage`. Canales, Coexistencia y Seguimiento
+ * proactivo (web-107) suman `WebPage` y `FAQPage`.
+ */
 export function subpageJsonLd(id: ProductSubpageId, lang: SiteLanguage) {
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [breadcrumbJsonLd(subpageCrumbs(id), siteT(lang), lang)],
-  };
+  const t = siteT(lang);
+  const graph: object[] = [breadcrumbJsonLd(subpageCrumbs(id), t, lang)];
+  if (isFeaturePage(id)) {
+    const { title, description } = subpageMeta(id, lang);
+    graph.push(...featureJsonLd(id, t, lang, { url: absoluteUrl(publicPath(id, lang)), title, description }));
+  }
+  return { '@context': 'https://schema.org', '@graph': graph };
 }

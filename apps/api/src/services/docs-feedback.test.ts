@@ -30,8 +30,8 @@ function deps(overrides: Partial<DocsFeedbackDeps> = {}): { deps: DocsFeedbackDe
 }
 
 describe('docs-feedback', () => {
-  test('there are 12 guide ids', () => {
-    assert.equal(DOC_IDS.length, 12);
+  test('there are 14 guide ids', () => {
+    assert.equal(DOC_IDS.length, 14);
   });
 
   test('"Yes" sends one summary to the contact-sales recipient', async () => {

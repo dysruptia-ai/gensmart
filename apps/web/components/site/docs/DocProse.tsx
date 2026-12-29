@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import RichText from '@/components/site/RichText';
 import { siteT } from '@/lib/site-i18n';
 import type { SiteLanguage } from '@/lib/site-routes';
@@ -11,6 +12,12 @@ interface DocProseProps {
 }
 
 const LIST_CLASS = { plain: styles.plain, check: styles.check, fix: styles.fix } as const;
+
+/** Título de la sección donde está el bloque: nombre accesible de las tablas. */
+function headingBefore(body: readonly DocBlock[], index: number, lang: SiteLanguage): string | undefined {
+  const heading = body.slice(0, index).findLast((b) => b.kind === 'h2');
+  return heading?.kind === 'h2' ? heading.text[lang] : undefined;
+}
 
 /** Cuerpo de una guía (design/web: `docProse`): todo el texto en el HTML del servidor. */
 export default function DocProse({ body, lang }: DocProseProps) {
@@ -64,6 +71,50 @@ export default function DocProse({ body, lang }: DocProseProps) {
                     </li>
                   ))}
                 </ul>
+              );
+            case 'image':
+              return (
+                <Image
+                  key={i}
+                  src={block.src[lang]}
+                  alt={block.alt[lang]}
+                  width={block.width}
+                  height={block.height}
+                  sizes="(max-width: 900px) 100vw, 720px"
+                  className={styles.image}
+                />
+              );
+            case 'table':
+              return (
+                // Se desplaza sola en pantallas angostas: enfocable para moverla con el teclado
+                <div key={i} className={styles.tableWrap} role="region" aria-label={headingBefore(body, i, lang)} tabIndex={0}>
+                  <table>
+                    <thead>
+                      <tr>
+                        {block.head.map((cell, j) => (
+                          <th key={j} scope="col">
+                            {cell[lang]}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {block.rows.map((row, r) => (
+                        <tr key={r}>
+                          {row.map((cell, j) =>
+                            j === 0 ? (
+                              <th key={j} scope="row">
+                                {cell[lang]}
+                              </th>
+                            ) : (
+                              <td key={j}>{cell[lang]}</td>
+                            )
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               );
             case 'video':
               return (

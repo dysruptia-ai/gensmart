@@ -14,6 +14,8 @@ export const DOC_IDS = [
   'crm',
   'agenda',
   'ventana-24-horas',
+  'coexistencia-whatsapp-business',
+  'seguimiento-proactivo',
   'conectar-tienda',
   'integraciones',
 ] as const;

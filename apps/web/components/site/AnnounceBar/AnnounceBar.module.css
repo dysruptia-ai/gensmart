@@ -1,82 +1,93 @@
+/*
+ * web-107: cintillo de Navidad en dos bloques, rojo (etiqueta y porcentaje) y verde (oferta y botón).
+ * Colores fijos: no cambian con el tema. El contenido se alinea al ancho del contenedor.
+ */
 .bar {
-  /*
-   * web-66b: Navidad. Degradado diagonal rojo navideño → verde pino, los dos extremos oscuros, con un punto
-   * intermedio vino (para que el centro no se vuelva café) y un brillo dorado leve. Colores fijos: no cambian
-   * con el tema. Contraste medido en el píxel más claro del fondo (ver reporte web-66b).
-   */
-  --announce-red: #8e1022;
-  --announce-wine: #5c0f26;
-  --announce-pine-mid: #14402e;
-  --announce-pine: #0f5132;
-  --announce-gold: rgba(232, 190, 92, 0.16);
-  --announce-ink: #0b3d22;
-  --announce-cream: #fff7e8;
+  --announce-red: #b3122b;
+  --announce-green: var(--gs-brand-bright);
+  --announce-ink: var(--gs-brand-ink);
   --announce-white: #ffffff;
-  --announce-snow: rgba(255, 255, 255, 0.85);
+  --announce-edge: max(16px, calc(50% - 620px));
 
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  background:
-    radial-gradient(ellipse 38% 140% at 50% 50%, var(--announce-gold), transparent 70%),
-    linear-gradient(115deg, var(--announce-red) 0%, var(--announce-wine) 42%, var(--announce-pine-mid) 62%, var(--announce-pine) 100%);
-  color: var(--announce-white);
-  font: 600 13px/1.4 var(--gs-font-sans);
+  display: flex;
+  background: var(--announce-green);
+  color: var(--announce-ink);
+  font: 500 14px/1.4 var(--gs-font-sans);
 }
 
-.inner {
-  position: relative;
-  z-index: 1;
+.promo {
   display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding-block: 8px;
+  padding-inline: var(--announce-edge) 22px;
+  background: var(--announce-red);
+  color: var(--announce-white);
+}
+
+.tag {
+  padding: 4px 10px;
+  border-radius: var(--gs-r-pill);
+  background: var(--announce-white);
+  color: var(--announce-red);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.percent {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.offer {
+  display: flex;
+  flex: 1;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 8px 14px;
-  padding-block: 9px;
-}
-
-/* "Navidad" / "Christmas" en letra navideña; el alto de línea fijo evita que cambie el alto de la barra */
-.tag {
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 22px;
-  letter-spacing: 0.01em;
-  color: var(--announce-white);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+  gap: 6px 16px;
+  min-width: 0;
+  padding-block: 8px;
+  padding-inline: 22px var(--announce-edge);
 }
 
 .text {
-  font-size: 14px;
-  font-weight: 600;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .link {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-weight: 700;
-  color: var(--announce-ink);
-  background: var(--announce-cream);
+  margin-inline-start: auto;
+  padding: 7px 16px;
   border-radius: var(--gs-r-pill);
-  padding: 5px 14px;
+  background: var(--announce-ink);
+  color: var(--announce-white);
+  font-weight: 700;
+  white-space: nowrap;
   text-decoration: none;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: background-color var(--gs-t-fast) var(--gs-ease);
 }
 
-.link:hover,
-.link:focus-visible {
-  background: var(--announce-white);
+.bar .link:hover,
+.bar .link:focus-visible {
+  color: var(--announce-white);
+  text-decoration: none;
+}
+
+.link:hover {
+  background: var(--announce-red);
 }
 
 .link:focus-visible {
-  outline: 2px solid var(--announce-cream);
+  outline: 2px solid var(--announce-ink);
   outline-offset: 2px;
-}
-
-.bar a:hover,
-.bar a:focus-visible {
-  text-decoration: none;
 }
 
 /* Condiciones para lectores de pantalla (el `title` del botón las muestra al pasar el ratón) */
@@ -89,101 +100,26 @@
   white-space: nowrap;
 }
 
-/* ---------- Copos: solo CSS, dentro de la barra, detrás del texto (transform y opacity) ---------- */
-.snow {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
+@media (max-width: 640px) {
+  .bar {
+    flex-direction: column;
+  }
 
-.flake {
-  position: absolute;
-  top: -10px;
-  left: var(--x);
-  width: var(--s);
-  height: var(--s);
-  border-radius: 50%;
-  background: var(--announce-snow);
-  opacity: 0;
-  will-change: transform, opacity;
-  animation: fall var(--d) linear var(--delay) infinite;
-}
+  .promo {
+    padding-inline: 16px;
+  }
 
-@keyframes fall {
-  0% {
-    transform: translate3d(0, 0, 0);
-    opacity: 0;
+  .percent {
+    font-size: 20px;
   }
-  15% {
-    opacity: var(--o);
-  }
-  85% {
-    opacity: var(--o);
-  }
-  100% {
-    transform: translate3d(var(--drift), 90px, 0);
-    opacity: 0;
+
+  .offer {
+    padding-inline: 16px;
   }
 }
 
-/* Movimiento reducido: los copos quedan quietos, repartidos en la barra */
 @media (prefers-reduced-motion: reduce) {
-  .flake {
-    animation: none;
-    top: var(--still-y);
-    opacity: calc(var(--o) * 0.8);
-  }
-}
-
-
-/* "· Hasta el 15 de enero": no se parte por dentro */
-.until {
-  white-space: nowrap;
-  font-size: 14px;
-  font-weight: 600;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
-}
-
-/* En pantallas anchas va pegado al texto ("… primer pago · Hasta el 15 de enero") */
-@media (min-width: 721px) {
-  .text {
-    margin-inline-end: -10px;
-  }
-}
-
-/*
- * Pantallas angostas: dos filas, con el mismo alto que antes del rediseño.
- *   1) Navidad + 25% de descuento en tu primer pago
- *   2) Hasta el 15 de enero + botón
- */
-@media (max-width: 720px) {
-  .inner {
-    display: grid;
-    grid-template-columns: auto auto;
-    justify-content: center;
-    align-items: center;
-    gap: 6px 8px;
-  }
-
-  .tag {
-    justify-self: end;
-    font-size: 18px;
-  }
-
-  /* Una sola línea: el tamaño baja con el ancho (≈12,4 px a 375 px) */
-  .text {
-    justify-self: start;
-    white-space: nowrap;
-    font-size: clamp(11.5px, 3.3vw, 14px);
-  }
-
-  .until {
-    justify-self: end;
-    font-size: 13px;
-  }
-
-  .dot {
-    display: none;
+  .link {
+    transition: none;
   }
 }

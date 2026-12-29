@@ -4921,7 +4921,7 @@
       "template": "Template for the third attempt (WhatsApp only)",
       "templateHelp": "If the third attempt falls outside WhatsApp's 24 hours, this approved template is sent. The customer, agent and company names are filled in automatically.",
       "templateNone": "No template (the third attempt is skipped outside the window)",
-      "templateNoWhatsApp": "The third attempt only applies to WhatsApp.",
+      "templateNoWhatsApp": "The third attempt's template only applies to WhatsApp. As text, the third attempt goes out on Telegram, on web chat and on WhatsApp while the 24-hour window is open.",
       "createSuggested": "Create the suggested one",
       "templateCreated": "Template created and selected. Meta reviews it in a few minutes; save to keep the selection.",
       "templateExists": "The suggested template already exists in your WhatsApp account.",

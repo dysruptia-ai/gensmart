@@ -35,7 +35,7 @@ export interface BlogPost extends ResourceEntry {
 
 export const DOC_GROUPS: readonly DocGroup[] = ['start', 'operate', 'extend'];
 
-/** Las 12 guías de la base de conocimiento, en el orden del diseño. */
+/** Las 14 guías de la base de conocimiento, en el orden del diseño. */
 export const DOC_GUIDES: readonly DocGuide[] = [
   { group: 'start', slug: { es: 'que-es-gensmart', en: 'what-is-gensmart' }, title: { es: 'Qué es GenSmart', en: 'What is GenSmart' } },
   { group: 'start', slug: { es: 'crear-tu-primer-agente', en: 'create-your-first-agent' }, title: { es: 'Crea tu primer agente', en: 'Create your first agent' } },
@@ -47,6 +47,8 @@ export const DOC_GUIDES: readonly DocGuide[] = [
   { group: 'operate', slug: { es: 'crm-y-puntaje-de-leads', en: 'crm-and-lead-score' }, title: { es: 'CRM y puntaje de leads', en: 'CRM and lead score' } },
   { group: 'operate', slug: { es: 'agenda-de-citas', en: 'appointment-booking' }, title: { es: 'Agenda de citas', en: 'Appointment booking' } },
   { group: 'extend', slug: { es: 'ventana-de-24-horas', en: '24-hour-window' }, title: { es: 'La ventana de 24 horas de WhatsApp', en: 'The WhatsApp 24-hour window' } },
+  { group: 'extend', slug: { es: 'coexistencia-whatsapp-business', en: 'whatsapp-coexistence' }, title: { es: 'Coexistencia de WhatsApp Business', en: 'WhatsApp Business coexistence' } },
+  { group: 'extend', slug: { es: 'seguimiento-proactivo', en: 'proactive-follow-up' }, title: { es: 'Seguimiento proactivo', en: 'Proactive follow-up' } },
   { group: 'extend', slug: { es: 'conectar-tu-tienda', en: 'connect-your-store' }, title: { es: 'Conecta tu tienda con tu agente', en: 'Connect your store to your agent' } },
   { group: 'extend', slug: { es: 'integraciones', en: 'integrations' }, title: { es: 'Integraciones y herramientas externas', en: 'Integrations and external tools' } },
 ];

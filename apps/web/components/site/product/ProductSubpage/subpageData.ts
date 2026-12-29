@@ -6,11 +6,12 @@ import { PLAN_LIMITS } from '@gensmart/shared';
 import type { SiteLanguage, SiteRouteId } from '@/lib/site-routes';
 import type { Crumb } from '../../Breadcrumbs/crumbs';
 import { PLAN_NAMES } from '../../pricing/pricingData';
+import { SITE_TRIAL_DAYS } from '../../siteTrial';
 import { CHANNEL_COUNT, PRODUCT_CRUMBS } from '../productData';
 
 export type ProductSubpageId = Extract<
   SiteRouteId,
-  'productAgents' | 'productInbox' | 'productCrm' | 'productBooking'
+  'productAgents' | 'productInbox' | 'productCrm' | 'productBooking' | 'productChannels' | 'productCoexistence' | 'productFollowUp'
 >;
 
 /** Inicio / Producto / Página. */
@@ -29,9 +30,10 @@ export function numberWord(lang: SiteLanguage, n: number, capitalize = false): s
   return capitalize ? word.charAt(0).toUpperCase() + word.slice(1) : word;
 }
 
-/** Valores de los textos de las subpáginas: el número de canales sale de `PLAN_LIMITS`. */
+/** Valores de los textos de las subpáginas: los canales salen de `PLAN_LIMITS` y los días de prueba de `SITE_TRIAL_DAYS`. */
 export function subpageValues(lang: SiteLanguage) {
   return {
+    days: SITE_TRIAL_DAYS,
     count: CHANNEL_COUNT,
     countWord: numberWord(lang, CHANNEL_COUNT),
     CountWord: numberWord(lang, CHANNEL_COUNT, true),
