@@ -10,12 +10,14 @@
 - Appointment booking: the agent checks calendar availability and books during the conversation.
 - Knowledge base for each agent, built from files and web pages.
 - Handoff to a person with a summary and the full history (Starter plan and up).
+- Proactive follow-up (Pro and Enterprise): the agent picks up conversations where the customer stopped replying, with up to 3 attempts per cycle and 6 sends per conversation in 30 days, on WhatsApp, Instagram, Messenger, Telegram and web chat (not on email). It also reminds customers of appointments.
+- WhatsApp Business coexistence (Pro and Enterprise): connect the number already used in the WhatsApp Business app; the agent replies from GenSmart and the business keeps answering from the phone.
 - Integrations through API calls (custom functions) and MCP servers, including webhook-triggered integrations.
 - Voice notes (Starter and up) and image understanding (Pro and up).
 
 ## What it does not do
 
-GenSmart does not send WhatsApp templates or bulk messages. The agent replies to people who wrote first, within WhatsApp's 24-hour window.
+GenSmart does not send bulk messages or campaigns. The agent talks with people who wrote first. Outside WhatsApp's 24-hour window it can only send templates approved by Meta, as in the third proactive follow-up attempt and appointment reminders (Utility).
 
 ## Plans
 
@@ -37,6 +39,12 @@ Solo, Starter and Pro include a 15-day free trial; Enterprise is arranged with s
 - [Product (Spanish)](https://www.gensmart.co/producto): agentes de IA, bandeja, CRM, agenda e integraciones.
 - [AI agents](https://www.gensmart.co/en/product/ai-agents): how to create an agent from a template or from scratch, train it with a knowledge base, custom functions and MCP servers, and deploy it to the six channels.
 - [Unified inbox](https://www.gensmart.co/en/product/inbox): every conversation from the six channels in one inbox, with statuses (active, human control, closed), search, filters and handoff to a person.
+- [Channels](https://www.gensmart.co/en/product/channels): one agent for the six channels, the rules of each one and what is the same on all of them.
+- [Channels (Spanish)](https://www.gensmart.co/producto/canales): un solo agente para los seis canales y las reglas de cada uno.
+- [WhatsApp Business coexistence](https://www.gensmart.co/en/product/whatsapp-coexistence): what changes, requirements, how to connect and what to know before connecting. Pro and Enterprise.
+- [WhatsApp Business coexistence (Spanish)](https://www.gensmart.co/producto/coexistencia-whatsapp): qué cambia, requisitos, cómo se conecta y qué conviene saber antes. Pro y Enterprise.
+- [Proactive follow-up](https://www.gensmart.co/en/product/proactive-follow-up): what it does, the rules that keep it away from spam and how to turn it on. Pro and Enterprise.
+- [Proactive follow-up (Spanish)](https://www.gensmart.co/producto/seguimiento-proactivo): qué hace, reglas que evitan el spam y cómo se activa. Pro y Enterprise.
 - [CRM and pipeline](https://www.gensmart.co/en/product/crm): contacts created from conversations, captured variables, AI score from 0 to 10, summary and the three-stage funnel.
 - [Appointment booking](https://www.gensmart.co/en/product/scheduling): calendar rules, available slots and how the agent books appointments inside the conversation.
 - [Integrations](https://www.gensmart.co/en/integrations): the three ways to connect tools (ready integrations, custom functions, MCP servers), limits by plan and the tool directory.
@@ -128,6 +136,8 @@ Solo, Starter and Pro include a 15-day free trial; Enterprise is arranged with s
 - [CRM and lead score](https://www.gensmart.co/en/docs/crm-and-lead-score): What each contact stores, when and how the AI gives it a score from 0 to 10, how it moves through the pipeline and what to do with hot leads.
 - [Appointment booking](https://www.gensmart.co/en/docs/appointment-booking): How to create your calendars, give your agent the scheduling tool and what happens when a customer books: emails, alerts and how to see the appointments.
 - [The WhatsApp 24-hour window](https://www.gensmart.co/en/docs/24-hour-window): What the 24-hour rule is, how it affects your agent and your team, and what to do when a customer takes long to reply.
+- [WhatsApp Business coexistence](https://www.gensmart.co/en/docs/whatsapp-coexistence): How to connect your WhatsApp Business app number to your agent without changing numbers: requirements, steps, what changes in your app and how to disconnect.
+- [Proactive follow-up](https://www.gensmart.co/en/docs/proactive-follow-up): How to turn on proactive follow-up: goals, timing, the 24-hour rules, templates, appointment reminders, simulator and results.
 - [Connect your store to your agent](https://www.gensmart.co/en/docs/connect-your-store): How to connect Tiendanube or WooCommerce so your agent searches products, checks shipping and creates orders with a payment link.
 - [Integrations and external tools](https://www.gensmart.co/en/docs/integrations): Which integrations come ready, how to connect your store or system, and when to use a custom function, an MCP server or an email alert.
 
@@ -143,6 +153,8 @@ Solo, Starter and Pro include a 15-day free trial; Enterprise is arranged with s
 - [CRM y puntaje de leads](https://www.gensmart.co/docs/crm-y-puntaje-de-leads): Qué guarda cada contacto, cuándo y cómo la IA le pone un puntaje de 0 a 10, cómo se mueve en el embudo y qué hacer con los leads calientes.
 - [Agenda de citas](https://www.gensmart.co/docs/agenda-de-citas): Cómo crear tus calendarios, darle la herramienta de agendamiento a tu agente y qué pasa cuando un cliente reserva: correos, avisos y cómo ver las citas.
 - [La ventana de 24 horas de WhatsApp](https://www.gensmart.co/docs/ventana-de-24-horas): Qué es la regla de las 24 horas, cómo afecta a tu agente y a tu equipo, y qué hacer cuando un cliente tarda en responder.
+- [Coexistencia de WhatsApp Business](https://www.gensmart.co/docs/coexistencia-whatsapp-business): Cómo conectar el número de tu app WhatsApp Business a tu agente sin cambiar de número: requisitos, pasos, qué cambia en tu app y cómo desconectarla.
+- [Seguimiento proactivo](https://www.gensmart.co/docs/seguimiento-proactivo): Cómo activar el seguimiento proactivo: objetivos, tiempos, reglas de las 24 horas, plantillas, recordatorios de citas, simulador y resultados.
 - [Conecta tu tienda con tu agente](https://www.gensmart.co/docs/conectar-tu-tienda): Cómo conectar Tiendanube o WooCommerce para que tu agente busque productos, calcule envíos y cree pedidos con link de pago.
 - [Integraciones y herramientas externas](https://www.gensmart.co/docs/integraciones): Qué integraciones ya vienen listas, cómo conectar tu tienda o tu sistema, y cuándo usar una función personalizada, un servidor MCP o un aviso por correo.
 

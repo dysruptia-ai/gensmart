@@ -51,7 +51,7 @@ const PLAN_NAMES: Record<PlanKey, string> = { solo: 'Solo', starter: 'Starter', 
 
 function planHasFeature(plan: PlanKey, feature: DocPlanFeature): boolean {
   if (feature === 'whatsapp') return isChannelAllowedOnPlan(plan, 'whatsapp');
-  return PLAN_LIMITS[plan].humanTakeover;
+  return PLAN_LIMITS[plan][feature];
 }
 
 /** Planes con la función, o `null` si la tienen todos (entonces no se muestra la etiqueta). */
@@ -89,6 +89,10 @@ export function docTitle(doc: DocData, lang: SiteLanguage, t: SiteT): string {
   return short.length <= TITLE_MAX ? short : title;
 }
 
+function docDescription(doc: DocData, lang: SiteLanguage): string {
+  return (doc.description ?? doc.summary)[lang];
+}
+
 export function docsIndexMetadata(lang: SiteLanguage, t: SiteT): Metadata {
   return sitePageMetadata('docs', lang, {
     title: t('site.meta.docs.title'),
@@ -100,7 +104,7 @@ export function docsIndexMetadata(lang: SiteLanguage, t: SiteT): Metadata {
 export function docMetadata(doc: DocData, lang: SiteLanguage, t: SiteT): Metadata {
   const meta = sitePageMetadata(docRouteId(doc.id), lang, {
     title: docTitle(doc, lang, t),
-    description: doc.summary[lang],
+    description: docDescription(doc, lang),
     ogAlt: doc.title[lang],
   });
   return { ...meta, openGraph: { ...meta.openGraph, type: 'article', modifiedTime: doc.updated } };
@@ -175,7 +179,7 @@ export function docJsonLd(doc: DocData, lang: SiteLanguage, t: SiteT): object {
       '@type': 'TechArticle',
       '@id': `${url}#article`,
       headline: doc.title[lang],
-      description: doc.summary[lang],
+      description: docDescription(doc, lang),
       inLanguage: lang,
       dateModified: doc.updated,
       author: ORGANIZATION,

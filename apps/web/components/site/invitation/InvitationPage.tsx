@@ -8,7 +8,7 @@ import SiteFooter from '../SiteFooter';
 import SiteButton from '../SiteButton';
 import SiteLink from '../SiteLink';
 import FaqList from '../FaqList';
-import { YEARLY_DISCOUNT_PERCENT } from '../pricing/pricingData';
+import { YEARLY_DISCOUNT_PERCENT, trialPlanNames } from '../pricing/pricingData';
 import { siteT } from '@/lib/site-i18n';
 import type { SiteLanguage } from '@/lib/site-routes';
 import InviteAttribution from './InviteAttribution';
@@ -52,7 +52,7 @@ export default function InvitationPage({ lang, trialDays, inviter }: InvitationP
   const days = { days: trialDays };
   const minPrice = Math.min(...Object.values(PRICING).map((p) => p.monthly));
   const faq = [
-    { question: t(`${T}.faq.costQ`), answer: t(`${T}.faq.costA`, days) },
+    { question: t(`${T}.faq.costQ`), answer: t(`${T}.faq.costA`, { ...days, plans: trialPlanNames(t) }) },
     {
       question: t(`${T}.faq.partnerQ`),
       answer: inviter ? t(`${T}.faq.partnerA`, { name: inviter.name }) : t(`${T}.faq.partnerAGeneric`),

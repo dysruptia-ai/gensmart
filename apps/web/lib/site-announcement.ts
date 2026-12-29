@@ -15,7 +15,7 @@ import type { SiteLanguage } from './site-routes';
 export interface SiteAnnouncementCopy {
   /** Etiqueta corta. */
   tag: string;
-  /** Texto corto (cabe en 375 px); `{percent}` = CHRISTMAS_PROMO.percent. */
+  /** Texto corto; empieza por `{percent}%` (CHRISTMAS_PROMO.percent), que la barra pinta aparte. */
   text: string;
   /** Fin, corto ("Hasta el 15 de enero"); `{endDay}` = último día, sin año. */
   until: string;
@@ -87,8 +87,16 @@ export function promoGateScript(announcement: SiteAnnouncement, elementId: strin
 
 const PLAN_LABELS: Record<string, string> = { solo: 'Solo', starter: 'Starter', pro: 'Pro' };
 
+/** Textos ya resueltos, con la oferta partida para la barra: el porcentaje va aparte, en grande. */
+export interface AnnouncementText extends SiteAnnouncementCopy {
+  /** "25%", de `CHRISTMAS_PROMO.percent`. */
+  percent: string;
+  /** `text` sin el porcentaje: "de descuento en tu primer pago". */
+  offer: string;
+}
+
 /** Textos del anuncio en un idioma, con el porcentaje, los planes y la fecha de fin (en Bogotá) ya puestos. */
-export function announcementCopy(announcement: SiteAnnouncement, lang: SiteLanguage): SiteAnnouncementCopy {
+export function announcementCopy(announcement: SiteAnnouncement, lang: SiteLanguage): AnnouncementText {
   const c = announcement.copy[lang];
   const names = CHRISTMAS_PROMO.plans.map((p) => PLAN_LABELS[p] ?? p);
   const plans = `${names.slice(0, -1).join(', ')} ${lang === 'es' ? 'y' : 'and'} ${names[names.length - 1]}`;
@@ -104,5 +112,13 @@ export function announcementCopy(announcement: SiteAnnouncement, lang: SiteLangu
     endDay: new Intl.DateTimeFormat(lang, { ...zone, day: 'numeric', month: 'long' }).format(last),
   };
   const fill = (s: string) => s.replace(/\{(\w+)\}/g, (m, k: string) => values[k] ?? m);
-  return { tag: c.tag, text: fill(c.text), until: fill(c.until), cta: c.cta, terms: fill(c.terms) };
+  return {
+    tag: c.tag,
+    text: fill(c.text),
+    percent: `${values.percent}%`,
+    offer: fill(c.text.replace(/^\{percent\}%\s*/, '')),
+    until: fill(c.until),
+    cta: c.cta,
+    terms: fill(c.terms),
+  };
 }

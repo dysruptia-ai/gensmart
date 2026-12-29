@@ -35,7 +35,7 @@ export const JOBS: readonly UseCaseJob[] = [
 ];
 
 /** "Tú defines hasta dónde llega el agente": `true` = lo configuras tú, `false` = límite fijo. */
-export const LIMITS: readonly boolean[] = [true, true, true, true, false, false];
+export const LIMITS: readonly boolean[] = [true, true, true, true, true, false];
 
 /** Solo `BreadcrumbList`: la página no tiene preguntas frecuentes. */
 export function casesJsonLd(t: SiteT, lang: SiteLanguage) {

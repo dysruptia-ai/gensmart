@@ -22,6 +22,9 @@ export type SiteLinkKey =
   | 'productInbox'
   | 'productCrm'
   | 'productBooking'
+  | 'productChannels'
+  | 'productCoexistence'
+  | 'productFollowUp'
   | 'integrations'
   | 'industries'
   | 'industryEcommerce'
@@ -139,6 +142,9 @@ export const SITE_LINKS: Record<SiteLinkKey, SiteLinkTarget> = {
   productInbox: { href: '/en/product/inbox' },
   productCrm: { href: '/en/product/crm' },
   productBooking: { href: '/en/product/scheduling' },
+  productChannels: { href: '/en/product/channels' },
+  productCoexistence: { href: '/en/product/whatsapp-coexistence' },
+  productFollowUp: { href: '/en/product/proactive-follow-up' },
   integrations: { href: '/en/integrations' },
 
   // Con rutas por idioma: se resuelven en LOCALIZED_LINKS
@@ -287,6 +293,9 @@ const LOCALIZED_LINKS: Partial<Record<SiteLinkKey, LocalizedLink>> = {
   productInbox: 'productInbox',
   productCrm: 'productCrm',
   productBooking: 'productBooking',
+  productChannels: 'productChannels',
+  productCoexistence: 'productCoexistence',
+  productFollowUp: 'productFollowUp',
   integrations: 'integrations',
   contact: 'contact',
   brand: 'brand',

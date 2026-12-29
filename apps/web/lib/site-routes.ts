@@ -38,6 +38,9 @@ export type SiteRouteId =
   | 'productInbox'
   | 'productCrm'
   | 'productBooking'
+  | 'productChannels'
+  | 'productCoexistence'
+  | 'productFollowUp'
   | 'integrations'
   | 'contact'
   | 'teamSales'
@@ -195,6 +198,22 @@ export const SITE_ROUTES: Record<SiteRouteId, SiteRoute> = {
     id: 'productBooking',
     internal: '/product/scheduling',
     paths: { es: '/producto/agenda', en: '/en/product/scheduling' },
+  },
+  // web-107: Centro de Canales, coexistencia con la app WhatsApp Business y seguimiento proactivo
+  productChannels: {
+    id: 'productChannels',
+    internal: '/product/channels',
+    paths: { es: '/producto/canales', en: '/en/product/channels' },
+  },
+  productCoexistence: {
+    id: 'productCoexistence',
+    internal: '/product/whatsapp-coexistence',
+    paths: { es: '/producto/coexistencia-whatsapp', en: '/en/product/whatsapp-coexistence' },
+  },
+  productFollowUp: {
+    id: 'productFollowUp',
+    internal: '/product/proactive-follow-up',
+    paths: { es: '/producto/seguimiento-proactivo', en: '/en/product/proactive-follow-up' },
   },
   // Soluciones por equipo: /soluciones/equipos/… y /en/solutions/teams/…
   teamSales: {

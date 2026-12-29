@@ -29,6 +29,7 @@ export default function DocGuidePage({ doc, lang }: DocGuidePageProps) {
   const { prev, next } = prevNext(doc.id);
   const related = doc.next.map(docById);
   const toc: TocItem[] = doc.body.flatMap((b) => (b.kind === 'h2' ? [{ id: b.id[lang], text: b.text[lang] }] : []));
+  const pages = doc.pages ?? [];
   const hasToc = toc.length > 1;
 
   return (
@@ -74,7 +75,7 @@ export default function DocGuidePage({ doc, lang }: DocGuidePageProps) {
 
         <DocFeedback page={doc.id} headingId={FEEDBACK_ID} />
 
-        {related.length ? (
+        {related.length || pages.length ? (
           <section className={styles.related} aria-labelledby="docs-related">
             <h2 id="docs-related">{t('site.docs.guide.related')}</h2>
             <ul>
@@ -83,6 +84,17 @@ export default function DocGuidePage({ doc, lang }: DocGuidePageProps) {
                   <SiteLink to={docRouteId(r.id)}>
                     <strong>{r.title[lang]}</strong>
                     <span>{r.summary[lang]}</span>
+                    <ArrowRight size={18} aria-hidden="true" />
+                  </SiteLink>
+                </li>
+              ))}
+              {pages.map((id) => (
+                <li key={id}>
+                  <SiteLink to={id}>
+                    <strong>
+                      {t('site.crumbs.product')}: {t(`site.productRelated.${id}.title`)}
+                    </strong>
+                    <span>{t(`site.productRelated.${id}.desc`)}</span>
                     <ArrowRight size={18} aria-hidden="true" />
                   </SiteLink>
                 </li>

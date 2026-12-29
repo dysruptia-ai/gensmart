@@ -1,12 +1,13 @@
 /**
- * Contenido de la base de conocimiento: los 3 grupos y las 12 guías, con el texto por idioma.
+ * Contenido de la base de conocimiento: los 3 grupos y las 14 guías, con el texto por idioma.
  * Generado desde design/web/docs.mjs (DOCS y DOC_GROUPS) con las correcciones de web-30
- * (WhatsApp en todos los planes, `updated` por guía). Solo se importa en el servidor:
+ * (WhatsApp en todos los planes, `updated` por guía) y las 2 guías de web-107. Solo se importa en el servidor:
  * a los componentes de cliente les llegan las piezas que pintan, nunca el módulo entero.
  * Marcado en los textos: solo `**negrita**` (lo interpreta `RichText`).
  */
 // Sin la dependencia server-only (no instalada): lo importan solo páginas y componentes de servidor.
 import type { DocId } from '@gensmart/shared';
+import type { FeaturePageId } from '@/components/site/product/feature/featureData';
 import type { SiteLanguage } from '@/lib/site-routes';
 import type { DocGroupId } from '@/lib/docs-routes';
 
@@ -15,7 +16,7 @@ export type ByLang = Record<SiteLanguage, string>;
 export type DocType = 'guide' | 'video';
 
 /** Funciones que dependen del plan: la etiqueta "Disponible en los planes" sale de `PLAN_LIMITS`. */
-export type DocPlanFeature = 'whatsapp' | 'humanTakeover';
+export type DocPlanFeature = 'whatsapp' | 'humanTakeover' | 'whatsappCoexistence' | 'proactiveFollowups';
 
 export type DocBlock =
   | { kind: 'p'; text: ByLang }
@@ -23,6 +24,8 @@ export type DocBlock =
   | { kind: 'note'; text: ByLang }
   | { kind: 'steps'; items: ByLang[] }
   | { kind: 'list'; variant: 'plain' | 'check' | 'fix'; items: ByLang[] }
+  | { kind: 'image'; src: ByLang; width: number; height: number; alt: ByLang }
+  | { kind: 'table'; head: ByLang[]; rows: ByLang[][] }
   | { kind: 'video'; videoId: string; title: ByLang; caption: ByLang; durationSec: number }
   | { kind: 'chapters'; videoId: string; items: { start: number; title: ByLang }[] };
 
@@ -44,9 +47,13 @@ export interface DocData {
   slug: ByLang;
   title: ByLang;
   summary: ByLang;
+  /** Metadescripción propia. Sin ella, `summary`. */
+  description?: ByLang;
   body: DocBlock[];
   /** Relacionadas ("Sigue con"). */
   next: DocId[];
+  /** Páginas de Producto del mismo tema, después de las guías en "Sigue con". */
+  pages?: FeaturePageId[];
 }
 
 export const DOC_GROUP_DATA: readonly DocGroupData[] = [
@@ -1879,7 +1886,7 @@ export const DOCS: readonly DocData[] = [
     group: "operate",
     type: "guide",
     minutes: 6,
-    updated: "2026-11-24",
+    updated: "2026-12-29",
     slug: {
       es: "agenda-de-citas",
       en: "appointment-booking"
@@ -2084,8 +2091,8 @@ export const DOCS: readonly DocData[] = [
       {
         kind: "note",
         text: {
-          es: "El recordatorio de 30 minutos es para tu equipo, no para el cliente. Si quieres que el cliente reciba un recordatorio, pídele su correo durante la conversación para que reciba al menos la confirmación.",
-          en: "The 30-minute reminder is for your team, not the customer. If you want the customer to get something in writing, ask for their email during the conversation so they at least receive the confirmation."
+          es: "El recordatorio de 30 minutos es para tu equipo, no para el cliente. En los planes Pro y Enterprise puedes activar recordatorios para el cliente, 24 horas y 2 horas antes: en WhatsApp llevan botones para confirmar o cambiar la cita, y no salen por el chat web (mira la guía **Seguimiento proactivo**). En cualquier plan, pídele su correo durante la conversación para que reciba al menos la confirmación.",
+          en: "The 30-minute reminder is for your team, not the customer. On the Pro and Enterprise plans you can turn on reminders for the customer, 24 hours and 2 hours before: on WhatsApp they have buttons to confirm or change the appointment, and they do not go out on web chat (see the **Proactive follow-up** guide). On any plan, ask for their email during the conversation so they at least receive the confirmation."
         }
       },
       {
@@ -2190,7 +2197,7 @@ export const DOCS: readonly DocData[] = [
     group: "extend",
     type: "guide",
     minutes: 4,
-    updated: "2026-11-24",
+    updated: "2026-12-29",
     slug: {
       es: "ventana-de-24-horas",
       en: "24-hour-window"
@@ -2258,15 +2265,15 @@ export const DOCS: readonly DocData[] = [
       {
         kind: "p",
         text: {
-          es: "Tu agente responde cuando el cliente escribe, así que siempre trabaja dentro de la ventana. Por eso conversa sin problema, incluso a las 3 de la mañana.",
-          en: "Your agent replies when the customer writes, so it always works inside the window. That is why it chats without trouble, even at 3 in the morning."
+          es: "Tu agente responde cuando el cliente escribe, así que casi siempre trabaja dentro de la ventana. Por eso conversa sin problema, incluso a las 3 de la mañana.",
+          en: "Your agent replies when the customer writes, so it almost always works inside the window. That is why it chats without trouble, even at 3 in the morning."
         }
       },
       {
         kind: "note",
         text: {
-          es: "GenSmart hoy no envía plantillas de WhatsApp ni mensajes masivos. El agente solo contesta a quien escribió primero. Si necesitas escribirle a un cliente que lleva más de 24 horas callado, tendrás que hacerlo por fuera de la plataforma, con una plantilla aprobada en tu cuenta de Meta.",
-          en: "GenSmart does not send WhatsApp templates or bulk messages today. The agent only answers whoever wrote first. If you need to write to a customer who has been silent for more than 24 hours, you will have to do it outside the platform, with a template approved in your Meta account."
+          es: "GenSmart no hace envíos masivos. Fuera de la ventana, el agente solo envía plantillas aprobadas por Meta para el seguimiento proactivo y los recordatorios de cita (Pro y Enterprise). Si necesitas escribirle tú a un cliente que lleva más de 24 horas callado, envía una plantilla aprobada desde la bandeja (desde el plan Starter).",
+          en: "GenSmart does not send bulk messages. Outside the window, the agent only sends templates approved by Meta for proactive follow-up and appointment reminders (Pro and Enterprise). If you need to write yourself to a customer who has been silent for more than 24 hours, send an approved template from the inbox (Starter plan and up)."
         }
       },
       {
@@ -2296,8 +2303,8 @@ export const DOCS: readonly DocData[] = [
             en: "Before writing, check the time of the customer's last message in the conversation"
           },
           {
-            es: "Si pasaron más de 24 horas, contacta al cliente por otro medio, como una llamada, o con una plantilla desde tu cuenta de Meta",
-            en: "If more than 24 hours have passed, contact the customer another way, such as a call, or with a template from your Meta account"
+            es: "Si pasaron más de 24 horas, contacta al cliente por otro medio, como una llamada, o con una plantilla aprobada desde la bandeja",
+            en: "If more than 24 hours have passed, contact the customer another way, such as a call, or with an approved template from the inbox"
           },
           {
             es: "Cuando el cliente responda, la ventana se reabre y ya puedes seguir desde GenSmart",
@@ -2374,6 +2381,745 @@ export const DOCS: readonly DocData[] = [
       "conectar-whatsapp",
       "traspaso"
     ]
+  },
+  {
+    id: "coexistencia-whatsapp-business",
+    group: "extend",
+    type: "guide",
+    minutes: 7,
+    updated: "2026-12-28",
+    planFeature: "whatsappCoexistence",
+    slug: {
+      es: "coexistencia-whatsapp-business",
+      en: "whatsapp-coexistence"
+    },
+    title: {
+      es: "Coexistencia de WhatsApp Business",
+      en: "WhatsApp Business coexistence"
+    },
+    summary: {
+      es: "Cómo usar el mismo número de tu app WhatsApp Business con tu agente de IA: requisitos, pasos para conectarlo, cómo conviven tú y el agente, y qué cambia en tu app.",
+      en: "How to use the same number from your WhatsApp Business app with your AI agent: requirements, how to connect it, how you and the agent work together and what changes in your app."
+    },
+    description: {
+      es: "Cómo conectar el número de tu app WhatsApp Business a tu agente sin cambiar de número: requisitos, pasos, qué cambia en tu app y cómo desconectarla.",
+      en: "How to connect your WhatsApp Business app number to your agent without changing numbers: requirements, steps, what changes in your app and how to disconnect."
+    },
+    body: [
+      {
+        kind: "p",
+        text: {
+          es: "La coexistencia permite conectar a GenSmart el mismo número que ya usas en la app WhatsApp Business del celular. El agente responde desde la plataforma y tú sigues contestando desde el teléfono. Está disponible en los planes Pro y Enterprise.",
+          en: "Coexistence lets you connect to GenSmart the same number you already use in the WhatsApp Business app on your phone. The agent replies from the platform and you keep answering from your phone. It is available on the Pro and Enterprise plans."
+        }
+      },
+      {
+        kind: "h2",
+        text: {
+          es: "Cómo funciona",
+          en: "How it works"
+        },
+        id: {
+          es: "como-funciona",
+          en: "how-it-works"
+        }
+      },
+      {
+        kind: "list",
+        variant: "plain",
+        items: [
+          {
+            es: "**Responde el agente:** contesta por GenSmart a los mensajes nuevos de tus clientes",
+            en: "**The agent replies:** it answers new customer messages through GenSmart"
+          },
+          {
+            es: "**Contestas tú desde el celular:** el agente se aparta de esa conversación y verás tu mensaje con la marca “Desde el celular”",
+            en: "**You reply from the phone:** the agent steps aside in that conversation and you see your message with the mark “From the phone”"
+          },
+          {
+            es: "**El cliente queda esperando:** pasado el tiempo que elijas, el agente retoma y responde",
+            en: "**The customer is left waiting:** after the time you choose, the agent steps back in and replies"
+          },
+          {
+            es: "**Quieres devolverle la conversación ya:** usa el botón “Que el agente retome ahora” en la bandeja",
+            en: "**You want to hand the conversation back now:** use the “Let the agent take over now” button in the inbox"
+          }
+        ]
+      },
+      {
+        kind: "p",
+        text: {
+          es: "El tiempo de retoma es de 10 minutos por defecto. Puedes elegir 3, 5, 10, 15, 30 o 60 minutos en “El agente retoma después de”.",
+          en: "The step-back time is 10 minutes by default. You can choose 3, 5, 10, 15, 30 or 60 minutes under “The agent takes over again after”."
+        }
+      },
+      {
+        kind: "h2",
+        text: {
+          es: "Antes de conectar",
+          en: "Before you connect"
+        },
+        id: {
+          es: "antes-de-conectar",
+          en: "before-you-connect"
+        }
+      },
+      {
+        kind: "list",
+        variant: "check",
+        items: [
+          {
+            es: "Plan Pro o Enterprise. En Solo y Starter la tarjeta aparece bloqueada",
+            en: "Pro or Enterprise plan. On Solo and Starter the card appears locked"
+          },
+          {
+            es: "App WhatsApp Business versión 2.24.17 o superior. No sirve WhatsApp personal",
+            en: "WhatsApp Business app version 2.24.17 or higher. Personal WhatsApp does not work"
+          },
+          {
+            es: "Un número con uso real en la app. Recomendamos al menos 7 días",
+            en: "A number with real use in the app. We recommend at least 7 days"
+          },
+          {
+            es: "Un número que no esté conectado a otra plataforma de API",
+            en: "A number that is not connected to another API platform"
+          },
+          {
+            es: "Una persona con el celular a la mano y acceso al Facebook o Meta Business del negocio",
+            en: "A person with the phone at hand and access to the business Facebook or Meta Business account"
+          },
+          {
+            es: "Un agente que no tenga ya otro WhatsApp conectado",
+            en: "An agent that does not already have another WhatsApp connected"
+          }
+        ]
+      },
+      {
+        kind: "note",
+        text: {
+          es: "Si vas a grabar una demostración o a probar, usa un número de prueba con al menos 7 días de uso en la app, no el de un cliente real.",
+          en: "If you are recording a demo or testing, use a test number with at least 7 days of use in the app, not a real customer number."
+        }
+      },
+      {
+        kind: "h2",
+        text: {
+          es: "Cómo conectar tu número",
+          en: "How to connect your number"
+        },
+        id: {
+          es: "como-conectar",
+          en: "how-to-connect"
+        }
+      },
+      {
+        kind: "steps",
+        items: [
+          {
+            es: "Entra a **Mis agentes**, abre el agente y ve a la pestaña **Canales**.",
+            en: "Go to **My agents**, open the agent and go to the **Channels** tab."
+          },
+          {
+            es: "Busca la tarjeta **WhatsApp Business app** y pulsa **Conectar mi WhatsApp Business**. Se abre la ventana de Meta.",
+            en: "Find the **WhatsApp Business app** card and press **Connect my WhatsApp Business**. Meta's window opens."
+          },
+          {
+            es: "Inicia sesión, elige o crea el portafolio del negocio y elige el número que está en la app.",
+            en: "Sign in, choose or create the business portfolio and pick the number that is in the app."
+          },
+          {
+            es: "En el celular, confirma la conexión y acepta compartir el historial.",
+            en: "On the phone, confirm the connection and accept sharing the history."
+          },
+          {
+            es: "Vuelve a GenSmart. La tarjeta muestra **Coexistencia activa** y el estado de la importación.",
+            en: "Go back to GenSmart. The card shows **Coexistence active** and the import status."
+          },
+          {
+            es: "Prueba: escribe al número desde otro celular, mira la respuesta del agente y luego contesta tú desde la app.",
+            en: "Test it: write to the number from another phone, watch the agent reply and then answer yourself from the app."
+          }
+        ]
+      },
+      {
+        kind: "h2",
+        text: {
+          es: "Qué se importa",
+          en: "What is imported"
+        },
+        id: {
+          es: "que-se-importa",
+          en: "what-is-imported"
+        }
+      },
+      {
+        kind: "list",
+        variant: "plain",
+        items: [
+          {
+            es: "Tus contactos",
+            en: "Your contacts"
+          },
+          {
+            es: "Hasta 6 meses de historial de chats individuales",
+            en: "Up to 6 months of individual chat history"
+          },
+          {
+            es: "De los archivos (fotos, audios y documentos), solo los de los últimos 14 días",
+            en: "Of the files (photos, audio and documents), only those from the last 14 days"
+          },
+          {
+            es: "Se importa una sola vez y Meta solo lo permite durante las primeras 24 horas después de la conexión",
+            en: "It is imported once, and Meta only allows it during the first 24 hours after the connection"
+          }
+        ]
+      },
+      {
+        kind: "p",
+        text: {
+          es: "Para importar el historial, el negocio debe aceptar compartirlo en el celular mientras conecta. Si no lo acepta, el agente arranca sin contexto y la tarjeta del canal lo indica. El historial aparece en la bandeja bajo el separador “Historial importado de la app WhatsApp Business”.",
+          en: "To import the history, the business must agree to share it on the phone while connecting. If it does not, the agent starts without context and the channel card says so. The history appears in the inbox under the divider “History imported from the WhatsApp Business app”."
+        }
+      },
+      {
+        kind: "h2",
+        text: {
+          es: "Qué cambia en tu app",
+          en: "What changes in your app"
+        },
+        id: {
+          es: "que-cambia-en-tu-app",
+          en: "what-changes-in-your-app"
+        }
+      },
+      {
+        kind: "list",
+        variant: "plain",
+        items: [
+          {
+            es: "Se desactivan los mensajes temporales, los de “ver una vez” y la ubicación en tiempo real en chats individuales",
+            en: "Disappearing messages, “view once” messages and live location are turned off in individual chats"
+          },
+          {
+            es: "Las listas de difusión quedan de solo lectura: no puedes crear nuevas",
+            en: "Broadcast lists become read-only: you cannot create new ones"
+          },
+          {
+            es: "Los grupos siguen en tu app, pero no se sincronizan con GenSmart. El agente no responde en grupos",
+            en: "Groups stay in your app but do not sync with GenSmart. The agent does not answer in groups"
+          },
+          {
+            es: "Meta desvincula las sesiones de WhatsApp Web y de escritorio. Puedes volver a vincularlas",
+            en: "Meta unlinks WhatsApp Web and desktop sessions. You can link them again"
+          },
+          {
+            es: "Las llamadas siguen en la app. El agente no contesta llamadas",
+            en: "Calls stay in the app. The agent does not pick up calls"
+          },
+          {
+            es: "Abre la app al menos una vez cada 14 días. Si no, Meta desconecta la coexistencia",
+            en: "Open the app at least once every 14 days. Otherwise Meta disconnects coexistence"
+          }
+        ]
+      },
+      {
+        kind: "note",
+        text: {
+          es: "Los mensajes que envías desde la app siguen siendo gratis. Los que envía el agente por GenSmart siguen las reglas y tarifas de la API de WhatsApp de Meta.",
+          en: "Messages you send from the app are still free. Those the agent sends through GenSmart follow Meta's WhatsApp API rules and rates."
+        }
+      },
+      {
+        kind: "h2",
+        text: {
+          es: "No hay conversión entre modos",
+          en: "No conversion between modes"
+        },
+        id: {
+          es: "conversion",
+          en: "no-conversion"
+        }
+      },
+      {
+        kind: "p",
+        text: {
+          es: "Un número conectado a la API normal no se convierte en coexistencia sin salir antes de la API y volver a la app, con los tiempos de espera de Meta. Una conexión de coexistencia tampoco se convierte en API normal. Elige antes de conectar.",
+          en: "A number connected to the regular API does not become coexistence without first leaving the API and returning to the app, with Meta's waiting times. A coexistence connection does not become a regular API connection either. Choose before you connect."
+        }
+      },
+      {
+        kind: "h2",
+        text: {
+          es: "Cómo desconectar",
+          en: "How to disconnect"
+        },
+        id: {
+          es: "como-desconectar",
+          en: "how-to-disconnect"
+        }
+      },
+      {
+        kind: "list",
+        variant: "plain",
+        items: [
+          {
+            es: "**Desde GenSmart:** el botón Desconectar de la tarjeta WhatsApp apaga el agente en la plataforma",
+            en: "**From GenSmart:** the Disconnect button on the WhatsApp card turns the agent off in the platform"
+          },
+          {
+            es: "**Desde la app:** Configuración, Plataforma de negocios, para quitar el vínculo por completo",
+            en: "**From the app:** Settings, Business platform, to remove the link completely"
+          },
+          {
+            es: "Si se desconecta desde el celular, la tarjeta pasa a “Desconectado” con el motivo y un botón para volver a conectar. Al reconectar se pide de nuevo el historial y lo ya importado no se duplica",
+            en: "If it is disconnected from the phone, the card changes to “Disconnected” with the reason and a button to connect again. When you reconnect, the history is requested again and what was already imported is not duplicated"
+          }
+        ]
+      },
+      {
+        kind: "h2",
+        text: {
+          es: "Si algo no sale",
+          en: "If something goes wrong"
+        },
+        id: {
+          es: "si-algo-no-sale",
+          en: "if-something-goes-wrong"
+        }
+      },
+      {
+        kind: "list",
+        variant: "fix",
+        items: [
+          {
+            es: "La tarjeta aparece con candado: tu plan es Solo o Starter. La coexistencia es de Pro y Enterprise",
+            en: "The card appears locked: your plan is Solo or Starter. Coexistence is for Pro and Enterprise"
+          },
+          {
+            es: "El agente no tiene el historial: no se aceptó compartirlo en el celular al conectar, o pasó la ventana de las primeras 24 horas",
+            en: "The agent does not have the history: it was not shared on the phone when connecting, or the first 24 hours passed"
+          },
+          {
+            es: "El canal pasó a “Desconectado”: probablemente la app estuvo unos 14 días sin abrirse o se desvinculó desde el celular. Vuelve a conectar",
+            en: "The channel changed to “Disconnected”: the app probably went about 14 days without opening or was unlinked from the phone. Connect again"
+          },
+          {
+            es: "El número no se deja conectar: revisa que no esté en otra plataforma de API y que la app esté en la versión 2.24.17 o superior",
+            en: "The number will not connect: check that it is not on another API platform and that the app is on version 2.24.17 or higher"
+          }
+        ]
+      }
+    ],
+    next: ["seguimiento-proactivo", "ventana-24-horas"],
+    pages: ["productCoexistence", "productChannels", "productFollowUp"]
+  },
+  {
+    id: "seguimiento-proactivo",
+    group: "extend",
+    type: "guide",
+    minutes: 9,
+    updated: "2026-12-28",
+    planFeature: "proactiveFollowups",
+    slug: {
+      es: "seguimiento-proactivo",
+      en: "proactive-follow-up"
+    },
+    title: {
+      es: "Seguimiento proactivo",
+      en: "Proactive follow-up"
+    },
+    summary: {
+      es: "Cómo hacer que tu agente retome las conversaciones que se enfriaron, recuerde las citas y ofrezca horarios reales, con las reglas que evitan el spam.",
+      en: "How to make your agent pick up conversations that went cold, remind customers of appointments and offer real time slots, with the rules that prevent spam."
+    },
+    description: {
+      es: "Cómo activar el seguimiento proactivo: objetivos, tiempos, reglas de las 24 horas, plantillas, recordatorios de citas, simulador y resultados.",
+      en: "How to turn on proactive follow-up: goals, timing, the 24-hour rules, templates, appointment reminders, simulator and results."
+    },
+    body: [
+      {
+        kind: "p",
+        text: {
+          es: "El seguimiento proactivo hace que el agente escriba primero a quien dejó de responder, con un mensaje útil. Está disponible en los planes Pro y Enterprise y funciona en WhatsApp, Instagram, Messenger, Telegram y el chat web. El correo no tiene seguimiento.",
+          en: "Proactive follow-up makes the agent write first to whoever stopped replying, with a useful message. It is available on the Pro and Enterprise plans and works on WhatsApp, Instagram, Messenger, Telegram and web chat. Email has no follow-up."
+        }
+      },
+      {
+        kind: "h2",
+        text: {
+          es: "Cómo funciona",
+          en: "How it works"
+        },
+        id: {
+          es: "como-funciona",
+          en: "how-it-works"
+        }
+      },
+      {
+        kind: "list",
+        variant: "plain",
+        items: [
+          {
+            es: "Detecta las conversaciones donde el último mensaje fue del agente y el cliente no respondió",
+            en: "It detects conversations where the last message was the agent's and the customer did not reply"
+          },
+          {
+            es: "Decide si vale la pena escribir y qué decir, según la conversación, el CRM y el objetivo",
+            en: "It decides whether it is worth writing and what to say, based on the conversation, the CRM and the goal"
+          },
+          {
+            es: "Hasta 3 intentos por ciclo y como máximo 6 envíos por conversación en 30 días",
+            en: "Up to 3 attempts per cycle and at most 6 sends per conversation in 30 days"
+          },
+          {
+            es: "Se detiene cuando el cliente responde, agenda, compra o pide no recibir más mensajes, o cuando una persona toma la conversación o el agente está pausado",
+            en: "It stops when the customer replies, books, buys or asks not to receive more, or when a person takes the conversation or the agent is paused"
+          },
+          {
+            es: "Solo consulta tus herramientas (agenda, Dropi, tiendas). Nunca agenda ni crea pedidos por su cuenta",
+            en: "It only reads your tools (calendar, Dropi, stores). It never books or creates orders on its own"
+          }
+        ]
+      },
+      {
+        kind: "h2",
+        text: {
+          es: "La regla de las 24 horas",
+          en: "The 24-hour rule"
+        },
+        id: {
+          es: "regla-de-24-horas",
+          en: "the-24-hour-rule"
+        }
+      },
+      {
+        kind: "list",
+        variant: "plain",
+        items: [
+          {
+            es: "**Intentos 1 y 2:** texto libre, dentro de las 24 horas desde el último mensaje del cliente",
+            en: "**Attempts 1 and 2:** free text, within 24 hours of the customer's last message"
+          },
+          {
+            es: "**Intento 3:** en WhatsApp, plantilla aprobada por Meta si la ventana ya cerró y hay una plantilla elegida; con la ventana abierta, y en Telegram y chat web, sale como texto",
+            en: "**Attempt 3:** on WhatsApp, a template approved by Meta if the window has closed and a template is chosen; with the window open, and on Telegram and web chat, it goes out as text"
+          },
+          {
+            es: "En Instagram y Messenger solo se envían los intentos 1 y 2",
+            en: "On Instagram and Messenger only attempts 1 and 2 are sent"
+          },
+          {
+            es: "GenSmart no deja configurar tiempos que violen estas reglas",
+            en: "GenSmart does not let you set timing that breaks these rules"
+          }
+        ]
+      },
+      {
+        kind: "h2",
+        text: {
+          es: "Cómo activarlo",
+          en: "How to turn it on"
+        },
+        id: {
+          es: "como-activarlo",
+          en: "how-to-turn-it-on"
+        }
+      },
+      {
+        kind: "steps",
+        items: [
+          {
+            es: "Abre **Mis agentes**, elige el agente y entra a la pestaña **Seguimiento proactivo**.",
+            en: "Open **My agents**, choose the agent and go to the **Proactive follow-up** tab."
+          },
+          {
+            es: "Enciende **Retomar conversaciones sin respuesta**.",
+            en: "Turn on **Pick up unanswered conversations**."
+          },
+          {
+            es: "Elige el objetivo o usa **Sugerir desde el prompt**.",
+            en: "Choose the goal or use **Suggest from the prompt**."
+          },
+          {
+            es: "Deja los tiempos recomendados o personalízalos. Puedes activar o desactivar cada intento.",
+            en: "Keep the recommended timing or customize it. You can turn each attempt on or off."
+          },
+          {
+            es: "Ajusta el horario silencioso (por defecto de 8:00 p. m. a 8:00 a. m.).",
+            en: "Adjust the quiet hours (by default 8:00 p.m. to 8:00 a.m.)."
+          },
+          {
+            es: "Para el intento 3 en WhatsApp, elige una plantilla aprobada o crea la sugerida.",
+            en: "For attempt 3 on WhatsApp, choose an approved template or create the suggested one."
+          },
+          {
+            es: "Guarda y prueba con **Simular seguimiento**.",
+            en: "Save and test with **Simulate follow-up**."
+          }
+        ]
+      },
+      {
+        kind: "h2",
+        text: {
+          es: "Objetivos y tiempos recomendados",
+          en: "Goals and recommended timing"
+        },
+        id: {
+          es: "objetivos-y-tiempos",
+          en: "goals-and-timing"
+        }
+      },
+      {
+        kind: "table",
+        head: [
+          {
+              es: "Objetivo",
+              en: "Goal"
+            },
+          {
+              es: "Intento 1",
+              en: "Attempt 1"
+            },
+          {
+              es: "Intento 2",
+              en: "Attempt 2"
+            },
+          {
+              es: "Intento 3",
+              en: "Attempt 3"
+            }
+        ],
+        rows: [
+          [
+            {
+              es: "Agendamiento",
+              en: "Booking"
+            },
+            {
+              es: "1 h",
+              en: "1 h"
+            },
+            {
+              es: "20 h",
+              en: "20 h"
+            },
+            {
+              es: "3 días",
+              en: "3 days"
+            }
+          ],
+          [
+            {
+              es: "Venta o comercio en línea",
+              en: "Sales or online store"
+            },
+            {
+              es: "45 min",
+              en: "45 min"
+            },
+            {
+              es: "20 h",
+              en: "20 h"
+            },
+            {
+              es: "2 días",
+              en: "2 days"
+            }
+          ],
+          [
+            {
+              es: "Contraentrega",
+              en: "Cash on delivery"
+            },
+            {
+              es: "25 min",
+              en: "25 min"
+            },
+            {
+              es: "4 h",
+              en: "4 h"
+            },
+            {
+              es: "1 día",
+              en: "1 day"
+            }
+          ],
+          [
+            {
+              es: "Leads y B2B",
+              en: "Leads and B2B"
+            },
+            {
+              es: "4 h",
+              en: "4 h"
+            },
+            {
+              es: "22 h",
+              en: "22 h"
+            },
+            {
+              es: "5 días",
+              en: "5 days"
+            }
+          ],
+          [
+            {
+              es: "Otro",
+              en: "Other"
+            },
+            {
+              es: "2 h",
+              en: "2 h"
+            },
+            {
+              es: "20 h",
+              en: "20 h"
+            },
+            {
+              es: "3 días",
+              en: "3 days"
+            }
+          ]
+        ]
+      },
+      {
+        kind: "h2",
+        text: {
+          es: "Recordatorios de citas y reagendar",
+          en: "Appointment reminders and rescheduling"
+        },
+        id: {
+          es: "recordatorios-de-citas",
+          en: "appointment-reminders"
+        }
+      },
+      {
+        kind: "list",
+        variant: "plain",
+        items: [
+          {
+            es: "Los recordatorios funcionan aunque el seguimiento de conversaciones esté apagado",
+            en: "Reminders work even if conversation follow-up is turned off"
+          },
+          {
+            es: "Se envían 24 horas y 2 horas antes, a elección, por WhatsApp, con los botones “Confirmo” y “Necesito cambiarla”, y por los demás canales, menos el chat web",
+            en: "They go out 24 hours and 2 hours before, as you choose, on WhatsApp, with the buttons “Confirm” and “I need to change it”, and on the other channels except web chat"
+          },
+          {
+            es: "“Confirmo” marca la cita como confirmada por el cliente. “Necesito cambiarla” ofrece dos horarios reales y mueve la misma cita",
+            en: "“Confirm” marks the appointment as confirmed by the customer. “I need to change it” offers two real slots and moves the same appointment"
+          },
+          {
+            es: "Si el cliente no escribió en las últimas 24 horas, WhatsApp exige una plantilla de utilidad aprobada. GenSmart trae una sugerida",
+            en: "If the customer has not written in the last 24 hours, WhatsApp requires an approved utility template. GenSmart provides a suggested one"
+          },
+          {
+            es: "Si el negocio cancela una cita, GenSmart pide confirmación y le escribe al cliente con una disculpa y dos horarios libres",
+            en: "If the business cancels an appointment, GenSmart asks for confirmation and writes to the customer with an apology and two free slots"
+          }
+        ]
+      },
+      {
+        kind: "h2",
+        text: {
+          es: "Simulador y resultados",
+          en: "Simulator and results"
+        },
+        id: {
+          es: "simulador-y-resultados",
+          en: "simulator-and-results"
+        }
+      },
+      {
+        kind: "list",
+        variant: "plain",
+        items: [
+          {
+            es: "**Simular seguimiento:** muestra el mensaje, los datos consultados y el motivo, sin enviar ni guardar nada, y explica cuándo no enviaría",
+            en: "**Simulate follow-up:** shows the message, the data checked and the reason, without sending or saving anything, and explains when it would send nothing"
+          },
+          {
+            es: "**Resultados:** conversaciones retomadas, avance en el embudo, citas y pedidos de los últimos 30 o 90 días, contando lo ocurrido en los siete días siguientes a un seguimiento",
+            en: "**Results:** conversations picked up, funnel progress, appointments and orders for the last 30 or 90 days, counting what happened in the seven days after a follow-up"
+          },
+          {
+            es: "En la bandeja, los mensajes llevan la marca “Seguimiento automático” y puedes cancelar el seguimiento de una conversación",
+            en: "In the inbox, messages carry the mark “Automatic follow-up” and you can cancel follow-up for a conversation"
+          }
+        ]
+      },
+      {
+        kind: "note",
+        text: {
+          es: "Hoy los pedidos que se cuentan en Resultados son los de Dropi. Para tiendas en línea se usa un valor estimado que defines tú, siempre aparte de los pedidos reales.",
+          en: "Today the orders counted in Results are Dropi orders. For online stores an estimated value that you define is used, always separate from real orders."
+        }
+      },
+      {
+        kind: "h2",
+        text: {
+          es: "Planes y costos",
+          en: "Plans and costs"
+        },
+        id: {
+          es: "costos",
+          en: "costs"
+        }
+      },
+      {
+        kind: "list",
+        variant: "plain",
+        items: [
+          {
+            es: "Pro y Enterprise. No está en Solo ni en Starter",
+            en: "Pro and Enterprise. Not on Solo or Starter"
+          },
+          {
+            es: "Los mensajes enviados cuentan en los mensajes de tu plan",
+            en: "Messages sent count toward your plan messages"
+          },
+          {
+            es: "Las plantillas de WhatsApp las cobra Meta según su categoría y país, y requieren un método de pago en Meta",
+            en: "WhatsApp templates are charged by Meta by category and country, and require a payment method in Meta"
+          }
+        ]
+      },
+      {
+        kind: "h2",
+        text: {
+          es: "Si algo no sale",
+          en: "If something goes wrong"
+        },
+        id: {
+          es: "si-algo-no-sale",
+          en: "if-something-goes-wrong"
+        }
+      },
+      {
+        kind: "list",
+        variant: "fix",
+        items: [
+          {
+            es: "El agente no escribe: revisa que el seguimiento esté encendido, que el agente esté publicado con un canal conectado y que no sea horario silencioso",
+            en: "The agent does not write: check that follow-up is on, that the agent is published with a connected channel and that it is not quiet hours"
+          },
+          {
+            es: "No sale el intento 3: en WhatsApp falta elegir una plantilla aprobada, o el canal es Instagram o Messenger",
+            en: "Attempt 3 does not go out: on WhatsApp an approved template is missing, or the channel is Instagram or Messenger"
+          },
+          {
+            es: "No escribe a un cliente puntual: pudo agendar, comprar, pedir no recibir más, o una persona tiene la conversación",
+            en: "It does not write to a specific customer: they may have booked, bought, asked not to receive more, or a person has the conversation"
+          },
+          {
+            es: "Una cita no se recordó fuera de 24 horas: falta una plantilla de utilidad aprobada",
+            en: "An appointment was not reminded outside 24 hours: an approved utility template is missing"
+          }
+        ]
+      }
+    ],
+    next: ["coexistencia-whatsapp-business", "agenda"],
+    pages: ["productFollowUp", "productChannels", "productCoexistence"]
   },
   {
     id: "conectar-tienda",

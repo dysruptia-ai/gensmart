@@ -10,7 +10,7 @@
       "logoHome": "GenSmart inicio"
     },
     "announce": {
-      "region": "Anuncio"
+      "region": "Oferta"
     },
     "nav": {
       "product": "Producto",
@@ -34,6 +34,10 @@
       "productInbox": {
         "title": "Bandeja unificada",
         "desc": "Seis canales en una sola bandeja"
+      },
+      "productChannels": {
+        "title": "Canales",
+        "desc": "Seis canales, un solo agente"
       },
       "productCrm": {
         "title": "CRM y embudo",
@@ -494,6 +498,21 @@
         "description": "Tu cliente reserva sin salir de la conversación. El agente consulta tu calendario, ofrece horarios libres y agenda. Tu equipo ve la cita en el calendario.",
         "ogAlt": "Agenda de citas de GenSmart"
       },
+      "productChannels": {
+        "title": "Canales: WhatsApp, Instagram y más | GenSmart",
+        "description": "Un solo agente de IA atiende WhatsApp, Instagram, Messenger, Telegram, correo y chat web, con una bandeja y un CRM únicos. Prueba {days} días gratis.",
+        "ogAlt": "Canales de GenSmart"
+      },
+      "productCoexistence": {
+        "title": "Coexistencia de WhatsApp Business con IA | GenSmart",
+        "description": "Conecta el número de tu app WhatsApp Business a un agente de IA sin cambiar de número. Tú contestas desde el celular y el agente atiende el resto. En Pro.",
+        "ogAlt": "Coexistencia de WhatsApp Business en GenSmart"
+      },
+      "productFollowUp": {
+        "title": "Seguimiento proactivo con agente de IA | GenSmart",
+        "description": "Tu agente de IA retoma las conversaciones que se enfriaron, recuerda las citas y ofrece horarios reales. Con reglas anti spam. Planes Pro y Enterprise.",
+        "ogAlt": "Seguimiento proactivo de GenSmart"
+      },
       "contact": {
         "title": "Contacto y demo | GenSmart",
         "description": "Cuéntanos tu caso: un consultor de GenSmart lo revisa y te muestra cómo respondería tu agente de IA, en qué canales y con qué reglas.",
@@ -873,6 +892,9 @@
       "productInbox": "Bandeja unificada",
       "productCrm": "CRM y embudo",
       "productBooking": "Agenda de citas",
+      "productChannels": "Canales",
+      "productCoexistence": "Coexistencia de WhatsApp Business",
+      "productFollowUp": "Seguimiento proactivo",
       "contact": "Contacto",
       "teamSales": "Ventas",
       "teamCustomerSupport": "Atención al cliente",
@@ -1467,6 +1489,255 @@
         "currentText": "Conectas Google Calendar, Calendly, tu CRM o prácticamente cualquier herramienta que ya uses, por integración, API, MCP o webhook. La cita queda donde tu equipo ya la espera.",
         "toolsLabel": "Agendas y CRM que puedes conectar",
         "more": "+{tools} herramientas más"
+      }
+    },
+    "productChannels": {
+      "hero": {
+        "titleBefore": "Un solo agente para",
+        "titleAccent": "los seis canales",
+        "titleAfter": "donde te escriben tus clientes",
+        "lead": "GenSmart conecta un mismo agente de IA con WhatsApp, Instagram, Facebook Messenger, Telegram, correo electrónico y chat web. El agente usa la misma información en todos, y las conversaciones llegan a una sola bandeja y a un mismo CRM, para que nadie repita lo que ya se dijo.",
+        "primary": "Empieza la prueba gratis",
+        "secondary": "Ver los planes",
+        "note": "{days} días de prueba gratis en los planes {plans}."
+      },
+      "cards": {
+        "title": "Cada canal, con sus reglas",
+        "c1": "WhatsApp",
+        "c1Text": "Responde, califica y agenda. La regla de las 24 horas de Meta aplica.",
+        "c1Link": "Ver el chatbot de WhatsApp",
+        "c2": "Instagram",
+        "c2Text": "Mensajes directos con tu información, desde la misma bandeja.",
+        "c2Link": "Ver Instagram",
+        "c3": "Facebook Messenger",
+        "c3Text": "Los mensajes de tu página, atendidos por el mismo agente.",
+        "c3Link": "Ver Messenger",
+        "c4": "Telegram",
+        "c4Text": "Conversaciones de Telegram con el mismo contexto y resumen.",
+        "c4Link": "Ver Telegram",
+        "c5": "Correo electrónico",
+        "c5Text": "Respuestas con tu información, sin ventana de 24 horas.",
+        "c5Link": "Ver correo",
+        "c6": "Chat web",
+        "c6Text": "Un widget en tu sitio con aviso de IA por defecto.",
+        "c6Link": "Ver chat web"
+      },
+      "same": {
+        "title": "Lo que es igual en todos los canales",
+        "i1": "Una sola base de conocimiento: lo que le enseñas al agente sirve en los seis canales.",
+        "i2": "Una sola bandeja y un solo CRM: si un cliente escribe por Instagram y luego por WhatsApp, quien atiende ve todo.",
+        "i3": "Traspaso a una persona, desde el plan Starter, cuando la conversación lo pide, con un resumen del agente.",
+        "i4": "Seguimiento proactivo en WhatsApp, Instagram, Messenger, Telegram y chat web (planes Pro y Enterprise). El correo no lo tiene."
+      },
+      "faq": {
+        "kicker": "Preguntas frecuentes",
+        "titleBefore": "Dudas sobre los",
+        "titleAccent": "canales",
+        "helpBefore": "¿Te falta algo?",
+        "helpAccent": "Escríbenos.",
+        "cta": "Hablar con el equipo",
+        "items": {
+          "q1": "¿Cuántos canales atiende GenSmart?",
+          "a1": "Seis: WhatsApp, Instagram, Facebook Messenger, Telegram, correo electrónico y chat web.",
+          "q2": "¿Necesito un agente por canal?",
+          "a2": "No. Es el mismo agente en todos los canales.",
+          "q3": "¿Se mezclan las conversaciones?",
+          "a3": "Llegan a una sola bandeja y a un mismo CRM, pero cada conversación conserva su canal.",
+          "q4": "¿Las reglas de Meta aplican a todos?",
+          "a4": "La ventana de 24 horas aplica en WhatsApp, Instagram y Messenger. En Telegram, correo y chat web no aplica esa regla de Meta."
+        }
+      }
+    },
+    "productCoexistence": {
+      "hero": {
+        "titleBefore": "Tu número de WhatsApp Business de siempre,",
+        "titleAccent": "ahora con un agente de IA",
+        "lead": "La coexistencia de WhatsApp Business conecta a GenSmart el mismo número que ya usas en la app del celular. El agente responde desde la plataforma y tú sigues contestando desde el teléfono, sobre las mismas conversaciones y sin cambiar de número. Disponible en los planes Pro y Enterprise.",
+        "primary": "Empieza la prueba gratis",
+        "secondary": "Ver los planes",
+        "note": "{days} días de prueba gratis en los planes {plans}.",
+        "imageAlt": "Bandeja de GenSmart con una conversación de WhatsApp atendida por el agente",
+        "caption": "Ejemplo ilustrativo con conversaciones inventadas. Lo que escribes desde el celular aparece en la bandeja con la marca “Desde el celular”."
+      },
+      "cards": {
+        "title": "Qué cambia para tu negocio",
+        "c1": "Sigues con tu número",
+        "c1Text": "Tus clientes ya lo conocen. No hay número nuevo, ni cambio en tarjetas, fachada, Google o redes.",
+        "c2": "Tú y el agente en la misma conversación",
+        "c2Text": "Cuando contestas desde el celular, el agente se aparta. Si el cliente queda esperando, retoma pasado el tiempo que elijas.",
+        "c3": "Historial importado de la app WhatsApp Business",
+        "c3Text": "Al conectar, GenSmart trae tus contactos y hasta 6 meses de chats individuales, si aceptas compartirlo en el celular.",
+        "c4": "Cobertura fuera de horario",
+        "c4Text": "Noches, fines de semana y horas pico: el agente responde precios, horarios y agenda mientras tú atiendes en persona.",
+        "note": "Disponible en los planes Pro y Enterprise."
+      },
+      "table": {
+        "title": "Qué necesitas para conectarla",
+        "r1": "Plan",
+        "r1Value": "Pro o Enterprise",
+        "r2": "App",
+        "r2Value": "WhatsApp Business 2.24.17 o superior",
+        "r3": "Uso del número",
+        "r3Value": "Uso real en la app. Recomendamos al menos 7 días",
+        "r4": "Sin API previa",
+        "r4Value": "El número no puede estar en otra plataforma de API",
+        "r5": "Acceso a Meta",
+        "r5Value": "Una persona con el celular y acceso a Facebook o Meta Business del negocio"
+      },
+      "steps": {
+        "title": "Cómo se conecta",
+        "i1": "Abre Mis agentes, elige el agente y entra a Canales.",
+        "i2": "En la tarjeta “WhatsApp Business app”, pulsa “Conectar mi WhatsApp Business”.",
+        "i3": "Inicia sesión en Meta, elige el número que está en la app y confirma en el celular.",
+        "i4": "Acepta compartir el historial y listo: la tarjeta muestra “Coexistencia activa”.",
+        "outro": "La guía completa, con requisitos y problemas frecuentes, está en [[guide|la guía de coexistencia]]. Si prefieres leer la explicación completa, está en [[article|el artículo del blog]]."
+      },
+      "know": {
+        "title": "Lo que conviene saber antes de conectar",
+        "i1": "Abre la app al menos cada 14 días. Si no, Meta desconecta la coexistencia.",
+        "i2": "Las listas de difusión, los mensajes temporales y los de “ver una vez” quedan desactivados en la app.",
+        "i3": "Los grupos siguen en tu app, pero no pasan a GenSmart. El agente no responde en grupos ni contesta llamadas.",
+        "i4": "Meta desvincula las sesiones de WhatsApp Web y de escritorio al conectar. Puedes volver a vincularlas.",
+        "i5": "No hay conversión entre una conexión de API normal y la coexistencia, en ningún sentido.",
+        "i6": "Los mensajes que envías desde la app siguen siendo gratis. Los del agente siguen las tarifas de la API de Meta."
+      },
+      "plans": {
+        "title": "Planes y prueba gratis",
+        "text": "La coexistencia está incluida en los planes Pro y Enterprise. Los planes {plans} tienen {days} días de prueba gratis; Enterprise se contrata con ventas. Consulta [[pricing|los planes y precios]].",
+        "cta": "Empieza la prueba gratis"
+      },
+      "faq": {
+        "kicker": "Preguntas frecuentes",
+        "titleBefore": "Dudas sobre la",
+        "titleAccent": "coexistencia",
+        "helpBefore": "¿Te falta algo?",
+        "helpAccent": "Escríbenos.",
+        "cta": "Hablar con el equipo",
+        "items": {
+          "q1": "¿Tengo que cambiar de número?",
+          "a1": "No. Es el mismo número de tu app WhatsApp Business.",
+          "q2": "¿Puedo seguir contestando desde el celular?",
+          "a2": "Sí. Cuando contestas, el agente se aparta en esa conversación y retoma si el cliente queda esperando, según el tiempo que elijas.",
+          "q3": "¿Qué planes la incluyen?",
+          "a3": "Pro y Enterprise.",
+          "q4": "¿Se importan todos mis chats?",
+          "a4": "Se importan los contactos y hasta 6 meses de chats individuales, con los archivos de los últimos 14 días, una sola vez y solo si aceptas compartir el historial al conectar.",
+          "q5": "¿El agente responde en grupos?",
+          "a5": "No. Los grupos siguen en tu app y no se sincronizan con GenSmart.",
+          "q6": "¿Qué pasa si dejo de abrir la app?",
+          "a6": "Si pasan unos 14 días sin abrirla, Meta desconecta la coexistencia y hay que volver a conectar."
+        }
+      }
+    },
+    "productFollowUp": {
+      "hero": {
+        "titleBefore": "Tu agente escribe primero a quien",
+        "titleAccent": "dejó de responder",
+        "lead": "El seguimiento proactivo hace que el agente de IA retome por su cuenta las conversaciones que quedaron sin respuesta, con un mensaje útil y sin presionar. También recuerda las citas y ofrece otro horario si el negocio cancela. Disponible en los planes Pro y Enterprise.",
+        "primary": "Empieza la prueba gratis",
+        "secondary": "Ver los planes",
+        "note": "{days} días de prueba gratis en los planes {plans}.",
+        "caption": "Ejemplo ilustrativo basado en una prueba. Los horarios salen de la agenda real conectada. No es una promesa de resultados.",
+        "w1Bar": "Seguimiento automático",
+        "w1m1": "Tengo una tienda de ropa.",
+        "w1m2": "Qué bien. ¿Qué te gustaría mejorar primero?",
+        "w1m3": "No llegan clientes.",
+        "w2Bar": "Unas horas después",
+        "w2m1": "La respuesta automática por WhatsApp te sirve para no perder a nadie fuera de horario. ¿Te queda bien una llamada mañana a las 10:15 a. m. o a las 2:00 p. m.?",
+        "w2m2": "A las 2 p. m. me sirve.",
+        "w2m3": "Listo, quedó agendada la llamada mañana a las 2:00 p. m."
+      },
+      "cards": {
+        "title": "Qué hace el seguimiento proactivo",
+        "c1": "Retoma conversaciones frías",
+        "c1Text": "Detecta a quien dejó de responder y decide si vale la pena escribir y qué decir, según la conversación y el CRM.",
+        "c2": "Usa datos reales",
+        "c2Text": "Consulta la agenda, Dropi o una tienda antes de escribir. Solo consulta: nunca agenda ni crea pedidos por su cuenta.",
+        "c3": "Recuerda las citas",
+        "c3Text": "Recordatorio 24 horas y 2 horas antes por WhatsApp, con los botones “Confirmo” y “Necesito cambiarla”, y por los demás canales, menos el chat web.",
+        "c4": "Reagenda sin perder al cliente",
+        "c4Text": "Si el negocio cancela, le escribe al cliente con una disculpa y dos horarios libres.",
+        "note": "Disponible en los planes Pro y Enterprise."
+      },
+      "table": {
+        "title": "Reglas que lo mantienen lejos del spam",
+        "r1": "Intentos",
+        "r1Value": "Hasta 3 por ciclo y 6 envíos por conversación en 30 días",
+        "r2": "Ventana de 24 h",
+        "r2Value": "Intentos 1 y 2 con texto libre. El 3, en WhatsApp con plantilla aprobada si la ventana ya cerró; con la ventana abierta, y en Telegram y chat web, con texto",
+        "r3": "Horario silencioso",
+        "r3Value": "Por defecto de 8:00 p. m. a 8:00 a. m.",
+        "r4": "Se detiene si",
+        "r4Value": "El cliente responde, agenda, compra, pide no recibir más, o una persona toma la conversación",
+        "r5": "Objetivos",
+        "r5Value": "Agendamiento, venta en línea, contraentrega, leads B2B u otro"
+      },
+      "steps": {
+        "title": "Cómo se activa",
+        "i1": "Abre Mis agentes, elige el agente y entra a la pestaña Seguimiento proactivo.",
+        "i2": "Enciende “Retomar conversaciones sin respuesta” y elige el objetivo.",
+        "i3": "Deja los tiempos recomendados o personalízalos, y ajusta el horario silencioso.",
+        "i4": "Elige una plantilla aprobada para el intento 3 y prueba con “Simular seguimiento”.",
+        "outro": "La guía completa está en [[guide|la guía de seguimiento proactivo]]. Para ver ejemplos y buenas prácticas, lee [[article|el artículo del blog]]."
+      },
+      "know": {
+        "title": "Lo que conviene saber antes de activarlo",
+        "i1": "Está disponible en Pro y Enterprise, no en Solo ni Starter.",
+        "i2": "Los mensajes enviados cuentan en los mensajes de tu plan.",
+        "i3": "Las plantillas de WhatsApp las cobra Meta según su categoría y país. GenSmart no publica precios de Meta.",
+        "i4": "El intento 3 con plantilla solo existe en WhatsApp. Con la ventana abierta, y en Telegram y chat web, sale como texto. En Instagram y Messenger se envían el 1 y el 2.",
+        "i5": "El correo no tiene seguimiento proactivo.",
+        "i6": "En Resultados, los pedidos que se cuentan hoy son los de Dropi. Los de otras tiendas no se cuentan como pedidos reales."
+      },
+      "plans": {
+        "title": "Planes y prueba gratis",
+        "text": "El seguimiento proactivo está incluido en los planes Pro y Enterprise. Los planes {plans} tienen {days} días de prueba gratis; Enterprise se contrata con ventas. Consulta [[pricing|los planes y precios]].",
+        "cta": "Empieza la prueba gratis"
+      },
+      "faq": {
+        "kicker": "Preguntas frecuentes",
+        "titleBefore": "Dudas sobre el",
+        "titleAccent": "seguimiento proactivo",
+        "helpBefore": "¿Te falta algo?",
+        "helpAccent": "Escríbenos.",
+        "cta": "Hablar con el equipo",
+        "items": {
+          "q1": "¿Va a llenar de mensajes a mis clientes?",
+          "a1": "No. Son máximo 3 intentos por ciclo y 6 por conversación en 30 días, con horario silencioso, y se detiene si el cliente responde, agenda, compra o pide no recibir más.",
+          "q2": "¿Puede agendar o crear pedidos solo?",
+          "a2": "No. Solo consulta datos. Agendar o comprar pasa cuando el cliente responde y el agente sigue su flujo normal.",
+          "q3": "¿Qué planes lo incluyen?",
+          "a3": "Pro y Enterprise.",
+          "q4": "¿Funciona en Instagram y Messenger?",
+          "a4": "Sí, con los intentos 1 y 2, dentro de las 24 horas. El intento 3 sale en WhatsApp (con plantilla si la ventana ya cerró), Telegram y chat web.",
+          "q5": "¿Y si yo ya le estoy escribiendo al cliente?",
+          "a5": "Si tomas la conversación en la bandeja o respondes desde la app con coexistencia, el seguimiento no escribe.",
+          "q6": "¿Cómo sé si funciona?",
+          "a6": "En la pestaña de resultados del agente: conversaciones retomadas, citas y pedidos."
+        }
+      }
+    },
+    "productRelated": {
+      "title": "Sigue con",
+      "productChannels": {
+        "title": "Canales",
+        "desc": "Un solo agente para los seis canales donde te escriben tus clientes"
+      },
+      "productCoexistence": {
+        "title": "Coexistencia de WhatsApp Business",
+        "desc": "Tu número de WhatsApp Business de siempre, ahora con un agente de IA"
+      },
+      "productFollowUp": {
+        "title": "Seguimiento proactivo",
+        "desc": "Tu agente escribe primero a quien dejó de responder"
+      },
+      "docCoexistence": {
+        "title": "Coexistencia de WhatsApp Business",
+        "desc": "Cómo usar el mismo número de tu app con el agente."
+      },
+      "docFollowUp": {
+        "title": "Seguimiento proactivo",
+        "desc": "Cómo hacer que el agente retome las conversaciones que se enfriaron y recuerde las citas."
       }
     },
     "contact": {
@@ -2437,7 +2708,7 @@
           },
           "q3": {
             "question": "¿Escribe a quien dejó el carrito sin comprar?",
-            "answer": "No. El agente responde cuando el cliente escribe. En WhatsApp, además, solo puede responder dentro de las 24 horas siguientes al último mensaje del cliente."
+            "answer": "Sí, en los planes Pro y Enterprise, si esa persona ya conversó con el agente: el seguimiento proactivo le escribe a quien dejó de responder. No hace envíos masivos ni campañas. En los demás planes, el agente responde cuando el cliente escribe. En WhatsApp, pasadas 24 horas del último mensaje del cliente, solo se puede escribir con una plantilla aprobada por Meta."
           },
           "q4": {
             "question": "¿Puede decir si hay stock?",
@@ -2562,7 +2833,7 @@
           },
           "q4": {
             "question": "¿Envía recordatorios o escribe primero a los pacientes?",
-            "answer": "No. El agente responde cuando el paciente escribe. En WhatsApp, además, solo puede responder dentro de las 24 horas siguientes al último mensaje del paciente."
+            "answer": "Sí, en los planes Pro y Enterprise: el seguimiento proactivo le escribe a quien dejó de responder y el agente envía recordatorios de cita. No hace envíos masivos ni campañas. En los demás planes, el agente responde cuando el paciente escribe. En WhatsApp, pasadas 24 horas del último mensaje del paciente, solo se puede escribir con una plantilla aprobada por Meta."
           },
           "q5": {
             "question": "¿Qué pasa con los datos de los pacientes?",
@@ -2685,7 +2956,7 @@
           },
           "q5": {
             "question": "¿Escribe primero o hace seguimiento a los interesados?",
-            "answer": "No. El agente responde cuando el interesado escribe. En WhatsApp, además, solo puede responder dentro de las 24 horas siguientes al último mensaje del interesado."
+            "answer": "Sí, en los planes Pro y Enterprise: el seguimiento proactivo le escribe a quien dejó de responder y el agente envía recordatorios de cita. No hace envíos masivos ni campañas. En los demás planes, el agente responde cuando el interesado escribe. En WhatsApp, pasadas 24 horas del último mensaje del interesado, solo se puede escribir con una plantilla aprobada por Meta."
           },
           "q6": {
             "question": "¿Atiende los contactos que llegan por portales inmobiliarios?",
@@ -2808,7 +3079,7 @@
           },
           "q6": {
             "question": "¿Escribe primero o avisa que el técnico va en camino?",
-            "answer": "No. El agente responde cuando la persona escribe. En WhatsApp, además, solo puede responder dentro de las 24 horas siguientes al último mensaje del cliente."
+            "answer": "Sí, en los planes Pro y Enterprise: el seguimiento proactivo le escribe a quien dejó de responder y el agente envía recordatorios de cita. No avisa que el técnico va en camino. No hace envíos masivos ni campañas. En los demás planes, el agente responde cuando la persona escribe. En WhatsApp, pasadas 24 horas del último mensaje del cliente, solo se puede escribir con una plantilla aprobada por Meta."
           },
           "q7": {
             "question": "¿Qué pasa con una urgencia?",
@@ -2931,7 +3202,7 @@
           },
           "q7": {
             "question": "¿Escribe primero o manda recordatorios?",
-            "answer": "No. El agente responde cuando el aspirante escribe. En WhatsApp, además, solo puede responder dentro de las 24 horas siguientes al último mensaje del aspirante."
+            "answer": "Sí, en los planes Pro y Enterprise: el seguimiento proactivo le escribe a quien dejó de responder y el agente envía recordatorios de cita. No hace envíos masivos ni campañas. En los demás planes, el agente responde cuando el aspirante escribe. En WhatsApp, pasadas 24 horas del último mensaje del aspirante, solo se puede escribir con una plantilla aprobada por Meta."
           },
           "q8": {
             "question": "¿Qué pasa con becas y descuentos?",
@@ -3054,7 +3325,7 @@
           },
           "q7": {
             "question": "¿Escribe primero o manda recordatorios?",
-            "answer": "No. El agente responde cuando el cliente escribe. En WhatsApp, además, solo puede responder dentro de las 24 horas siguientes al último mensaje del cliente."
+            "answer": "Sí, en los planes Pro y Enterprise: el seguimiento proactivo le escribe a quien dejó de responder y el agente envía recordatorios de cita. No hace envíos masivos ni campañas. En los demás planes, el agente responde cuando el cliente escribe. En WhatsApp, pasadas 24 horas del último mensaje del cliente, solo se puede escribir con una plantilla aprobada por Meta."
           },
           "q8": {
             "question": "¿Qué responde sobre alérgenos e ingredientes?",
@@ -3177,7 +3448,7 @@
           },
           "q7": {
             "question": "¿Escribe primero o manda recordatorios?",
-            "answer": "No. El agente responde cuando el cliente escribe. En WhatsApp, además, solo puede responder dentro de las 24 horas siguientes al último mensaje del cliente."
+            "answer": "Sí, en los planes Pro y Enterprise: el seguimiento proactivo le escribe a quien dejó de responder y el agente envía recordatorios de cita. No hace envíos masivos ni campañas. En los demás planes, el agente responde cuando el cliente escribe. En WhatsApp, pasadas 24 horas del último mensaje del cliente, solo se puede escribir con una plantilla aprobada por Meta."
           },
           "q8": {
             "question": "¿Qué pasa con la retoma de un vehículo usado?",
@@ -3292,7 +3563,7 @@
           },
           "q6": {
             "question": "¿Escribe primero o manda recordatorios?",
-            "answer": "No. El agente responde cuando la persona escribe. En WhatsApp, además, solo puede responder dentro de las 24 horas siguientes al último mensaje del cliente."
+            "answer": "Sí, en los planes Pro y Enterprise: el seguimiento proactivo le escribe a quien dejó de responder y el agente envía recordatorios de cita. No hace envíos masivos ni campañas. En los demás planes, el agente responde cuando la persona escribe. En WhatsApp, pasadas 24 horas del último mensaje del cliente, solo se puede escribir con una plantilla aprobada por Meta."
           },
           "q7": {
             "question": "¿Maneja membresías o paquetes de sesiones?",
@@ -3414,7 +3685,7 @@
           },
           "q7": {
             "question": "¿Escribe primero o manda recordatorios?",
-            "answer": "No. El agente responde cuando la persona escribe. En WhatsApp, además, solo puede responder dentro de las 24 horas siguientes al último mensaje del cliente."
+            "answer": "Sí, en los planes Pro y Enterprise: el seguimiento proactivo le escribe a quien dejó de responder y el agente envía recordatorios de cita. No hace envíos masivos ni campañas. En los demás planes, el agente responde cuando la persona escribe. En WhatsApp, pasadas 24 horas del último mensaje del cliente, solo se puede escribir con una plantilla aprobada por Meta."
           },
           "q8": {
             "question": "¿Qué pasa si preguntan algo que no está cargado?",
@@ -3533,7 +3804,7 @@
           },
           "q7": {
             "question": "¿Escribe primero o manda recordatorios?",
-            "answer": "No. El agente responde cuando la persona escribe. En WhatsApp, además, solo puede responder dentro de las 24 horas siguientes al último mensaje del cliente."
+            "answer": "Sí, en los planes Pro y Enterprise: el seguimiento proactivo le escribe a quien dejó de responder y el agente envía recordatorios de cita. No hace envíos masivos ni campañas. En los demás planes, el agente responde cuando la persona escribe. En WhatsApp, pasadas 24 horas del último mensaje del cliente, solo se puede escribir con una plantilla aprobada por Meta."
           },
           "q8": {
             "question": "¿Sabe si hay disponibilidad?",
@@ -3652,7 +3923,7 @@
           },
           "q7": {
             "question": "¿Escribe primero o manda recordatorios?",
-            "answer": "No. El agente responde cuando la persona escribe. En WhatsApp, además, solo puede responder dentro de las 24 horas siguientes al último mensaje del cliente."
+            "answer": "Sí, en los planes Pro y Enterprise: el seguimiento proactivo le escribe a quien dejó de responder y el agente envía recordatorios de cita. No hace envíos masivos ni campañas. En los demás planes, el agente responde cuando la persona escribe. En WhatsApp, pasadas 24 horas del último mensaje del cliente, solo se puede escribir con una plantilla aprobada por Meta."
           },
           "q8": {
             "question": "¿Qué pasa si preguntan algo que no está cargado?",
@@ -3771,7 +4042,7 @@
           },
           "q7": {
             "question": "¿Escribe primero o manda recordatorios?",
-            "answer": "No. El agente responde cuando la persona escribe. En WhatsApp, además, solo puede responder dentro de las 24 horas siguientes al último mensaje del cliente."
+            "answer": "Sí, en los planes Pro y Enterprise: el seguimiento proactivo le escribe a quien dejó de responder y el agente envía recordatorios de cita. No hace envíos masivos ni campañas. En los demás planes, el agente responde cuando la persona escribe. En WhatsApp, pasadas 24 horas del último mensaje del cliente, solo se puede escribir con una plantilla aprobada por Meta."
           },
           "q8": {
             "question": "¿Funciona con varios equipos comerciales?",
@@ -4394,7 +4665,7 @@
           "s": "De noche, en festivos y por cualquier canal",
           "h": "Escriben a las 11:40 p. m. por Instagram y la respuesta llega al día siguiente",
           "p": "WhatsApp, web, Instagram, Messenger, Telegram y correo llegan a una sola bandeja. El agente responde en el momento y tu equipo encuentra la conversación lista en la mañana.",
-          "res": "En la mañana tu equipo ve todo en la misma bandeja. El agente responde cuando el cliente escribe: no abre conversaciones nuevas ni manda recordatorios.",
+          "res": "En la mañana tu equipo ve todo en la misma bandeja. El agente responde cuando el cliente escribe y, en Pro y Enterprise, también retoma a quien dejó de responder y manda recordatorios de cita. No hace envíos masivos ni campañas.",
           "link": "Ver la bandeja",
           "steps": {
             "s1": "Vi su publicación, ¿hacen envíos a Cali?",
@@ -4430,7 +4701,7 @@
           },
           "l5": {
             "k": "Escribir primero o recordar",
-            "v": "Responde cuando el cliente escribe. No abre conversaciones nuevas ni manda recordatorios de citas. Solo avisa los cambios de un pedido que nació en la conversación, si tu plataforma los informa."
+            "v": "Responde cuando el cliente escribe. En Pro y Enterprise también le escribe a quien dejó de responder y manda recordatorios de citas. No hace envíos masivos ni campañas. También avisa los cambios de un pedido que nació en la conversación, si tu plataforma los informa."
           },
           "l6": {
             "k": "WhatsApp fuera de las 24 horas",
@@ -5673,7 +5944,7 @@
       "faq": {
         "title": "Lo que suelen preguntar",
         "costQ": "¿Cuánto cuesta la prueba?",
-        "costA": "Nada. Los {days} días son gratis en todos los planes.",
+        "costA": "Nada. Los {days} días son gratis en los planes {plans}.",
         "partnerQ": "¿Quién me invitó y qué gana?",
         "partnerA": "{name}, socio de GenSmart. Si más adelante pagas un plan, gana una comisión. Tú pagas el precio de lista del plan, ni un dólar más.",
         "partnerAGeneric": "Un socio de GenSmart. Si más adelante pagas un plan, el socio gana una comisión. Tú pagas el precio de lista del plan, ni un dólar más.",
