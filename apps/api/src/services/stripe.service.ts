@@ -1,7 +1,7 @@
 import Stripe from 'stripe';
 import { stripe } from '../config/stripe';
 import { env } from '../config/env';
-import { query } from '../config/database';
+import { query, systemQuery } from '../config/database';
 import { redis } from '../config/redis';
 import { getIO } from '../config/websocket';
 import { createNotification } from './notification.service';
@@ -354,7 +354,7 @@ export async function ignoredForInternalOrg(
 }
 
 async function notifySuperAdminsOfInternalEvent(orgId: string, orgName: string, event: Stripe.Event): Promise<void> {
-  const admins = await query<{ id: string; organization_id: string | null }>(
+  const admins = await systemQuery('super-admins')<{ id: string; organization_id: string | null }>(
     'SELECT id, organization_id FROM users WHERE is_super_admin = true'
   );
   const text = internalStripeEventText(orgName, event.type, event.id);

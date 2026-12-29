@@ -30,6 +30,7 @@ import { consumeConnectSession } from './tiendanube-connect-session.service';
 import { phoneDigits } from './phone-match';
 import { cancelFollowupsForGoal } from './proactive-followup.service';
 import { findContactsOfBuyer, findTiendanubeOrganization, recordPaidStoreOrder } from './store-orders.service';
+import { withOrgContext } from '../config/rls-context';
 
 const WOOCOMMERCE_TEMPLATE_NAME = 'WooCommerce Store Assistant';
 const TIENDANUBE_PROVIDER_ID = 'tiendanube';
@@ -413,25 +414,27 @@ export async function toggleTiendanubeTool(
     throw new AppError(404, `No organization found for Tiendanube store ${storeId}`, 'ORG_NOT_FOUND');
   }
 
-  const toolResult = await query<{ id: string; agent_id: string }>(
-    `SELECT t.id, t.agent_id
-     FROM agent_tools t
-     JOIN agents a ON a.id = t.agent_id
-     WHERE a.organization_id = $1 AND t.type = 'mcp' AND t.config->>'providerId' = $2
-     ORDER BY t.created_at ASC LIMIT 1`,
-    [org.id, TIENDANUBE_PROVIDER_ID]
-  );
-  const tool = toolResult.rows[0];
-  if (!tool) {
-    throw new AppError(404, `No Tiendanube MCP tool found for store ${storeId}`, 'TOOL_NOT_FOUND');
-  }
+  return withOrgContext(org.id, async () => {
+    const toolResult = await query<{ id: string; agent_id: string }>(
+      `SELECT t.id, t.agent_id
+       FROM agent_tools t
+       JOIN agents a ON a.id = t.agent_id
+       WHERE a.organization_id = $1 AND t.type = 'mcp' AND t.config->>'providerId' = $2
+       ORDER BY t.created_at ASC LIMIT 1`,
+      [org.id, TIENDANUBE_PROVIDER_ID]
+    );
+    const tool = toolResult.rows[0];
+    if (!tool) {
+      throw new AppError(404, `No Tiendanube MCP tool found for store ${storeId}`, 'TOOL_NOT_FOUND');
+    }
 
-  await agentService.updateTool(org.id, tool.agent_id, tool.id, { isEnabled: enabled });
+    await agentService.updateTool(org.id, tool.agent_id, tool.id, { isEnabled: enabled });
 
-  await query(`UPDATE organizations SET plan = $1 WHERE id = $2`, [enabled ? 'pro' : 'solo', org.id]);
-  await syncSubAccountsFromParent(org.id); // web-60
+    await query(`UPDATE organizations SET plan = $1 WHERE id = $2`, [enabled ? 'pro' : 'solo', org.id]);
+    await syncSubAccountsFromParent(org.id); // web-60
 
-  return { organizationId: org.id, agentId: tool.agent_id, toolId: tool.id, isEnabled: enabled };
+    return { organizationId: org.id, agentId: tool.agent_id, toolId: tool.id, isEnabled: enabled };
+  });
 }
 
 export interface TiendanubePaidOrder {
@@ -485,30 +488,32 @@ export async function markTiendanubeCustomer(order: TiendanubePaidOrder): Promis
     return { ...nothing, organizationId: null, reason: 'store_in_multiple_organizations' };
   }
   const { organizationId } = store;
-  const contacts = await findContactsOfBuyer(organizationId, order);
-  if (contacts.length === 0) return { ...nothing, organizationId };
-  const contactIds = contacts.map((c) => c.id);
+  return withOrgContext(organizationId, async () => {
+    const contacts = await findContactsOfBuyer(organizationId, order);
+    if (contacts.length === 0) return { ...nothing, organizationId };
+    const contactIds = contacts.map((c) => c.id);
 
-  const saved = await recordPaidStoreOrder({
-    organizationId,
-    platform: 'tiendanube',
-    storeId: order.storeId,
-    externalOrderId: order.orderId ?? fallbackOrderId(order, new Date()),
-    contactIds,
-    total: order.total,
-    currency: order.currency,
-    paidAt: order.paidAt,
+    const saved = await recordPaidStoreOrder({
+      organizationId,
+      platform: 'tiendanube',
+      storeId: order.storeId,
+      externalOrderId: order.orderId ?? fallbackOrderId(order, new Date()),
+      contactIds,
+      total: order.total,
+      currency: order.currency,
+      paidAt: order.paidAt,
+    });
+    if (!saved) console.warn(`[tiendanube] Order ${order.orderId} of store ${order.storeId} already belongs to another organization`);
+
+    let updated = false;
+    for (const c of contacts) {
+      if (c.funnel_stage === 'customer') continue;
+      await updateContactStage(organizationId, c.id, 'customer');
+      updated = true;
+    }
+    for (const contactId of contactIds) await cancelFollowupsForGoal({ organizationId, conversationId: null, contactId });
+    return { organizationId, contactId: contactIds[0]!, updated, contactIds, orderRecorded: saved?.created ?? false };
   });
-  if (!saved) console.warn(`[tiendanube] Order ${order.orderId} of store ${order.storeId} already belongs to another organization`);
-
-  let updated = false;
-  for (const c of contacts) {
-    if (c.funnel_stage === 'customer') continue;
-    await updateContactStage(organizationId, c.id, 'customer');
-    updated = true;
-  }
-  for (const contactId of contactIds) await cancelFollowupsForGoal({ organizationId, conversationId: null, contactId });
-  return { organizationId, contactId: contactIds[0]!, updated, contactIds, orderRecorded: saved?.created ?? false };
 }
 
 export async function verifyInternalProvisioningSecret(providedKey: string | undefined): Promise<boolean> {
@@ -542,27 +547,29 @@ export async function attachTiendanubeStoreToAgent(
   }
   const { organizationId, agentId } = session;
 
-  // Re-check ownership: the agent may have been deleted during the OAuth round-trip.
-  const owned = await query<{ id: string }>(
-    `SELECT id FROM agents WHERE id = $1 AND organization_id = $2`,
-    [agentId, organizationId]
-  );
-  if (!owned.rows[0]) {
-    throw new AppError(404, 'Agent not found', 'AGENT_NOT_FOUND');
-  }
+  return withOrgContext(organizationId, async () => {
+    // Re-check ownership: the agent may have been deleted during the OAuth round-trip.
+    const owned = await query<{ id: string }>(
+      `SELECT id FROM agents WHERE id = $1 AND organization_id = $2`,
+      [agentId, organizationId]
+    );
+    if (!owned.rows[0]) {
+      throw new AppError(404, 'Agent not found', 'AGENT_NOT_FOUND');
+    }
 
-  await ensureWebChannel(agentId);
+    await ensureWebChannel(agentId);
 
-  // Avoid duplicating the tool on double-click / retry / previous connection.
-  const existingToolResult = await query<{ id: string }>(
-    `SELECT id FROM agent_tools WHERE agent_id = $1 AND type = 'mcp' AND config->>'providerId' = $2`,
-    [agentId, TIENDANUBE_PROVIDER_ID]
-  );
-  if (existingToolResult.rows[0]) {
-    await refreshStoreIdAndEnsureDiscovery(organizationId, agentId, storeId, { upgradePlan: false });
-  } else {
-    await connectTiendanubeMcp(organizationId, agentId, storeId);
-  }
+    // Avoid duplicating the tool on double-click / retry / previous connection.
+    const existingToolResult = await query<{ id: string }>(
+      `SELECT id FROM agent_tools WHERE agent_id = $1 AND type = 'mcp' AND config->>'providerId' = $2`,
+      [agentId, TIENDANUBE_PROVIDER_ID]
+    );
+    if (existingToolResult.rows[0]) {
+      await refreshStoreIdAndEnsureDiscovery(organizationId, agentId, storeId, { upgradePlan: false });
+    } else {
+      await connectTiendanubeMcp(organizationId, agentId, storeId);
+    }
 
-  return { agentId, organizationId };
+    return { agentId, organizationId };
+  });
 }

@@ -87,6 +87,7 @@ export const SEARCHABLE_ROLES_SQL = `('user', 'assistant', 'human')`;
  * - hay un mensaje del cliente posterior a GREATEST(su última lectura, su inbox_read_since), o
  * - la marcó como no leída (marked_unread_at) y no la volvió a abrir.
  * Los mensajes del agente, del equipo y del sistema no la vuelven no leída, ni las notas.
+ * El (SELECT GREATEST…) calcula la fecha una vez: con RLS, comparada directamente no usaría el índice.
  * Sin fila en user_organizations (sesión de una cuenta madre) el punto de partida es la creación del usuario.
  */
 export function UNREAD_SQL(user: string): string {
@@ -96,12 +97,12 @@ export function UNREAD_SQL(user: string): string {
     OR EXISTS (
       SELECT 1 FROM messages um
       WHERE um.conversation_id = c.id AND um.role = 'user'
-        AND um.created_at > GREATEST(
+        AND um.created_at > (SELECT GREATEST(
           COALESCE((SELECT rr.last_read_at FROM conversation_reads rr WHERE rr.conversation_id = c.id AND rr.user_id = ${user}), '-infinity'::timestamptz),
           COALESCE(
             (SELECT uo.inbox_read_since FROM user_organizations uo WHERE uo.user_id = ${user} AND uo.organization_id = c.organization_id),
             (SELECT u.created_at FROM users u WHERE u.id = ${user}),
-            '-infinity'::timestamptz))))`;
+            '-infinity'::timestamptz)))))`;
 }
 
 /** "Solo el agente": abierta con el agente, sin pedido de ayuda vigente y sin posponer. */
@@ -137,6 +138,8 @@ export interface InboxFilterInput {
   channels?: readonly string[];
   /** Ya recortado y con el largo mínimo (normalizeSearch). Con búsqueda se ignoran la vista y el periodo. */
   search?: string | null;
+  /** web-111: las conversaciones con algún mensaje que coincide, ya buscadas (searchMessageConversations). */
+  searchConversationIds?: readonly string[];
   range?: string;
   /** Compatibilidad: un solo agente (se suma a `agentIds`). */
   agentId?: string;
@@ -199,9 +202,12 @@ export function buildInboxConditions(input: InboxFilterInput): SqlFilter {
   if (search) {
     const p = next(`%${escapeLike(search)}%`);
     const like = (col: string) => `gs_search_norm(${col}) LIKE gs_search_norm(${p}) ESCAPE '\\'`;
+    const inMessages = input.searchConversationIds
+      ? `c.id = ANY(${next(input.searchConversationIds)}::uuid[])`
+      : `c.id IN (SELECT sm.conversation_id FROM messages sm
+        WHERE sm.role IN ${SEARCHABLE_ROLES_SQL} AND ${notRevokedSql('sm')} AND ${like('sm.content')})`;
     conditions.push(`(${like('co.name')} OR ${like('co.phone')} OR ${like('co.email')}
-      OR c.id IN (SELECT sm.conversation_id FROM messages sm
-        WHERE sm.role IN ${SEARCHABLE_ROLES_SQL} AND ${notRevokedSql('sm')} AND ${like('sm.content')}))`);
+      OR ${inMessages})`);
   }
   for (const list of [input.labelIds, input.extraLabelIds]) {
     const labelIds = uniq(list ?? []);

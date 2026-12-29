@@ -68,6 +68,7 @@ import {
 } from './whatsapp-templates.service';
 import { isWhatsAppFakeSend, resolveAccessToken } from './whatsapp.service';
 import { wabaPaymentMissing } from './whatsapp-waba-payment.service';
+import { withOrgOf } from './org-lookup.service';
 
 // ── Interruptor global ───────────────────────────────────────────────────────
 
@@ -2183,6 +2184,11 @@ const toolsUsedOf = (runs: FollowupToolRun[]): string[] => [...new Set(runs.filt
 
 /** Ejecuta un intento vencido. Idempotente: si la fila ya no está `scheduled`, no hace nada. */
 export async function runFollowup(followupId: string, deps: RunDeps = defaultRunDeps): Promise<RunOutcome> {
+  // web-111: el barrido ve todas las organizaciones; lo que ejecuta, solo la suya
+  return withOrgOf('followup', followupId, () => runFollowupInOrg(followupId, deps));
+}
+
+async function runFollowupInOrg(followupId: string, deps: RunDeps): Promise<RunOutcome> {
   const now = deps.now();
   const row = await claim(followupId);
   if (!row) return 'not_found';

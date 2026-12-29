@@ -15,8 +15,11 @@ import {
   unsubscribeByToken,
 } from '../services/newsletter.service';
 import { sendNewsletterConfirm } from '../services/newsletter-mail';
+import { systemContext } from '../middleware/rlsContext';
 
 const router = Router();
+// web-111: lista de correo de la plataforma
+router.use(systemContext('newsletter'));
 
 const subscribeLimiter = rateLimiter({
   ...NEWSLETTER_RATE_LIMIT,

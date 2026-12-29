@@ -3,11 +3,12 @@
  * otra tienda solo tiene que resolver su organización y llamar a `recordPaidStoreOrder`.
  * Solo se guardan los pedidos de quien ya es contacto: GenSmart no es el registro de ventas de la tienda.
  */
-import { query } from '../config/database';
+import { query, systemQuery } from '../config/database';
 import { getOrgTimezone } from './conversation-events.service';
 import { phoneCountryOfTimezone, phoneDigits, samePhone } from './phone-match';
 import { decryptHeaders, type EncryptedHeader } from './mcp-headers.service';
 import { GOAL_ORDER_DAYS } from './proactive-goal.service';
+import { systemScoped } from '../config/rls-context';
 
 /** Plataformas cuyos pedidos llegan a `store_orders`. */
 export type StorePlatform = 'tiendanube';
@@ -23,7 +24,7 @@ export type StoreOrganization =
  * (herramienta MCP, id de la tienda cifrado en el header X-Store-ID). Las conexiones apagadas solo cuentan si
  * no hay ninguna otra.
  */
-export async function findTiendanubeOrganization(storeId: string): Promise<StoreOrganization> {
+async function findTiendanubeOrganizationUnscoped(storeId: string): Promise<StoreOrganization> {
   const [billing, tools] = await Promise.all([
     query<{ id: string }>(`SELECT id FROM organizations WHERE billing_source = 'tiendanube' AND external_subscription_id = $1`, [storeId]),
     query<{ organization_id: string; is_enabled: boolean; headers: EncryptedHeader[] | null }>(
@@ -42,6 +43,9 @@ export async function findTiendanubeOrganization(storeId: string): Promise<Store
   if (ids.length === 0) return { kind: 'none' };
   return ids.length === 1 ? { kind: 'found', organizationId: ids[0]! } : { kind: 'ambiguous', organizationIds: ids };
 }
+
+/** web-111: busca de qué organización es una tienda */
+export const findTiendanubeOrganization = systemScoped('webhook-lookup', findTiendanubeOrganizationUnscoped);
 
 /** Todos los contactos de la organización con ese correo o teléfono (uno por canal), el más reciente primero. */
 export async function findContactsOfBuyer(
@@ -107,7 +111,8 @@ export async function recordPaidStoreOrder(order: PaidStoreOrder): Promise<{ id:
      ORDER BY f.at DESC NULLS LAST, c.last_message_at DESC NULLS LAST, c.id LIMIT 1`,
     [order.organizationId, order.contactIds, paidAt.toISOString()]
   );
-  const saved = await query<{ id: string; created: boolean }>(
+  // El mismo pedido puede estar guardado por otra organización: el WHERE del upsert decide
+  const saved = await systemQuery('store-order-upsert')<{ id: string; created: boolean }>(
     `WITH o AS (
        INSERT INTO store_orders AS so (organization_id, platform, store_id, external_order_id, conversation_id, total, currency, paid_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)

@@ -14,6 +14,7 @@
 import path from 'path';
 import fs from 'fs';
 import { query } from '../config/database';
+import { systemScoped } from '../config/rls-context';
 import { notificationLanguage } from '../services/notification.service';
 import { deletionNotExecutedText } from '../services/notification-texts';
 import { AppError } from '../middleware/errorHandler';
@@ -29,7 +30,8 @@ interface AppointmentReminder {
   contact_name: string | null;
 }
 
-async function checkReminders(): Promise<void> {
+/** Barre las citas de todas las organizaciones. */
+const checkReminders = systemScoped('cron-appointment-reminders', async (): Promise<void> => {
   const now = new Date();
   const windowEnd = new Date(now.getTime() + 30 * 60 * 1000); // 30 min from now
 
@@ -76,7 +78,7 @@ async function checkReminders(): Promise<void> {
       console.error(`[reminder-worker] Error processing reminder for ${appt.id}:`, (err as Error).message);
     }
   }
-}
+});
 
 /** A scheduled deletion that cannot run because the organization has sub-accounts: not retried. */
 async function closeBlockedDeletion(requestId: string, orgId: string, userId: string | null): Promise<void> {
@@ -112,7 +114,8 @@ async function closeBlockedDeletion(requestId: string, orgId: string, userId: st
 
 let lastCleanupDate = '';
 
-async function runDailyCleanup(): Promise<void> {
+/** Limpieza diaria de toda la plataforma. */
+const runDailyCleanup = systemScoped('cron-daily-cleanup', async (): Promise<void> => {
   const today = new Date().toISOString().split('T')[0];
   if (today === lastCleanupDate) return; // Already ran today
   lastCleanupDate = today;
@@ -195,7 +198,7 @@ async function runDailyCleanup(): Promise<void> {
   } catch (err) {
     console.error('[cleanup] Failed to process scheduled deletions:', (err as Error).message);
   }
-}
+});
 
 let reminderInterval: ReturnType<typeof setInterval> | null = null;
 

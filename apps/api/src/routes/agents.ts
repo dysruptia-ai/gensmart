@@ -38,6 +38,7 @@ import {
 } from '../services/tool-loop.service';
 import { z } from 'zod';
 import multer from 'multer';
+import { keepContext } from '../middleware/rlsContext';
 import path from 'path';
 import { detectImageMime } from '../services/image-sniff';
 import { unlinkInside } from '../services/upload-paths';
@@ -1348,7 +1349,7 @@ router.post(
     }
     next();
   },
-  uploadAvatar.single('avatar'),
+  keepContext(uploadAvatar.single('avatar')),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     const file = req.file;
     const removeFile = async (): Promise<void> => {
@@ -1426,7 +1427,7 @@ router.post(
     }
     next();
   },
-  uploadKnowledge.single('file'),
+  keepContext(uploadKnowledge.single('file')),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     const uploaded = req.file;
     // Any exit without a stored knowledge row must not leave the uploaded file on disk.
@@ -2394,7 +2395,7 @@ router.patch(
            WHERE id = $1 AND organization_id = $2
            RETURNING inbox_paused_at, inbox_paused_by
          )
-         SELECT upd.inbox_paused_at, u.name AS inbox_paused_by_name FROM upd LEFT JOIN users u ON u.id = upd.inbox_paused_by`,
+         SELECT upd.inbox_paused_at, app_user_name(upd.inbox_paused_by) AS inbox_paused_by_name FROM upd`,
         [agentId, req.org!.id, paused, req.user!.userId]
       );
       const row = r.rows[0];

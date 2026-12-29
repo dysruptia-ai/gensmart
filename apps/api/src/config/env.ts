@@ -37,6 +37,11 @@ export const env = {
   NODE_ENV: optionalEnv('NODE_ENV', 'development'),
   PORT: parseInt(optionalEnv('PORT', '4000'), 10),
   DATABASE_URL: optionalEnv('DATABASE_URL', 'postgresql://gensmart:gensmart@localhost:5432/gensmart'),
+  /**
+   * web-111: `strict` = sin contexto de organización, la base no devuelve nada (web-111b). Sin definir =
+   * observación. Para volver atrás: quitar la variable y reiniciar la API.
+   */
+  RLS_MODE: process.env['RLS_MODE'] === 'strict' ? 'strict' : 'observe',
   REDIS_URL: optionalEnv('REDIS_URL', 'redis://localhost:6379'),
   JWT_ACCESS_SECRET: optionalEnv('JWT_ACCESS_SECRET', DEV_JWT_ACCESS_SECRET),
   JWT_REFRESH_SECRET: optionalEnv('JWT_REFRESH_SECRET', DEV_JWT_REFRESH_SECRET),

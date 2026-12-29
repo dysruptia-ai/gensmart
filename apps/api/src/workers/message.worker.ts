@@ -1,6 +1,7 @@
 import { Worker, Job } from 'bullmq';
 import { createBullConnection } from '../config/queues';
 import { query } from '../config/database';
+import { runOrgJob } from '../services/org-lookup.service';
 import { contactPhoneFromConversation, getMinimumPlanForChannel, limitsForAgent, resolveAgentLlmModel } from '@gensmart/shared';
 import { chat, ChatMessage, ToolCall, type ContentPart, supportsVision } from '../services/llm.service';
 import { checkAiCostAlert } from '../services/ai-cost.service';
@@ -1147,8 +1148,11 @@ function notifyClients(
   }
 }
 
+const runMessageJob = (job: Job<MessageJobData>): Promise<void> =>
+  runOrgJob('message', job.data.organizationId, job.data.conversationId, () => processMessage(job));
+
 export function startMessageWorker(): Worker<MessageJobData> {
-  const worker = new Worker<MessageJobData>('message-processing', processMessage, {
+  const worker = new Worker<MessageJobData>('message-processing', runMessageJob, {
     connection: createBullConnection(),
     concurrency: 5,
   });
@@ -1165,4 +1169,4 @@ export function startMessageWorker(): Worker<MessageJobData> {
 }
 
 /** Solo para los tests :db (web-45): procesar un trabajo sin levantar el Worker de BullMQ. */
-export const processMessageForTests = processMessage;
+export const processMessageForTests = runMessageJob;

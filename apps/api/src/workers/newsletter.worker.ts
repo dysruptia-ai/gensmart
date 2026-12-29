@@ -2,8 +2,9 @@
  * Newsletter Worker (web-63): cola 'newsletter-sending', un trabajo por campaña, de a uno.
  * El envío y la protección contra duplicados viven en `newsletter-campaigns.service.ts`.
  */
-import { Worker } from 'bullmq';
+import { Worker, Job } from 'bullmq';
 import { createBullConnection, newsletterQueue } from '../config/queues';
+import { systemScoped, withSystemContext } from '../config/rls-context';
 import { env } from '../config/env';
 import { sendEmail } from '../config/email';
 import { processCampaign, sendingCampaignIds } from '../services/newsletter-campaigns.service';
@@ -23,7 +24,8 @@ export async function enqueueCampaign(campaignId: string): Promise<void> {
 export function startNewsletterWorker(): void {
   worker = new Worker<NewsletterJobData>(
     'newsletter-sending',
-    async (job) => {
+    // La lista de correo es de la plataforma, no de una organización
+    systemScoped('newsletter', async (job: Job<NewsletterJobData>) => {
       const result = await processCampaign(job.data.campaignId, {
         send: (msg) =>
           sendEmail({
@@ -38,7 +40,7 @@ export function startNewsletterWorker(): void {
         mailto: env.NEWSLETTER_UNSUBSCRIBE_MAILTO,
       });
       console.log(`[newsletter-worker] Campaign ${job.data.campaignId}: ${result.sent} sent, ${result.failed} failed, ${result.skipped} skipped`);
-    },
+    }),
     { connection: createBullConnection(), concurrency: 1 }
   );
   worker.on('failed', (job, err) => {
@@ -46,7 +48,7 @@ export function startNewsletterWorker(): void {
   });
 
   // Campañas que quedaron enviándose (reinicio de la API o de Redis): se retoman sin reenviar
-  void sendingCampaignIds()
+  void withSystemContext('newsletter', () => sendingCampaignIds())
     .then((ids) => Promise.all(ids.map((id) => enqueueCampaign(id))))
     .catch((err) => console.error('[newsletter-worker] Resume failed:', (err as Error).message));
   console.log('[newsletter-worker] Started');

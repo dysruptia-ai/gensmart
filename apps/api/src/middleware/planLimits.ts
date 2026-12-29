@@ -1,7 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
-import { query } from '../config/database';
+import { query, systemQuery } from '../config/database';
 import { billingFamily } from '../services/billing-family.service';
 import { getMinimumPlanForChannel, isChannelAllowedOnPlan, limitsForAgent, planLimitsOf } from '@gensmart/shared';
+
+/** Los topes se cuentan sobre toda la familia (madre + subcuentas). */
+const familyQuery = systemQuery('plan-limits-family');
 
 // ── Agent limit ────────────────────────────────────────────────────────────────
 
@@ -17,7 +20,7 @@ export function checkAgentLimit() {
 
       // web-60: los agentes de toda la familia (madre + subcuentas) contra el plan de la madre
       const { orgIds } = await billingFamily(req.user!.orgId);
-      const result = await query<{ count: string }>(
+      const result = await familyQuery<{ count: string }>(
         // web-65: el agente de demo del socio no cuenta en el límite del plan
         "SELECT COUNT(*) as count FROM agents WHERE organization_id = ANY($1::uuid[]) AND status != 'deleted' AND partner_demo_of IS NULL",
         [orgIds]
@@ -53,7 +56,7 @@ export function checkKnowledgeLimit() {
       const { orgIds } = await billingFamily(req.user!.orgId);
       const agentId = typeof req.params['id'] === 'string' ? req.params['id'] : null;
       const demo = agentId
-        ? (await query<{ partner_demo_of: string | null }>(
+        ? (await familyQuery<{ partner_demo_of: string | null }>(
             'SELECT partner_demo_of FROM agents WHERE id = $1 AND organization_id = ANY($2::uuid[])',
             [agentId, orgIds]
           )).rows[0]
@@ -72,7 +75,7 @@ export function checkKnowledgeLimit() {
             "SELECT COUNT(*) as count FROM knowledge_files WHERE agent_id = $1 AND status != 'deleted'",
             [agentId]
           )
-        : await query<{ count: string }>(
+        : await familyQuery<{ count: string }>(
             `SELECT COUNT(*) as count FROM knowledge_files kf
              JOIN agents a ON kf.agent_id = a.id
              WHERE a.organization_id = ANY($1::uuid[]) AND kf.status != 'deleted' AND a.partner_demo_of IS NULL`,

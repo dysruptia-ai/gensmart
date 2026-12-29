@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { validateAdminPresets } from '@gensmart/shared';
 import { requireAuth } from '../middleware/auth';
 import { requireSuperAdmin } from '../middleware/superAdmin';
+import { systemContext } from '../middleware/rlsContext';
 import { validate } from '../middleware/validate';
 import { query, getClient } from '../config/database';
 import type { PoolClient } from 'pg';
@@ -61,6 +62,8 @@ const router = Router();
 // All admin routes require auth + super admin
 router.use(requireAuth);
 router.use(requireSuperAdmin);
+// web-111: Admin trabaja con todas las organizaciones
+router.use(systemContext('admin'));
 
 // Organization ids are UUIDs: anything else is a 404 before it reaches the database (GET, PUT plan,
 // DELETE, reset-2fa). Scoped to /organizations/:id because /mcp-providers/:id uses slugs.

@@ -4,9 +4,10 @@ import { query, getClient } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { avatarFilenameFromUrl, unlinkInside } from './upload-paths';
 import { disconnectOrg } from '../config/websocket';
+import { systemScoped } from '../config/rls-context';
 
 /** An organization with sub-accounts cannot be deleted until they are removed. Throws 409 HAS_SUB_ACCOUNTS. */
-export async function assertNoSubAccounts(orgId: string): Promise<void> {
+async function assertNoSubAccountsUnscoped(orgId: string): Promise<void> {
   const result = await query(
     'SELECT 1 FROM sub_accounts WHERE parent_organization_id = $1 LIMIT 1',
     [orgId]
@@ -16,11 +17,14 @@ export async function assertNoSubAccounts(orgId: string): Promise<void> {
   }
 }
 
+/** web-111: la relación con las subcuentas cruza organizaciones */
+export const assertNoSubAccounts = systemScoped('account-deletion', assertNoSubAccountsUnscoped);
+
 /**
  * Performs the full account deletion in a transaction.
  * Order matters — foreign key constraints must be respected.
  */
-export async function performAccountDeletion(orgId: string): Promise<void> {
+async function performAccountDeletionUnscoped(orgId: string): Promise<void> {
   // Before any effect (Stripe, transaction): a parent with sub-accounts is not deleted
   await assertNoSubAccounts(orgId);
 
@@ -251,3 +255,6 @@ export async function performAccountDeletion(orgId: string): Promise<void> {
     client.release();
   }
 }
+
+/** web-111: borra la organización completa y mira si sus personas están en otras */
+export const performAccountDeletion = systemScoped('account-deletion', performAccountDeletionUnscoped);

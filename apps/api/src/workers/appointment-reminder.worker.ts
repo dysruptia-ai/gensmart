@@ -6,6 +6,7 @@
  */
 import { Worker, Job } from 'bullmq';
 import { appointmentReminderQueue, createBullConnection } from '../config/queues';
+import { withOrigin, withSystemContext } from '../config/rls-context';
 import { runPendingOffer, sweepDueOffers } from '../services/appointment-replies.service';
 import { runAppointmentReminder, sweepDueReminders, type AppointmentJobKind } from '../services/appointment-reminder.service';
 
@@ -20,7 +21,7 @@ const SWEEP_INTERVAL_MS = 5 * 60 * 1000;
 export function startAppointmentReminderWorker(): Worker<ReminderJob> {
   const worker = new Worker<ReminderJob>(
     'appointment-reminders',
-    async (job: Job<ReminderJob>) => {
+    (job: Job<ReminderJob>) => withOrigin('worker:appointment-reminder', async () => {
       if (job.data.kind === 'offer') {
         const offer = await runPendingOffer(job.data.reminderId);
         console.log(`[appt-reminder] Offer ${job.data.reminderId}: ${offer.status}`);
@@ -28,7 +29,7 @@ export function startAppointmentReminderWorker(): Worker<ReminderJob> {
       }
       const outcome = await runAppointmentReminder(job.data.reminderId);
       console.log(`[appt-reminder] Reminder ${job.data.reminderId}: ${outcome}`);
-    },
+    }),
     // Los que se adelantan por el horario silencioso caen juntos en el mismo minuto
     { connection: createBullConnection(), concurrency: 10 }
   );
@@ -38,7 +39,7 @@ export function startAppointmentReminderWorker(): Worker<ReminderJob> {
 
   const timer = setInterval(() => {
     const hasJob = async (jobId: string) => !!(await appointmentReminderQueue.getJob(jobId));
-    Promise.all([sweepDueReminders(hasJob), sweepDueOffers(hasJob)])
+    withSystemContext('sweep-appointment-reminders', () => Promise.all([sweepDueReminders(hasJob), sweepDueOffers(hasJob)]))
       .then(([reminders, offers]) => {
         const n = reminders + offers;
         if (n) console.log(`[appt-reminder] Sweep ran ${n} job(s)`);

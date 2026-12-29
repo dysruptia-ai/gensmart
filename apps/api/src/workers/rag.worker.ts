@@ -2,6 +2,7 @@ import { Worker, Job } from 'bullmq';
 import fs from 'fs';
 import { createBullConnection } from '../config/queues';
 import { query } from '../config/database';
+import { runOrgJob } from '../services/org-lookup.service';
 import { chunkText, storeChunks } from '../services/rag.service';
 
 interface RagJobData {
@@ -112,7 +113,7 @@ async function processRagJob(job: Job<RagJobData>): Promise<void> {
 }
 
 export function startRagWorker(): Worker<RagJobData> {
-  const worker = new Worker<RagJobData>('rag-processing', processRagJob, {
+  const worker = new Worker<RagJobData>('rag-processing', (job) => runOrgJob('rag', job.data.organizationId, null, () => processRagJob(job)), {
     connection: createBullConnection(),
     concurrency: 2,
   });

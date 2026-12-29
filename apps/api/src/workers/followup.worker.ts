@@ -5,6 +5,7 @@
  */
 import { Worker, Job } from 'bullmq';
 import { createBullConnection, followupQueue } from '../config/queues';
+import { withOrigin, withSystemContext } from '../config/rls-context';
 import { runFollowup, sweepDueFollowups } from '../services/proactive-followup.service';
 
 interface FollowupJob {
@@ -18,7 +19,7 @@ export function startFollowupWorker(): Worker<FollowupJob> {
   const worker = new Worker<FollowupJob>(
     'agent-followups',
     async (job: Job<FollowupJob>) => {
-      const outcome = await runFollowup(job.data.followupId);
+      const outcome = await withOrigin('worker:followup', () => runFollowup(job.data.followupId));
       console.log(`[proactive] Follow-up ${job.data.followupId}: ${outcome}`);
     },
     { connection: createBullConnection(), concurrency: 3 },
@@ -30,7 +31,7 @@ export function startFollowupWorker(): Worker<FollowupJob> {
   if (!started) {
     started = true;
     const timer = setInterval(() => {
-      sweepDueFollowups(async (jobId) => !!(await followupQueue.getJob(jobId)))
+      withSystemContext('sweep-followups', () => sweepDueFollowups(async (jobId) => !!(await followupQueue.getJob(jobId))))
         .then((n) => {
           if (n) console.log(`[proactive] Sweep ran ${n} follow-up(s)`);
         })

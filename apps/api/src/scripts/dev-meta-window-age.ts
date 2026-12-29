@@ -10,6 +10,7 @@
  * Run:  npm run dev:meta-window-age --workspace=apps/api -- --conversation <uuid> [--hours 30]
  */
 import { pool, query } from '../config/database';
+import { withSystemContext } from '../config/rls-context';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 
@@ -63,7 +64,7 @@ async function main(): Promise<void> {
 }
 
 if (require.main === module) {
-  main()
+  withSystemContext('script:dev-meta-window-age', main)
     .catch((err: unknown) => {
       console.error((err as Error).message);
       process.exitCode = 1;

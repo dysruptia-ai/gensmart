@@ -28,8 +28,11 @@ import {
   markTiendanubeCustomer,
   verifyInternalProvisioningSecret,
 } from '../services/tiendanube-provisioning.service';
+import { systemContext } from '../middleware/rlsContext';
 
 const router = Router();
+// web-111: llega sin sesión; el servicio busca la organización de la tienda y sigue con su contexto
+router.use(systemContext('tiendanube-internal'));
 
 const provisionLimiter = rateLimiter({ windowSeconds: 60, maxRequests: 30, keyPrefix: 'tiendanube-provision' });
 const attachLimiter = rateLimiter({ windowSeconds: 60, maxRequests: 30, keyPrefix: 'tiendanube-attach' });

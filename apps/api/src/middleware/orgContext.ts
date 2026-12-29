@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import { query } from '../config/database';
+import { systemQuery } from '../config/database';
+import { withOrgContext } from '../config/rls-context';
 import { resolveEffectiveRole } from './effective-role';
 
 /**
@@ -9,6 +10,9 @@ import { resolveEffectiveRole } from './effective-role';
 export const SQL_SUSPENDED_BY_ADMIN = (o: string): string => `(${o}.suspended_by_admin_at IS NOT NULL OR EXISTS (
                 SELECT 1 FROM sub_accounts sa_adm JOIN organizations p_adm ON p_adm.id = sa_adm.parent_organization_id
                  WHERE sa_adm.child_organization_id = ${o}.id AND p_adm.suspended_by_admin_at IS NOT NULL))`;
+
+// La membresía puede venir de la cuenta madre: esta consulta es anterior al contexto
+const query = systemQuery('org-context');
 
 interface OrgRow {
   id: string;
@@ -72,7 +76,8 @@ export async function orgContext(req: Request, res: Response, next: NextFunction
       is_suspended: row.is_suspended,
       suspended_by_admin: row.is_suspended && row.suspended_by_admin,
     };
-    next();
+    // web-111: el resto de la petición solo ve las filas de esta organización
+    withOrgContext(row.id, () => next());
   } catch (err) {
     next(err);
   }

@@ -22,6 +22,7 @@ import { checkContactLimit } from './contact.service';
 import { notifyContactLimitReached } from './usage.service';
 import { isOwnWamid } from './own-wamids';
 import { notRevokedSql } from './team-messages';
+import { withOrgOf } from './org-lookup.service';
 
 export const HUMAN_IDLE_MINUTES = { default: 10, min: 3, max: 60 } as const;
 export const HUMAN_IDLE_OPTIONS = [3, 5, 10, 15, 30, 60] as const;
@@ -401,6 +402,11 @@ async function processOneEcho(
  * Marca `processed_at`; un error deja la fila sin procesar con el nombre del error (nunca datos personales).
  */
 export async function processEchoPayload(payloadId: string, deps: EchoDeps = defaultEchoDeps): Promise<EchoResult> {
+  // web-111: con la organización del número
+  return withOrgOf('coexistencePayload', payloadId, () => processEchoPayloadInOrg(payloadId, deps));
+}
+
+async function processEchoPayloadInOrg(payloadId: string, deps: EchoDeps): Promise<EchoResult> {
   const r = await deps.query<PayloadRow>(
     `SELECT id, organization_id, agent_id, field, payload, processed_at FROM coexistence_sync_payloads WHERE id = $1`,
     [payloadId],

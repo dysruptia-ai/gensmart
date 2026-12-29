@@ -1,5 +1,5 @@
 import { redis } from '../config/redis';
-import { query } from '../config/database';
+import { query, systemQuery } from '../config/database';
 import { PARTNER_PROGRAM, USAGE_WARNING_PERCENT, planLimitsOf } from '@gensmart/shared';
 import { createNotification } from './notification.service';
 import { usage100Text, usage80Text, whatsappMetaCostText } from './notification-texts';
@@ -24,7 +24,8 @@ function getMonthSuffix(): string {
 }
 
 async function getOrgPlan(orgId: string): Promise<string> {
-  const result = await query<{ plan: string }>(
+  // La que paga puede ser la cuenta principal
+  const result = await systemQuery('billing-family')<{ plan: string }>(
     `SELECT plan FROM organizations WHERE id = $1`,
     [orgId]
   );

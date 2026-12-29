@@ -10,6 +10,7 @@
  *       npm run backfill:cancel-at --workspace=apps/api               (escribe)
  */
 import { pool, query } from '../config/database';
+import { withSystemContext } from '../config/rls-context';
 import { stripe } from '../config/stripe';
 import { subscriptionCancelAt } from '../services/billing-checkout';
 
@@ -39,6 +40,6 @@ async function main(): Promise<void> {
   console.log(`Revisadas: ${rows.length} · con cambio: ${changed} · con error: ${failed}${dryRun ? ' (sin escribir)' : ''}`);
 }
 
-main()
+withSystemContext('script:backfill-cancel-at', main)
   .catch((err) => { console.error(err); process.exitCode = 1; })
   .finally(() => { void pool.end(); });

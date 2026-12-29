@@ -13,8 +13,11 @@ import { Router, Request, Response } from 'express';
 import { rateLimiter } from '../middleware/rateLimiter';
 import { env } from '../config/env';
 import { createCallbackTicket, consumeStateAgentId } from '../services/mcp-oauth.service';
+import { systemContext } from '../middleware/rlsContext';
 
 const router = Router();
+// web-111: vuelve del proveedor sin sesión: solo busca la sesión de conexión
+router.use(systemContext('mcp-oauth-callback'));
 
 const callbackLimiter = rateLimiter({ windowSeconds: 60, maxRequests: 30, keyPrefix: 'mcp-oauth-callback' });
 

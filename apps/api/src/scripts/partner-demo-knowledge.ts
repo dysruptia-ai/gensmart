@@ -8,6 +8,7 @@
  * Necesita Redis (la cola de lectura de páginas) además de Postgres.
  */
 import { pool, query } from '../config/database';
+import { withSystemContext } from '../config/rls-context';
 import { scrapingQueue } from '../config/queues';
 import { addDemoKnowledge, missingDemoUrls } from '../services/partner-panel.service';
 
@@ -33,7 +34,7 @@ async function main(): Promise<void> {
   console.log(`Agentes de demo: ${rows.length} · páginas ${dryRun ? 'por agregar' : 'agregadas'}: ${added}`);
 }
 
-main()
+withSystemContext('script:partner-demo-knowledge', main)
   .catch((err) => {
     console.error(err);
     process.exitCode = 1;

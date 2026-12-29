@@ -4,8 +4,11 @@ import { sendEmail } from '../config/email';
 import { wrapInternalHtml } from '../emails';
 import { rateLimiter } from '../middleware/rateLimiter';
 import { handleDocsFeedback } from '../services/docs-feedback.service';
+import { systemContext } from '../middleware/rlsContext';
 
 const router = Router();
+// web-111: formulario público
+router.use(systemContext('docs-feedback'));
 
 /**
  * 10 ratings per IP every 15 minutes. The Redis counter is keyed by a hash of the IP
