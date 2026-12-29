@@ -4,7 +4,7 @@ title: "Gana la visita: así atiende un agente al interesado que escribió a tre
 description: "Del primer mensaje por un apartamento a la visita agendada con tu asesor: qué hace el agente en cada momento y dónde entra una persona."
 seoTitle: "Atender interesados inmobiliarios antes que la competencia"
 date: "2026-03-08"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 6
@@ -34,7 +34,7 @@ Si el interés es alto, el agente ofrece horarios libres de la agenda de tu ases
 
 ## ¿Qué sigue en manos de una persona?
 
-El precio, la negociación y el cierre. El agente no negocia ni promete condiciones. Tampoco cambia ni cancela visitas hoy: si el interesado quiere mover la cita, el agente pasa la conversación al asesor con el resumen. Y no escribe primero: responde cuando el interesado escribe, y en WhatsApp dentro de las 24 horas desde su último mensaje.
+El precio, la negociación y el cierre. El agente no negocia ni promete condiciones. No cancela visitas por su cuenta. En Pro y Enterprise, con los recordatorios de cita activados, puede mover una visita: ofrece dos horarios libres y cambia la misma visita. En los demás planes, si el interesado quiere otro horario, la conversación pasa a tu asesor con el resumen. En los planes Pro y Enterprise retoma a quien dejó de responder y manda recordatorios de cita; en los demás, responde cuando el interesado escribe. No hace envíos masivos ni campañas. En WhatsApp, pasadas 24 horas del último mensaje, solo puede escribir con una plantilla aprobada por Meta.
 
 ## ¿Cuándo conviene que el asesor tome la conversación?
 

@@ -4,7 +4,7 @@ title: "Atención en festivos, fines de semana y picos de demanda sin armar turn
 description: "Los clientes escriben cuando pueden, no cuando tu equipo descansa. Cómo cubrir los días de menos personal y qué dejar listo para el siguiente día hábil."
 seoTitle: "Atención en festivos, fines de semana y picos de demanda"
 date: "2026-09-04"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "atencion"
 sub: "atencion"
 read: 6
@@ -27,7 +27,7 @@ Porque duran más y son menos predecibles. Una noche se cubre con un mensaje y u
 
 ## ¿Qué se deja para el siguiente día hábil?
 
-Todo lo que pide criterio humano: cotizaciones a medida, reclamos, excepciones, cambios en pedidos o citas. El agente no cancela ni reprograma citas, y las decisiones sobre dinero o condiciones las toma una persona. Lo que sí hace es dejar cada caso resumido en la bandeja, con el puntaje del contacto, para que el equipo empiece por lo más importante.
+Todo lo que pide criterio humano: cotizaciones a medida, reclamos, excepciones, cambios en pedidos o citas. El agente no cancela citas por su cuenta; en Pro y Enterprise, con los recordatorios de cita activados, sí puede moverlas a otro horario libre. Las decisiones sobre dinero o condiciones las toma una persona. Lo que sí hace es dejar cada caso resumido en la bandeja, con el puntaje del contacto, para que el equipo empiece por lo más importante.
 
 ## ¿Cómo se manejan los picos?
 

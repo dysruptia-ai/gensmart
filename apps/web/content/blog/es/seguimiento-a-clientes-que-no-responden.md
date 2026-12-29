@@ -4,7 +4,7 @@ title: "Seguimiento a clientes que dejaron de responder: cuándo insistir y cuá
 description: "La mayoría de las ventas se pierden por silencio, no por rechazo. Cómo hacer seguimiento sin volverse molesto."
 seoTitle: "Seguimiento a clientes que no responden: cuándo insistir"
 date: "2026-04-22"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "crm"
 sub: "crm"
 read: 5
@@ -28,3 +28,5 @@ Después de un par de intentos sin respuesta, se cierra con un mensaje amable qu
 :::nota
 Si la persona pide que no le escribas más, el agente lo respeta y lo deja registrado. Sin excepciones.
 :::
+
+Sigue con [seguimiento proactivo: tu agente retoma las conversaciones que se enfrían](/blog/seguimiento-proactivo-agente-de-ia).

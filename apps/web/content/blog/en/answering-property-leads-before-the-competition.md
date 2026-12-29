@@ -4,7 +4,7 @@ title: "Win the viewing: how an agent handles the lead who wrote to three agenci
 description: "From the first message about an apartment to the viewing booked with your advisor: what the agent does at each moment and where a person steps in."
 seoTitle: "Answering property leads before the competition | GenSmart"
 date: "2026-03-08"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 6
@@ -34,7 +34,7 @@ If interest is high, the agent offers free times from your advisor's calendar an
 
 ## What stays with a person?
 
-Price, negotiation and closing. The agent does not negotiate or promise terms. It does not change or cancel viewings today either: if the lead wants to move the appointment, the agent hands the conversation to the advisor with the summary. And it does not write first: it replies when the lead writes, and on WhatsApp within 24 hours of their last message.
+Price, negotiation and closing. The agent does not negotiate or promise terms. It does not cancel viewings on its own. On Pro and Enterprise, with appointment reminders turned on, it can move one: it offers two free slots and changes the same viewing. On the other plans, if the lead wants another time, the conversation goes to your advisor with the summary. On the Pro and Enterprise plans it picks up with whoever stopped replying and sends appointment reminders; on the others, it replies when the lead writes. It does not send bulk messages or campaigns. On WhatsApp, once 24 hours have passed since the last message, it can only write with a template approved by Meta.
 
 ## When should the advisor take over the conversation?
 

@@ -36,7 +36,7 @@ const RULES: Record<Rule, (v: unknown) => boolean> = {
  * - promo_banner_click: barra de anuncio del sitio.
  * - contact_sales: /contacto (type demo|partner|directorio|recomendacion|comunidad) y diálogo de ventas (type sales).
  * - agent_created: asistente de agentes (`template` = plantilla elegida, si hay).
- * - whatsapp_click (web-90): enlace de WhatsApp del sitio. `location` = header (solo escritorio) | footer | contact |
+ * - whatsapp_click (web-90): enlace de WhatsApp del sitio. `location` = footer (ícono y enlace) | contact |
  *   faq (web-108: botón de las preguntas del chatbot, la API y el link de WhatsApp).
  * - chat_widget_open (web-90): la persona abre el widget de chat del sitio (clic o teclado en la burbuja;
  *   `widget.js` emite `gensmart:widget-open`). `page` = tipo de página (`sitePageType`), nunca la ruta.

@@ -4,7 +4,7 @@ title: "Lo que una recepción repite todo el día y un agente puede responder (y
 description: "Servicios, horarios, preparación y citas sí. Consejo médico no. Cómo repartir el trabajo entre el agente y tu recepción en una clínica."
 seoTitle: "Qué responde un agente en una clínica y qué nunca debe"
 date: "2026-01-22"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 5
@@ -27,7 +27,7 @@ Casi siempre lo mismo: qué servicios hay, en qué horario atienden, dónde qued
 
 ## ¿Qué no debe hacer nunca?
 
-No diagnostica, no recomienda tratamientos y no opina sobre síntomas. Si un paciente escribe algo clínico o delicado, el agente no improvisa: lo pasa a tu equipo con el resumen. Tampoco cancela ni mueve citas hoy: cuando el paciente quiere cambiarla, la conversación va a recepción. Y no escribe primero ni manda recordatorios, porque responde cuando el paciente escribe, y en WhatsApp solo dentro de las 24 horas siguientes a su último mensaje.
+No diagnostica, no recomienda tratamientos y no opina sobre síntomas. Si un paciente escribe algo clínico o delicado, el agente no improvisa: lo pasa a tu equipo con el resumen. No cancela citas por su cuenta. En Pro y Enterprise, con los recordatorios de cita activados, puede mover una cita: ofrece dos horarios libres y cambia la misma cita. En los demás planes, si el paciente quiere otro horario, la conversación pasa a recepción con el resumen. En los planes Pro y Enterprise retoma a quien dejó de responder y manda recordatorios de cita; en los demás, responde cuando el paciente escribe. No hace envíos masivos ni campañas. En WhatsApp, pasadas 24 horas del último mensaje, solo puede escribir con una plantilla aprobada por Meta.
 
 ## ¿Qué pasa con los datos de los pacientes?
 

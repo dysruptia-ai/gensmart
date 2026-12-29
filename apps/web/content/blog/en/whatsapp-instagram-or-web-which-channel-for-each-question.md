@@ -4,7 +4,7 @@ title: "WhatsApp, Instagram or web: which channel handles each type of question 
 description: "Not every customer writes from the same place or with the same intent. What tends to work best in each channel and how to keep a single history."
 seoTitle: "WhatsApp, Instagram or web: which channel for each question"
 date: "2026-08-27"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "whatsapp"
 sub: "marketing"
 read: 6
@@ -32,7 +32,7 @@ Those from someone reading your page who has a specific doubt before deciding: h
 - <strong>Instagram:</strong> short questions, short answers and a clear step at the end.
 - <strong>Website:</strong> decision doubts, explained answers, the option to book.
 
-A practical detail about WhatsApp: the agent replies within the 24-hour window from the customer's last message and does not write first. That is why the first exchange should resolve as much as possible, and the customer should know what happens if they do not write back that same day.
+A practical detail about WhatsApp: the agent replies within the 24-hour window from the customer's last message. On the Pro and Enterprise plans it also picks up with whoever stopped replying, and outside that window it needs a template approved by Meta. That is why the first exchange should resolve as much as possible, and the customer should know what happens if they do not write back that same day.
 
 ## Which channel should you prioritize?
 

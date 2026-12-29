@@ -18,9 +18,7 @@
       "pricing": "Pricing",
       "resources": "Resources",
       "login": "Log in",
-      "trial": "Start your free trial",
-      "whatsapp": "WhatsApp",
-      "whatsappLabel": "Message us on WhatsApp (opens in a new tab)"
+      "trial": "Start your free trial"
     },
     "menu": {
       "product": {
@@ -1620,7 +1618,7 @@
         "c2": "You and the agent in the same conversation",
         "c2Text": "When you reply from the phone, the agent steps aside. If the customer is left waiting, it steps back in after the time you choose.",
         "c3": "Imported from the WhatsApp Business app",
-        "c3Text": "When you connect, GenSmart brings your contacts and up to 6 months of individual chats, if you agree to share them on the phone.",
+        "c3Text": "When you connect, GenSmart brings your phone's contacts and up to 6 months of individual chats, if you agree to share them on the phone.",
         "c4": "After-hours coverage",
         "c4Text": "Nights, weekends and rush hours: the agent answers prices, hours and booking while you attend people in person.",
         "note": "Available on the Pro and Enterprise plans."
@@ -1642,18 +1640,19 @@
         "title": "How to connect it",
         "i1": "Open My agents, choose the agent and go to Channels.",
         "i2": "On the “WhatsApp Business app” card, press “Connect my WhatsApp Business”.",
-        "i3": "Sign in to Meta, choose the number that is in the app and confirm on the phone.",
-        "i4": "Accept sharing the history and you are done: the card shows “Coexistence active”.",
+        "i3": "Sign in to Meta, type your app's number in the field for a new number and choose the business portfolio. Then scan or type in the app the code shown on the computer.",
+        "i4": "Accept sharing the history, confirm the account details and permissions, and you are done: the card shows “Coexistence active”.",
         "outro": "The full guide, with requirements and common problems, is in [[guide|the coexistence guide]]. For the full explanation, read [[article|the blog article]]."
       },
       "know": {
         "title": "What to know before you connect",
         "i1": "Open the app at least every 14 days. Otherwise Meta disconnects coexistence.",
-        "i2": "Broadcast lists, disappearing messages and “view once” messages are turned off in the app.",
+        "i2": "Disappearing messages, “view once” messages and live location are turned off in the app. Broadcast lists become read-only.",
         "i3": "Groups stay in your app but do not move to GenSmart. The agent does not answer in groups or pick up calls.",
         "i4": "Meta unlinks WhatsApp Web and desktop sessions when you connect. You can link them again.",
         "i5": "There is no conversion between a regular API connection and coexistence, in either direction.",
-        "i6": "Messages you send from the app are still free. The agent follows Meta API rates."
+        "i6": "Messages you send from the app are still free. The agent follows Meta API rates.",
+        "i7": "Turn off greeting and away messages in the app, so the customer does not get two replies: the app's and the agent's."
       },
       "plans": {
         "title": "Plans and free trial",
@@ -1675,7 +1674,7 @@
           "q3": "Which plans include it?",
           "a3": "Pro and Enterprise.",
           "q4": "Are all my chats imported?",
-          "a4": "Contacts and up to 6 months of individual chats are imported, with files from the last 14 days, once, and only if you agree to share the history when connecting.",
+          "a4": "Your phone's contacts and up to 6 months of individual chats are imported, with files from the last 14 days, once, and only if you agree to share the history when connecting.",
           "q5": "Does the agent answer in groups?",
           "a5": "No. Groups stay in your app and do not sync with GenSmart.",
           "q6": "What happens if I stop opening the app?",
@@ -2370,7 +2369,7 @@
           },
           "r3": {
             "title": "Cancel and reschedule",
-            "text": "By default the agent books, but does not move or cancel appointments. You make those changes from the calendar. If your system allows it, you can connect it through API."
+            "text": "The agent does not cancel appointments on its own: you do that from the calendar. On Pro and Enterprise, with appointment reminders turned on, it can move them: it offers two free slots and changes the same appointment. On the other plans, you make the change."
           },
           "r4": {
             "title": "When it hands over to a person",
@@ -2649,7 +2648,7 @@
         "faq": {
           "q1": {
             "question": "Does the agent write to my customers first to collect?",
-            "answer": "No. The agent replies when the customer writes. On WhatsApp, it can also only reply within 24 hours of the customer's last message."
+            "answer": "No. The agent does not start collections: it replies when the customer writes. On the Pro and Enterprise plans it does follow up with whoever already talked with it and stopped replying. On WhatsApp, once 24 hours have passed since the customer's last message, it can only write with a template approved by Meta."
           },
           "q2": {
             "question": "How does it know how much each customer owes?",
@@ -2876,7 +2875,7 @@
           },
           "s5": {
             "title": "Hands to reception what needs a person",
-            "text": "If the patient has a clinical question, wants to change or cancel their appointment, or the case is sensitive, the agent hands the full conversation to your team, with the summary.",
+            "text": "If the patient has a clinical question, wants to cancel their appointment, or the case is sensitive, the agent hands the full conversation to your team, with the summary.",
             "result": "Your team handles only what needs judgment"
           }
         },
@@ -2891,7 +2890,7 @@
           },
           "q3": {
             "question": "Can it cancel or reschedule an appointment?",
-            "answer": "Not today. When a patient wants to change it, the agent hands the conversation to reception with the summary."
+            "answer": "It does not cancel appointments on its own. On the Pro and Enterprise plans, with appointment reminders turned on, it can move one: it offers two free slots and changes the same appointment. On the other plans, and to cancel, the agent hands the conversation to reception with the summary."
           },
           "q4": {
             "question": "Does it send reminders or write to patients first?",
@@ -3014,7 +3013,7 @@
           },
           "q4": {
             "question": "Can it cancel or reschedule a viewing?",
-            "answer": "Not today. When the lead wants to change it, the agent hands the conversation to your advisor with the summary."
+            "answer": "It does not cancel viewings on its own. On the Pro and Enterprise plans, with appointment reminders turned on, it can move one: it offers two free slots and changes the same viewing. On the other plans, and to cancel, the agent hands the conversation to your advisor with the summary."
           },
           "q5": {
             "question": "Does it write first or follow up with leads?",
@@ -3137,7 +3136,7 @@
           },
           "q5": {
             "question": "Can it cancel or reschedule a visit?",
-            "answer": "Not today. When the person wants to change it, the agent hands the conversation to your team with the summary."
+            "answer": "It does not cancel visits on its own. On the Pro and Enterprise plans, with appointment reminders turned on, it can move one: it offers two free slots and changes the same visit. On the other plans, and to cancel, the agent hands the conversation to your team with the summary."
           },
           "q6": {
             "question": "Does it write first or notify that the technician is on the way?",
@@ -3260,7 +3259,7 @@
           },
           "q6": {
             "question": "Can it cancel or reschedule an appointment?",
-            "answer": "Not today. When the applicant wants to change it, the agent hands the conversation to your team with the summary."
+            "answer": "It does not cancel appointments on its own. On the Pro and Enterprise plans, with appointment reminders turned on, it can move one: it offers two free slots and changes the same appointment. On the other plans, and to cancel, the agent hands the conversation to your team with the summary."
           },
           "q7": {
             "question": "Does it write first or send reminders?",
@@ -3383,7 +3382,7 @@
           },
           "q6": {
             "question": "Can it cancel or reschedule a booking?",
-            "answer": "Not today. When the customer wants to change it, the agent hands the conversation to your team with the summary."
+            "answer": "It does not cancel bookings on its own. On the Pro and Enterprise plans, with appointment reminders turned on, it can move one: it offers two free slots and changes the same booking. On the other plans, and to cancel, the agent hands the conversation to your team with the summary."
           },
           "q7": {
             "question": "Does it write first or send reminders?",
@@ -3506,7 +3505,7 @@
           },
           "q6": {
             "question": "Can it cancel or reschedule an appointment?",
-            "answer": "Not today. When the customer wants to change it, the agent hands the conversation to your team with the summary."
+            "answer": "It does not cancel appointments on its own. On the Pro and Enterprise plans, with appointment reminders turned on, it can move one: it offers two free slots and changes the same appointment. On the other plans, and to cancel, the agent hands the conversation to your team with the summary."
           },
           "q7": {
             "question": "Does it write first or send reminders?",
@@ -3621,7 +3620,7 @@
           },
           "q5": {
             "question": "Can it cancel or reschedule an appointment?",
-            "answer": "Not today. When the person wants to change it, the agent hands the conversation to your team with the summary."
+            "answer": "It does not cancel appointments on its own. On the Pro and Enterprise plans, with appointment reminders turned on, it can move one: it offers two free slots and changes the same appointment. On the other plans, and to cancel, the agent hands the conversation to your team with the summary."
           },
           "q6": {
             "question": "Does it write first or send reminders?",
@@ -3743,7 +3742,7 @@
           },
           "q6": {
             "question": "Can it cancel or reschedule an appointment?",
-            "answer": "Not today. When the person wants to change it, the agent hands the conversation to your team with the summary."
+            "answer": "It does not cancel appointments on its own. On the Pro and Enterprise plans, with appointment reminders turned on, it can move one: it offers two free slots and changes the same appointment. On the other plans, and to cancel, the agent hands the conversation to your team with the summary."
           },
           "q7": {
             "question": "Does it write first or send reminders?",
@@ -3862,7 +3861,7 @@
           },
           "q6": {
             "question": "Can it cancel or reschedule a booking?",
-            "answer": "Not today. When the traveler wants to change it, the agent hands the conversation to your team with the summary."
+            "answer": "It does not cancel bookings on its own. On the Pro and Enterprise plans, with appointment reminders turned on, it can move one: it offers two free slots and changes the same booking. On the other plans, and to cancel, the agent hands the conversation to your team with the summary."
           },
           "q7": {
             "question": "Does it write first or send reminders?",
@@ -3981,7 +3980,7 @@
           },
           "q6": {
             "question": "Can it cancel or reschedule an appointment?",
-            "answer": "Not today. When the person wants to change it, the agent hands the conversation to your team with the summary."
+            "answer": "It does not cancel appointments on its own. On the Pro and Enterprise plans, with appointment reminders turned on, it can move one: it offers two free slots and changes the same appointment. On the other plans, and to cancel, the agent hands the conversation to your team with the summary."
           },
           "q7": {
             "question": "Does it write first or send reminders?",
@@ -4100,7 +4099,7 @@
           },
           "q6": {
             "question": "Can it cancel or reschedule an appointment?",
-            "answer": "Not today. When the person wants to change it, the agent hands the conversation to your team with the summary."
+            "answer": "It does not cancel appointments on its own. On the Pro and Enterprise plans, with appointment reminders turned on, it can move one: it offers two free slots and changes the same appointment. On the other plans, and to cancel, the agent hands the conversation to your team with the summary."
           },
           "q7": {
             "question": "Does it write first or send reminders?",
@@ -4604,7 +4603,7 @@
           },
           "q4": {
             "question": "Does it message customers before they write?",
-            "answer": "It doesn't message people who abandon a cart. If the order started in the conversation and your platform reports changes, it tells the customer when the order is created, changes status or gets a tracking number. On WhatsApp, those updates only go out within 24 hours of the customer's last message."
+            "answer": "It messages people who abandon a cart only if they already talked with the agent, on the Pro and Enterprise plans. If the order started in the conversation and your platform reports changes, it tells the customer when the order is created, changes status or gets a tracking number. On WhatsApp, those updates only go out within 24 hours of the customer's last message."
           },
           "q5": {
             "question": "What does the calculator estimate?",
@@ -4677,7 +4676,7 @@
           "s": "Clinics, beauty and services",
           "h": "Nobody answers the phone and the calendar has gaps",
           "p": "The agent checks your open times, puts the appointment on the GenSmart calendar or your Google Calendar and saves the contact, with no back and forth calls.",
-          "res": "The appointment shows on your calendar without anyone typing it. Your team handles cancelling or rescheduling.",
+          "res": "The appointment shows on your calendar without anyone typing it. Your team handles cancelling; on Pro and Enterprise, the agent can move it to another free slot.",
           "link": "See scheduling",
           "steps": {
             "s1": "I want an assessment this week",
@@ -4755,7 +4754,7 @@
           },
           "l3": {
             "k": "Cancel or reschedule appointments",
-            "v": "Out of the box it checks availability and books. Cancelling or moving an appointment is added by connecting your system through API or MCP, or your team does it."
+            "v": "Out of the box it checks availability and books. On Pro and Enterprise, with appointment reminders turned on, it also moves the appointment to another free slot. Cancelling is added by connecting your system through API or MCP, or your team does it."
           },
           "l4": {
             "k": "When it hands over to a person",
@@ -4767,7 +4766,7 @@
           },
           "l6": {
             "k": "WhatsApp outside the 24 hours",
-            "v": "It is a Meta rule: replies go out within 24 hours of the customer's last message."
+            "v": "It is a Meta rule: free-text replies go out within 24 hours of the customer's last message. After that, it can only write with an approved template, such as the follow-up and reminder ones on Pro and Enterprise."
           }
         }
       },

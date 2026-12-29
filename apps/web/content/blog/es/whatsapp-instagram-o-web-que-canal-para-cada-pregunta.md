@@ -4,7 +4,7 @@ title: "WhatsApp, Instagram o web: qué canal atiende mejor cada tipo de pregunt
 description: "No todos los clientes escriben por el mismo lugar ni con la misma intención. Qué suele resolverse mejor en cada canal y cómo mantener una sola historia."
 seoTitle: "WhatsApp, Instagram o web: qué canal para cada pregunta"
 date: "2026-08-27"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "whatsapp"
 sub: "marketing"
 read: 6
@@ -32,7 +32,7 @@ Las de quien está leyendo tu página y tiene una duda puntual antes de decidir:
 - <strong>Instagram:</strong> preguntas breves, respuesta breve y un paso claro al final.
 - <strong>Web:</strong> dudas de decisión, respuesta explicada, opción de agendar.
 
-Un detalle práctico sobre WhatsApp: el agente responde dentro de la ventana de 24 horas desde el último mensaje del cliente y no escribe primero. Por eso conviene que el primer intercambio resuelva lo más posible, y que el cliente sepa qué pasa si no vuelve a escribir ese mismo día.
+Un detalle práctico sobre WhatsApp: el agente responde dentro de la ventana de 24 horas desde el último mensaje del cliente. En los planes Pro y Enterprise también retoma a quien dejó de responder, y fuera de esa ventana necesita una plantilla aprobada por Meta. Por eso conviene que el primer intercambio resuelva lo más posible, y que el cliente sepa qué pasa si no vuelve a escribir ese mismo día.
 
 ## ¿Qué canal conviene priorizar?
 

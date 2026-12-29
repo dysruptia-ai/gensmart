@@ -4,7 +4,7 @@ title: "What a front desk repeats all day and an agent can answer (and what it n
 description: "Services, hours, preparation and appointments yes. Medical advice no. How to split the work between the agent and your front desk in a clinic."
 seoTitle: "What a clinic agent can answer and what it never should"
 date: "2026-01-22"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 5
@@ -27,7 +27,7 @@ Almost always the same things: which services you offer, what hours you are open
 
 ## What should it never do?
 
-It does not diagnose, recommend treatments or comment on symptoms. If a patient writes something clinical or sensitive, the agent does not improvise: it passes it to your team with the summary. It does not cancel or move appointments today either: when the patient wants to change one, the conversation goes to reception. And it does not write first or send reminders, because it replies when the patient writes, and on WhatsApp only within 24 hours of their last message.
+It does not diagnose, recommend treatments or comment on symptoms. If a patient writes something clinical or sensitive, the agent does not improvise: it passes it to your team with the summary. It does not cancel appointments on its own. On Pro and Enterprise, with appointment reminders turned on, it can move one: it offers two free slots and changes the same appointment. On the other plans, if the patient wants another time, the conversation goes to reception with the summary. On the Pro and Enterprise plans it picks up with whoever stopped replying and sends appointment reminders; on the others, it replies when the patient writes. It does not send bulk messages or campaigns. On WhatsApp, once 24 hours have passed since the last message, it can only write with a template approved by Meta.
 
 ## What about patient data?
 

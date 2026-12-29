@@ -6,14 +6,18 @@
  *   :::nota
  *   Texto del consejo.
  *   :::
- * y se renderiza como `<aside class="note">` con la etiqueta "Consejo" / "Tip".
+ * y se renderiza como `<aside class="note">` con la etiqueta "Consejo" / "Tip", o con otra si va en la
+ * primera línea (`:::nota Ojo`).
+ *
+ * Los enlaces internos se escriben con la ruta pública de ese idioma (`/producto/canales`); si no está en
+ * el registro de rutas, falla el build.
  */
 import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
 import { Marked, type Token, type TokenizerAndRendererExtension, type Tokens } from 'marked';
 import { BLOG_POST_ROUTES, isBlogCategoryId, type BlogCategoryId } from './blog-routes';
-import type { SiteLanguage } from './site-routes';
+import { matchPublicPath, type SiteLanguage } from './site-routes';
 
 const BLOG_DIR = path.join(process.cwd(), 'content', 'blog');
 
@@ -51,7 +55,10 @@ export interface BlogPost extends BlogPostMeta {
   htmlBefore: string;
   htmlAfter: string;
   headings: BlogHeading[];
-  /** Preguntas (`h2` que termina en "?") con su primer párrafo, si hay 2 o más. */
+  /**
+   * Las preguntas (`h3`) de la sección "Preguntas frecuentes" con su respuesta; sin esa sección, los `h2` que
+   * terminan en "?" con su primer párrafo. Solo si hay 2 o más.
+   */
   faq: Array<{ question: string; answer: string }>;
   wordCount: number;
 }
@@ -71,6 +78,9 @@ export function slugify(text: string): string {
     .slice(0, 48);
 }
 
+/** Título de la sección de preguntas de los artículos que la traen aparte. */
+const FAQ_HEADING: Record<SiteLanguage, string> = { es: 'Preguntas frecuentes', en: 'Frequently asked questions' };
+
 const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
 
 /** Texto plano de un HTML corto (títulos, párrafos de la FAQ). */
@@ -82,9 +92,17 @@ function plain(html: string): string {
     .trim();
 }
 
+const TABLE_LABEL: Record<SiteLanguage, string> = { es: 'Tabla comparativa', en: 'Comparison table' };
+
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 interface NoteToken extends Tokens.Generic {
   type: 'note';
   raw: string;
+  /** Etiqueta propia (`:::nota Ojo`); vacía = la del idioma. */
+  tag: string;
   tokens: Token[];
 }
 
@@ -96,15 +114,16 @@ function createMarked(lang: SiteLanguage): Marked {
       return src.match(/^:::nota/m)?.index;
     },
     tokenizer(src: string) {
-      const match = /^:::nota[ \t]*\n([\s\S]*?)\n:::[ \t]*(?:\n+|$)/.exec(src);
+      const match = /^:::nota[ \t]*([^\n]*)\n([\s\S]*?)\n:::[ \t]*(?:\n+|$)/.exec(src);
       if (!match) return undefined;
-      const token: NoteToken = { type: 'note', raw: match[0], tokens: [] };
-      this.lexer.blockTokens(match[1] ?? '', token.tokens);
+      const token: NoteToken = { type: 'note', raw: match[0], tag: (match[1] ?? '').trim(), tokens: [] };
+      this.lexer.blockTokens(match[2] ?? '', token.tokens);
       return token;
     },
     renderer(token) {
-      const inner = this.parser.parse((token as NoteToken).tokens);
-      return `<aside class="note"><span class="note-tag">${NOTE_TAG[lang]}</span>${inner}</aside>\n`;
+      const { tokens, tag } = token as NoteToken;
+      const inner = this.parser.parse(tokens);
+      return `<aside class="note"><span class="note-tag">${escapeHtml(tag) || NOTE_TAG[lang]}</span>${inner}</aside>\n`;
     },
   };
   const marked = new Marked({ gfm: true });
@@ -115,6 +134,23 @@ function createMarked(lang: SiteLanguage): Marked {
         const html = this.parser.parseInline(tokens);
         const id = depth === 2 ? ` id="${slugify(plain(html))}"` : '';
         return `<h${depth}${id}>${html}</h${depth}>\n`;
+      },
+      link({ href, tokens }) {
+        if (!href.startsWith('/')) return false;
+        if (matchPublicPath(href)?.lang !== lang) throw new Error(`blog: enlace interno desconocido en ${lang}: ${href}`);
+        return `<a href="${escapeHtml(href)}">${this.parser.parseInline(tokens)}</a>`;
+      },
+      // Tabla con desplazamiento propio (no mueve la página en móvil); la primera columna son los títulos de fila
+      table({ header, rows }) {
+        const cells = (row: Tokens.TableCell[]) => row.map((c) => this.parser.parseInline(c.tokens));
+        const head = cells(header).map((c) => (c ? `<th scope="col">${c}</th>` : '<td></td>')).join('');
+        const body = rows
+          .map((row) => {
+            const [first, ...rest] = cells(row);
+            return `<tr><th scope="row">${first}</th>${rest.map((c) => `<td>${c}</td>`).join('')}</tr>`;
+          })
+          .join('');
+        return `<div class="table" role="region" aria-label="${TABLE_LABEL[lang]}" tabindex="0"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>\n`;
       },
     },
   });
@@ -140,6 +176,22 @@ function optStr(data: Record<string, unknown>, key: string, file: string, max: n
   return value;
 }
 
+/** Preguntas (`h3`) y respuestas (sus párrafos) de "Preguntas frecuentes", hasta el siguiente `h2`. */
+function faqSection(blocks: Token[], marked: Marked): BlogPost['faq'] {
+  const items: BlogPost['faq'] = [];
+  for (const token of blocks) {
+    if (token.type === 'heading') {
+      const { depth, text } = token as Tokens.Heading;
+      if (depth === 2) break;
+      items.push({ question: plain(marked.parseInline(text) as string), answer: '' });
+    } else if (token.type === 'paragraph') {
+      const item = items.at(-1);
+      if (item) item.answer = `${item.answer} ${plain(marked.parseInline((token as Tokens.Paragraph).text) as string)}`.trim();
+    }
+  }
+  return items;
+}
+
 function readPost(lang: SiteLanguage, file: string): BlogPost {
   const raw = fs.readFileSync(path.join(BLOG_DIR, lang, file), 'utf-8');
   const { data, content } = matter(raw);
@@ -152,17 +204,20 @@ function readPost(lang: SiteLanguage, file: string): BlogPost {
   // Bloques del diseño (p, h2, ul, ol, nota): los tokens de primer nivel sin los espacios
   const blocks = marked.lexer(content).filter((t) => t.type !== 'space');
   // La tarjeta va después del bloque `corte`, con la regla del diseño (`postPage`)
-  const corte = Math.min(4, Math.max(2, Math.floor(blocks.length / 2)));
+  let corte = Math.min(4, Math.max(2, Math.floor(blocks.length / 2)));
+  // Nunca entre un título y su texto
+  if (corte > 1 && blocks[corte - 1]?.type === 'heading') corte -= 1;
   const render = (tokens: Token[]) => marked.parser(tokens);
 
   const headings: BlogHeading[] = [];
-  const faq: BlogPost['faq'] = [];
+  const faqAt = blocks.findIndex((t) => t.type === 'heading' && (t as Tokens.Heading).text === FAQ_HEADING[lang]);
+  const faq: BlogPost['faq'] = faqAt >= 0 ? faqSection(blocks.slice(faqAt + 1), marked) : [];
   blocks.forEach((token, i) => {
     if (token.type !== 'heading' || (token as Tokens.Heading).depth !== 2) return;
     const text = plain(marked.parseInline((token as Tokens.Heading).text) as string);
     headings.push({ id: slugify(text), text });
     const next = blocks[i + 1];
-    if (/\?\s*$/.test(text) && next?.type === 'paragraph') {
+    if (faqAt < 0 && /\?\s*$/.test(text) && next?.type === 'paragraph') {
       faq.push({ question: text, answer: plain(marked.parseInline((next as Tokens.Paragraph).text) as string) });
     }
   });

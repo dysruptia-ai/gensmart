@@ -4,7 +4,7 @@ title: "What should happen after the click on an ad: from ad spend to an answere
 description: "Paying for a click and replying late is the most expensive way to lose a customer. General advice so that every person who writes gets an answer."
 seoTitle: "What should happen after the click on an ad | GenSmart"
 date: "2026-06-06"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "marketing"
 sub: "marketing"
 read: 6
@@ -27,7 +27,7 @@ Because the click is an impulse. The person writes while the question is fresh a
 
 ## How does an AI agent help at that moment?
 
-The GenSmart agent answers with the information you loaded, asks the qualification questions, books when appropriate and hands the conversation to a person when it does not know something or the score is high. It answers at any hour, which is exactly when many people see ads. One important clarification: on WhatsApp it only replies within the 24-hour window from the customer's last message, and it does not write first.
+The GenSmart agent answers with the information you loaded, asks the qualification questions, books when appropriate and hands the conversation to a person when it does not know something or the score is high. It answers at any hour, which is exactly when many people see ads. One important clarification: on WhatsApp it replies within the 24-hour window from the customer's last message. On the Pro and Enterprise plans it also picks up with whoever stopped replying, and outside that window it uses a template approved by Meta. It does not send bulk messages or campaigns.
 
 ## What mistakes keep repeating with ad spend?
 

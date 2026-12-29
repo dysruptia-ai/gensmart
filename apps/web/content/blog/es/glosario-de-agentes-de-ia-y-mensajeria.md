@@ -4,7 +4,7 @@ title: "Glosario de agentes de IA y mensajería: 15 términos explicados en poca
 description: "Agente, base de conocimiento, traspaso, embudo, ventana de 24 horas y más. Definiciones cortas para hablar el mismo idioma con tu equipo y tu proveedor."
 seoTitle: "Glosario de agentes de IA y mensajería: 15 términos"
 date: "2026-06-14"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "agentes"
 sub: "fundamentos"
 read: 6
@@ -38,7 +38,7 @@ Calificación y puntaje se usan como sinónimos, pero no lo son: calificar es el
 
 ## ¿Por qué importa la ventana de 24 horas?
 
-Es la regla de WhatsApp que más afecta el día a día. Cada mensaje del cliente abre un período de 24 horas en el que puedes responder sin restricciones. Pasado ese tiempo, solo se puede escribir con una plantilla aprobada. En GenSmart el agente responde dentro de la ventana, así que conviene diseñar la conversación para resolver lo importante mientras sigue abierta.
+Es la regla de WhatsApp que más afecta el día a día. Cada mensaje del cliente abre un período de 24 horas en el que puedes responder sin restricciones. Pasado ese tiempo, solo se puede escribir con una plantilla aprobada. En GenSmart el agente responde dentro de la ventana y, fuera de ella, solo escribe con plantillas aprobadas, así que conviene diseñar la conversación para resolver lo importante mientras sigue abierta.
 
 ## ¿Qué diferencia hay entre canal y plataforma?
 

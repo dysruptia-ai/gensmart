@@ -3,7 +3,7 @@ id: "que-puede-y-que-no-puede-hacer-un-agente-de-ia"
 title: "What an AI agent can and cannot do in your business today"
 description: "A well-configured agent resolves a lot, but it does not negotiate, close or collect. The real limits, stated plainly."
 date: "2026-04-15"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "agentes"
 sub: "fundamentos"
 read: 6
@@ -11,7 +11,7 @@ cover: "/site/img/blog/en/what-an-ai-agent-can-and-cannot-do.webp"
 language: "en"
 ---
 
-Today an AI agent can answer with your information, qualify contacts, book appointments and hand the conversation to a person. It does not negotiate, close sales, collect payments or write to anyone first. Knowing those limits is what lets you configure it well and avoid promising your team something it will not deliver.
+Today an AI agent can answer with your information, qualify contacts, book appointments and hand the conversation to a person. It does not negotiate, close sales, collect payments or send bulk messages. Knowing those limits is what lets you configure it well and avoid promising your team something it will not deliver.
 
 ## What can it do?
 
@@ -25,13 +25,13 @@ Today an AI agent can answer with your information, qualify contacts, book appoi
 
 - <strong>It does not negotiate or close:</strong> discounts, terms and the final decision belong to a person.
 - <strong>It does not collect payment:</strong> it can point to the payment methods you have published, but it does not handle the collection.
-- <strong>It does not write first:</strong> it replies when the customer writes. It does not start conversations on its own or send reminders.
-- <strong>It does not cancel or reschedule appointments:</strong> it books, but changes are handled by a person.
+- <strong>It does not send bulk messages or campaigns:</strong> it replies when the customer writes. On the Pro and Enterprise plans it also picks up with whoever stopped replying and sends appointment reminders.
+- <strong>It does not cancel appointments on its own:</strong> a person handles that. On Pro and Enterprise, with appointment reminders turned on, it can move them: it offers two free slots and changes the same appointment.
 - <strong>It gives no medical, legal or financial advice:</strong> nor does it approve credit.
 
 ## What limit does it have on WhatsApp?
 
-On WhatsApp the agent only replies within the 24-hour window counted from the customer's last message. If the window closed, it cannot write again on its own. It is a messaging platform rule, not an agent decision.
+On WhatsApp the agent only replies with free text within the 24-hour window counted from the customer's last message. If the window closed, it can only write with a template approved by Meta. It is a messaging platform rule, not an agent decision.
 
 ## How do you work well within those limits?
 

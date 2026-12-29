@@ -2,9 +2,9 @@
 
 import { useSyncExternalStore } from 'react';
 import { Facebook, Instagram, Youtube } from 'lucide-react';
-// Excepción documentada: lucide-react no incluye el logo de TikTok.
+// Excepción documentada: lucide-react no incluye los logos de TikTok, Threads ni WhatsApp.
 // Se usa react-icons/fa6 (el mismo paquete que ya usa el proyecto para logos de marca).
-import { FaThreads, FaTiktok } from 'react-icons/fa6';
+import { FaThreads, FaTiktok, FaWhatsapp } from 'react-icons/fa6';
 import type { SiteLinkKey } from '@/lib/site-links';
 import { useSiteTranslation } from '@/hooks/useSiteTranslation';
 import { track } from '@/lib/analytics';
@@ -78,10 +78,14 @@ const SOCIALS: Array<{ to: SiteLinkKey; name: string; icon: React.ReactNode }> =
   { to: 'socialTiktok', name: 'TikTok', icon: <FaTiktok size={18} aria-hidden="true" /> },
   { to: 'socialYoutube', name: 'YouTube', icon: <Youtube size={18} aria-hidden="true" /> },
   { to: 'socialThreads', name: 'Threads', icon: <FaThreads size={18} aria-hidden="true" /> },
+  // web-109: antes estaba en el encabezado
+  { to: 'whatsapp', name: 'WhatsApp', icon: <FaWhatsapp size={18} aria-hidden="true" /> },
 ];
 
 // Año fijo en SSR para evitar desajuste de hidratación con el reloj del cliente
 const SSR_YEAR = 2026;
+
+const trackWhatsApp = () => track('whatsapp_click', { location: 'footer' });
 
 const subscribeNoop = () => () => {};
 const getClientYear = () => new Date().getFullYear();
@@ -100,7 +104,13 @@ export default function SiteFooter() {
             <p className={styles.description}>{t('site.footer.description')}</p>
             <div className={styles.socials}>
               {SOCIALS.map((s) => (
-                <SiteLink key={s.to} to={s.to} className={styles.social} aria-label={t('site.footer.socialLabel', { name: s.name })}>
+                <SiteLink
+                  key={s.to}
+                  to={s.to}
+                  className={styles.social}
+                  aria-label={t('site.footer.socialLabel', { name: s.name })}
+                  onClick={s.to === 'whatsapp' ? trackWhatsApp : undefined}
+                >
                   {s.icon}
                 </SiteLink>
               ))}
@@ -116,7 +126,7 @@ export default function SiteFooter() {
                     <SiteLink
                       to={l.to}
                       className={styles.link}
-                      onClick={l.to === 'whatsapp' ? () => track('whatsapp_click', { location: 'footer' }) : undefined}
+                      onClick={l.to === 'whatsapp' ? trackWhatsApp : undefined}
                     >
                       {t(`site.footer.links.${l.label}`)}
                     </SiteLink>

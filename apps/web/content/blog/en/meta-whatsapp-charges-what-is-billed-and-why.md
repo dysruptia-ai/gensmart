@@ -3,7 +3,7 @@ id: "cobros-de-meta-en-whatsapp-que-se-cobra-y-por-que"
 title: "What Meta charges for WhatsApp messages and why"
 description: "Meta charges per delivered message, by category and country. Here is what is billed, what is free and an example with Colombia's rates, with clear math."
 date: "2026-11-21"
-updated: "2026-11-21"
+updated: "2026-12-29"
 category: "whatsapp"
 sub: "whatsapp"
 read: 7
@@ -63,7 +63,7 @@ Think of a phone line and the person who answers. Who picks up is one thing and 
 - <strong>The GenSmart plan pays for whoever answers.</strong> That is the agent's work: understanding the question, finding the answer in the information you loaded, writing it, handing the conversation to a person when needed and leaving everything in the CRM and the calendar. The artificial intelligence models that do that work are inside the plan.
 - <strong>Meta charges for the network.</strong> It is the cost of delivering each message over WhatsApp. GenSmart neither receives it nor sets it.
 
-The GenSmart agent replies to whoever writes to it. It does not start conversations on its own or send promotions, so almost everything it sends over WhatsApp is a service message. That is why the Meta charge that matters day to day is the 1,000 message allowance per number. And if your agent works on Instagram, on your website or on any channel other than WhatsApp, this Meta charge does not exist.
+The GenSmart agent replies to whoever writes to it. It does not send promotions or bulk messages, so almost everything it sends over WhatsApp is a service message. On the Pro and Enterprise plans it also picks up with whoever stopped replying and sends appointment reminders; outside the 24 hours it uses templates, which Meta charges by category. That is why the Meta charge that matters day to day is the 1,000 message allowance per number. And if your agent works on Instagram, on your website or on any channel other than WhatsApp, this Meta charge does not exist.
 
 ## How to look after the allowance
 

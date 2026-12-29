@@ -4,7 +4,7 @@ title: "La primera reunión con un cliente nuevo ya no empieza de cero"
 description: "Para firmas de abogados, contadores, consultoras y estudios: cómo un agente de IA identifica el servicio, reúne datos y agenda con el profesional adecuado."
 seoTitle: "Primera reunión con un cliente nuevo: ya no empieza de cero"
 date: "2026-10-11"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 5
@@ -31,7 +31,7 @@ Los que tú definas según el servicio. Quien consulta por constituir una empres
 
 ## ¿Qué no hace?
 
-No aconseja, no cotiza honorarios, no redacta propuestas ni contratos. Los honorarios los define una persona de tu equipo, que recibe la conversación completa para hacerlo. Tampoco recibe documentos por su cuenta: trabaja con lo que la persona escribe, y si necesitas documentos desde un sistema con API, se ve en la demo cómo conectarlo. No cancela ni mueve reuniones, y no escribe primero. En WhatsApp responde solo dentro de las 24 horas siguientes al último mensaje.
+No aconseja, no cotiza honorarios, no redacta propuestas ni contratos. Los honorarios los define una persona de tu equipo, que recibe la conversación completa para hacerlo. Tampoco recibe documentos por su cuenta: trabaja con lo que la persona escribe, y si necesitas documentos desde un sistema con API, se ve en la demo cómo conectarlo. No cancela reuniones por su cuenta. En Pro y Enterprise, con los recordatorios de cita activados, puede mover una reunión: ofrece dos horarios libres y cambia la misma reunión. En los demás planes, si la persona quiere otro horario, la conversación pasa a tu equipo con el resumen. En los planes Pro y Enterprise retoma a quien dejó de responder y manda recordatorios de cita; en los demás, responde cuando la persona escribe. No hace envíos masivos ni campañas. En WhatsApp, pasadas 24 horas del último mensaje, solo puede escribir con una plantilla aprobada por Meta.
 
 ## ¿Qué cambia para el profesional?
 

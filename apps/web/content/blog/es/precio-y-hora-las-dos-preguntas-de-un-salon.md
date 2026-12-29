@@ -4,7 +4,7 @@ title: "¿Cuánto cuesta y a qué hora hay? Las dos preguntas de un salón, un s
 description: "Precios, duración, sede y horario se preguntan a toda hora. Cómo un agente de IA los responde, agenda la cita o la clase y deja el cobro a tu equipo."
 seoTitle: "Precio y hora: las dos preguntas de un salón, spa o gimnasio"
 date: "2026-07-28"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 5
@@ -36,7 +36,7 @@ Con el puntaje de 0 a 10. El agente lo asigna según el interés que muestra la 
 
 ## ¿Qué sigue siendo trabajo de una persona?
 
-El cobro, la venta de paquetes y las membresías. Si el sistema donde los administras tiene API, como AgendaPro o Mindbody, se ve en la demo cómo consultarlos desde el agente. Cambiar o cancelar una cita tampoco lo hace hoy: pasa la conversación a tu equipo. Y no escribe primero ni manda recordatorios.
+El cobro, la venta de paquetes y las membresías. Si el sistema donde los administras tiene API, como AgendaPro o Mindbody, se ve en la demo cómo consultarlos desde el agente. No cancela citas por su cuenta. En Pro y Enterprise, con los recordatorios de cita activados, puede mover una cita: ofrece dos horarios libres y cambia la misma cita. En los demás planes, si la persona quiere otro horario, la conversación pasa a tu equipo con el resumen. En los planes Pro y Enterprise retoma a quien dejó de responder y manda recordatorios de cita; en los demás, responde cuando la persona escribe. No hace envíos masivos ni campañas.
 
 ## ¿Qué cambia entre una sede y otra?
 

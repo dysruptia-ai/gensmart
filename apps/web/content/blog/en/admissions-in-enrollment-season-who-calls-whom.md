@@ -3,7 +3,7 @@ id: "admisiones-en-epoca-de-matriculas-quien-llama-a-quien"
 title: "Admissions during enrollment season: who calls whom first"
 description: "When hundreds of messages arrive in a few days, the order of the calls matters. How an agent answers, suggests a program and scores applicants."
 date: "2026-04-30"
-updated: "2026-11-19"
+updated: "2026-12-29"
 category: "industrias"
 sub: "industrias"
 read: 5
@@ -34,7 +34,7 @@ It asks what they want to study, in what format and for when, and proposes the o
 
 ## What stays outside the agent?
 
-Enrollment, scholarships and discounts are handled by a person. The agent does not take payment or change calls already booked either: if the applicant wants to move the time, the conversation goes to admissions. And it does not write first to someone who asked a week ago; it replies when the applicant writes, and on WhatsApp within 24 hours of their last message.
+Enrollment, scholarships and discounts are handled by a person. The agent does not take payment either. It does not cancel calls on its own. On Pro and Enterprise, with appointment reminders turned on, it can move one: it offers two free slots and changes the same call. On the other plans, if the applicant wants another time, the conversation goes to admissions with the summary. On the Pro and Enterprise plans it picks up with whoever stopped replying and sends appointment reminders; on the others, it replies when the applicant writes. It does not send bulk messages or campaigns. On WhatsApp, once 24 hours have passed since the last message, it can only write with a template approved by Meta.
 
 ## What changes for the admissions team?
 

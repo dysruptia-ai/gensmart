@@ -18,9 +18,7 @@
       "pricing": "Precios",
       "resources": "Recursos",
       "login": "Iniciar sesión",
-      "trial": "Empieza la prueba gratis",
-      "whatsapp": "WhatsApp",
-      "whatsappLabel": "Escríbenos por WhatsApp (se abre en una pestaña nueva)"
+      "trial": "Empieza la prueba gratis"
     },
     "menu": {
       "product": {
@@ -1620,7 +1618,7 @@
         "c2": "Tú y el agente en la misma conversación",
         "c2Text": "Cuando contestas desde el celular, el agente se aparta. Si el cliente queda esperando, retoma pasado el tiempo que elijas.",
         "c3": "Historial importado de la app WhatsApp Business",
-        "c3Text": "Al conectar, GenSmart trae tus contactos y hasta 6 meses de chats individuales, si aceptas compartirlo en el celular.",
+        "c3Text": "Al conectar, GenSmart trae los contactos de tu celular y hasta 6 meses de chats individuales, si aceptas compartirlo en el celular.",
         "c4": "Cobertura fuera de horario",
         "c4Text": "Noches, fines de semana y horas pico: el agente responde precios, horarios y agenda mientras tú atiendes en persona.",
         "note": "Disponible en los planes Pro y Enterprise."
@@ -1642,18 +1640,19 @@
         "title": "Cómo se conecta",
         "i1": "Abre Mis agentes, elige el agente y entra a Canales.",
         "i2": "En la tarjeta “WhatsApp Business app”, pulsa “Conectar mi WhatsApp Business”.",
-        "i3": "Inicia sesión en Meta, elige el número que está en la app y confirma en el celular.",
-        "i4": "Acepta compartir el historial y listo: la tarjeta muestra “Coexistencia activa”.",
+        "i3": "Inicia sesión en Meta, escribe el número de tu app en el campo para un número nuevo y elige el portafolio del negocio. Luego escanea o escribe en la app el código que aparece en el computador.",
+        "i4": "Acepta compartir el historial, confirma los datos de la cuenta y los permisos, y listo: la tarjeta muestra “Coexistencia activa”.",
         "outro": "La guía completa, con requisitos y problemas frecuentes, está en [[guide|la guía de coexistencia]]. Si prefieres leer la explicación completa, está en [[article|el artículo del blog]]."
       },
       "know": {
         "title": "Lo que conviene saber antes de conectar",
         "i1": "Abre la app al menos cada 14 días. Si no, Meta desconecta la coexistencia.",
-        "i2": "Las listas de difusión, los mensajes temporales y los de “ver una vez” quedan desactivados en la app.",
+        "i2": "Los mensajes temporales, los de “ver una vez” y la ubicación en tiempo real quedan desactivados en la app. Las listas de difusión quedan de solo lectura.",
         "i3": "Los grupos siguen en tu app, pero no pasan a GenSmart. El agente no responde en grupos ni contesta llamadas.",
         "i4": "Meta desvincula las sesiones de WhatsApp Web y de escritorio al conectar. Puedes volver a vincularlas.",
         "i5": "No hay conversión entre una conexión de API normal y la coexistencia, en ningún sentido.",
-        "i6": "Los mensajes que envías desde la app siguen siendo gratis. Los del agente siguen las tarifas de la API de Meta."
+        "i6": "Los mensajes que envías desde la app siguen siendo gratis. Los del agente siguen las tarifas de la API de Meta.",
+        "i7": "Apaga en la app los mensajes de bienvenida y de ausencia, para que el cliente no reciba dos respuestas: la de la app y la del agente."
       },
       "plans": {
         "title": "Planes y prueba gratis",
@@ -1675,7 +1674,7 @@
           "q3": "¿Qué planes la incluyen?",
           "a3": "Pro y Enterprise.",
           "q4": "¿Se importan todos mis chats?",
-          "a4": "Se importan los contactos y hasta 6 meses de chats individuales, con los archivos de los últimos 14 días, una sola vez y solo si aceptas compartir el historial al conectar.",
+          "a4": "Se importan los contactos de tu celular y hasta 6 meses de chats individuales, con los archivos de los últimos 14 días, una sola vez y solo si aceptas compartir el historial al conectar.",
           "q5": "¿El agente responde en grupos?",
           "a5": "No. Los grupos siguen en tu app y no se sincronizan con GenSmart.",
           "q6": "¿Qué pasa si dejo de abrir la app?",
@@ -2370,7 +2369,7 @@
           },
           "r3": {
             "title": "Cancelar y reprogramar",
-            "text": "Por defecto el agente reserva, pero no mueve ni cancela citas. Esos cambios los haces tú desde la agenda. Si tu sistema lo permite, puedes conectárselo por API."
+            "text": "El agente no cancela citas por su cuenta: eso lo haces tú desde la agenda. En Pro y Enterprise, con los recordatorios de cita activados, sí puede moverlas: ofrece dos horarios libres y cambia la misma cita. En los demás planes, el cambio lo haces tú."
           },
           "r4": {
             "title": "Cuándo pasa a una persona",
@@ -2649,7 +2648,7 @@
         "faq": {
           "q1": {
             "question": "¿El agente escribe primero a mis clientes para cobrar?",
-            "answer": "No. El agente responde cuando el cliente escribe. En WhatsApp, además, solo puede responder dentro de las 24 horas siguientes al último mensaje del cliente."
+            "answer": "No. El agente no inicia la cobranza: responde cuando el cliente escribe. En los planes Pro y Enterprise sí le hace seguimiento a quien ya conversó con él y dejó de responder. En WhatsApp, pasadas 24 horas del último mensaje del cliente, solo puede escribir con una plantilla aprobada por Meta."
           },
           "q2": {
             "question": "¿Cómo sabe cuánto debe cada cliente?",
@@ -2876,7 +2875,7 @@
           },
           "s5": {
             "title": "Pasa a recepción lo que requiere una persona",
-            "text": "Si el paciente tiene una pregunta clínica, quiere cambiar o cancelar su cita, o el caso es delicado, el agente le cede la conversación completa a tu equipo, con el resumen.",
+            "text": "Si el paciente tiene una pregunta clínica, quiere cancelar su cita, o el caso es delicado, el agente le cede la conversación completa a tu equipo, con el resumen.",
             "result": "Tu equipo atiende solo lo que necesita criterio"
           }
         },
@@ -2891,7 +2890,7 @@
           },
           "q3": {
             "question": "¿Puede cancelar o mover una cita?",
-            "answer": "Hoy no. Cuando un paciente quiere cambiarla, el agente pasa la conversación a recepción con el resumen."
+            "answer": "No cancela citas por su cuenta. En los planes Pro y Enterprise, con los recordatorios de cita activados, puede moverla: ofrece dos horarios libres y cambia la misma cita. En los demás planes, y para cancelar, el agente pasa la conversación a recepción con el resumen."
           },
           "q4": {
             "question": "¿Envía recordatorios o escribe primero a los pacientes?",
@@ -3014,7 +3013,7 @@
           },
           "q4": {
             "question": "¿Puede cancelar o mover una visita?",
-            "answer": "Hoy no. Cuando el interesado quiere cambiarla, el agente pasa la conversación a tu asesor con el resumen."
+            "answer": "No cancela visitas por su cuenta. En los planes Pro y Enterprise, con los recordatorios de cita activados, puede moverla: ofrece dos horarios libres y cambia la misma visita. En los demás planes, y para cancelar, el agente pasa la conversación a tu asesor con el resumen."
           },
           "q5": {
             "question": "¿Escribe primero o hace seguimiento a los interesados?",
@@ -3137,7 +3136,7 @@
           },
           "q5": {
             "question": "¿Puede cancelar o mover una visita?",
-            "answer": "Hoy no. Cuando la persona quiere cambiarla, el agente pasa la conversación a tu equipo con el resumen."
+            "answer": "No cancela visitas por su cuenta. En los planes Pro y Enterprise, con los recordatorios de cita activados, puede moverla: ofrece dos horarios libres y cambia la misma visita. En los demás planes, y para cancelar, el agente pasa la conversación a tu equipo con el resumen."
           },
           "q6": {
             "question": "¿Escribe primero o avisa que el técnico va en camino?",
@@ -3260,7 +3259,7 @@
           },
           "q6": {
             "question": "¿Puede cancelar o mover una cita?",
-            "answer": "Hoy no. Cuando el aspirante quiere cambiarla, el agente pasa la conversación a tu equipo con el resumen."
+            "answer": "No cancela citas por su cuenta. En los planes Pro y Enterprise, con los recordatorios de cita activados, puede moverla: ofrece dos horarios libres y cambia la misma cita. En los demás planes, y para cancelar, el agente pasa la conversación a tu equipo con el resumen."
           },
           "q7": {
             "question": "¿Escribe primero o manda recordatorios?",
@@ -3383,7 +3382,7 @@
           },
           "q6": {
             "question": "¿Puede cancelar o mover una reserva?",
-            "answer": "Hoy no. Cuando el cliente quiere cambiarla, el agente pasa la conversación a tu equipo con el resumen."
+            "answer": "No cancela reservas por su cuenta. En los planes Pro y Enterprise, con los recordatorios de cita activados, puede moverla: ofrece dos horarios libres y cambia la misma reserva. En los demás planes, y para cancelar, el agente pasa la conversación a tu equipo con el resumen."
           },
           "q7": {
             "question": "¿Escribe primero o manda recordatorios?",
@@ -3506,7 +3505,7 @@
           },
           "q6": {
             "question": "¿Puede cancelar o mover una cita?",
-            "answer": "Hoy no. Cuando el cliente quiere cambiarla, el agente pasa la conversación a tu equipo con el resumen."
+            "answer": "No cancela citas por su cuenta. En los planes Pro y Enterprise, con los recordatorios de cita activados, puede moverla: ofrece dos horarios libres y cambia la misma cita. En los demás planes, y para cancelar, el agente pasa la conversación a tu equipo con el resumen."
           },
           "q7": {
             "question": "¿Escribe primero o manda recordatorios?",
@@ -3621,7 +3620,7 @@
           },
           "q5": {
             "question": "¿Puede cancelar o mover una cita?",
-            "answer": "Hoy no. Cuando la persona quiere cambiarla, el agente pasa la conversación a tu equipo con el resumen."
+            "answer": "No cancela citas por su cuenta. En los planes Pro y Enterprise, con los recordatorios de cita activados, puede moverla: ofrece dos horarios libres y cambia la misma cita. En los demás planes, y para cancelar, el agente pasa la conversación a tu equipo con el resumen."
           },
           "q6": {
             "question": "¿Escribe primero o manda recordatorios?",
@@ -3743,7 +3742,7 @@
           },
           "q6": {
             "question": "¿Puede cancelar o mover una cita?",
-            "answer": "Hoy no. Cuando la persona quiere cambiarla, el agente pasa la conversación a tu equipo con el resumen."
+            "answer": "No cancela citas por su cuenta. En los planes Pro y Enterprise, con los recordatorios de cita activados, puede moverla: ofrece dos horarios libres y cambia la misma cita. En los demás planes, y para cancelar, el agente pasa la conversación a tu equipo con el resumen."
           },
           "q7": {
             "question": "¿Escribe primero o manda recordatorios?",
@@ -3862,7 +3861,7 @@
           },
           "q6": {
             "question": "¿Puede cancelar o mover una reserva?",
-            "answer": "Hoy no. Cuando el viajero quiere cambiarla, el agente pasa la conversación a tu equipo con el resumen."
+            "answer": "No cancela reservas por su cuenta. En los planes Pro y Enterprise, con los recordatorios de cita activados, puede moverla: ofrece dos horarios libres y cambia la misma reserva. En los demás planes, y para cancelar, el agente pasa la conversación a tu equipo con el resumen."
           },
           "q7": {
             "question": "¿Escribe primero o manda recordatorios?",
@@ -3981,7 +3980,7 @@
           },
           "q6": {
             "question": "¿Puede cancelar o mover una cita?",
-            "answer": "Hoy no. Cuando la persona quiere cambiarla, el agente pasa la conversación a tu equipo con el resumen."
+            "answer": "No cancela citas por su cuenta. En los planes Pro y Enterprise, con los recordatorios de cita activados, puede moverla: ofrece dos horarios libres y cambia la misma cita. En los demás planes, y para cancelar, el agente pasa la conversación a tu equipo con el resumen."
           },
           "q7": {
             "question": "¿Escribe primero o manda recordatorios?",
@@ -4100,7 +4099,7 @@
           },
           "q6": {
             "question": "¿Puede cancelar o mover una cita?",
-            "answer": "Hoy no. Cuando la persona quiere cambiarla, el agente pasa la conversación a tu equipo con el resumen."
+            "answer": "No cancela citas por su cuenta. En los planes Pro y Enterprise, con los recordatorios de cita activados, puede moverla: ofrece dos horarios libres y cambia la misma cita. En los demás planes, y para cancelar, el agente pasa la conversación a tu equipo con el resumen."
           },
           "q7": {
             "question": "¿Escribe primero o manda recordatorios?",
@@ -4604,7 +4603,7 @@
           },
           "q4": {
             "question": "¿Le escribe al cliente sin que él escriba primero?",
-            "answer": "No le escribe a quien abandona un carrito. Si el pedido nació en la conversación y tu plataforma informa los cambios, le avisa al cliente cuando el pedido se crea, cambia de estado o tiene guía. En WhatsApp, esos avisos solo llegan dentro de las 24 horas siguientes al último mensaje del cliente."
+            "answer": "A quien abandona un carrito le escribe solo si ya conversó con el agente, en los planes Pro y Enterprise. Si el pedido nació en la conversación y tu plataforma informa los cambios, le avisa al cliente cuando el pedido se crea, cambia de estado o tiene guía. En WhatsApp, esos avisos solo llegan dentro de las 24 horas siguientes al último mensaje del cliente."
           },
           "q5": {
             "question": "¿Qué calcula la calculadora?",
@@ -4677,7 +4676,7 @@
           "s": "Clínicas, belleza y servicios",
           "h": "Nadie contesta el teléfono y la agenda queda con huecos",
           "p": "El agente revisa tus horarios libres, deja la cita en el calendario de GenSmart o en tu Google Calendar y guarda el contacto, sin llamadas de ida y vuelta.",
-          "res": "La cita aparece en tu agenda sin que nadie la haya digitado. Cancelar o reprogramar lo hace tu equipo.",
+          "res": "La cita aparece en tu agenda sin que nadie la haya digitado. Cancelar lo hace tu equipo; en Pro y Enterprise, el agente puede moverla a otro horario libre.",
           "link": "Ver la agenda",
           "steps": {
             "s1": "Quiero una valoración esta semana",
@@ -4755,7 +4754,7 @@
           },
           "l3": {
             "k": "Cancelar o reprogramar citas",
-            "v": "De fábrica consulta disponibilidad y agenda. Cancelar o mover una cita se suma conectando tu sistema por API o MCP, o lo hace tu equipo."
+            "v": "De fábrica consulta disponibilidad y agenda. En Pro y Enterprise, con los recordatorios de cita activados, también mueve la cita a otro horario libre. Cancelar se suma conectando tu sistema por API o MCP, o lo hace tu equipo."
           },
           "l4": {
             "k": "Cuándo pasa a una persona",
@@ -4767,7 +4766,7 @@
           },
           "l6": {
             "k": "WhatsApp fuera de las 24 horas",
-            "v": "Es una regla de Meta: se responde dentro de las 24 horas desde el último mensaje del cliente."
+            "v": "Es una regla de Meta: con texto libre se responde dentro de las 24 horas desde el último mensaje del cliente. Después solo se puede escribir con una plantilla aprobada, como las del seguimiento y los recordatorios en Pro y Enterprise."
           }
         }
       },
