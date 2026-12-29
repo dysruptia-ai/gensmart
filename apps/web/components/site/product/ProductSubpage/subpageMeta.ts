@@ -22,8 +22,8 @@ export function subpageMetadata(id: ProductSubpageId, lang: SiteLanguage): Metad
 }
 
 /**
- * `BreadcrumbList` (Inicio / Producto / Página), con `inLanguage`. Canales, Coexistencia y Seguimiento
- * proactivo (web-107) suman `WebPage` y `FAQPage`.
+ * `BreadcrumbList` (Inicio / Producto / Página), con `inLanguage`. Las páginas de función
+ * (web-107 y web-108, `isFeaturePage`) suman `WebPage` y `FAQPage`.
  */
 export function subpageJsonLd(id: ProductSubpageId, lang: SiteLanguage) {
   const t = siteT(lang);

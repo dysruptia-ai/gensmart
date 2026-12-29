@@ -1,4 +1,4 @@
-/* Páginas de una función del producto (web-107): Canales, Coexistencia y Seguimiento proactivo. */
+/* Páginas de una función del producto (web-107) y de canales y WhatsApp (web-108). */
 
 /* ---------- Hero ---------- */
 .hero h1 {
@@ -40,6 +40,10 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 clamp(24px, 5vw, 64px);
+}
+
+.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .card {
@@ -102,6 +106,32 @@
 
 .table td {
   background: var(--gs-brand-tint);
+}
+
+/* Con encabezados y dos columnas de datos */
+.matrix {
+  table-layout: fixed;
+}
+
+.matrix thead th,
+.matrix thead td {
+  border-top: 0;
+  background: none;
+  color: var(--gs-brand-bright);
+}
+
+.matrix td + td {
+  border-left: 1px solid var(--gs-line);
+}
+
+.cellLabel {
+  display: none;
+}
+
+/* ---------- Pestañas: valores largos debajo de su dato ---------- */
+.kvStacked > div {
+  flex-direction: column;
+  gap: 2px;
 }
 
 /* ---------- Pasos ---------- */
@@ -229,6 +259,7 @@
 
 @media (max-width: 860px) {
   .cards,
+  .three,
   .windows,
   .related {
     grid-template-columns: minmax(0, 1fr);
@@ -263,6 +294,31 @@
 
   .table td {
     color: var(--gs-fg-soft);
+  }
+}
+
+@media (max-width: 560px) {
+  .matrix thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .matrix td + td {
+    border-left: 0;
+  }
+
+  .matrix td {
+    padding-block: 8px;
+  }
+
+  .cellLabel {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--gs-brand-bright);
   }
 }
 

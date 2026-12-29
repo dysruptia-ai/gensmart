@@ -26,6 +26,8 @@ export const RESOURCES_ITEMS: DropItem[] = [
   { key: 'docs' },
   { key: 'academy' },
   { key: 'community' },
+  // web-108: por ahora la única herramienta; cuando haya un índice, apunta a él
+  { key: 'toolWhatsappLink' },
 ];
 
 export const TEAM_ITEMS: MegaItem[] = [

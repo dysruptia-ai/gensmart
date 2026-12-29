@@ -2,7 +2,7 @@
  * Datos comunes de las subpáginas de Producto. Funciones puras: las usan los componentes
  * (cliente) y las páginas (metadatos y JSON-LD).
  */
-import { PLAN_LIMITS } from '@gensmart/shared';
+import { PLAN_LIMITS, PRICING } from '@gensmart/shared';
 import type { SiteLanguage, SiteRouteId } from '@/lib/site-routes';
 import type { Crumb } from '../../Breadcrumbs/crumbs';
 import { PLAN_NAMES } from '../../pricing/pricingData';
@@ -11,7 +11,20 @@ import { CHANNEL_COUNT, PRODUCT_CRUMBS } from '../productData';
 
 export type ProductSubpageId = Extract<
   SiteRouteId,
-  'productAgents' | 'productInbox' | 'productCrm' | 'productBooking' | 'productChannels' | 'productCoexistence' | 'productFollowUp'
+  | 'productAgents'
+  | 'productInbox'
+  | 'productCrm'
+  | 'productBooking'
+  | 'productChannels'
+  | 'productCoexistence'
+  | 'productFollowUp'
+  | 'productInstagram'
+  | 'productMessenger'
+  | 'productTelegram'
+  | 'productEmail'
+  | 'productWebChat'
+  | 'productWhatsappChatbot'
+  | 'productWhatsappApi'
 >;
 
 /** Inicio / Producto / Página. */
@@ -30,13 +43,15 @@ export function numberWord(lang: SiteLanguage, n: number, capitalize = false): s
   return capitalize ? word.charAt(0).toUpperCase() + word.slice(1) : word;
 }
 
-/** Valores de los textos de las subpáginas: los canales salen de `PLAN_LIMITS` y los días de prueba de `SITE_TRIAL_DAYS`. */
+/** Valores de los textos de las subpáginas: los canales salen de `PLAN_LIMITS`, los días de prueba de `SITE_TRIAL_DAYS` y el rango de precios de `PRICING`. */
 export function subpageValues(lang: SiteLanguage) {
   return {
     days: SITE_TRIAL_DAYS,
     count: CHANNEL_COUNT,
     countWord: numberWord(lang, CHANNEL_COUNT),
     CountWord: numberWord(lang, CHANNEL_COUNT, true),
+    priceMin: PRICING.solo.monthly,
+    priceMax: PRICING.enterprise.monthly,
   };
 }
 
