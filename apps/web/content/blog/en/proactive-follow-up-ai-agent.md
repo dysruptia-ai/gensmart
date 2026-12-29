@@ -5,7 +5,7 @@ description: "The agent spots who stopped replying, decides whether it is worth 
 seoTitle: "Proactive Follow-Up With an AI Agent | GenSmart"
 seoDescription: "Proactive follow-up makes your AI agent pick up quiet conversations on its own and remind customers of appointments. How it works and how to turn it on."
 date: "2026-12-28"
-updated: "2026-12-28"
+updated: "2026-12-29"
 category: "crm"
 sub: "crm"
 read: 10
@@ -120,7 +120,7 @@ Available on the Pro and Enterprise plans. The agent must be published and have 
 The tab shows results for the last 30 or 90 days: conversations picked up, those that moved forward in the funnel, appointments and orders created. It counts what happened in the seven days after a follow-up. It also shows what works by attempt, hour and channel, and when there is enough data it suggests timing changes based on your own customers. In the inbox, messages carry the mark “Automatic follow-up” and you can cancel follow-up for a specific conversation.
 
 :::nota Heads up
-Today the orders counted in Results are Dropi orders. For online stores an estimated value that you define is used, always shown separately from real orders.
+Results counts Dropi orders and paid Tiendanube orders. For other online stores an estimated value that you define is used, always shown separately from real orders.
 :::
 
 ## Eight good practices

@@ -207,7 +207,7 @@ export interface WebSocketEvents {
     /** web-99: se canceló el seguimiento proactivo programado. */
     proactiveFollowup?: null;
     /** web-102b: se canceló porque ya agendó o compró. */
-    proactiveGoal?: 'appointment' | 'order';
+    proactiveGoal?: 'appointment' | 'order' | 'self_reported_purchase';
     /** web-104b: pidió que le escribieran a esta hora y el seguimiento no puede. */
     proactiveRequestedAt?: string;
   }) => void;

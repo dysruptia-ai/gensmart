@@ -11,6 +11,7 @@
  * 3. booked: citas creadas y no canceladas.
  * 4. bought: pedidos de Dropi confirmados por la API (`status_local = 'creada'`; los 'desconocido' no).
  *    Tampoco los que Dropi ya reporta cancelados, devueltos o rechazados (`status_cached`).
+ *    Desde web-110, también los pagados en una tienda que avisa a GenSmart (`store_orders`: hoy, Tiendanube).
  * Si esa primera respuesta es una baja, el ciclo entero queda sin resultados: ya lo cuenta la métrica "Bajas".
  * La vista previa no crea conversaciones ni seguimientos, y sus pedidos no tienen conversación: queda fuera.
  */
@@ -27,7 +28,7 @@ import { query } from '../config/database';
 import { FUNNEL_ORDER } from './funnel-conversion.service';
 import { getOrgTimezone } from './conversation-events.service';
 import { DEFAULT_PROACTIVE_TIMEZONE, getCadenceForAgent, isProactiveFollowupsEnabled } from './proactive-followup.service';
-import { liveAppointmentSql, liveOrderSql } from './proactive-goal.service';
+import { liveAppointmentSql, liveOrderSql, liveStoreOrderSql } from './proactive-goal.service';
 import { attempt1Delays, breakdownOf, slotReader } from './proactive-breakdown';
 
 export type ProactiveResult = 'replied' | 'advanced' | 'booked' | 'bought';
@@ -41,7 +42,8 @@ export interface AttributionRow {
   advanced_at: Date | null;
   appointments: number;
   booked_at: Date | null;
-  orders: Array<{ currency: string; total: number; count: number }> | null;
+  /** Sin moneda ni total: la tienda no los envió; el pedido cuenta, pero no suma ventas. */
+  orders: Array<{ currency: string | null; total: number | null; count: number }> | null;
   bought_at: Date | null;
 }
 
@@ -165,12 +167,21 @@ const attributionSql = (scope: 'org' | 'platform'): string => {
   bought AS (
     SELECT y.id, jsonb_agg(jsonb_build_object('currency', y.currency, 'total', y.total, 'count', y.n)) AS orders, MIN(y.first_at) AS bought_at
     FROM (
-      SELECT s.id, d.currency, SUM(d.total) AS total, COUNT(*)::int AS n, MIN(d.created_at) AS first_at
-      FROM replied s
-      JOIN dropi_orders d ON d.conversation_id = s.conversation_id AND d.organization_id = ${org('s')}
-        AND d.created_at > s.sent_at AND d.created_at <= s.until_at
-      WHERE ${liveOrderSql('d')}
-      GROUP BY s.id, d.currency
+      SELECT x.id, x.currency, SUM(x.total) AS total, COUNT(*)::int AS n, MIN(x.at) AS first_at
+      FROM (
+        SELECT s.id, d.currency, d.total, d.created_at AS at
+        FROM replied s
+        JOIN dropi_orders d ON d.conversation_id = s.conversation_id AND d.organization_id = ${org('s')}
+          AND d.created_at > s.sent_at AND d.created_at <= s.until_at
+        WHERE ${liveOrderSql('d')}
+        UNION ALL
+        SELECT s.id, so.currency, so.total, so.paid_at
+        FROM replied s
+        JOIN store_orders so ON so.conversation_id = s.conversation_id AND so.organization_id = ${org('s')}
+          AND so.paid_at > s.sent_at AND so.paid_at <= s.until_at
+        WHERE ${liveStoreOrderSql('so')}
+      ) x
+      GROUP BY x.id, x.currency
     ) y
     GROUP BY y.id
   )
@@ -246,6 +257,7 @@ export function totalsOf(rows: AttributionRow[]): ProactiveTotals {
   let orders = 0;
   for (const o of rows.flatMap((r) => r.orders ?? [])) {
     orders += o.count;
+    if (o.currency === null || o.total === null) continue;
     sales.set(o.currency, (sales.get(o.currency) ?? 0) + Number(o.total));
   }
   return {
@@ -300,7 +312,7 @@ export function estimateOf(rows: AttributionRow[], value: ProactiveEstimatedValu
 export interface AgentProactiveResults extends ProactiveTotals {
   days: 30 | 90;
   estimated: ProactiveEstimate | null;
-  /** Tiene una tienda por MCP: GenSmart no guarda sus pedidos y la pestaña lo aclara. */
+  /** Tiene una tienda por MCP cuyos pedidos no llegan a GenSmart: la pestaña lo aclara. */
   storeSalesNotCounted: boolean;
   /** web-103: qué funciona, en el mismo período. */
   breakdown: ProactiveBreakdown;
@@ -309,8 +321,8 @@ export interface AgentProactiveResults extends ProactiveTotals {
   conversations: Array<{ conversationId: string; contactName: string | null; channel: string; attempt: number; result: ProactiveResult; at: string }>;
 }
 
-/** Tiendas en línea que se conectan por MCP. Dropi no: sus pedidos sí quedan en dropi_orders. */
-const STORE_PATTERN = 'woocommerce|tiendanube|nuvemshop|mastershop|venndelo|shopify';
+/** Tiendas por MCP cuyos pedidos no llegan. Dropi (dropi_orders) y Tiendanube (store_orders) sí se cuentan. */
+const STORE_PATTERN = 'woocommerce|mastershop|venndelo|shopify';
 
 export async function agentProactiveResults(
   organizationId: string,

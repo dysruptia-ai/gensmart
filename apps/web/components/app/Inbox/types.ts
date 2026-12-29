@@ -274,13 +274,13 @@ export interface ConversationDetail {
   humanActiveUntil?: string | null;
   /** web-99: el intento de seguimiento proactivo programado (null = ninguno). */
   proactiveFollowup?: { id: string; attempt: number; cycle: number; scheduledFor: string; kind: string } | null;
-  /** web-102b: el seguimiento se detuvo porque el cliente ya agendó o compró. */
+  /** web-102b: el seguimiento se detuvo porque el cliente ya agendó, compró o (web-110) dijo que ya compró. */
   proactiveGoal?: ProactiveGoalKind | null;
   /** web-104b: pidió que le escribieran a esta hora y el seguimiento no puede: le toca a una persona. */
   proactiveRequestedAt?: string | null;
 }
 
-export type ProactiveGoalKind = 'appointment' | 'order';
+export type ProactiveGoalKind = 'appointment' | 'order' | 'self_reported_purchase';
 
 export type ConversationEventType =
   | 'handoff_requested'

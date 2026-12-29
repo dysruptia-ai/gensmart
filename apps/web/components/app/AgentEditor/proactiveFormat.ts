@@ -117,8 +117,16 @@ export function formatClock(hhmm: string, locale: string): string {
 }
 
 /** web-102b: lo que ya cumplió el cliente (cita o pedido). */
+/** web-110: el agente ya le envió un link de compra: un solo mensaje más, sin ofrecer productos. */
+export interface ProactivePurchaseLink {
+  source: 'tool' | 'url' | 'followup';
+  /** La herramienta que lo devolvió o el link sin parámetros. */
+  detail: string | null;
+  at: string;
+}
+
 export interface ProactiveGoal {
-  kind: 'appointment' | 'order';
+  kind: 'appointment' | 'order' | 'self_reported_purchase';
   at: string;
   /** Zona del calendario de la cita; null = la de la organización. */
   timezone: string | null;

@@ -40,7 +40,7 @@ import {
   toolRunText,
   usableTemplates,
   type AppointmentMetrics,
-  type ProactiveGoal,
+  type ProactiveGoal, type ProactivePurchaseLink,
   type ProactiveTemplate,
   type ProactiveTool,
   type ProactiveToolRun,
@@ -83,6 +83,8 @@ interface Simulation {
   rule: string | null;
   /** web-102b: con `rule` = 'goal_reached', la cita o el pedido. */
   goal?: ProactiveGoal;
+  /** web-110: ya se le envió un link de compra. */
+  purchaseLink?: ProactivePurchaseLink | null;
   kind: 'text' | 'template' | null;
   /** web-99e: el primer mensaje se bloqueó por repetir y hubo una segunda redacción. */
   retry?: { blockedMessage: string; blockedReason: string; secondMessage?: string | null } | null;
@@ -734,6 +736,16 @@ export default function ProactiveTab({ agentId, readOnly, notify, preload }: Pro
               <p className={styles.simLine}>
                 {t('agentEditor.proactive.simAttempt', { attempt: simulation.attempt, max: PROACTIVE_MAX_ATTEMPTS })}
                 {simulation.scheduledFor && ` · ${t('agentEditor.proactive.simScheduled', { at: formatDateTime(simulation.scheduledFor, language) })}`}
+              </p>
+            )}
+            {simulation.purchaseLink && !simulation.goal && (
+              <p className={styles.simLine}>
+                <strong>{t('agentEditor.proactive.simLink.title')}</strong>{' '}
+                {t(`agentEditor.proactive.simLink.${simulation.purchaseLink.source}`, {
+                  detail: simulation.purchaseLink.detail ?? '',
+                  when: formatDateTime(simulation.purchaseLink.at, language),
+                })}{' '}
+                {t('agentEditor.proactive.simLink.effect')}
               </p>
             )}
             {simulation.switchesOff.map((s) => (

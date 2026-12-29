@@ -3623,7 +3623,8 @@
       "replied": "Replied to the follow-up (attempt {attempt})",
       "goal": {
         "appointment": "Follow-up cancelled: already booked",
-        "order": "Follow-up cancelled: already ordered"
+        "order": "Follow-up cancelled: already ordered",
+        "self_reported_purchase": "Follow-up cancelled: they said they already bought"
       },
       "requested": "Asked to be messaged on {when}. The follow-up cannot send it: message them yourself."
     },
@@ -4946,7 +4947,8 @@
       "simRule": "It would not be sent:",
       "simGoal": {
         "appointment": "It wouldn’t send anything: already booked (appointment on {when}).",
-        "order": "It wouldn’t send anything: already ordered (order placed on {when})."
+        "order": "It wouldn’t send anything: already ordered (order placed on {when}).",
+        "self_reported_purchase": "It wouldn’t send anything: the customer said they already bought ({when})."
       },
       "simTemplate": "Template",
       "simNothingSent": "Simulation: nothing was sent or saved.",
@@ -4981,7 +4983,8 @@
         "invalid_ai_output": "The AI answered something that could not be read.",
         "conversation_missing": "The conversation no longer exists.",
         "ai": "The AI decided not to write.",
-        "too_similar": "The message was too similar to an earlier follow-up: it isn’t sent, to avoid repeating."
+        "too_similar": "The message was too similar to an earlier follow-up: it isn’t sent, to avoid repeating.",
+        "purchase_link_limit": "The purchase link was already sent and one message was sent after it: no more insisting."
       },
       "metricsTitle": "Last 30 days",
       "metrics": {
@@ -5105,7 +5108,7 @@
         "estimatedLeads_one": "{count} lead × {value}",
         "estimatedLeads_other": "{count} leads × {value}",
         "estimatedOnce": "Each conversation counts only once, and those that already bought are left out.",
-        "storeNote": "Orders from your online store aren’t counted here yet; use the estimated value.",
+        "storeNote": "Dropi orders and paid Tiendanube orders are counted here. Orders from your other online stores aren’t counted yet; for those, use the estimated value.",
         "empty": "No recovered conversations in this period yet.",
         "listTitle": "Latest recovered conversations",
         "attempt": "attempt {attempt}",
@@ -5242,6 +5245,13 @@
           "usage_limit": "The plan's message limit was reached.",
           "other": "Other reason"
         }
+      },
+      "simLink": {
+        "title": "Purchase link sent.",
+        "tool": "The {detail} tool created it on {when}.",
+        "url": "It was in a message ({detail}) on {when}.",
+        "followup": "The previous cycle already asked about their purchase on {when}.",
+        "effect": "Only one more message is sent, without offering products: it just asks whether they could complete the purchase or need help."
       }
     }
   },

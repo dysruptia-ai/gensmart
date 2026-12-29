@@ -1740,7 +1740,7 @@
         "i3": "Las plantillas de WhatsApp las cobra Meta según su categoría y país. GenSmart no publica precios de Meta.",
         "i4": "El intento 3 con plantilla solo existe en WhatsApp. Con la ventana abierta, y en Telegram y chat web, sale como texto. En Instagram y Messenger se envían el 1 y el 2.",
         "i5": "El correo no tiene seguimiento proactivo.",
-        "i6": "En Resultados, los pedidos que se cuentan hoy son los de Dropi. Los de otras tiendas no se cuentan como pedidos reales."
+        "i6": "En Resultados se cuentan los pedidos de Dropi y los pagados en Tiendanube. Los de otras tiendas no se cuentan como pedidos reales."
       },
       "plans": {
         "title": "Planes y prueba gratis",

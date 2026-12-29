@@ -5,7 +5,7 @@ description: "El agente detecta a quien dejó de responder, decide si vale la pe
 seoTitle: "Seguimiento proactivo con un agente de IA | GenSmart"
 seoDescription: "El seguimiento proactivo hace que tu agente de IA retome las conversaciones que se enfriaron y recuerde citas. Cómo funciona y cómo activarlo."
 date: "2026-12-28"
-updated: "2026-12-28"
+updated: "2026-12-29"
 category: "crm"
 sub: "crm"
 read: 10
@@ -120,7 +120,7 @@ Disponible en los planes Pro y Enterprise. El agente debe estar publicado y con 
 La pestaña muestra los resultados de los últimos 30 o 90 días: conversaciones retomadas, las que avanzaron en el embudo, citas y pedidos creados. Se cuenta lo que ocurrió en los siete días siguientes a un seguimiento. También muestra qué funciona por intento, por hora y por canal, y cuando hay suficientes datos sugiere ajustes de tiempos basados en tus propios clientes. En la bandeja, los mensajes llevan la marca “Seguimiento automático” y puedes cancelar el seguimiento de una conversación puntual.
 
 :::nota Ojo
-Hoy los pedidos que se cuentan en Resultados son los de Dropi. Para tiendas en línea se usa un valor estimado que defines tú, siempre mostrado aparte de los pedidos reales.
+En Resultados se cuentan los pedidos de Dropi y los pagados en Tiendanube. Para otras tiendas en línea se usa un valor estimado que defines tú, siempre mostrado aparte de los pedidos reales.
 :::
 
 ## Ocho buenas prácticas

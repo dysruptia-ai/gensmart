@@ -5,7 +5,7 @@ description: "Omnicanalidad es atender al mismo cliente en cualquier canal como 
 seoTitle: "Omnicanalidad: qué es, ejemplos y cómo aplicarla | GenSmart"
 seoDescription: "La omnicanalidad une todos los canales de atención en una sola conversación con historial compartido. Qué es, diferencia con multicanal y cómo aplicarla."
 date: "2026-12-14"
-updated: "2026-12-14"
+updated: "2026-12-29"
 category: "whatsapp"
 sub: "whatsapp"
 read: 7
@@ -125,3 +125,5 @@ Los que tus clientes ya usen y que puedas atender bien. Es mejor pocos canales b
 ### ¿GenSmart es una herramienta omnicanal?
 
 Reúne WhatsApp, web, Instagram, Messenger, Telegram y correo en una bandeja unificada, con un mismo agente de IA y un CRM. Cada canal guarda su propio contacto y su historial.
+
+En GenSmart los seis canales llegan a la misma bandeja y al mismo CRM; hoy cada canal crea su propio contacto.
