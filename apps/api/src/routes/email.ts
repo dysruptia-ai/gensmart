@@ -5,7 +5,8 @@ import { orgContext } from '../middleware/orgContext';
 import { validate } from '../middleware/validate';
 import { checkChannelAccess } from '../middleware/planLimits';
 import { validateUUID } from '../middleware/validateUUID';
-import { query } from '../config/database';
+import { query, systemQuery } from '../config/database';
+import { withOrgContext } from '../config/rls-context';
 import { redis } from '../config/redis';
 import { env } from '../config/env';
 import { AppError } from '../middleware/errorHandler';
@@ -315,7 +316,7 @@ router.post('/webhook', async (req: Request, res: Response): Promise<void> => {
   let agent: EmailAgentRow | undefined;
   if (agentId) {
     try {
-      const result = await query<EmailAgentRow>(
+      const result = await systemQuery('webhook-lookup')<EmailAgentRow>(
         `SELECT id, name, organization_id, message_buffer_seconds, email_config, status
          FROM agents
          WHERE id = $1 AND (email_config->>'connected')::boolean = true
@@ -343,7 +344,8 @@ router.post('/webhook', async (req: Request, res: Response): Promise<void> => {
       console.log(`[email] Agent ${agent.id} is not active — ignoring email`);
       return;
     }
-    await processEmail(agent, event);
+    const found = agent;
+    await withOrgContext(found.organization_id, () => processEmail(found, event));
   } catch (err) {
     console.error('[email] Webhook processing error:', err);
     // Let a Resend redelivery or manual replay reprocess it

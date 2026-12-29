@@ -24,7 +24,7 @@ import {
   type TemplateParam,
   type TemplateUnsupportedReason,
 } from '@gensmart/shared';
-import { query } from '../config/database';
+import { query, systemQuery } from '../config/database';
 import { redis } from '../config/redis';
 import { getIO } from '../config/websocket';
 import { AppError } from '../middleware/errorHandler';
@@ -236,7 +236,8 @@ export async function syncTemplates(organizationId: string, agentId: string): Pr
     const components = Array.isArray(t.components) ? t.components : [];
     const { bodyText, params } = extractTemplateBody(components, format);
     const quality = typeof t.quality_score === 'string' ? t.quality_score : t.quality_score?.score ?? null;
-    const r = await query<{ id: string }>(
+    // La plantilla es del WABA: si estaba guardada en otra organización, pasa a esta
+    const r = await systemQuery('shared-waba')<{ id: string }>(
       `INSERT INTO whatsapp_templates
          (organization_id, waba_id, meta_template_id, name, language, category, status, parameter_format,
           components, body_text, params, rejected_reason, quality, source, last_synced_at)
@@ -290,7 +291,7 @@ export async function syncTemplates(organizationId: string, agentId: string): Pr
 
 async function storedTemplates(organizationId: string, wabaId: string): Promise<TemplateRow[]> {
   const r = await query<TemplateRow>(
-    `SELECT t.*, u.name AS created_by_name FROM whatsapp_templates t LEFT JOIN users u ON u.id = t.created_by
+    `SELECT t.*, app_user_name(t.created_by) AS created_by_name FROM whatsapp_templates t
      WHERE t.organization_id = $1 AND t.waba_id = $2 AND t.status <> 'DELETED'
      ORDER BY t.name, t.language`,
     [organizationId, wabaId]
@@ -441,7 +442,7 @@ async function takenNames(wabaId: string, language: string): Promise<Set<string>
 
 async function withCreatorName(row: TemplateRow): Promise<PublicTemplate> {
   if (!row.created_by) return toPublicTemplate(row);
-  const u = await query<{ name: string | null }>('SELECT name FROM users WHERE id = $1', [row.created_by]);
+  const u = await query<{ name: string | null }>('SELECT app_user_name($1) AS name', [row.created_by]);
   return toPublicTemplate({ ...row, created_by_name: u.rows[0]?.name ?? null });
 }
 
@@ -480,7 +481,8 @@ export async function createTemplate(organizationId: string, userId: string, inp
 
   const components = payload['components'] as MetaTemplateComponent[];
   const { bodyText, params } = extractTemplateBody(components, 'NAMED');
-  const r = await query<TemplateRow>(
+  // La plantilla es del WABA: si estaba guardada en otra organización, pasa a esta
+  const r = await systemQuery('shared-waba')<TemplateRow>(
     `INSERT INTO whatsapp_templates
        (organization_id, waba_id, meta_template_id, name, language, category, status, parameter_format,
         components, body_text, params, source, created_by, title, last_synced_at)

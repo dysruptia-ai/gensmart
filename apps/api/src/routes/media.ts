@@ -6,8 +6,11 @@ import {
 } from '../services/media-validator.service';
 import { rateLimiter } from '../middleware/rateLimiter';
 import { assertSafeUrl, safeFetch, UnsafeUrlError } from '../services/safe-url';
+import { systemContext } from '../middleware/rlsContext';
 
 const router = Router();
+// web-111: público, sin organización
+router.use(systemContext('media-proxy'));
 
 const PROXY_FETCH_TIMEOUT_MS = 8000;
 const MAX_IMAGE_BYTES = MEDIA_LIMITS.image.maxSizeBytes;

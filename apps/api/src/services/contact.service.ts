@@ -1,8 +1,11 @@
-import { query, getClient } from '../config/database';
+import { query, getClient, systemQuery } from '../config/database';
 import { billingFamily } from './billing-family.service';
 import { PARTNER_PROGRAM, planLimitsOf } from '@gensmart/shared';
 import { contactsToCsv } from './contact-export';
 import type { ExportLanguage } from './appointment-export.service';
+
+/** El tope de contactos se cuenta sobre toda la familia (madre + subcuentas). */
+const familyQuery = systemQuery('plan-limits-family');
 
 
 export interface ContactFilters {
@@ -75,7 +78,7 @@ export async function getContactUsage(orgId: string, plan: string): Promise<{ us
   const limit = planLimitsOf(plan).contacts;
   const { orgIds } = await billingFamily(orgId);
   // web-65: los contactos del agente de demo de un socio no cuentan en el plan
-  const r = await query<{ count: string }>(
+  const r = await familyQuery<{ count: string }>(
     `SELECT COUNT(*) AS count FROM contacts c
      WHERE c.organization_id = ANY($1::uuid[])
        AND NOT EXISTS (SELECT 1 FROM agents a WHERE a.id = c.agent_id AND a.partner_demo_of IS NOT NULL)`,
@@ -512,14 +515,14 @@ export async function checkContactLimit(
   }
   // web-60: el plan de la madre contra los contactos de toda la familia
   const { billingOrgId, orgIds } = await billingFamily(orgId);
-  const planResult = await query<{ plan: string }>(
+  const planResult = await familyQuery<{ plan: string }>(
     'SELECT plan FROM organizations WHERE id = $1',
     [billingOrgId]
   );
   const contactLimit = planLimitsOf(planResult.rows[0]?.plan).contacts;
 
   // web-65: sin los contactos del agente de demo
-  const result = await query<{ count: string }>(
+  const result = await familyQuery<{ count: string }>(
     `SELECT COUNT(*) as count FROM contacts c
      WHERE c.organization_id = ANY($1::uuid[])
        AND NOT EXISTS (SELECT 1 FROM agents a WHERE a.id = c.agent_id AND a.partner_demo_of IS NOT NULL)`,

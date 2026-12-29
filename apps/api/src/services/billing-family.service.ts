@@ -10,7 +10,8 @@
  *   de `billingOrgId`.
  */
 import type { PoolClient } from 'pg';
-import { query } from '../config/database';
+import { systemQuery } from '../config/database';
+import { withSystemContext } from '../config/rls-context';
 import { redis } from '../config/redis';
 import { getIO } from '../config/websocket';
 
@@ -22,6 +23,9 @@ export interface BillingFamily {
 }
 
 export const BILLING_FAMILY_TTL_SECONDS = 60;
+/** La madre y sus subcuentas son organizaciones distintas: aquí se cruzan a propósito. */
+const query = systemQuery('billing-family');
+
 const cacheKey = (orgId: string): string => `billing-family:${orgId}`;
 
 function parseCached(raw: string | null): BillingFamily | null {
@@ -112,7 +116,7 @@ export async function syncSubAccountsFromParent(parentId: string, client?: Runne
      SELECT child_organization_id AS id FROM sub_accounts WHERE parent_organization_id = $1
      UNION SELECT id FROM upd`;
   const r = client
-    ? ((await client.query(sql, [parentId])) as unknown as { rows: Array<{ id: string }> })
+    ? ((await withSystemContext('billing-family', () => client.query(sql, [parentId]))) as unknown as { rows: Array<{ id: string }> })
     : await query<{ id: string }>(sql, [parentId]);
   return r.rows.map((x) => x.id);
 }

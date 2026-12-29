@@ -6,6 +6,7 @@
  * Run: npm run check:wa-tokens --workspace=apps/api
  */
 import { pool } from '../config/database';
+import { withSystemContext } from '../config/rls-context';
 import { decryptAccessToken } from '../services/whatsapp.service';
 import { getWhatsAppToken } from '../services/platform-settings.service';
 
@@ -128,7 +129,7 @@ async function main(): Promise<void> {
   console.log(`nearest expiry:             ${nearestExpiry ? iso(nearestExpiry) : 'none'}`);
 }
 
-main()
+withSystemContext('script:check-whatsapp-token-expiry', main)
   .catch((err: unknown) => {
     console.error('check failed:', err instanceof Error ? err.message : 'unknown error');
     process.exitCode = 1;

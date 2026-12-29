@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import path from 'path';
 import type { PoolClient } from 'pg';
-import { query, getClient, pool } from '../config/database';
+import { query, getClient, pool, systemQuery } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { isAgentLlmModelAllowed, resolveAgentLlmModel } from '@gensmart/shared';
 import { resolveCalendarIds } from './calendar.service';
@@ -264,8 +264,8 @@ export async function getAgents(
 
   params.push(limit, offset);
   const result = await query<AgentRow>(
-    `SELECT a.*, pu.name AS inbox_paused_by_name
-     FROM agents a LEFT JOIN users pu ON pu.id = a.inbox_paused_by
+    `SELECT a.*, app_user_name(a.inbox_paused_by) AS inbox_paused_by_name
+     FROM agents a
      WHERE ${whereClause}
      ORDER BY a.updated_at DESC
      LIMIT $${params.length - 1} OFFSET $${params.length}`,
@@ -328,7 +328,7 @@ export async function createAgent(
     // web-60: los agentes de toda la familia (madre + subcuentas) contra el plan de la madre.
     // web-65: el agente de demo no cuenta (misma consulta que checkAgentLimit).
     const { orgIds } = await billingFamily(orgId);
-    const countResult = await query<{ count: string }>(
+    const countResult = await systemQuery('plan-limits-family')<{ count: string }>(
       'SELECT COUNT(*) as count FROM agents WHERE organization_id = ANY($1::uuid[]) AND partner_demo_of IS NULL',
       [orgIds]
     );
@@ -793,9 +793,8 @@ export async function getVersions(orgId: string, agentId: string) {
   await verifyAgentOwnership(orgId, agentId);
 
   const result = await query<VersionRow>(
-    `SELECT av.*, u.name as publisher_name
+    `SELECT av.*, app_user_name(av.published_by) as publisher_name
      FROM agent_versions av
-     LEFT JOIN users u ON av.published_by = u.id
      WHERE av.agent_id = $1
      ORDER BY av.version DESC`,
     [agentId]

@@ -69,9 +69,8 @@ export function rowToNote(row: NoteRow, userId: string, role: string | undefined
 export async function listNotes(conversationId: string, organizationId: string, userId: string, role: string | undefined): Promise<ApiNote[]> {
   const r = await query<NoteRow>(
     `SELECT * FROM (
-       SELECT n.id, n.body, n.author_user_id, u.name AS author_name, n.created_at
+       SELECT n.id, n.body, n.author_user_id, app_user_name(n.author_user_id) AS author_name, n.created_at
        FROM conversation_notes n
-       LEFT JOIN users u ON u.id = n.author_user_id
        WHERE n.conversation_id = $1 AND n.organization_id = $2 AND n.deleted_at IS NULL
        ORDER BY n.created_at DESC, n.id DESC
        LIMIT $3
@@ -94,8 +93,8 @@ export async function createNote(input: {
        VALUES ($1, $2, $3, $4)
        RETURNING id, body, author_user_id, created_at
      )
-     SELECT n.id, n.body, n.author_user_id, u.name AS author_name, n.created_at
-     FROM n LEFT JOIN users u ON u.id = n.author_user_id`,
+     SELECT n.id, n.body, n.author_user_id, app_user_name(n.author_user_id) AS author_name, n.created_at
+     FROM n`,
     [input.organizationId, input.conversationId, input.authorUserId, input.body]
   );
   return r.rows[0]!;

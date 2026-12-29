@@ -6,6 +6,7 @@
 import { Worker, Job } from 'bullmq';
 import { createBullConnection, humanIdleQueue, messageQueue } from '../config/queues';
 import { query } from '../config/database';
+import { runOrgJob } from '../services/org-lookup.service';
 import { redis } from '../config/redis';
 import { handleHumanIdle, HUMAN_IDLE_JOB_PREFIX, type HumanIdleDeps, type HumanIdleJob } from '../services/coexistence-echo.service';
 
@@ -69,7 +70,8 @@ export function startHumanIdleWorker(): Worker<HumanIdleJob> {
   const worker = new Worker<HumanIdleJob>(
     'coexistence-human-idle',
     async (job: Job<HumanIdleJob>) => {
-      const outcome = await handleHumanIdle(job.data, humanIdleDeps);
+      const { organizationId, conversationId } = job.data;
+      const outcome = await runOrgJob('human-idle', organizationId, conversationId, () => handleHumanIdle(job.data, humanIdleDeps));
       console.log(`[human-idle] Conversation ${job.data.conversationId}: ${outcome}`);
     },
     { connection: createBullConnection(), concurrency: 5 },

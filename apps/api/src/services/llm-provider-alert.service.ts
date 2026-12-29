@@ -6,7 +6,7 @@
  * que nadie se enterara. Una alerta por proveedor cada 30 minutos (candado en Redis), por correo y en la
  * campana de cada superadmin. Sin claves, sin contenido de clientes, sin request_id.
  */
-import { query } from '../config/database';
+import { systemQuery } from '../config/database';
 import { redis } from '../config/redis';
 import { sendEmail } from '../config/email';
 import { createNotification } from './notification.service';
@@ -61,7 +61,7 @@ export interface ProviderAlertDeps {
 const defaultDeps: ProviderAlertDeps = {
   redis,
   listSuperAdmins: async () => {
-    const res = await query<{ id: string; email: string; organization_id: string | null }>(
+    const res = await systemQuery('super-admins')<{ id: string; email: string; organization_id: string | null }>(
       'SELECT id, email, organization_id FROM users WHERE is_super_admin = true'
     );
     return res.rows.map((r) => ({ id: r.id, email: r.email, organizationId: r.organization_id }));

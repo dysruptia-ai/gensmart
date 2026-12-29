@@ -4,7 +4,8 @@ import { requireAuth } from '../middleware/auth';
 import { orgContext } from '../middleware/orgContext';
 import { checkChannelAccess } from '../middleware/planLimits';
 import { validateUUID } from '../middleware/validateUUID';
-import { query } from '../config/database';
+import { query, systemQuery } from '../config/database';
+import { withOrgOf } from '../services/org-lookup.service';
 import { env } from '../config/env';
 import { AppError } from '../middleware/errorHandler';
 import { verifyWebhookSignature, transcribeAudio } from '../services/whatsapp.service';
@@ -376,7 +377,7 @@ router.post(
         if (!pageId) continue;
         for (const event of entry.messaging ?? []) {
           try {
-            await processMessagingEvent(pageId, event);
+            await withOrgOf('facebookPageId', pageId, () => processMessagingEvent(pageId, event));
           } catch (err) {
             console.error('[messenger] Event processing error:', err);
           }
@@ -491,7 +492,7 @@ router.post(
       }
 
       // 6. Pages already connected to other agents (any organization). Never reveal which agent or org.
-      const inUseResult = await query<{ pid: string }>(
+      const inUseResult = await systemQuery('channel-in-use')<{ pid: string }>(
         `SELECT facebook_config->>'page_id' AS pid
          FROM agents
          WHERE facebook_config->>'page_id' = ANY($1::text[])

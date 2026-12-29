@@ -16,6 +16,7 @@ import { getWhatsAppToken } from './platform-settings.service';
 import { encryptAccessToken, getPhoneNumberInfo } from './whatsapp.service';
 import { phoneIdentityConfig } from './whatsapp-templates.service';
 import { WA_ID_RE, isPhoneUniqueViolation, phoneAlreadyConnectedError } from './whatsapp-phone-unique';
+import { withSystemContext } from '../config/rls-context';
 
 const GRAPH = 'https://graph.facebook.com/v21.0';
 export const COEXISTENCE_EVENT = 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING';
@@ -207,9 +208,11 @@ export async function completeCoexistenceSignup(
   const phoneNumberId = phone.id;
 
   // 6. Teléfono usado por otro agente (cualquier organización, sin decir cuál)
-  const inUse = await deps.query<{ id: string }>(
-    `SELECT id FROM agents WHERE whatsapp_config->>'phone_number_id' = $1 AND id <> $2 LIMIT 1`,
-    [phoneNumberId, agentId],
+  const inUse = await withSystemContext('channel-in-use', () =>
+    deps.query<{ id: string }>(
+      `SELECT id FROM agents WHERE whatsapp_config->>'phone_number_id' = $1 AND id <> $2 LIMIT 1`,
+      [phoneNumberId, agentId],
+    ),
   );
   if (inUse.rows.length > 0) throw phoneAlreadyConnectedError();
 

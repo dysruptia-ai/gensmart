@@ -829,8 +829,8 @@ export interface VersionEffect {
 export async function versionEffects(organizationId: string, agentId: string, now: Date = new Date(), limit = 12): Promise<VersionEffect[]> {
   const [versions, changes, legacy] = await Promise.all([
     query<{ version: number; published_at: Date; publisher_name: string | null; restored_from_version: number | null }>(
-      `SELECT av.version, av.published_at, u.name AS publisher_name, av.restored_from_version
-       FROM agent_versions av LEFT JOIN users u ON u.id = av.published_by
+      `SELECT av.version, av.published_at, app_user_name(av.published_by) AS publisher_name, av.restored_from_version
+       FROM agent_versions av
        WHERE av.agent_id = $1 ORDER BY av.version DESC LIMIT $2`,
       [agentId, limit]
     ),

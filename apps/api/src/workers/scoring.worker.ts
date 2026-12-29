@@ -2,6 +2,7 @@ import { Worker, Job } from 'bullmq';
 import { createBullConnection } from '../config/queues';
 import { scoreConversation } from '../services/ai-scoring.service';
 import { query } from '../config/database';
+import { runOrgJob } from '../services/org-lookup.service';
 import { getIO } from '../config/websocket';
 import { createNotification } from '../services/notification.service';
 import { highScoreLeadText } from '../services/notification-texts';
@@ -74,7 +75,7 @@ async function processScoring(job: Job<ScoringJobData>): Promise<void> {
 }
 
 export function startScoringWorker(): Worker<ScoringJobData> {
-  const worker = new Worker<ScoringJobData>('ai-scoring', processScoring, {
+  const worker = new Worker<ScoringJobData>('ai-scoring', (job) => runOrgJob('scoring', job.data.organizationId, job.data.conversationId, () => processScoring(job)), {
     connection: createBullConnection(),
     concurrency: 3,
   });

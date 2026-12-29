@@ -4,7 +4,7 @@ import { requireAuth } from '../middleware/auth';
 import { orgContext } from '../middleware/orgContext';
 import { requireRole } from '../middleware/requireRole';
 import { validate } from '../middleware/validate';
-import { query } from '../config/database';
+import { query, systemQuery } from '../config/database';
 import { env } from '../config/env';
 import { acceptPromoCode, canBuyMessageAddons, gaClientIdSchema, isPromoPlan, planLimitsOf } from '@gensmart/shared';
 import { saveGaClientId } from '../services/ga4-purchase.service';
@@ -24,6 +24,9 @@ import {
   type PlanChangeView,
 } from '../services/billing-checkout';
 import { visibleTrialEndsAt } from '../services/trial-banner';
+
+// La cuenta principal y sus subcuentas se cobran juntas
+const familyQuery = systemQuery('billing-family');
 
 
 const router = Router();
@@ -311,7 +314,7 @@ router.get(
   '/subscription',
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const orgResult = await query<{
+      const orgResult = await familyQuery<{
         plan: string;
         stripe_subscription_id: string | null;
         subscription_status: string;
@@ -442,19 +445,19 @@ router.get(
 
       // Agents, contacts and knowledge files of the family, by organization
       const [agentsResult, contactsResult, filesResult] = await Promise.all([
-        query<{ organization_id: string; count: string }>(
+        familyQuery<{ organization_id: string; count: string }>(
           `SELECT organization_id, COUNT(*) as count FROM agents
             WHERE organization_id = ANY($1::uuid[]) AND partner_demo_of IS NULL GROUP BY organization_id`,
           [family.orgIds]
         ),
-        query<{ organization_id: string; count: string }>(
+        familyQuery<{ organization_id: string; count: string }>(
           `SELECT c.organization_id, COUNT(*) as count FROM contacts c
             WHERE c.organization_id = ANY($1::uuid[])
               AND NOT EXISTS (SELECT 1 FROM agents a WHERE a.id = c.agent_id AND a.partner_demo_of IS NOT NULL)
             GROUP BY c.organization_id`,
           [family.orgIds]
         ),
-        query<{ count: string }>(
+        familyQuery<{ count: string }>(
           `SELECT COUNT(*) as count FROM knowledge_files kf
            JOIN agents a ON kf.agent_id = a.id
            WHERE a.organization_id = ANY($1::uuid[]) AND a.partner_demo_of IS NULL`,
@@ -480,7 +483,7 @@ router.get(
       const names = hasFamily
         ? new Map(
             (
-              await query<{ id: string; name: string }>('SELECT id, name FROM organizations WHERE id = ANY($1::uuid[])', [
+              await familyQuery<{ id: string; name: string }>('SELECT id, name FROM organizations WHERE id = ANY($1::uuid[])', [
                 family.orgIds,
               ])
             ).rows.map((r) => [r.id, r.name])

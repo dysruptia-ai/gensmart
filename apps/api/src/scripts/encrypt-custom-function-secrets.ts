@@ -9,6 +9,7 @@
  *       npm run encrypt:cf-secrets --workspace=apps/api               (writes)
  */
 import { pool, query } from '../config/database';
+import { withSystemContext } from '../config/rls-context';
 import { encryptPlainSecrets } from '../services/secret-fields';
 
 interface ToolRow {
@@ -134,7 +135,7 @@ async function main(): Promise<void> {
 }
 
 if (require.main === module) {
-  main()
+  withSystemContext('script:encrypt-custom-function-secrets', main)
     .catch((err: unknown) => {
       console.error('migration failed:', err instanceof Error ? err.message : 'unknown error');
       process.exitCode = 1;

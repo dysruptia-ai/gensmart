@@ -38,6 +38,8 @@
 import { Worker, Job } from 'bullmq';
 import { createBullConnection } from '../config/queues';
 import { query } from '../config/database';
+import { withOrigin } from '../config/rls-context';
+import { withOrgOf } from '../services/org-lookup.service';
 import { sendTextMessage, resolveAccessToken } from '../services/whatsapp.service';
 import { deliveryErrorFrom, recordSendOutcome } from '../services/whatsapp-delivery.service';
 import { getIO } from '../config/websocket';
@@ -237,7 +239,8 @@ async function notifyClient(
 export function startMcpWebhookWorker(): Worker<McpWebhookJobData> {
   const worker = new Worker<McpWebhookJobData>(
     'mcp-webhook-processing',
-    async (job: Job<McpWebhookJobData>) => {
+    // El trabajo trae el agente, no la organización
+    (job: Job<McpWebhookJobData>) => withOrigin('worker:mcp-webhook', () => withOrgOf('agent', job.data.agentId, async () => {
       const { agentId, event, deliveryId, payload } = job.data;
       const order = payload.data.order;
 
@@ -259,7 +262,7 @@ export function startMcpWebhookWorker(): Worker<McpWebhookJobData> {
       console.log(
         `[mcp-webhook-worker] Notified conv ${conversation.id} via ${conversation.channel} (delivery ${deliveryId})`
       );
-    },
+    })),
     {
       connection: createBullConnection(),
       concurrency: 5,

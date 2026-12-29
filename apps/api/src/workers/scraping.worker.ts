@@ -1,6 +1,7 @@
 import { Worker, Job } from 'bullmq';
 import { createBullConnection } from '../config/queues';
 import { query } from '../config/database';
+import { runOrgJob } from '../services/org-lookup.service';
 import { chunkText, storeChunks } from '../services/rag.service';
 import { safeFetch, UnsafeUrlError } from '../services/safe-url';
 
@@ -133,7 +134,7 @@ async function processScrapingJob(job: Job<ScrapingJobData>): Promise<void> {
 }
 
 export function startScrapingWorker(): Worker<ScrapingJobData> {
-  const worker = new Worker<ScrapingJobData>('scraping-processing', processScrapingJob, {
+  const worker = new Worker<ScrapingJobData>('scraping-processing', (job) => runOrgJob('scraping', job.data.organizationId, null, () => processScrapingJob(job)), {
     connection: createBullConnection(),
     concurrency: 2,
   });

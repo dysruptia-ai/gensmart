@@ -4,7 +4,8 @@ import { requireAuth } from '../middleware/auth';
 import { orgContext } from '../middleware/orgContext';
 import { checkChannelAccess } from '../middleware/planLimits';
 import { validateUUID } from '../middleware/validateUUID';
-import { query } from '../config/database';
+import { query, systemQuery } from '../config/database';
+import { withOrgOf } from '../services/org-lookup.service';
 import { env } from '../config/env';
 import { AppError } from '../middleware/errorHandler';
 import { verifyWebhookSignature, transcribeAudio } from '../services/whatsapp.service';
@@ -386,7 +387,7 @@ router.post(
         if (!instagramId) continue;
         for (const event of entry.messaging ?? []) {
           try {
-            await processMessagingEvent(instagramId, event);
+            await withOrgOf('instagramAccountId', instagramId, () => processMessagingEvent(instagramId, event));
           } catch (err) {
             console.error('[instagram] Event processing error:', err);
           }
@@ -504,7 +505,7 @@ router.post(
       }
 
       // 6. Accounts already connected to other agents (any organization). Never reveal which agent or org.
-      const inUseResult = await query<{ iid: string }>(
+      const inUseResult = await systemQuery('channel-in-use')<{ iid: string }>(
         `SELECT instagram_config->>'instagram_id' AS iid
          FROM agents
          WHERE instagram_config->>'instagram_id' = ANY($1::text[])

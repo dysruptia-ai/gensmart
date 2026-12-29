@@ -3,7 +3,8 @@ import { Server as SocketIOServer, Socket } from 'socket.io';
 import { verifyAccessToken } from './jwt';
 import { isAccessTokenRevoked } from '../services/session-revocation';
 import { env } from './env';
-import { query } from './database';
+import { query, systemQuery } from './database';
+import { withOrgContext } from './rls-context';
 import { resolveEffectiveRole } from '../middleware/effective-role';
 import { socketConnected, socketDisconnected } from '../services/presence.service';
 
@@ -23,7 +24,7 @@ function isUuid(value: unknown): value is string {
  */
 export async function resolveSocketRole(userId: string, orgId: string): Promise<string | null> {
   try {
-    const result = await query<{ member_role: string | null; parent_role: string | null }>(
+    const result = await systemQuery('socket-auth')<{ member_role: string | null; parent_role: string | null }>(
       `SELECT
          (SELECT uo.role FROM user_organizations uo
            WHERE uo.user_id = $1 AND uo.organization_id = $2) AS member_role,
@@ -52,10 +53,10 @@ export async function authorizeConversationJoin(conversationId: unknown, orgId: 
   if (!isUuid(conversationId)) return null;
   const normalized = conversationId.toLowerCase();
   try {
-    const result = await query<{ one: number }>(
+    const result = await withOrgContext(orgId, () => query<{ one: number }>(
       'SELECT 1 AS one FROM conversations WHERE id = $1 AND organization_id = $2',
       [normalized, orgId]
-    );
+    ));
     return result.rows.length > 0 ? normalized : null;
   } catch (err) {
     console.error('[ws] conversation:join authorization failed:', (err as Error).message);
@@ -170,7 +171,7 @@ export function initWebSocket(httpServer: HttpServer): SocketIOServer {
     if (socketConnected(orgId, userId)) {
       io?.to(`org:${orgId}`).emit('inbox-presence:changed', { userId, online: true });
       void import('../services/inbox-assignment.service')
-        .then((m) => m.assignPending(orgId))
+        .then((m) => withOrgContext(orgId, () => m.assignPending(orgId)))
         .catch((err: unknown) => console.error('[ws] assignPending failed:', (err as Error).message));
     }
 

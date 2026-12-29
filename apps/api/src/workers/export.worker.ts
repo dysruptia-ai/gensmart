@@ -10,6 +10,7 @@ import fs from 'fs';
 import { Worker } from 'bullmq';
 import archiver from 'archiver';
 import { query } from '../config/database';
+import { runOrgJob } from '../services/org-lookup.service';
 import { createBullConnection } from '../config/queues';
 
 interface ExportJobData {
@@ -148,9 +149,8 @@ async function processExport(exportRequestId: string, organizationId: string): P
 
   // Notas internas sin borrar (web-43): son del equipo, pero también son datos de la organización.
   const notesResult = await query<{ id: string; conversation_id: string; author_user_id: string | null; author_name: string | null; body: string; created_at: string }>(
-    `SELECT n.id, n.conversation_id, n.author_user_id, u.name AS author_name, n.body, n.created_at
+    `SELECT n.id, n.conversation_id, n.author_user_id, app_user_name(n.author_user_id) AS author_name, n.body, n.created_at
      FROM conversation_notes n
-     LEFT JOIN users u ON u.id = n.author_user_id
      WHERE n.organization_id = $1 AND n.deleted_at IS NULL
      ORDER BY n.created_at`,
     [organizationId]
@@ -237,7 +237,7 @@ async function processExport(exportRequestId: string, organizationId: string): P
 export function startExportWorker(): void {
   const worker = new Worker<ExportJobData>(
     'data-export',
-    async (job) => {
+    (job) => runOrgJob('export', job.data.organizationId, null, async () => {
       const { exportRequestId, organizationId } = job.data;
       console.log(`[export-worker] Processing export ${exportRequestId} for org ${organizationId}`);
 
@@ -251,7 +251,7 @@ export function startExportWorker(): void {
         ).catch(() => null);
         throw err;
       }
-    },
+    }),
     {
       connection: createBullConnection(),
       concurrency: 2,

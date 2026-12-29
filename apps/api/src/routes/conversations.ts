@@ -33,7 +33,7 @@ import { HANDLED_BY_AGENT_SQL } from '../services/reports.service';
 import { getChannelAgentCounts, getChannelIssues, observeSend } from '../services/channel-health.service';
 import { deliveryErrorFrom, recordSendOutcome, type DeliveryState, type SendOutcome } from '../services/whatsapp-delivery.service';
 import { lastCustomerMessageAt, sendTemplateToConversation } from '../services/whatsapp-templates.service';
-import { findOwnView, mergeSavedView } from '../services/inbox-views.service';
+import { findOwnView, mergeSavedView, searchMessageConversations } from '../services/inbox-views.service';
 import {
   SNOOZE_MAX_DAYS,
   TRANSFER_NOTE_MAX,
@@ -126,12 +126,14 @@ router.get(
       }
       const timezone = (await getOrgTimezone(req.org!.id)) ?? 'UTC';
 
+      const searchConversationIds = search ? await searchMessageConversations(req.org!.id, search) : undefined;
       const requested = {
         orgId: req.org!.id,
         userId: req.user!.userId,
         view,
         status,
         search,
+        searchConversationIds,
         range,
         outcome,
         timezone,
@@ -222,7 +224,7 @@ router.get(
            c.contact_id,
            co.name as contact_name, co.phone as contact_phone, co.email as contact_email, co.avatar_url as contact_avatar,
            c.channel, c.status, c.taken_over_by,
-           u.name as takeover_user_name,
+           app_user_name(c.taken_over_by) as takeover_user_name,
            c.ai_score, c.captured_variables, c.last_message_at, c.message_count, c.created_at,
            lm.id AS last_message_id, (lm.metadata->>'revoked' = 'true') AS last_message_revoked,
            lm.content as last_message_content, lm.role as last_message_role,
@@ -234,14 +236,12 @@ router.get(
            ${WAITING_SINCE_SQL} AS waiting_since,
            c.snoozed_until, c.snoozed_by, c.follow_up_at,
            ${followUpPendingSql(`$${paramIndex + 2}`)} AS follow_up_pending,
-           c.closed_outcome, c.closed_at, c.closed_by, cb.name AS closed_by_name,
+           c.closed_outcome, c.closed_at, c.closed_by, app_user_name(c.closed_by) AS closed_by_name,
            ${CONVERSATION_LABELS_SQL} AS labels,
            ${unreadRowSql} AS unread,
            wc.last_customer_at AS last_customer_message_at,
            (wo.out_status = 'failed' AND (wc.last_customer_at IS NULL OR wo.out_at > wc.last_customer_at)) AS last_outbound_undelivered
          ${INBOX_FROM}
-         LEFT JOIN users u ON c.taken_over_by = u.id
-         LEFT JOIN users cb ON c.closed_by = cb.id
          LEFT JOIN LATERAL (
            SELECT id, content, role, metadata FROM messages
            WHERE conversation_id = c.id
@@ -661,7 +661,7 @@ router.get(
            co.funnel_stage as contact_funnel_stage, co.custom_variables as contact_custom_variables,
            co.ai_service as contact_ai_service,
            c.channel, c.status, c.taken_over_by,
-           u.name as takeover_user_name,
+           app_user_name(c.taken_over_by) as takeover_user_name,
            c.taken_over_at, c.ai_score, c.ai_summary, c.captured_variables,
            c.channel_metadata, c.last_message_at, c.message_count, c.created_at, c.updated_at,
            c.handed_off_at,
@@ -669,14 +669,11 @@ router.get(
            ${NEEDS_SQL} AS needs_attention,
            ${WAITING_SINCE_SQL} AS waiting_since,
            (SELECT MAX(created_at) FROM messages WHERE conversation_id = c.id AND role = 'user') AS last_customer_message_at,
-           c.snoozed_until, c.snoozed_by, sb.name AS snoozed_by_name, c.follow_up_at,
-           c.closed_outcome, c.closed_at, c.closed_by, cb.name AS closed_by_name,
+           c.snoozed_until, c.snoozed_by, app_user_name(c.snoozed_by) AS snoozed_by_name, c.follow_up_at,
+           c.closed_outcome, c.closed_at, c.closed_by, app_user_name(c.closed_by) AS closed_by_name,
            c.human_active_until,
            co.proactive_opted_out_at AS contact_proactive_opted_out_at
          ${INBOX_FROM}
-         LEFT JOIN users u ON c.taken_over_by = u.id
-         LEFT JOIN users sb ON c.snoozed_by = sb.id
-         LEFT JOIN users cb ON c.closed_by = cb.id
          WHERE c.id = $1 AND c.organization_id = $2`,
         [conversationId, req.org!.id]
       );

@@ -13,7 +13,9 @@ import { requireAuth } from '../middleware/auth';
 import { orgContext } from '../middleware/orgContext';
 import { checkChannelAccess } from '../middleware/planLimits';
 import { validateUUID } from '../middleware/validateUUID';
-import { query } from '../config/database';
+import { query, systemQuery } from '../config/database';
+import { withSystemContext } from '../config/rls-context';
+import { withOrgOf } from '../services/org-lookup.service';
 import { env } from '../config/env';
 import { AppError } from '../middleware/errorHandler';
 import {
@@ -83,7 +85,7 @@ router.get('/webhook', async (req: Request, res: Response): Promise<void> => {
     }
 
     // Fallback: per-agent verify token (backward compat with existing agents)
-    const result = await query<{ id: string }>(
+    const result = await systemQuery('webhook-verify')<{ id: string }>(
       `SELECT id FROM agents
        WHERE whatsapp_config->>'verify_token' = $1
          AND (whatsapp_config->>'connected')::boolean = true`,
@@ -501,12 +503,14 @@ export async function dispatchWhatsAppWebhook(parsedBody: Record<string, unknown
       const field = change?.field ?? 'messages';
       try {
         if (field === 'message_template_status_update') {
-          if (entry.id) await handleTemplateStatusUpdate(entry.id, (change.value ?? {}) as TemplateStatusValue);
+          // web-111: una plantilla se busca por su WABA, que puede estar en varias organizaciones
+          const wabaId = entry.id;
+          if (wabaId) await withSystemContext('webhook-template-status', () => handleTemplateStatusUpdate(wabaId, (change.value ?? {}) as TemplateStatusValue));
           continue;
         }
         // web-94: coexistencia. Solo se guarda crudo (web-95/96 lo procesan)
         if (isCoexistenceField(field)) {
-          const payloadId = await storeCoexistenceChange(entry.id, field, change.value);
+          const payloadId = await withSystemContext('webhook-lookup', () => storeCoexistenceChange(entry.id, field, change.value));
           // web-95: procesar contactos, historial y desconexión. web-96: los ecos del dueño, en el momento
           // (la pausa del agente no puede esperar a un barrido). Solo el campo smb_message_echoes: un
           // `history` con `message_echoes` (archivos del historial) sigue el camino de web-95.
@@ -518,10 +522,12 @@ export async function dispatchWhatsAppWebhook(parsedBody: Record<string, unknown
         const value = (change.value ?? {}) as WaInboundValue;
         if (value.statuses?.length) {
           for (const status of value.statuses) {
-            await applyWhatsAppStatus(value.metadata?.phone_number_id, status);
+            await withSystemContext('webhook-delivery-status', () => applyWhatsAppStatus(value.metadata?.phone_number_id, status));
           }
         }
-        if (value.messages?.length) await processInboundValue(value);
+        if (value.messages?.length) {
+          await withOrgOf('whatsappPhoneNumberId', value.metadata?.phone_number_id, () => processInboundValue(value));
+        }
       } catch (err) {
         console.error('[whatsapp] Webhook change processing error:', err);
       }
@@ -616,7 +622,7 @@ router.post(
 
       // A phone number can only feed one agent (the webhook resolves the agent by
       // phone_number_id). Do not reveal which agent or organization owns it.
-      const manualPhoneInUse = await query<{ id: string }>(
+      const manualPhoneInUse = await systemQuery('channel-in-use')<{ id: string }>(
         `SELECT id FROM agents
          WHERE whatsapp_config->>'phone_number_id' = $1
            AND id <> $2
@@ -1051,7 +1057,7 @@ router.post(
       // reveal which agent or organization owns them.
       async function findPhonesInUse(phoneIds: string[], excludeAgentId: string): Promise<Set<string>> {
         if (phoneIds.length === 0) return new Set<string>();
-        const result = await query<{ pid: string }>(
+        const result = await systemQuery('channel-in-use')<{ pid: string }>(
           `SELECT whatsapp_config->>'phone_number_id' AS pid
            FROM agents
            WHERE whatsapp_config->>'phone_number_id' = ANY($1::text[])
@@ -1253,7 +1259,7 @@ router.post(
 
       // A phone number can only feed one agent: the webhook resolves the agent by
       // phone_number_id with LIMIT 1, so a duplicate would route messages unpredictably.
-      const phoneInUse = await query<{ id: string }>(
+      const phoneInUse = await systemQuery('channel-in-use')<{ id: string }>(
         `SELECT id FROM agents
          WHERE whatsapp_config->>'phone_number_id' = $1
            AND id <> $2

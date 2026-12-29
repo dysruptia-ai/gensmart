@@ -1,4 +1,5 @@
-import { query } from '../config/database';
+import { systemQuery } from '../config/database';
+import { withSystemContext } from '../config/rls-context';
 import { AppError } from '../middleware/errorHandler';
 import { issueSessionForOrg, type AuthTokens } from './auth.service';
 import { resolveEffectiveRole } from '../middleware/effective-role';
@@ -6,6 +7,9 @@ import { planLimitsOf } from '@gensmart/shared';
 import { performAccountDeletion } from './account-deletion.service';
 import { billingFamily, invalidateBillingFamily } from './billing-family.service';
 import { redis } from '../config/redis';
+
+// La madre y sus subcuentas son organizaciones distintas: cada consulta filtra por sus ids
+const query = systemQuery('sub-accounts');
 
 interface SubAccountRow {
   id: string;
@@ -197,7 +201,7 @@ export async function switchToSubAccount(
   if (!link.rows[0]) {
     throw new AppError(403, 'Not authorized to switch to this account', 'FORBIDDEN');
   }
-  return issueSessionForOrg(userId, childOrgId);
+  return withSystemContext('switch-account', () => issueSessionForOrg(userId, childOrgId));
 }
 
 /** web-58: the parent of a sub-account, or null. */
@@ -225,5 +229,5 @@ export async function switchToParent(userId: string, childOrgId: string): Promis
   if (!resolveEffectiveRole(null, role.rows[0]?.role ?? null)) {
     throw new AppError(403, 'Not authorized to switch to this account', 'FORBIDDEN');
   }
-  return issueSessionForOrg(userId, parent.id);
+  return withSystemContext('switch-account', () => issueSessionForOrg(userId, parent.id));
 }

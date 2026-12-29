@@ -6,10 +6,12 @@
 import type { Request, Response } from 'express';
 import Stripe from 'stripe';
 import { stripe } from '../config/stripe';
+import { withSystemContext } from '../config/rls-context';
 import { handleWebhookEvent } from '../services/stripe.service';
 
 export const stripeWebhookDeps = {
-  handle: (event: Stripe.Event): Promise<void> => handleWebhookEvent(event),
+  // web-111: el cliente de Stripe identifica la organización, y el cambio alcanza a sus subcuentas y al socio
+  handle: (event: Stripe.Event): Promise<void> => withSystemContext('stripe-webhook', () => handleWebhookEvent(event)),
 };
 
 export async function stripeWebhookHandler(req: Request, res: Response): Promise<void> {

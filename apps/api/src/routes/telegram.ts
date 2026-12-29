@@ -7,7 +7,8 @@ import { orgContext } from '../middleware/orgContext';
 import { validate } from '../middleware/validate';
 import { checkChannelAccess } from '../middleware/planLimits';
 import { validateUUID } from '../middleware/validateUUID';
-import { query } from '../config/database';
+import { query, systemQuery } from '../config/database';
+import { withOrgContext } from '../config/rls-context';
 import { env } from '../config/env';
 import { AppError } from '../middleware/errorHandler';
 import { transcribeAudio } from '../services/whatsapp.service';
@@ -278,7 +279,7 @@ router.post('/webhook', async (req: Request, res: Response): Promise<void> => {
 
   let agent: TelegramAgentRow | undefined;
   try {
-    const result = await query<TelegramAgentRow>(
+    const result = await systemQuery('webhook-lookup')<TelegramAgentRow>(
       `SELECT id, organization_id, message_buffer_seconds, telegram_config, status
        FROM agents
        WHERE (telegram_config->>'webhook_secret_token_hash') = $1
@@ -309,7 +310,8 @@ router.post('/webhook', async (req: Request, res: Response): Promise<void> => {
     }
     const incoming = parseIncomingUpdate(req.body);
     if (!incoming) return;
-    await processTelegramMessage(agent, incoming);
+    const found = agent;
+    await withOrgContext(found.organization_id, () => processTelegramMessage(found, incoming));
   } catch (err) {
     console.error('[telegram] Webhook processing error:', err);
   }
@@ -355,7 +357,7 @@ router.post(
       }
 
       // 3. One bot, one agent (a bot has a single webhook)
-      const inUse = await query(
+      const inUse = await systemQuery('channel-in-use')(
         `SELECT 1 FROM agents WHERE telegram_config->>'bot_id' = $1 AND id <> $2 LIMIT 1`,
         [bot.id, agentId]
       );

@@ -38,6 +38,7 @@ import {
   rescheduleOfferText,
   type ReminderLanguage,
 } from './appointment-reminder-text';
+import { withOrgOf } from './org-lookup.service';
 
 const HOUR_MS = 3_600_000;
 
@@ -328,7 +329,7 @@ export async function offerReschedule(organizationId: string, appointmentId: str
 }
 
 /** web-104b: terminó el horario silencioso. Reclama la oferta (una sola ejecución) y revisa todo otra vez. */
-export async function runPendingOffer(appointmentId: string, deps: ReminderDeps = defaultReminderDeps): Promise<OfferOutcome> {
+async function runPendingOfferInOrg(appointmentId: string, deps: ReminderDeps): Promise<OfferOutcome> {
   const claimed = await query<{ offered_at: string | Date | null }>(
     `UPDATE appointments SET reschedule_offer_due_at = NULL
      WHERE id = $1 AND reschedule_offer_due_at <= $2::timestamptz + INTERVAL '1 minute' RETURNING reschedule_offered_at AS offered_at`,
@@ -364,6 +365,11 @@ export async function runPendingOffer(appointmentId: string, deps: ReminderDeps 
     if (loaded) await notifyCancelledCustomer(loaded, 'error');
     return { status: 'not_sent', reason: 'error' };
   }
+}
+
+/** web-111: el barrido ve todas las organizaciones; lo que ejecuta, solo la suya. */
+export function runPendingOffer(appointmentId: string, deps: ReminderDeps = defaultReminderDeps): Promise<OfferOutcome> {
+  return withOrgOf('appointment', appointmentId, () => runPendingOfferInOrg(appointmentId, deps));
 }
 
 /** Ofertas vencidas sin job (por ejemplo tras un reinicio de Redis). */

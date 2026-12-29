@@ -28,8 +28,11 @@ import { signupRefSchema } from '@gensmart/shared';
 import { getOAuthProvider } from '../services/oauth/registry';
 import { OAuthVerificationError } from '../services/oauth/types';
 import * as socialAuth from '../services/social-auth.service';
+import { systemContext } from '../middleware/rlsContext';
 
 const router = Router();
+// web-111: el acceso es anterior a la organización: busca a la persona por su correo o su sesión
+router.use(systemContext('auth'));
 
 const authLimiter = rateLimiter({ windowSeconds: 60, maxRequests: 10, keyPrefix: 'auth' });
 // Registration is far stricter than login: a real user rarely needs more than 1-2 attempts per hour

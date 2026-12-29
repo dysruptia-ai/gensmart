@@ -7,7 +7,7 @@
  * editor no se guarda en `messages`, así que no entra en la suma.
  */
 import { AI_COST_ALERT_THRESHOLD_PERCENT, PRICING } from '@gensmart/shared';
-import { query } from '../config/database';
+import { query, systemQuery } from '../config/database';
 import { redis } from '../config/redis';
 import { sendEmail } from '../config/email';
 import { createNotification } from './notification.service';
@@ -74,7 +74,7 @@ export interface AiCostAlertDeps {
 const defaultDeps: AiCostAlertDeps = {
   redis,
   loadOrg: async (orgId) => {
-    const res = await query<OrgPlanRow>(
+    const res = await systemQuery('billing-family')<OrgPlanRow>(
       `SELECT o.name, o.plan, par.plan AS parent_plan,
               (o.byo_openai_key_encrypted IS NOT NULL OR o.byo_anthropic_key_encrypted IS NOT NULL) AS has_byo
          FROM organizations o
@@ -87,7 +87,7 @@ const defaultDeps: AiCostAlertDeps = {
   },
   monthlyCost: async (orgId) => (await monthlyAiCost([orgId])).get(orgId) ?? 0,
   listSuperAdmins: async () => {
-    const res = await query<{ id: string; email: string; organization_id: string | null }>(
+    const res = await systemQuery('super-admins')<{ id: string; email: string; organization_id: string | null }>(
       'SELECT id, email, organization_id FROM users WHERE is_super_admin = true'
     );
     return res.rows.map((r) => ({ id: r.id, email: r.email, organizationId: r.organization_id }));

@@ -27,6 +27,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import fs from 'fs';
 import multer from 'multer';
+import { keepContext } from '../middleware/rlsContext';
 import path from 'path';
 import { randomUUID } from 'crypto';
 import { sendEmail } from '../config/email';
@@ -219,7 +220,7 @@ router.post(
     }
   },
   (req: Request, res: Response, next: NextFunction) => {
-    uploadLogo.single('logo')(req, res, (err: unknown) => {
+    keepContext(uploadLogo.single('logo'))(req, res, (err?: unknown) => {
       if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
         next(new AppError(413, 'The logo must be 1 MB or less', 'FILE_TOO_LARGE'));
         return;

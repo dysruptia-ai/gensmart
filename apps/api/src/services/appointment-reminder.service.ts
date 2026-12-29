@@ -45,6 +45,7 @@ import {
   reminderText,
   type ReminderLanguage,
 } from './appointment-reminder-text';
+import { withOrgOf } from './org-lookup.service';
 
 const HOUR_MS = 3_600_000;
 /** Estados de una cita que ya no se recuerda. */
@@ -453,7 +454,7 @@ export function fillReminderTemplate(
 /** Un recordatorio muy atrasado (cola caída) ya no se envía: el de 24 h hasta 12 h tarde, el de 2 h hasta 1 h. */
 const maxDelayMs = (offsetH: number): number => (offsetH * HOUR_MS) / 2;
 
-export async function runAppointmentReminder(reminderId: string, deps: ReminderDeps = defaultReminderDeps): Promise<ReminderOutcome> {
+async function runAppointmentReminderInOrg(reminderId: string, deps: ReminderDeps): Promise<ReminderOutcome> {
   const now = deps.now();
   const row = await claim(reminderId);
   if (!row) return 'not_found';
@@ -572,6 +573,11 @@ export async function runAppointmentReminder(reminderId: string, deps: ReminderD
   }
   await markSent(row, sent.messageId, conv.id, conv.channel, kind);
   return 'sent';
+}
+
+/** web-111: el barrido ve todas las organizaciones; lo que ejecuta, solo la suya. */
+export function runAppointmentReminder(reminderId: string, deps: ReminderDeps = defaultReminderDeps): Promise<ReminderOutcome> {
+  return withOrgOf('appointmentReminder', reminderId, () => runAppointmentReminderInOrg(reminderId, deps));
 }
 
 /** Enviado: cuenta siempre, aunque la cita se haya movido mientras salía (esa fila ya está programada de nuevo). */

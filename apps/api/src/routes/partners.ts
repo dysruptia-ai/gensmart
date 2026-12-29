@@ -47,8 +47,11 @@ import {
   savePartnerPayoutMethod,
   uploadPartnerDocument,
 } from '../services/partner-payout-setup.service';
+import { keepContext, systemContext } from '../middleware/rlsContext';
 
 const router = Router();
+// web-111: un socio ve sus clientes, que son otras organizaciones
+router.use(systemContext('partners'));
 
 /** 30 clics por IP cada 10 minutos: de sobra para una persona, corta los barridos de códigos. */
 export const PARTNER_CLICK_RATE_LIMIT = { windowSeconds: 10 * 60, maxRequests: 30 } as const;
@@ -228,7 +231,7 @@ router.post(
       next(err);
       return;
     }
-    uploadPdf.single('file')(req, res, (err: unknown) => {
+    keepContext(uploadPdf.single('file'))(req, res, (err?: unknown) => {
       if (err instanceof multer.MulterError) {
         next(
           err.code === 'LIMIT_FILE_SIZE'

@@ -1,7 +1,8 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import express from 'express';
 import cors from 'cors';
-import { query } from '../config/database';
+import { query, systemQuery } from '../config/database';
+import { agentOrgContext } from '../services/org-lookup.service';
 import { redis } from '../config/redis';
 import { AppError } from '../middleware/errorHandler';
 import { pushToBuffer } from '../services/message-buffer.service';
@@ -139,7 +140,7 @@ router.get(
         throw new AppError(400, 'Invalid store parameter', 'INVALID_STORE');
       }
 
-      const result = await query<{ id: string }>(
+      const result = await systemQuery('widget-store-lookup')<{ id: string }>(
         `SELECT a.id
          FROM organizations o
          JOIN agents a ON a.organization_id = o.id
@@ -167,6 +168,10 @@ router.get(
     }
   }
 );
+
+// web-111: todo lo de /:agentId corre con la organización del agente (va después de /tiendanube/resolve,
+// que no tiene agente)
+router.use('/:agentId/:action', agentOrgContext);
 
 // ── GET /api/widget/:agentId/config ──────────────────────────────────────────
 // web-81: no-store. The config is read once per page load and Redis already caches it for 5 min; a
@@ -762,7 +767,8 @@ router.get(
           const senderIds = [...new Set(messages.filter((m) => m.role === 'human').map((m) => sentByUserId(m.metadata)).filter((id): id is string => !!id && isUuid(id)))];
           const senders = new Map<string, WidgetTeamSender>();
           if (senderIds.length > 0) {
-            const users = await query<{ id: string; name: string | null; email: string | null }>(
+            // Por su id: quien escribió puede ya no estar en la organización
+            const users = await systemQuery('message-author')<{ id: string; name: string | null; email: string | null }>(
               'SELECT id, name, email FROM users WHERE id = ANY($1::uuid[])',
               [senderIds]
             );

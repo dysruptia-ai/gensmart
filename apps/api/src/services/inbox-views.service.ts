@@ -5,8 +5,9 @@
  */
 import { z } from 'zod';
 import { INBOX_LIMITS } from '@gensmart/shared';
-import { query } from '../config/database';
-import { INBOX_FROM, type InboxFilterInput, type InboxView, buildInboxConditions } from './inbox-query.service';
+import { query, systemQuery } from '../config/database';
+import { INBOX_FROM, SEARCHABLE_ROLES_SQL, type InboxFilterInput, type InboxView, buildInboxConditions, escapeLike } from './inbox-query.service';
+import { notRevokedSql } from './team-messages';
 
 export const VIEW_STATES = ['open', 'needs', 'agent_only', 'mine', 'closed'] as const;
 export type ViewState = (typeof VIEW_STATES)[number];
@@ -52,6 +53,23 @@ export function viewToFilterInput(filters: ViewFilters, base: { orgId: string; u
     minScore: filters.minScore ?? null,
     range: filters.allTime ? 'all' : undefined,
   };
+}
+
+/**
+ * web-111: las conversaciones de la organización con un mensaje que coincide. La lista hace varias consultas
+ * con las mismas condiciones; así los mensajes se recorren una sola vez. Con RLS, PostgreSQL no usa el índice
+ * de trigramas (sus operadores no son LEAKPROOF): se entra por las conversaciones de la organización, con
+ * contexto de sistema para no repetir la política en cada mensaje. Solo devuelve ids, que después se usan en
+ * consultas con el contexto de la organización.
+ */
+export async function searchMessageConversations(orgId: string, search: string): Promise<string[]> {
+  const r = await systemQuery('inbox-search')<{ id: string }>(
+    `SELECT DISTINCT sm.conversation_id AS id FROM conversations sc JOIN messages sm ON sm.conversation_id = sc.id
+     WHERE sc.organization_id = $1 AND sm.role IN ${SEARCHABLE_ROLES_SQL} AND ${notRevokedSql('sm')}
+       AND gs_search_norm(sm.content) LIKE gs_search_norm($2) ESCAPE '\\'`,
+    [orgId, `%${escapeLike(search)}%`]
+  );
+  return r.rows.map((row) => row.id);
 }
 
 /** Cuántas conversaciones mostraría la vista ahora. */

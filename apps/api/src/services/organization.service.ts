@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
-import { query, getClient } from '../config/database';
+import { query, getClient, systemQuery } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { sendInvitationEmail } from '../config/email';
 import { canInviteRole } from './access-rules';
@@ -8,6 +8,7 @@ import { ATTEMPT_LIMITS, buildAttemptKey, recordFailure } from './attempt-limite
 import { visibleTrialEndsAt } from './trial-banner';
 import { disconnectUserFromOrg } from '../config/websocket';
 import { rememberRemovedMember, forgetRemovedMember } from './removed-member-login.service';
+import { systemScoped } from '../config/rls-context';
 
 export interface OrgMember {
   id: string;
@@ -181,7 +182,7 @@ export async function resendInvitation(orgId: string, requesterId: string, targe
   }).catch((err) => console.error('[Email] Failed to resend invitation:', err));
 }
 
-export async function inviteMember(
+async function inviteMemberUnscoped(
   orgId: string,
   inviterId: string,
   data: { email: string; role: string; language: 'es' | 'en' }
@@ -287,6 +288,9 @@ export async function inviteMember(
   }).catch((err) => console.error('[Email] Failed to send invitation:', err));
 }
 
+/** web-111: mira si el correo ya existe en cualquier organización */
+export const inviteMember = systemScoped('org-members', inviteMemberUnscoped);
+
 export async function updateMemberRole(
   orgId: string,
   requesterId: string,
@@ -348,7 +352,7 @@ const USER_REFERENCE_COLUMNS: ReadonlyArray<{ table: string; column: string }> =
   { table: 'account_deletion_requests', column: 'user_id' },
 ];
 
-export async function removeMember(
+async function removeMemberUnscoped(
   orgId: string,
   requesterId: string,
   targetUserId: string
@@ -434,10 +438,13 @@ export async function removeMember(
   void disconnectFromOrgAndSubAccounts(targetUserId, orgId);
 }
 
+/** web-111: la persona puede seguir en otras organizaciones */
+export const removeMember = systemScoped('org-members', removeMemberUnscoped);
+
 async function disconnectFromOrgAndSubAccounts(userId: string, orgId: string): Promise<void> {
   await disconnectUserFromOrg(userId, orgId).catch(() => undefined);
   try {
-    const children = await query<{ child_organization_id: string }>(
+    const children = await systemQuery('sub-accounts')<{ child_organization_id: string }>(
       'SELECT child_organization_id FROM sub_accounts WHERE parent_organization_id = $1',
       [orgId]
     );

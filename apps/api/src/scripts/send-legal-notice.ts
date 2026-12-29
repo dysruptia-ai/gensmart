@@ -14,6 +14,7 @@
 import path from 'node:path';
 import { env } from '../config/env';
 import { pool, query } from '../config/database';
+import { withSystemContext } from '../config/rls-context';
 import { sendRendered } from '../config/email';
 import { LEGAL_NOTICE_REPLY_TO, LEGAL_NOTICES } from '../emails/templates/legal-notice';
 import {
@@ -124,7 +125,7 @@ async function main(): Promise<void> {
   log(`CSV: ${file}`);
 }
 
-main()
+withSystemContext('script:send-legal-notice', main)
   .then(async () => {
     await pool.end();
     process.exit(0);

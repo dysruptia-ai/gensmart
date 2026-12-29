@@ -10,6 +10,8 @@
  */
 import { Worker, Job } from 'bullmq';
 import { coexistenceSyncQueue, createBullConnection } from '../config/queues';
+import { withOrigin, withSystemContext } from '../config/rls-context';
+import { withOrgOf } from '../services/org-lookup.service';
 import { closeStaleSyncs, pendingPayloads, processCoexistencePayload } from '../services/coexistence-import.service';
 
 interface CoexistenceSyncJob {
@@ -28,7 +30,7 @@ export async function enqueueCoexistencePayload(payloadId: string, attempt = 0):
 }
 
 export async function sweepCoexistencePayloads(): Promise<number> {
-  const rows = await pendingPayloads();
+  const rows = await withSystemContext('sweep-coexistence', () => pendingPayloads());
   for (const r of rows) await enqueueCoexistencePayload(r.id, r.attempts);
   return rows.length;
 }
@@ -39,7 +41,8 @@ export function startCoexistenceSyncWorker(): Worker<CoexistenceSyncJob> {
   const worker = new Worker<CoexistenceSyncJob>(
     'coexistence-sync',
     async (job: Job<CoexistenceSyncJob>) => {
-      await processCoexistencePayload(job.data.payloadId);
+      const { payloadId } = job.data;
+      await withOrigin('worker:coexistence-sync', () => withOrgOf('coexistencePayload', payloadId, () => processCoexistencePayload(payloadId)));
     },
     { connection: createBullConnection(), concurrency: 1 },
   );
@@ -50,7 +53,7 @@ export function startCoexistenceSyncWorker(): Worker<CoexistenceSyncJob> {
   if (!started) {
     started = true;
     const timer = setInterval(() => {
-      closeStaleSyncs().catch((err: unknown) => console.error('[coexistence-sync] Stale sync check failed:', (err as Error).message));
+      withSystemContext('sweep-coexistence', () => closeStaleSyncs()).catch((err: unknown) => console.error('[coexistence-sync] Stale sync check failed:', (err as Error).message));
       sweepCoexistencePayloads().catch((err: unknown) => console.error('[coexistence-sync] Sweep failed:', (err as Error).message));
     }, SWEEP_INTERVAL_MS);
     timer.unref();

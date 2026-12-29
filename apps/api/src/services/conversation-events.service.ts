@@ -86,11 +86,9 @@ export async function recordEvent(input: RecordEventInput): Promise<Conversation
        VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING *
      )
-     SELECT e.id, e.type, e.actor_user_id, au.name AS actor_name, e.target_user_id, tu.name AS target_name,
+     SELECT e.id, e.type, e.actor_user_id, app_user_name(e.actor_user_id) AS actor_name, e.target_user_id, app_user_name(e.target_user_id) AS target_name,
             e.data, e.created_at
-     FROM e
-     LEFT JOIN users au ON au.id = e.actor_user_id
-     LEFT JOIN users tu ON tu.id = e.target_user_id`,
+     FROM e`,
     [
       input.organizationId,
       input.conversationId,
@@ -115,11 +113,9 @@ export async function recordEventSafe(input: RecordEventInput): Promise<Conversa
 
 export async function listEvents(conversationId: string, organizationId: string): Promise<ConversationEvent[]> {
   const result = await query<EventRow>(
-    `SELECT e.id, e.type, e.actor_user_id, au.name AS actor_name, e.target_user_id, tu.name AS target_name,
+    `SELECT e.id, e.type, e.actor_user_id, app_user_name(e.actor_user_id) AS actor_name, e.target_user_id, app_user_name(e.target_user_id) AS target_name,
             e.data, e.created_at
      FROM conversation_events e
-     LEFT JOIN users au ON au.id = e.actor_user_id
-     LEFT JOIN users tu ON tu.id = e.target_user_id
      WHERE e.conversation_id = $1 AND e.organization_id = $2
      ORDER BY e.created_at ASC, e.id ASC`,
     [conversationId, organizationId]

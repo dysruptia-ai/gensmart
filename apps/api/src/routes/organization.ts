@@ -6,7 +6,7 @@ import { requireActiveSubscription } from '../middleware/suspension';
 import { requireRole } from '../middleware/requireRole';
 import { resolveEffectiveRole } from '../middleware/effective-role';
 import { validate } from '../middleware/validate';
-import { query } from '../config/database';
+import { query, systemQuery } from '../config/database';
 import { encrypt, decrypt } from '../config/encryption';
 import { planLimitsOf, welcomeSurveyPatchSchema, type WelcomeSurveyPatch } from '@gensmart/shared';
 import { AppError } from '../middleware/errorHandler';
@@ -82,7 +82,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction): Promise
     // web-60: si puede pasar a la madre (owner/admin allí, la misma regla de switch-to-parent)
     let canSwitch = false;
     if (parent) {
-      const r = await query<{ role: string }>(
+      const r = await systemQuery('parent-role')<{ role: string }>(
         'SELECT role FROM user_organizations WHERE user_id = $1 AND organization_id = $2',
         [req.user!.userId, parent.id]
       );

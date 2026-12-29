@@ -1,9 +1,10 @@
-import { query } from '../config/database';
+import { query, systemQuery } from '../config/database';
 import { cleanHandoffSummary } from '@gensmart/shared';
 import { getIO } from '../config/websocket';
 import { sendRendered } from '../config/email';
 import { highScoreLeadEmail, inboxWaitAlertEmail, orgSuspendedEmail, planLimitEmail, toEmailLang } from '../emails';
 import { displayName } from '../emails/parts';
+import { withOrgContext } from '../config/rls-context';
 
 export interface Notification {
   id: string;
@@ -87,7 +88,7 @@ async function getOrgUsers(organizationId: string): Promise<UserRow[]> {
   return result.rows;
 }
 
-export async function createNotification(
+async function createNotificationInOrg(
   params: CreateNotificationParams
 ): Promise<Notification> {
   const { userId, organizationId, type, title, message, data = {}, sendEmail: doSendEmail = false, localized } = params;
@@ -143,6 +144,14 @@ export async function createNotification(
   }
 
   return lastNotif!;
+}
+
+/**
+ * web-111: corre con la organización que recibe el aviso, que puede no ser la de la petición (la cuenta
+ * principal de una subcuenta, un superadmin).
+ */
+export async function createNotification(params: CreateNotificationParams): Promise<Notification> {
+  return withOrgContext(params.organizationId, () => createNotificationInOrg(params));
 }
 
 function emitNotification(room: string, notif: Notification): void {
@@ -294,7 +303,8 @@ export async function listNotifications(
 }
 
 export async function markAsRead(notificationId: string, userId: string): Promise<void> {
-  await query(
+  // Por persona: el aviso puede ser de otra organización suya
+  await systemQuery('notification-read')(
     `UPDATE notifications SET read = true, read_at = NOW()
      WHERE id = $1 AND user_id = $2`,
     [notificationId, userId]

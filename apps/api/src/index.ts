@@ -21,6 +21,9 @@ import { errorHandler } from './middleware/errorHandler';
 import { initWebSocket } from './config/websocket';
 import { createNotification } from './services/notification.service';
 import { subscriptionPausedText } from './services/notification-texts';
+import { withSystemContext } from './config/rls-context';
+import { requestOrigin } from './middleware/rlsContext';
+import { withOrgOf } from './services/org-lookup.service';
 import { startMessageWorker } from './workers/message.worker';
 import { warnIfFakeSendInProduction } from './services/whatsapp.service';
 import { startRagWorker } from './workers/rag.worker';
@@ -45,6 +48,9 @@ const app = express();
 
 // Behind nginx (1 hop in production) req.ip is the real client address taken from X-Forwarded-For
 app.set('trust proxy', parseTrustProxyHops(process.env['TRUST_PROXY_HOPS'], env.NODE_ENV === 'production'));
+
+// web-111: de qué ruta viene cada consulta (para el aviso de consultas sin contexto)
+app.use(requestOrigin);
 
 // Security middleware
 // web-81: HSTS 365 days with includeSubDomains (helmet's default is 180 days)
@@ -149,7 +155,7 @@ app.post('/api/webhooks/mcp', express.raw({ type: 'application/json' }), async (
       return;
     }
 
-    const secret = await getWebhookSecretForAgent(agentId);
+    const secret = await withSystemContext('webhook-lookup', () => getWebhookSecretForAgent(agentId));
     if (!secret) {
       // Mask: don't reveal "no secret configured" — same response as a bad
       // signature so an attacker can't enumerate agents.
@@ -168,7 +174,7 @@ app.post('/api/webhooks/mcp', express.raw({ type: 'application/json' }), async (
 
     // Defense-in-depth dedup. The MCP also dedups upstream by delivery_key
     // (see INTEGRATION.md §10.3) but we record every delivery_id we accept.
-    const isNew = await recordDelivery(deliveryId, agentId, event);
+    const isNew = await withOrgOf('agent', agentId, () => recordDelivery(deliveryId, agentId, event));
     if (!isNew) {
       console.log(
         `[mcp-webhook] Duplicate delivery=${deliveryId} agent=${agentId}, acking`
@@ -298,6 +304,10 @@ import { assignPendingAll } from './services/inbox-assignment.service';
 import { sendDueWaitAlerts } from './services/inbox-wait-alert.service';
 import { moveExpiredPartnerTrials } from './services/partner-plan.service';
 async function expireTrials(): Promise<void> {
+  await withSystemContext('cron-expire-trials', runExpireTrials);
+}
+
+async function runExpireTrials(): Promise<void> {
   try {
     // web-65: si el dueño es socio aprobado, la prueba vencida pasa al plan interno `partner` (activo,
     // sin cobro) en lugar de suspenderse. Va antes de suspender las demás.
@@ -353,7 +363,8 @@ let snoozeRunning = false;
 setInterval(() => {
   if (snoozeRunning) return;
   snoozeRunning = true;
-  releaseDueSnoozes()
+  // Barren todas las organizaciones
+  void withSystemContext('cron-inbox', () => releaseDueSnoozes()
     .then((n) => {
       if (n > 0) console.log(`[snooze-cron] ${n} conversation(s) back from snooze`);
     })
@@ -371,7 +382,7 @@ setInterval(() => {
     .catch((err: unknown) => console.error('[wait-alert-cron] Error:', (err as Error).message))
     .finally(() => {
       snoozeRunning = false;
-    });
+    }));
 }, 60 * 1000);
 
 // Entrenamiento (web-54): every hour, the daily analysis of help requests for the agents that are due
@@ -381,7 +392,7 @@ setInterval(() => {
   if (trainingRunning) return;
   trainingRunning = true;
   import('./services/training.service')
-    .then(({ runTrainingRound }) => runTrainingRound())
+    .then(({ runTrainingRound }) => withSystemContext('cron-training', () => runTrainingRound()))
     .then((n) => {
       if (n > 0) console.log(`[training-cron] ${n} agent(s) analyzed`);
     })

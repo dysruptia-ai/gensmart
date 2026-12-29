@@ -1,7 +1,10 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { query } from '../config/database';
+import { systemContext } from '../middleware/rlsContext';
 
 const router = Router();
+// web-111: códigos de la plataforma
+router.use(systemContext('promo'));
 
 interface PromoCodeRow {
   id: string;
